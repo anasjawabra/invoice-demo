@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // DataInfo — the «i» control with the data-status details that used to crowd the filter row (data cutoff, source, basis, rule version, reconciliation).
 //   <DataInfo title="حالة البيانات" rows={[{ label, value, tone? }]} lang="ar" summary="البيانات حتى 5 نوفمبر 2026" />
 // The cutoff is information about the DATA, never part of the selected period.
@@ -10,7 +11,7 @@ export default function DataInfo({ title, rows = [], lang = 'ar', summary }) {
   return (
     <div className="ft-pop-wrap ft-info-wrap" ref={wrap}>
       <button ref={trigger} type="button" className="ft-info" aria-haspopup="dialog" aria-expanded={open} aria-controls={`${id}-pop`} aria-label={summary ? `${t}: ${summary}` : t} title={summary || t} onClick={() => setOpen((v) => !v)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+        <AppIcon name="info" size={16} />
       </button>
       <Popover open={open} onClose={() => setOpen(false)} wrapRef={wrap} triggerRef={trigger} id={`${id}-pop`} label={t} align="end" className="ft-info-pop">
         <b>{t}</b>

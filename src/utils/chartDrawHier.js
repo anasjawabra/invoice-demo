@@ -6,10 +6,10 @@ import { registerChartFormat } from '../data/reportFormat';
 import { chartUnit, unitLabel, fmtSar } from './money';
 import { flattenTree, treeProblem, treeFromSeries, sankeyProblem, sankeyColumns, treeDepth } from '../data/chartTree';
 
-const { finish, unitHead, wrapText, cutStr, esc, f, tw, mix, onColor, rampAt, PALETTE, ROLE, INK, MUTE, AXIS } = drawKit;
+const { finish, unitHead, wrapText, cutStr, esc, f, tw, mix, onColor, partColor, rampAt, PALETTE, ROLE, INK, MUTE, AXIS } = drawKit;
 const fin = (c, h, body, extra) => finish(c, Math.ceil(h), body, extra); // whole-pixel heights
-const HPAL = [...PALETTE, '#C11574', '#475467']; // the report palette + two more hues; colour is never the only carrier (every mark has a label, a legend row or a table row)
-const OTHER_COL = '#98A2B3';
+const HPAL = PALETTE; // shared categorical palette; colour is never the only carrier (every mark has a label, a legend row or a table row)
+const OTHER_COL = '#9DA4AE';
 const TAU = Math.PI * 2;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const plainNum = (v) => (Number.isInteger(v) ? v.toLocaleString('en-US') : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }));
@@ -139,7 +139,7 @@ function donut(c) {
   const other = b.otherLabel || L('أخرى', 'Other');
   let slices = m.pos.map((p) => ({ ...p })); // at most 8 slices: the 7 largest + one explicit «Other» (the summed remainder, labelled; its members are in the tooltip and the table)
   if (m.pos.length > 8) { const tail = m.pos.slice(7); slices = [...m.pos.slice(0, 7), { i: null, label: other, v: tail.reduce((t, p) => t + p.v, 0), other: true, members: tail }]; }
-  const col = (sl, k) => (sl.other ? OTHER_COL : HPAL[k % HPAL.length]);
+  const col = (sl, k) => (sl.other ? OTHER_COL : partColor(b, sl.i, m.parts.length));
   const narrow = w < 520; const legend = showG(b); const R = narrow ? Math.min(100, (w - 40) / 2) : Math.min(120, Math.max(80, w * 0.17)); const r0 = R * 0.62;
   const nRows = Math.min(16, slices.length + m.rest.length) + (slices.length + m.rest.length > 16 ? 1 : 0); const rowH = 26;
   let cx; let cy; let lx = 0; let ly = 0; let lw = 0; let H;
@@ -209,14 +209,14 @@ function treemap(c) {
   const maxD = rows.reduce((m, e) => Math.max(m, e.depth), 0); const leaves = rows.filter((e) => e.leaf && e.value > 0); const zeros = rows.filter((e) => e.leaf && e.depth > 0 && e.value === 0);
   const mode = b.colorBy === 'value' || b.colorBy === 'group' ? b.colorBy : (maxD >= 2 ? 'group' : 'value'); const tops = rows[0].children; const colOfTop = new Map(tops.map((i, k) => [i, HPAL[k % HPAL.length]]));
   const vals = leaves.map((e) => e.value); const vmin = Math.min(...vals); const vmax = Math.max(...vals);
-  const leafFill = (e, k) => { if (mode === 'value') return rampAt(vmax === vmin ? 0.6 : 0.12 + 0.82 * ((e.value - vmin) / (vmax - vmin))); const base = colOfTop.get(topOf(rows, e).index) || HPAL[0]; return k % 2 ? mix(base, '#ffffff', 0.16) : base; };
+  const leafFill = (e, k) => { if (mode === 'value') return rampAt(vmax === vmin ? 0.6 : 0.12 + 0.82 * ((e.value - vmin) / (vmax - vmin)), b.series?.[0]?.role || b.colorRole); const base = colOfTop.get(topOf(rows, e).index) || HPAL[0]; return k % 2 ? mix(base, '#ffffff', 0.16) : base; };
   const narrow = w < 520; const nL = leaves.length; const plotNat = Math.min(540, (narrow ? Math.min(400, Math.max(280, w * 0.95)) : Math.min(470, Math.max(280, w * 0.52))) + (nL > 20 ? Math.min(120, (nL - 20) * 2.5) : 0));
   const notes = [zeros.length ? L(`${zeros.length} بنداً قيمته صفر لا يُرسم ويظهر في الجدول.`, `${zeros.length} item(s) equal to zero are not drawn; they are in the table.`) : '', missing.length ? L(`${missing.length} بنداً بلا بيانات (ليس صفراً): ${missing.slice(0, 4).map((x) => x.label).join('، ')}`, `${missing.length} item(s) without data (not zero): ${missing.slice(0, 4).map((x) => x.label).join(', ')}`) : ''];
   const np = notePlan(c, notes); const top = 30;
   let lg = { h: 0, draw: () => '' };
   if (showG(b)) {
     if (mode === 'group' && tops.length) lg = legendFlow(c, tops.map((i) => ({ label: `${rows[i].label} — ${drawKit.iso(`${c.cu.tick(rows[i].value)} (${pct(rows[i].value, total)})`)}`, title: rows[i].label, color: colOfTop.get(i) })), w - 28);
-    else if (mode === 'value') lg = { h: 40, draw: (y0) => { const lw2 = Math.min(180, w - 28); const id = `tg${drawKit.hash(`${b.title}|${nL}`)}`; return `<defs><linearGradient id="${id}" x1="${c.ar ? 1 : 0}" y1="0" x2="${c.ar ? 0 : 1}" y2="0">${[0, 0.5, 1].map((t) => `<stop offset="${t}" stop-color="${rampAt(0.12 + 0.82 * t)}"/>`).join('')}</linearGradient></defs><rect x="${f(c.ar ? w - 14 - lw2 : 14)}" y="${y0 + 4}" width="${lw2}" height="10" fill="url(#${id})" stroke="${AXIS}" stroke-width=".6"/>${c.num(14, y0 + 28, c.cu.tick(vmin), { size: 11, align: 's', fill: MUTE })}${c.num(14 + lw2, y0 + 28, c.cu.tick(vmax), { size: 11, align: 'e', fill: MUTE })}`; } };
+    else if (mode === 'value') lg = { h: 40, draw: (y0) => { const lw2 = Math.min(180, w - 28); const id = `tg${drawKit.hash(`${b.title}|${nL}`)}`; return `<defs><linearGradient id="${id}" x1="${c.ar ? 1 : 0}" y1="0" x2="${c.ar ? 0 : 1}" y2="0">${[0, 0.5, 1].map((t) => `<stop offset="${t}" stop-color="${rampAt(0.12 + 0.82 * t, b.series?.[0]?.role || b.colorRole)}"/>`).join('')}</linearGradient></defs><rect x="${f(c.ar ? w - 14 - lw2 : 14)}" y="${y0 + 4}" width="${lw2}" height="10" fill="url(#${id})" stroke="${AXIS}" stroke-width=".6"/>${c.num(14, y0 + 28, c.cu.tick(vmin), { size: 11, align: 's', fill: MUTE })}${c.num(14 + lw2, y0 + 28, c.cu.tick(vmax), { size: 11, align: 'e', fill: MUTE })}`; } };
   }
   const fixed = top + lg.h + np.h + 14; const ph = c.height(fixed, plotNat); const px0 = 8; const pw = w - 16; const boxes = treemapLayout(rows, pw, ph);
   let out = unitHead(c) + c.text(w - 6, 15, `${L('الإجمالي', 'Total')} ${c.cu.tick(total)}`, { size: 11.5, fill: MUTE, align: 'e', weight: 600, title: tipAmt(c, total) });
@@ -224,7 +224,7 @@ function treemap(c) {
   boxes.forEach((bx) => {
     if (bx.idx === 0 && bx.group) return; const e = rows[bx.idx]; const x = px0 + bx.x; const y = gy(bx.y); const tip = nodeTip(c, rows, e, total);
     if (bx.group) {
-      const base = colOfTop.get(topOf(rows, e).index) || HPAL[0]; const gf = mode === 'group' ? mix(base, '#ffffff', 0.86) : '#F8FAFC';
+      const base = colOfTop.get(topOf(rows, e).index) || HPAL[0]; const gf = mode === 'group' ? mix(base, '#ffffff', 0.86) : '#F3F4F6';
       out += c.rect(x, y, bx.w, bx.h, gf, { stroke: mode === 'group' ? base : AXIS, sw: e.depth === 1 ? 1.6 : 1, title: tip, d: hook(e, 'group') });
       if (bx.hdr) { const sh = pct(e.value, total); const full = `${e.label} · ${sh}`; const maxC = Math.floor((bx.w - 10) / 6.1); const lab = full.length <= maxC ? full : cutStr(e.label, maxC).s; out += noMouse(c.text(x + 5, y + 12, lab, { size: 11, weight: 600, fill: INK, title: lab !== full ? full : null })); }
       return;

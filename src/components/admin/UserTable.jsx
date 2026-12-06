@@ -1,21 +1,19 @@
+import FilterToolbar from '../filters/FilterToolbar';
+import FilterField from '../filters/FilterField';
+import { SearchBox } from '../filters/FilterBar';
+import Select from '../ui/Select';
 import React from 'react';
 import { useTx, AIcon, StatusBadge, timeText } from './adminBits';
 import { initialsOf } from '../../utils/identity';
 import { USER_STATUSES, userDisplayName, userSummary } from './adminLogic';
 
 export function UserFilters({ value, onChange, shown, total }) {
-  const { tx } = useTx();
-  const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
-  const active = !!(value.q || value.status);
-  return (
-    <div className="adm-filters" role="search" aria-label={tx('users.filters')}>
-      <label className="adm-search"><AIcon name="search" size={15} /><input type="search" value={value.q} onChange={set('q')} placeholder={tx('users.search')} aria-label={tx('users.search')} /></label>
-      <label className="adm-field adm-field--inline"><span>{tx('users.status')}</span>
-        <select className="select adm-select" value={value.status} onChange={set('status')}><option value="">{tx('common.all')}</option>{USER_STATUSES.map((s) => <option key={s} value={s}>{tx(`status.${s}`)}</option>)}</select></label>
-      {active && <button type="button" className="btn btn-sm" onClick={() => onChange({ q: '', status: '' })}>{tx('common.clearFilters')}</button>}
-      <span className="adm-muted adm-filters__count" role="status">{tx('users.count', { n: shown, total })}</span>
-    </div>
-  );
+  const { tx, lang, ar } = useTx();
+  return <FilterToolbar lang={lang} label={tx('users.filters')}
+    primary={<FilterField id="users-status" label={tx('users.status')} value={value.status} onChange={status => onChange({ ...value, status })} options={[{value:'',label:tx('common.all')},...USER_STATUSES.map(status=>({value:status,label:tx(`status.${status}`)}))]} lang={lang} />}
+    search={<SearchBox id="users-search" label={tx('common.search')} value={value.q} onChange={q => onChange({ ...value, q })} placeholder={tx('users.search')} lang={lang} />}
+    clearLabel={tx('common.clearFilters')} showClear={!!(value.q || value.status)} onClear={() => onChange({ q: '', status: '' })}
+    resultCount={tx('users.count', { n: shown, total })} />;
 }
 
 /** the users table: name · username / e-mail · role · «Role · Amanah · municipalities» summary · status (symbol + text) · last sign-in (Riyadh) · actions */

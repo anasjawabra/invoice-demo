@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useL } from '../../utils/bi';
 import { shownActor } from '../../utils/actor';
@@ -35,7 +36,7 @@ export function WorkflowBanner({ assess }) {
   }[banner.key];
   return (
     <div className={`wf-banner wf-banner--${tone}`} role="status" aria-live="polite" id="wf-banner">
-      <div className="wf-banner__head"><span className="wf-banner__icon" aria-hidden="true">{tone === 'ok' ? '✓' : '!'}</span><b>{B(banner)}</b>
+      <div className="wf-banner__head"><span className="wf-banner__icon" aria-hidden="true">{tone === 'ok' ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />}</span><b>{B(banner)}</b>
         <span className="rv-tag rv-tag--warn">{L('Validation of the Sanad reference — before any document', 'التحقق من مرجع سند — قبل أي مستند')}</span></div>
       {showAmounts && (
         <div className="wf-banner__nums" role="group" aria-label={L('Amounts', 'المبالغ')}>
@@ -83,10 +84,10 @@ export function ManualSearch({ c, rev, onMessage, setTick, recommended = false, 
   return (
     <details className={`ed-more wf-manual${recommended ? ' wf-manual--rec' : ''}`} open={recommended || undefined} id="manual-search">
       <summary>{recommended ? L('Search for the invoice by hand (recommended here)', 'البحث اليدوي عن الفاتورة (موصى به هنا)') : L('Search for an invoice by hand', 'البحث اليدوي عن فاتورة')}</summary>
-      <div className="ed-more__body" style={{ display: 'grid', gap: 10 }}>
+      <div className="ed-more__body" style={{ display: 'grid', gap: 12 }}>
         <div className="muted" style={{ fontSize: 13 }}>{L('Search the invoices by invoice number, Sadad number or payer. The numbers you add go through the same checks as every other reference; nothing is linked or excluded until you confirm.', 'ابحث في الفواتير برقم الفاتورة أو رقم السداد أو الدافع. الأرقام التي تضيفها تمر بالفحوص نفسها كأي مرجع، ولا يُربط شيء ولا يُستبعد حتى تؤكد.')}</div>
         <form className="oj-row" onSubmit={search} role="search">
-          <label style={{ flex: '1 1 280px', display: 'grid', gap: 3, fontSize: 13 }}>{L('Invoice number, Sadad number or payer', 'رقم الفاتورة أو رقم السداد أو الدافع')}
+          <label style={{ flex: '1 1 280px', display: 'grid', gap: 4, fontSize: 13 }}>{L('Invoice number, Sadad number or payer', 'رقم الفاتورة أو رقم السداد أو الدافع')}
             <input className="input" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder="177-407580123348" disabled={!canReview} aria-label={L('Search the invoices', 'البحث في الفواتير')} /></label>
           <button type="submit" className="btn btn-sm" disabled={!canReview || busy || !q.trim()}>{busy ? L('Searching…', 'جارٍ البحث…') : L('Search', 'بحث')}</button>
         </form>
@@ -108,7 +109,7 @@ export function ManualSearch({ c, rev, onMessage, setTick, recommended = false, 
             )}
           </div>
         )}
-        <label style={{ display: 'grid', gap: 3, fontSize: 13 }}>{L('Explanation (required): why is this the right invoice / number?', 'الشرح (مطلوب): لماذا هذه هي الفاتورة / الرقم الصحيح؟')}
+        <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>{L('Explanation (required): why is this the right invoice / number?', 'الشرح (مطلوب): لماذا هذه هي الفاتورة / الرقم الصحيح؟')}
           <textarea className="input" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} disabled={!canReview} aria-required="true" /></label>
         {err && <div role="alert" className="rp-bad" style={{ fontSize: 13 }}>{err}</div>}
         <div className="oj-row">
@@ -152,7 +153,7 @@ export function ConfirmSummary({ summary, rows, pendingN, confirmedN, ack, setAc
         <div className="wf-ack" role="group" aria-label={L('Acknowledge the difference', 'الإقرار بالفرق')}>
           <label className="wf-ack__check"><input type="checkbox" checked={!!ack.acknowledged} onChange={(e) => setAck({ ...ack, acknowledged: e.target.checked })} />
             <span>{L(`I acknowledge a difference of ${sar(Math.abs(summary.difference))} between the invoices' value and the enforcement order amount.`, `أُقرّ بوجود فرق قدره ${sar(Math.abs(summary.difference))} بين قيمة الفواتير وقيمة أمر التنفيذ.`)}</span></label>
-          <label style={{ display: 'grid', gap: 3, fontSize: 13 }}>{L('Reason for confirming despite the difference (required)', 'سبب التأكيد رغم الفرق (مطلوب)')}
+          <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>{L('Reason for confirming despite the difference (required)', 'سبب التأكيد رغم الفرق (مطلوب)')}
             <textarea className="input" rows={2} value={ack.reason || ''} onChange={(e) => setAck({ ...ack, reason: e.target.value })} aria-required="true" /></label>
         </div>
       )}
@@ -199,7 +200,7 @@ export function CorrectionNote({ corr }) {
   if (!corr) return null;
   return (
     <div className="wf-corr" style={{ fontSize: 12 }}>
-      <b>{L('Corrected', 'صُحِّح')}</b>: <span dir="ltr">{corr.from}</span> → <span dir="ltr"><b>{corr.to}</b></span> <span className="muted">({corr.origin})</span>
+      <b>{L('Corrected', 'صُحِّح')}</b>: <span dir="ltr">{corr.from}</span> <GlyphIcon glyph="→" /> <span dir="ltr"><b>{corr.to}</b></span> <span className="muted">({corr.origin})</span>
       <div className="muted">{L('Reason', 'السبب')}: {corr.reason} — {shownActor(corr.by)} · <span dir="ltr">{fmtRiyadh(corr.at)}</span></div>
       <div className="muted">{L('The original reference is kept unchanged.', 'يبقى المرجع الأصلي دون تغيير.')}</div>
     </div>

@@ -62,42 +62,42 @@ export function buildCharts(a, ar) {
     { label: L2('المستبعد بقواعد معتمدة', 'Excluded under approved rules'), v: -P.excludedUnpaid.amount, d: D({ population: 'excluded' }, L2('المستبعد غير المسدد بقواعد معتمدة', 'Excluded unpaid under approved rules'), { count: P.excludedUnpaid.count, amount: P.excludedUnpaid.amount, basis: 'excluded' }) },
     { label: L2('صافي غير المسدد', 'Net unpaid'), v: P.netUnpaid.amount, d: D({}, L2('صافي غير المسدد', 'Net unpaid'), { count: P.netUnpaid.count, amount: P.netUnpaid.amount, basis: 'net' }) }
   ];
-  out.waterfall = { block: { type: 'chart', kind: 'waterfall', title: ar ? 'من إجمالي غير المسدد إلى صافي غير المسدد' : 'From gross unpaid to net unpaid', labels: wfSteps.map((s) => pick(s.label, ar)), series: [{ label: ar ? 'المبلغ' : 'Amount', values: wfSteps.map((s) => s.v) }], totals: [true, false, true] }, pick: (s) => wfSteps[s.i]?.d || null };
+  out.waterfall = { block: { type: 'chart', kind: 'waterfall', stepRoles: ['uncollected', 'exclusions', 'uncollected'], title: ar ? 'من إجمالي غير المسدد إلى صافي غير المسدد' : 'From gross unpaid to net unpaid', labels: wfSteps.map((s) => pick(s.label, ar)), series: [{ label: ar ? 'المبلغ' : 'Amount', values: wfSteps.map((s) => s.v) }], totals: [true, false, true] }, pick: (s) => wfSteps[s.i]?.d || null };
 
   // 2 · net unpaid by due position (stacked, additive)
   const dueParts = [
-    { key: 'overdue', label: L2('متأخر', 'Overdue'), role: 'exclusions', amount: P.overdue.amount, count: P.overdue.count, nc: { due: 'overdue' } },
-    { key: 'not_due', label: L2('لم يحن استحقاقه', 'Not yet due'), role: 'total', amount: P.notYetDue.amount, count: P.notYetDue.count, nc: { due: 'not_due' } },
-    ...(P.dueUnknown.count > 0 ? [{ key: 'unknown', label: L2('تاريخ الاستحقاق غير متاح', 'Due date unavailable'), amount: P.dueUnknown.amount, count: P.dueUnknown.count, nc: { due: 'unknown' } }] : [])
+    { key: 'overdue', label: L2('متأخر', 'Overdue'), role: 'overdue', amount: P.overdue.amount, count: P.overdue.count, nc: { due: 'overdue' } },
+    { key: 'not_due', label: L2('لم يحن استحقاقه', 'Not yet due'), role: 'notDue', amount: P.notYetDue.amount, count: P.notYetDue.count, nc: { due: 'not_due' } },
+    ...(P.dueUnknown.count > 0 ? [{ key: 'unknown', role: 'dueUnknown', label: L2('تاريخ الاستحقاق غير متاح', 'Due date unavailable'), amount: P.dueUnknown.amount, count: P.dueUnknown.count, nc: { due: 'unknown' } }] : [])
   ];
   out.due = { block: { type: 'chart', kind: 'stacked_hbar', title: ar ? 'صافي غير المسدد حسب موقف الاستحقاق' : 'Net unpaid by due position', labels: [ar ? 'صافي غير المسدد' : 'Net unpaid'], series: dueParts.map((p) => ({ label: pick(p.label, ar), role: p.role, values: [p.amount] })) },
     pick: (s) => { if (s.j == null || s.kind === 'label') return D({}, L2('صافي غير المسدد', 'Net unpaid'), { count: P.netUnpaid.count, amount: P.netUnpaid.amount, basis: 'net' }); const p = dueParts[s.j]; return p ? D(p.nc, L2(`صافي غير المسدد — ${p.label.ar}`, `Net unpaid — ${p.label.en}`), { count: p.count, amount: p.amount, basis: 'net' }) : null; } };
 
   // 3 · net unpaid by documented non-collection reason, ranked (primary allocation: sums to the net)
   const reasons = a.reasons.slice().sort((x, y) => y.amount - x.amount || (x.documented === y.documented ? 0 : x.documented ? -1 : 1));
-  out.reasons = { block: { type: 'chart', kind: 'hbar', title: ar ? 'صافي غير المسدد حسب سبب عدم التحصيل الموثَّق' : 'Net unpaid by documented non-collection reason', labels: reasons.map(lg), series: [{ label: ar ? 'صافي غير المسدد' : 'Net unpaid', role: 'net', values: reasons.map((r) => r.amount) }], keys: reasons.map((r) => r.key) },
+  out.reasons = { block: { type: 'chart', kind: 'hbar', title: ar ? 'صافي غير المسدد حسب سبب عدم التحصيل الموثَّق' : 'Net unpaid by documented non-collection reason', labels: reasons.map(lg), series: [{ label: ar ? 'صافي غير المسدد' : 'Net unpaid', role: 'uncollected', values: reasons.map((r) => r.amount) }], keys: reasons.map((r) => r.key) },
     pick: (s) => { const r = reasons[s.i]; return r ? D(r.filter.nc, L2(r.labelAr, r.labelEn), { count: r.count, amount: r.amount, basis: 'net' }) : null; }, rows: reasons };
 
   // 4 · aging buckets of net unpaid
-  out.aging = { block: { type: 'chart', kind: 'hbar', title: ar ? 'صافي غير المسدد حسب التقادم' : 'Net unpaid by aging', labels: a.aging.map(lg), series: [{ label: ar ? 'صافي غير المسدد' : 'Net unpaid', role: 'net', values: a.aging.map((x) => x.amount) }], keys: a.aging.map((x) => x.key) },
+  out.aging = { block: { type: 'chart', kind: 'hbar', title: ar ? 'صافي غير المسدد حسب التقادم' : 'Net unpaid by aging', labels: a.aging.map(lg), series: [{ label: ar ? 'صافي غير المسدد' : 'Net unpaid', role: 'uncollected', values: a.aging.map((x) => x.amount) }], keys: a.aging.map((x) => x.key) },
     pick: (s) => { const x = a.aging[s.i]; return x ? D(x.filter.nc, L2(`التقادم: ${x.labelAr}`, `Aging: ${x.labelEn}`), { count: x.count, amount: x.amount, basis: 'net' }) : null; } };
 
   // 5 · overdue exposure by Amanah / revenue source / municipality (ranked by overdue; the net-unpaid figure stays in the table fold)
   const am = top(a.byAmanah.filter((x) => x.overdue > 0), 10, 'overdue');
-  out.amanah = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب الأمانة (الأعلى 10)' : 'Overdue by Amanah (top 10)', labels: am.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'exclusions', values: am.map((x) => x.overdue) }], keys: am.map((x) => x.key) },
+  out.amanah = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب الأمانة (الأعلى 10)' : 'Overdue by Amanah (top 10)', labels: am.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'overdue', values: am.map((x) => x.overdue) }], keys: am.map((x) => x.key) },
     pick: (s) => { const x = am[s.i]; return x ? D({ due: 'overdue' }, L2(`المتأخر — ${x.labelAr}`, `Overdue — ${x.labelEn}`), { amount: x.overdue, basis: 'net' }, x.scopePatch) : null; }, rows: am };
   const so = top(a.bySource.filter((x) => x.overdue > 0), 8, 'overdue');
-  out.source = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب مصدر الإيراد' : 'Overdue by revenue source', labels: so.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'exclusions', values: so.map((x) => x.overdue) }], keys: so.map((x) => x.key) },
+  out.source = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب مصدر الإيراد' : 'Overdue by revenue source', labels: so.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'overdue', values: so.map((x) => x.overdue) }], keys: so.map((x) => x.key) },
     pick: (s) => { const x = so[s.i]; return x ? D({ ...x.filter.nc, due: 'overdue' }, L2(`المتأخر — ${x.labelAr}`, `Overdue — ${x.labelEn}`), { amount: x.overdue, basis: 'net' }) : null; }, rows: so };
   const mu = top(a.byMunicipality.filter((x) => x.overdue > 0), 10, 'overdue');
   const muniScope = (x) => ({ amanah: x.amanah, muni: x.key }); // every row is a valid filter value now: a reference municipality or one of the explicit groups (not specified · issued directly · needs review)
-  out.muni = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب البلدية (الأعلى 10)' : 'Overdue by municipality (top 10)', labels: mu.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'exclusions', values: mu.map((x) => x.overdue) }], keys: mu.map((x) => x.key) },
+  out.muni = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب البلدية (الأعلى 10)' : 'Overdue by municipality (top 10)', labels: mu.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'overdue', values: mu.map((x) => x.overdue) }], keys: mu.map((x) => x.key) },
     pick: (s) => { const x = mu[s.i]; if (!x) return null; const sc = muniScope(x); return sc ? D({ due: 'overdue' }, L2(`المتأخر — ${x.labelAr}`, `Overdue — ${x.labelEn}`), { amount: x.overdue, basis: 'net' }, sc) : { unsupported: true, reason: L2('هذا البند بلا بلدية محددة، فلا يوجد مرشّح لفواتيره', 'This item has no municipality, so there is no filter for its invoices') }; }, rows: mu };
 
   // 6 · Amanah × aging heat map (amounts; a cell with no invoice is hatched, never zero)
   const H = a.heat; const colKeep = H.cols.map((_, j) => (H.cols[j] !== 'unavailable' || H.values.some((r) => r[j] != null)));
   const cols = H.cols.map((k, j) => ({ key: k, j })).filter((c) => colKeep[c.j]);
-  out.heat = { block: { type: 'chart', kind: 'heatmap', valueKind: 'amount', title: ar ? 'صافي غير المسدد: الأمانة × التقادم' : 'Net unpaid: Amanah × aging', labels: cols.map((c) => pick(H.colLabels[c.j], ar)), series: H.rows.map((r, i) => ({ label: lg(r), values: cols.map((c) => H.values[i][c.j]) })), keys: cols.map((c) => c.key) },
+  out.heat = { block: { type: 'chart', kind: 'heatmap', valueKind: 'amount', colorRole: 'uncollected', title: ar ? 'صافي غير المسدد: الأمانة × التقادم' : 'Net unpaid: Amanah × aging', labels: cols.map((c) => pick(H.colLabels[c.j], ar)), series: H.rows.map((r, i) => ({ label: lg(r), values: cols.map((c) => H.values[i][c.j]) })), keys: cols.map((c) => c.key) },
     pick: (s) => {
       const r = H.rows[s.i]; if (!r) return null;
       if (s.j == null || s.kind === 'label') { const tot = H.values[s.i].reduce((t, v) => t + (v || 0), 0); return D({}, L2(`صافي غير المسدد — ${r.labelAr}`, `Net unpaid — ${r.labelEn}`), { amount: tot, basis: 'net' }, { amanah: r.key }); }

@@ -28,7 +28,7 @@ import FurasProduct from './pages/furas/FurasProduct';
 import UserManagement from './pages/admin/UserManagement';
 import RolesPermissions from './pages/admin/RolesPermissions';
 
-// Investment contracts read the local Databank exports (server/furasData.js); the product page of Furas is built on them, every other product on the generated invoices
+// Investment contracts use browser-local preview data; the Furas product page still reads the local Databank exports, every other product uses generated invoices.
 function ProductRoute() { const { key } = useParams(); return key === 'foras' ? <FurasProduct /> : <ProductPage />; }
 
 function ProtectedRoute({ children }) {

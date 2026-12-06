@@ -6,6 +6,7 @@
 import { registerDraw, drawKit } from './chartDraw';
 import { registerChartFormat } from '../data/reportFormat';
 import { chartUnit, unitLabel, fmtSar, fmtInt } from './money';
+import { CHART_COLORS } from './chartColors';
 
 const { esc, f, tw, PALETTE, INK, MUTE, GRID, AXIS, DEC, TOTAL, colorOf, niceScale, wrapText, cutStr, finish, onColor, mix, legendPlan, catLayout, catDraw, marker } = drawKit;
 
@@ -223,7 +224,7 @@ function areaChart(c, stacked) {
       const tip = `${labels[p.i]} — ${name}: ${tipV(ax, v)}${stacked && share > 0 ? ` · ${pctS(v / share)}` : ''}`;
       out += marker(c, b.markers === true ? l.k : 0, p.x, p.yu, 3.6, b.markers === true ? col : col, { stroke: b.markers === true ? '#fff' : 'none', sw: 1, op: b.markers === true ? null : 0, title: tip, d: { i: p.i, j: l.k } });
     });
-    if (!stacked && labelsOn(c)) { const lastI = up.reduce((m, p, i) => (p ? i : m), -1); const lastP = up[lastI]; if (lastP) out += c.num(lastP.x, lastP.yu - 9, ax.tick(val(lastI)), { size: 10.5, align: 'm', fill: col === '#FDB022' ? '#8A5A00' : col, weight: 600 }); }
+    if (!stacked && labelsOn(c)) { const lastI = up.reduce((m, p, i) => (p ? i : m), -1); const lastP = up[lastI]; if (lastP) out += c.num(lastP.x, lastP.yu - 9, ax.tick(val(lastI)), { size: 10.5, align: 'm', fill: INK, weight: 600 }); }
   });
   if (!stacked) layers.forEach((l) => labels.forEach((lab, i) => { if (!isNum(l.s.values?.[i]) && series.some((s) => isNum(s.values?.[i]))) { const col = colorOf(l.s, l.k); const x = fr.xc(i); out += c.line(x - 6, fr.y0 - 3, x + 6, fr.y0 - 3, col, { sw: 2, dash: '3 2' }) + hit(c, x - 8, fr.y0 - 10, 16, 14, `${lab} — ${c.serLabel(l.s)}: — (${L('لا بيانات — ليست صفراً', 'no data — not zero')})`); } })); // a gap in one series is marked at the baseline (a dashed tick in its colour)
   labels.forEach((lab, i) => { if (stacked ? !valid[i] : !series.some((s) => isNum(s.values?.[i]))) out += c.text(fr.xc(i), fr.y0 - 4, '—', { size: 11, align: 'm', fill: MUTE, title: `${lab}: ${L('بيانات ناقصة (ليست صفراً)', 'missing data (not zero)')}` }); });
@@ -272,7 +273,7 @@ function comboChart(c) {
     pts.forEach((p, i) => {
       if (!p) { out += c.text(fr.xc(i), fr.y0 - 4, '—', { size: 10.5, align: 'm', fill: MUTE, title: `${labels[i]} — ${c.serLabel(s)}: —` }); return; }
       out += marker(c, li, p[0], p[1], 4.2, s.dashed ? '#fff' : col, { stroke: col, title: `${labels[i]} — ${c.serLabel(s)}: ${tipV(sp, p[2])}`, d: { i, j: k } });
-      if (labelsOn(c) && i === lastI) out += c.num(p[0], p[1] - 10, sp.tick(p[2]), { size: 10.5, align: 'm', fill: col === '#FDB022' ? '#8A5A00' : col, weight: 600 });
+      if (labelsOn(c) && i === lastI) out += c.num(p[0], p[1] - 10, sp.tick(p[2]), { size: 10.5, align: 'm', fill: INK, weight: 600 });
     });
   });
   return closeV(c, fr, out, labels);
@@ -297,7 +298,7 @@ function paretoChart(c) {
   if (!s || !n || !plan.order.some((x) => x.v != null)) return c.noData();
   if (plan.neg) return notice(c, L('لا يمكن رسم مخطط باريتو', 'A Pareto chart cannot be drawn'), [L('توجد قيم سالبة؛ باريتو يتطلب قيماً غير سالبة.', 'Negative values exist; a Pareto chart needs nonnegative values.')]);
   const ax = withBasis(c, axisSpec(b.valueKind || 'amount', plan.order.map((x) => x.v).filter(isNum), lang, b.valueTitle)); const ax2 = axisSpec('rate', [], lang, L('النسبة التراكمية من الإجمالي (%)', 'Cumulative share of total (%)'));
-  const sc = fixCount(niceScale(0, Math.max(...plan.order.map((x) => x.v ?? 0))), ax); const col = colorOf(s, 0); const lcol = PALETTE[4];
+  const sc = fixCount(niceScale(0, Math.max(...plan.order.map((x) => x.v ?? 0))), ax); const col = colorOf(s, 0); const lcol = '#384250';
   const items = [{ label: c.serLabel(s), color: col, kind: 'rect' }, { label: `${ax2.title}`, color: lcol, kind: 'line', shape: 0 }];
   const reachTxt = plan.total > 0 && plan.reach >= 0 ? (plan.other && plan.order[plan.reach] === plan.other ? L(`لا يُبلغ 80% إلا بإضافة مجموعة «${plan.other.l}»`, `80 % is reached only with the «${plan.other.l}» group`) : L(`${plan.reach + 1} من ${plan.mainCount} بنداً تبلغ 80% من الإجمالي`, `${plan.reach + 1} of ${plan.mainCount} items reach 80 % of the total`)) : null;
   const note = noteBlock(c, [reachTxt, plan.total === 0 ? L('الإجمالي 0 — لا تُحسب الحصص التراكمية.', 'The total is 0 — cumulative shares are not defined.') : null, plan.order.some((x) => x.v == null) ? L('البنود ذات «—» بلا بيانات وهي خارج حساب الإجمالي.', 'Items marked «—» have no data and are outside the total.') : null]);
@@ -340,7 +341,7 @@ function histChart(c) {
     const extra = p.yKind === 'amount' && x.count != null ? ` · ${L('العدد', 'count')}: ${fmtInt(x.count)}` : '';
     if (v == null) { out += c.text(x0 + fr.band / 2, fr.y0 - 4, '—', { size: 10.5, align: 'm', fill: MUTE, title: `${tipHead}: —` }); return; }
     if (v === 0) { out += hit(c, x0, fr.top, fr.band, fr.ph, `${tipHead}: ${tipV(p.ay, 0)}${extra}`); if (labelsOn(c) && n <= 30) out += c.num(x0 + fr.band / 2, fr.y0 - 4, '0', { size: 10.5, align: 'm' }); return; } // an empty bin stays on the axis, labelled 0
-    const y = fr.yOf(v); out += c.rect(x0, Math.min(y, fr.y0), fr.band, Math.max(1, Math.abs(fr.y0 - y)), PALETTE[0], { stroke: '#fff', sw: 0.8, title: `${tipHead}: ${tipV(p.ay, v)}${extra}`, d: { i, j: 0 } });
+    const y = fr.yOf(v); out += c.rect(x0, Math.min(y, fr.y0), fr.band, Math.max(1, Math.abs(fr.y0 - y)), colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0), { stroke: '#fff', sw: 0.8, title: `${tipHead}: ${tipV(p.ay, v)}${extra}`, d: { i, j: 0 } });
     const txt = p.ay.tick(v); if (labelsOn(c) && n <= 30 && tw(txt, 10.5) <= fr.band + 2) out += c.num(x0 + fr.band / 2, v > 0 ? y - 4 : y + 12, txt, { size: 10.5, align: 'm', weight: 500 });
   });
   const ay = fr.axisY; let xAxis = '';
@@ -371,14 +372,14 @@ function boxChart(c) {
   if (!p.drawn.length) return notice(c, L('لا تتوفر مجموعة بملاحظات كافية', 'No group has enough observations'), cap.filter(Boolean).concat(L('يلزم 5 ملاحظات على الأقل لرسم الصندوق.', 'At least 5 observations are needed to draw a box.')));
   const horiz = b.orientation === 'h' ? true : b.orientation === 'v' ? false : p.drawn.length > 8; const [lo, hi] = rangeOf(p.vals); const sc = fixCount(niceFree(lo, hi), ax);
   const anatomy = L('الصندوق: من الربيع الأول إلى الثالث · الخط الداخلي: الوسيط · الشعيرتان: أدنى وأعلى قيمة · الدوائر: قيم شاذة', 'Box: first to third quartile · inner line: median · whiskers: minimum and maximum · circles: outliers');
-  const note = noteBlock(c, [anatomy, ...cap]); const fillc = mix(PALETTE[0], '#FFFFFF', 0.72); const tipOf = (x) => { const g = x.g; return `${x.label} (n=${x.n})\n${L('الأدنى', 'Min')}: ${tipV(ax, g.min)}\nQ1: ${tipV(ax, g.q1)}\n${L('الوسيط', 'Median')}: ${tipV(ax, g.median)}\nQ3: ${tipV(ax, g.q3)}\n${L('الأعلى', 'Max')}: ${tipV(ax, g.max)}${x.out.length ? `\n${L('قيم شاذة', 'Outliers')}: ${x.out.map((v) => tipV(ax, v)).join('، ')}` : ''}`; };
+  const note = noteBlock(c, [anatomy, ...cap]); const fillc = mix(colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0), '#FFFFFF', 0.72); const tipOf = (x) => { const g = x.g; return `${x.label} (n=${x.n})\n${L('الأدنى', 'Min')}: ${tipV(ax, g.min)}\nQ1: ${tipV(ax, g.q1)}\n${L('الوسيط', 'Median')}: ${tipV(ax, g.median)}\nQ3: ${tipV(ax, g.q3)}\n${L('الأعلى', 'Max')}: ${tipV(ax, g.max)}${x.out.length ? `\n${L('قيم شاذة', 'Outliers')}: ${x.out.map((v) => tipV(ax, v)).join('، ')}` : ''}`; };
   if (!horiz) {
     const gs = p.drawn; const labels = gs.map((x) => x.label); const fr = frameV(c, { sc, ax, labels, items: [], note }); let out = fr.grid; const bw = Math.max(4, Math.min(60, fr.band * 0.55)); const cw = bw * 0.45;
     gs.forEach((x, pos) => {
       const cx = fr.xc(pos); const g = x.g; const tip = tipOf(x); const Y = fr.yOf;
       out += c.line(cx, Y(g.min), cx, Y(g.q1), INK, { sw: 1.4 }) + c.line(cx, Y(g.q3), cx, Y(g.max), INK, { sw: 1.4 }) + c.line(cx - cw / 2, Y(g.min), cx + cw / 2, Y(g.min), INK, { sw: 1.4 }) + c.line(cx - cw / 2, Y(g.max), cx + cw / 2, Y(g.max), INK, { sw: 1.4 });
-      out += c.rect(cx - bw / 2, Y(g.q3), bw, Math.max(1.5, Y(g.q1) - Y(g.q3)), fillc, { stroke: PALETTE[0], sw: 1.6, title: tip, d: { i: x.i, j: 0 } }) + c.line(cx - bw / 2, Y(g.median), cx + bw / 2, Y(g.median), INK, { sw: 2.6 });
-      x.out.forEach((v) => { out += marker(c, 0, cx, Y(v), 3.2, '#fff', { stroke: PALETTE[0], sw: 1.4, title: `${x.label}: ${L('قيمة شاذة', 'outlier')} ${tipV(ax, v)}`, d: { i: x.i, j: 1 } }); });
+      out += c.rect(cx - bw / 2, Y(g.q3), bw, Math.max(1.5, Y(g.q1) - Y(g.q3)), fillc, { stroke: colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0), sw: 1.6, title: tip, d: { i: x.i, j: 0 } }) + c.line(cx - bw / 2, Y(g.median), cx + bw / 2, Y(g.median), INK, { sw: 2.6 });
+      x.out.forEach((v) => { out += marker(c, 0, cx, Y(v), 3.2, '#fff', { stroke: colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0), sw: 1.4, title: `${x.label}: ${L('قيمة شاذة', 'outlier')} ${tipV(ax, v)}`, d: { i: x.i, j: 1 } }); });
       if (labelsOn(c) && bw >= 28) out += c.num(cx + bw / 2 + 3, Y(g.median) + 4, ax.tick(g.median), { size: 10, align: 's', fill: MUTE });
     });
     return closeV(c, fr, out, labels, note);
@@ -388,8 +389,8 @@ function boxChart(c) {
   rows.forEach((x, pos) => {
     const cy = fr.top + pos * fr.rh + fr.rh / 2; const g = x.g; const X = fr.xOf; const tip = tipOf(x); out += rowLabel(c, fr, pos, x.label);
     out += c.line(X(g.min), cy, X(g.q1), cy, INK, { sw: 1.4 }) + c.line(X(g.q3), cy, X(g.max), cy, INK, { sw: 1.4 }) + c.line(X(g.min), cy - bh / 4, X(g.min), cy + bh / 4, INK, { sw: 1.4 }) + c.line(X(g.max), cy - bh / 4, X(g.max), cy + bh / 4, INK, { sw: 1.4 });
-    out += c.rect(X(g.q1), cy - bh / 2, Math.max(1.5, X(g.q3) - X(g.q1)), bh, fillc, { stroke: PALETTE[0], sw: 1.6, title: tip, d: { i: x.i, j: 0 } }) + c.line(X(g.median), cy - bh / 2, X(g.median), cy + bh / 2, INK, { sw: 2.6 });
-    x.out.forEach((v) => { out += marker(c, 0, X(v), cy, 3.2, '#fff', { stroke: PALETTE[0], sw: 1.4, title: `${x.label}: ${L('قيمة شاذة', 'outlier')} ${tipV(ax, v)}`, d: { i: x.i, j: 1 } }); });
+    out += c.rect(X(g.q1), cy - bh / 2, Math.max(1.5, X(g.q3) - X(g.q1)), bh, fillc, { stroke: colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0), sw: 1.6, title: tip, d: { i: x.i, j: 0 } }) + c.line(X(g.median), cy - bh / 2, X(g.median), cy + bh / 2, INK, { sw: 2.6 });
+    x.out.forEach((v) => { out += marker(c, 0, X(v), cy, 3.2, '#fff', { stroke: colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0), sw: 1.4, title: `${x.label}: ${L('قيمة شاذة', 'outlier')} ${tipV(ax, v)}`, d: { i: x.i, j: 1 } }); });
   });
   return fin(c, fr.H, out + fr.leg.draw(fr.legY) + note2.draw(fr.noteY));
 }
@@ -421,7 +422,7 @@ function xyChart(c, bubble) {
   scx.ticks.forEach((t, k) => { const x = X(t); out += c.line(x, top, x, top + ph, GRID); if (k % xstep === 0) out += c.num(x, top + ph + 15, xs[k], { size: 11, fill: MUTE, align: 'm' }); });
   out += c.line(ms, top + ph, ms + pw, top + ph, AXIS, { sw: 1.4 }) + c.line(ms, top, ms, top + ph, AXIS, { sw: 1.4 });
   out += head(c, ms + pw / 2, top + ph + 34, ax.title, { align: 'm', maxW: pw });
-  const col = PALETTE[0]; const order = [...p.ok].sort((a, z) => (bubble ? z.size - a.size : 0)); const placed = []; const lh = 11;
+  const col = colorOf(b.series?.[0] || { role: b.colorRole || 'neutral' }, 0); const order = [...p.ok].sort((a, z) => (bubble ? z.size - a.size : 0)); const placed = []; const lh = 11;
   const labelFor = new Set(bubble ? [...p.ok].sort((a, z) => z.size - a.size).slice(0, Math.min(6, p.ok.length)).map((q) => q.i) : (p.ok.length <= 10 ? p.ok.map((q) => q.i) : [p.ok.reduce((m, q) => (q.y > m.y ? q : m)).i, p.ok.reduce((m, q) => (q.y < m.y ? q : m)).i, p.ok.reduce((m, q) => (q.x > m.x ? q : m)).i, p.ok.reduce((m, q) => (q.x < m.x ? q : m)).i]));
   const lblSvg = []; const tipOf = (q) => `${q.label ?? ''}\n${ax.title.split(' — ')[0]}: ${tipV(ax, q.x)}\n${ay.title.split(' — ')[0]}: ${tipV(ay, q.y)}${bubble ? `\n${(b.sizeTitle || L('الحجم', 'Size'))}: ${tipV(as, q.size)}` : ''}`;
   order.forEach((q) => {
@@ -464,15 +465,15 @@ function bulletChart(c) {
   if (!p.drawn.length) return notice(c, L('لا توجد صفوف بمستهدف معتمد', 'No row has an approved target'), [cap, L('لا يُرسم مخطط رصاصي دون مستهدف معتمد.', 'A bullet chart is not drawn without an approved target.')].filter(Boolean));
   const rows = p.drawn.slice(0, MAXROWS); const hiddenRows = p.drawn.length - rows.length; const [lo, hi] = rangeOf(p.vals); const sc = fixCount(niceScale(Math.min(0, lo), Math.max(0, hi)), ax);
   const bandNames = []; rows.forEach((x) => x.ranges.forEach((r, k) => { if (r.label && !bandNames.some((z) => z.label === r.label)) bandNames.push({ label: r.label, k, n: x.ranges.length }); }));
-  const bandCol = (k, n) => mix('#B7BDC8', '#F2F4F7', n > 1 ? k / (n - 1) : 0.55);
-  const items = [...bandNames.map((z) => ({ label: z.label, color: bandCol(z.k, z.n), kind: 'rect' })), { label: L('الفعلي', 'Actual'), color: TOTAL, kind: 'rect' }, { label: b.targetLabel ? tl(b.targetLabel) : L('المستهدف المعتمد', 'Approved target'), color: INK, kind: 'rect' }];
+  const bandCol = (k, n) => mix('#9DA4AE', '#F3F4F6', n > 1 ? k / (n - 1) : 0.55);
+  const items = [...bandNames.map((z) => ({ label: z.label, color: bandCol(z.k, z.n), kind: 'rect' })), { label: L('الفعلي', 'Actual'), color: CHART_COLORS.collected, kind: 'rect' }, { label: b.targetLabel ? tl(b.targetLabel) : L('المستهدف المعتمد', 'Approved target'), color: INK, kind: 'rect' }];
   const note = noteBlock(c, [cap, moreNote(c, hiddenRows)]); const fr = frameH(c, { n: rows.length, rowH: 56, sc, ax, items, note }); let out = fr.grid;
   rows.forEach((x, pos) => {
     const top = fr.top + pos * fr.rh; const bandH = Math.min(24, fr.rh * 0.42); const by = top + 6; const cy = by + bandH / 2; out += rowLabel(c, fr, pos, x.label, { weight: 600 });
     const track = x.ranges.length ? x.ranges : [{ to: sc.hi }];
-    track.slice().reverse().forEach((r, ri) => { const k = track.length - 1 - ri; const to = Math.min(sc.hi, r.to); out += c.rect(fr.x0, by, Math.max(0, fr.xOf(to) - fr.x0), bandH, x.ranges.length ? bandCol(k, track.length) : '#F2F4F7', { title: x.ranges.length ? `${x.label} — ${r.label ?? ''}: ≤ ${tipV(ax, r.to)}` : null }); });
+    track.slice().reverse().forEach((r, ri) => { const k = track.length - 1 - ri; const to = Math.min(sc.hi, r.to); out += c.rect(fr.x0, by, Math.max(0, fr.xOf(to) - fr.x0), bandH, x.ranges.length ? bandCol(k, track.length) : '#F3F4F6', { title: x.ranges.length ? `${x.label} — ${r.label ?? ''}: ≤ ${tipV(ax, r.to)}` : null }); });
     const pct = achieved(x); const tip = `${x.label}\n${L('الفعلي', 'Actual')}: ${tipV(ax, x.actual)}\n${L('المستهدف', 'Target')}: ${tipV(ax, x.target)}\n${L('نسبة التحقق', 'Achieved')}: ${pct == null ? '—' : pctS(pct)}${capOf(x) ? `\n${capOf(x)}` : ''}`;
-    if (isNum(x.actual)) { const xa = fr.xOf(x.actual); out += c.rect(Math.min(fr.x0, xa), cy - bandH / 6, Math.max(1.5, Math.abs(xa - fr.x0)), bandH / 3, TOTAL, { title: tip, d: { i: x.i, j: 0 } }); } else out += c.text(fr.x0 + 6, cy + 4, '—', { size: 11, fill: MUTE, title: tip });
+    if (isNum(x.actual)) { const xa = fr.xOf(x.actual); out += c.rect(Math.min(fr.x0, xa), cy - bandH / 6, Math.max(1.5, Math.abs(xa - fr.x0)), bandH / 3, CHART_COLORS.collected, { title: tip, d: { i: x.i, j: 0 } }); } else out += c.text(fr.x0 + 6, cy + 4, '—', { size: 11, fill: MUTE, title: tip });
     const xt = fr.xOf(x.target); out += c.line(xt, by + 1, xt, by + bandH - 1, INK, { sw: 3 }) + hit(c, xt - 4, by, 8, bandH, `${x.label} — ${L('المستهدف', 'Target')}: ${tipV(ax, x.target)}`);
     if (labelsOn(c)) out += c.num(fr.ml, by + bandH + 14, (capOf(x) || `${isNum(x.actual) ? ax.tick(x.actual) : '—'} / ${ax.tick(x.target)} = ${pct == null ? '—' : pctS(pct)}`), { size: 11, align: 's', fill: INK, weight: 600, title: tip });
   });

@@ -10,7 +10,7 @@
 .dr-subtabbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   padding: 4px 0;
 }
 

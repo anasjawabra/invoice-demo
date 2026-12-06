@@ -6,6 +6,7 @@
 // Top five + «view all»; a missing facet is «unavailable», never zero; while loading a skeleton keeps the card height.
 import React, { useMemo, useState } from 'react';
 import { useL } from '../../utils/bi';
+import GlyphIcon from '../GlyphIcon';
 import ReportChart from '../smart/ReportChart';
 import PageChart from '../charts/PageChart';
 import { summaryBlock } from './summaryChart';
@@ -41,8 +42,9 @@ export default function RankedBars({ id, title, caption, dim, items, measure, ro
           </span>
         )}
         {r.available && (r.hiddenCount > 0 || (expanded && r.all.length > TOP_N)) && (
-          <button type="button" className="btn btn-sm btn-ghost il-viewall" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}>
+          <button type="button" className="action-link il-viewall" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}>
             {expanded ? L(`Show top ${TOP_N}`, `عرض أعلى ${nf(TOP_N)} فقط`) : L(`View all (${nf(r.all.length)})`, `عرض الكل (${nf(r.all.length)})`)}
+            <GlyphIcon glyph={expanded ? '▴' : '▾'} />
           </button>
         )}
       </footer>

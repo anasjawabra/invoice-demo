@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 import React from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { useL } from '../../utils/bi';
@@ -23,7 +24,7 @@ export default function InvoiceListTable({ rows, loading, sort, onSort, onOpen, 
   const viewLabel = bi.L('View details', 'عرض التفاصيل');
   const th = (label, key) => (
     <th aria-sort={sort.key === SORTABLE[key] ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" className="rv-link" style={{ font: 'inherit', fontWeight: 700 }} onClick={() => onSort(SORTABLE[key])}>{label}{sort.key === SORTABLE[key] ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button>
+      <button type="button" className="rv-link" style={{ font: 'inherit', fontWeight: 700 }} onClick={() => onSort(SORTABLE[key])}>{label}{sort.key === SORTABLE[key] ? (sort.dir === 'asc' ? <GlyphIcon glyph="▲" /> : <GlyphIcon glyph="▼" />) : ''}</button>
     </th>
   );
   const colCount = excludedMode ? 11 : 13;
@@ -54,7 +55,7 @@ export default function InvoiceListTable({ rows, loading, sort, onSort, onOpen, 
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="row-clickable" onClick={() => onOpen(r)} style={highlightId === r.id ? { background: 'rgba(21, 112, 239, 0.08)' } : undefined}>
-              <td style={{ fontWeight: 700 }} dir="ltr"><button type="button" className="rv-link" onClick={(e) => { e.stopPropagation(); onOpen(r); }} aria-label={`${viewLabel}: ${r.id}`}>{r.id}</button><div className="muted" style={{ fontSize: 11, fontWeight: 400 }} dir="auto">{bi.L('Biller', 'المفوتر')} {r.billerId} · {bi.ar ? r.billerAr : r.billerEn}</div>{r.uploaded ? <span className="rv-tag" style={{ marginInlineStart: 6 }}>{lang === 'ar' ? 'مرفوع' : 'uploaded'}</span> : null}</td>
+              <td style={{ fontWeight: 700 }} dir="ltr"><button type="button" className="rv-link" onClick={(e) => { e.stopPropagation(); onOpen(r); }} aria-label={`${viewLabel}: ${r.id}`}>{r.id}</button><div className="muted" style={{ fontSize: 11, fontWeight: 400 }} dir="auto">{bi.L('Biller', 'المفوتر')} {r.billerId} · {bi.ar ? r.billerAr : r.billerEn}</div>{r.uploaded ? <span className="rv-tag" style={{ marginInlineStart: 8 }}>{lang === 'ar' ? 'مرفوع' : 'uploaded'}</span> : null}</td>
               <td>{lang === 'ar' ? r.payerAr : r.payerEn}</td>
               <td>{lang === 'ar' ? r.amanahAr || r.amanahEn : r.amanahEn || r.amanahAr}{r.entityType === 'entity' && <span className="muted"> ({lang === 'ar' ? r.entityTypeAr : 'entity'})</span>}{r.municipalityEn && <div className="muted" style={{ fontSize: 12 }}>{lang === 'ar' ? r.municipalityAr : r.municipalityEn} · {r.scopeType === 'internal' ? bi.L('internal', 'داخلي') : bi.L('central', 'مركزي')}</div>}</td>
               <td>{bi.ar ? r.productAr : r.productEn}{r.invoiceKindAr && <div className="muted" style={{ fontSize: 11 }}>{r.invoiceKindAr}</div>}</td>
@@ -88,7 +89,7 @@ export default function InvoiceListTable({ rows, loading, sort, onSort, onOpen, 
               {!excludedMode && <td dir="ltr" title={r.dueDate}>{fmtDateText(r.dueDate, lang === 'ar' ? 'ar' : 'en')}</td>}
               {!excludedMode && <td dir="ltr">{r.daysOverdue > 0 ? r.daysOverdue : '—'}</td>}
               <td className="row-view">
-                <span className="row-view__link">{viewLabel}<span className="row-view__chev" aria-hidden="true">›</span></span>
+                <span className="row-view__link">{viewLabel}<span className="row-view__chev" aria-hidden="true"><GlyphIcon glyph="›" /></span></span>
               </td>
             </tr>
           ))}

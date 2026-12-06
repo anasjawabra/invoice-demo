@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import InlineAlert from '../components/InlineAlert';
 import useGate from '../components/access/useGate';
 import { useParams, Link } from 'react-router-dom';
 import { useRevenue } from '../context/RevenueContext';
@@ -219,7 +220,7 @@ export default function InvoicePage() {
         </Section>
       )}
 
-      <Section id="payments" title={L('Payments', 'المدفوعات')} count={pf.count} note={<div className="rp-limit">{L('Payments up to the reference date, in date order. «Against the due date» compares each payment date with the due date; the balance is the invoice value minus what had been paid up to that payment.', 'المدفوعات حتى تاريخ المرجع بترتيب التاريخ. «مقابل الاستحقاق» يقارن تاريخ كل دفعة بتاريخ الاستحقاق، والرصيد هو قيمة الفاتورة ناقص المدفوع حتى تلك الدفعة.')}</div>}>
+      <Section id="payments" title={L('Payments', 'المدفوعات')} count={pf.count} note={<InlineAlert>{L('Payments up to the reference date, in date order. «Against the due date» compares each payment date with the due date; the balance is the invoice value minus what had been paid up to that payment.', 'المدفوعات حتى تاريخ المرجع بترتيب التاريخ. «مقابل الاستحقاق» يقارن تاريخ كل دفعة بتاريخ الاستحقاق، والرصيد هو قيمة الفاتورة ناقص المدفوع حتى تلك الدفعة.')}</InlineAlert>}>
         <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Payments', 'المدفوعات')}>
           <thead><tr><th>{L('Payment date', 'تاريخ الدفع')}</th><th>{L('Channel', 'القناة')}</th><th className="num">{L('Amount', 'المبلغ')}</th><th>{L('Against the due date', 'مقابل الاستحقاق')}</th><th className="num">{L('Balance after', 'الرصيد بعدها')}</th></tr></thead>
           <tbody>{pf.rows.length ? pf.rows.map((p, i) => <tr key={i}><td dir="ltr">{p.date}{pf.settled === p.date && <> <span className="rv-tag rv-tag--ok">{L('settled', 'سداد كامل')}</span></>}</td><td>{B(CHANNEL[p.channel] || { en: p.channel, ar: p.channel })}</td><td className="num" dir="ltr">{sar(p.amount)}</td><td>{p.offset == null ? '—' : p.offset > 0 ? <span className="rp-bad">{L(`${p.offset} d after`, `بعد ${p.offset} يوماً`)}</span> : p.offset < 0 ? L(`${-p.offset} d before`, `قبل ${-p.offset} يوماً`) : L('on the due date', 'في يوم الاستحقاق')}</td><td className="num" dir="ltr">{sar(p.balance)}</td></tr>) : <tr><td colSpan={5} className="muted">{L('No payment recorded up to the reference date.', 'لا دفعات مسجلة حتى التاريخ المرجعي.')}</td></tr>}</tbody>
@@ -314,7 +315,7 @@ export default function InvoicePage() {
           // the invoice carries an Efaa status, but it is not an Efaa violation record: only the status is stated, no violation is invented
           <p className="rp-empty">{L('Efaa status recorded on this invoice: ', 'حالة الفاتورة المسجلة في إيفاء: ')}<b>{rec.statusRawEfaa === 'غير مكتملة' ? L('Incomplete', 'غير مكتملة') : rec.statusRawEfaa === 'منفذ ضده' ? L('Executed against', 'منفذ ضده') : L('Complete', 'مكتملة')}</b>. {L('No violation record is available in the available data.', 'ولا يتوفر سجل مخالفة في البيانات المتاحة.')}</p>
         ) : <p className="rp-empty">{L('No related record is available in the available data.', 'لا يتوفر سجل مرتبط في البيانات المتاحة')}</p>}
-        <div className="rp-limit">{L('An Efaa violation and an enforcement order are different records: a link between them is shown only where the data supports it. A violation record does not imply payment.', 'مخالفة إيفاء وأمر التنفيذ سجلان مختلفان: لا يُعرض الربط بينهما إلا حيث تدعمه البيانات. وسجل المخالفة لا يعني السداد.')}</div>
+        <InlineAlert>{L('An Efaa violation and an enforcement order are different records: a link between them is shown only where the data supports it. A violation record does not imply payment.', 'مخالفة إيفاء وأمر التنفيذ سجلان مختلفان: لا يُعرض الربط بينهما إلا حيث تدعمه البيانات. وسجل المخالفة لا يعني السداد.')}</InlineAlert>
       </Section>
 
     </div>

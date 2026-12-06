@@ -56,7 +56,7 @@ for (const lang of ['ar', 'en']) {
     assert.ok(sw[0] >= sw[1] && sw[1] >= sw[2], 'by size'); assert.ok(Math.abs(sw[0] / (2 * Math.PI) - 2.4 / 3.27) < 1e-4, 'angle ∝ value');
     assert.ok(svg.includes('>3.27<') && svg.includes(lang === 'ar' ? 'مليار ريال' : 'bn SAR'), 'centre total + unit'); assert.ok(svg.includes('73.4%') && svg.includes('0.75'), 'legend amount and share');
     assert.ok(svg.includes(`${SAR(2.4e9, lang)}`) && titles(svg).some((x) => x.includes('73.4%')), 'tooltip: exact SAR + share');
-    assert.ok(count(svg, /fill="#fff" fill-opacity|stroke="#98A2B3"/g) >= 1, 'a zero part is a hollow legend swatch');
+    assert.ok(count(svg, /fill="#fff" fill-opacity|stroke="#9da4ae"/g) >= 1, 'a zero part is a hollow legend swatch');
     const one = chartSvg(S.donut_one, { lang }); const o1 = tags(one, 'path'); assert.equal(o1.length, 1); assert.ok(Math.abs(Number(o1[0]['data-sweep']) - 2 * Math.PI) < 1e-4, 'one slice = the full ring'); assert.ok(/fill-rule="evenodd"/.test(one));
     const nul = chartSvg(S.donut_null, { lang }); assert.equal(count(nul, /<path /g), 2); assert.ok(texts(nul).includes('—'), 'null shown as —, not as 0'); assert.ok(chartTableText(S.donut_null, lang).rows.some((r) => r[1] === '—'));
   });

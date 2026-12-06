@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // FilterBar — the generic engine behind ScopeFilters and LocalFilterToolbar: field definitions + values → toolbar, More panel, chips, drawer, clear.
 //   <FilterBar defs primary={['period','amanah']} values defaults? onChange={(patch)=>…} ctx={{ today }} search={{ value, onChange, label, placeholder }}
 //              actions info resultCount extraChips={[{ key,label,value,onRemove }]} onClear lang />
@@ -11,7 +12,7 @@ import ActiveFilterChips from './ActiveFilterChips';
 import { useMediaQuery } from './overlay';
 import { activeKeys, cascadePatch, clearedNoticeText, defaultOf, defaultValueText, deriveChips, isDefaultValue, isEqualJson, periodText, pick } from './filterLogic';
 
-export default function FilterBar({ defs, primary = [], values, onChange, onClear, ctx = {}, search, actions, info, resultCount, extraChips = [], extraNodes = null, lang = 'ar', label, chipValueText, chipsFor = 'secondary', footer = null }) {
+export default function FilterBar({ defs, primary = [], values, onChange, onClear, ctx = {}, search, trailing, actions, info, resultCount, extraChips = [], extraNodes = null, lang = 'ar', label, chipValueText, chipsFor = 'secondary', footer = null }) {
   const ar = lang === 'ar'; const mobile = useMediaQuery();
   const [notice, setNotice] = useState(''); const [drawer, setDrawer] = useState(false); const [draft, setDraft] = useState(values); const [dnote, setDnote] = useState('');
   const prim = useMemo(() => primary.map((k) => defs.find((d) => d.key === k)).filter(Boolean), [defs, primary]);
@@ -41,7 +42,7 @@ export default function FilterBar({ defs, primary = [], values, onChange, onClea
     </React.Fragment>
   ));
   return (
-    <FilterToolbar lang={lang} label={label} mobile={mobile} primary={<>{primaryNodes}{extraNodes}</>} search={search ? <SearchBox {...search} lang={lang} /> : null}
+    <FilterToolbar lang={lang} label={label} mobile={mobile} primary={<>{primaryNodes}{extraNodes}</>} search={search ? <SearchBox {...search} lang={lang} /> : null} trailing={trailing}
       more={sec.length ? <MoreFilters defs={sec} allDefs={defs} values={values} ctx={ctx} lang={lang} onApply={(patch, note) => { setNotice(note || ''); onChange(patch); }} /> : null}
       info={periodIdx >= 0 && !mobile ? null : info} actions={actions} showClear={nActive > 0} onClear={clearAll} chips={chipRow} resultCount={resultCount}
       activeCount={nActive} footer={footer} drawerOpen={drawer} onDrawerOpen={openDrawer} onDrawerClose={() => setDrawer(false)}
@@ -56,7 +57,7 @@ export function SearchBox({ value, onChange, label, placeholder, lang = 'ar', id
     <div className="ft-field ft-field--search">
       <label className="ft-label" htmlFor={id}>{pick(label, lang) || (ar ? 'بحث' : 'Search')}</label>
       <div className="ft-searchwrap">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <AppIcon name="search" size={16} />
         <input id={id} className="ft-ctl ft-ctl--input ft-ctl--search" type="search" value={value || ''} placeholder={pick(placeholder, lang)} onChange={(e) => onChange(e.target.value)} />
       </div>
     </div>

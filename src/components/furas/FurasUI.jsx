@@ -1,18 +1,10 @@
 import React from 'react';
+import AppIcon from '../AppIcon';
 import { useL } from '../../utils/bi';
 import { NOT_AVAILABLE } from '../../data/contractRules';
 
 // Small building blocks of the Furas pages (see src/styles/furas.css). No data logic here.
-const PATHS = {
-  search: 'M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z',
-  alert: 'M12 9v4m0 4h.01M10.3 3.9L2.4 17.5A2 2 0 004.1 20.5h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
-  layers: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5',
-  table: 'M3 5h18v14H3zM3 10h18M9 5v14',
-  info: 'M12 16v-5m0-3h.01M12 22a10 10 0 100-20 10 10 0 000 20z',
-  check: 'M5 13l4 4L19 7',
-  x: 'M6 6l12 12M18 6L6 18'
-};
-export const Icon = ({ name }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;
+export const Icon = ({ name }) => <AppIcon name={name} size={20} />;
 
 export const Chip = ({ tone = 'value', icon, title, children }) => <span className={`fu-chip fu-chip--${tone}`} title={title}>{icon && <Icon name={icon} />}{children}</span>;
 

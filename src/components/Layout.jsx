@@ -7,134 +7,17 @@ import { filterNav, canOpenSettings } from '../data/accessModel';
 import { riyadhToday, DEMO_TODAY, IS_TIME_TRAVEL } from '../data/clock';
 import { ToastProvider } from './Toast';
 import AppHeader from './header/AppHeader';
+import AppIcon from './AppIcon';
 import FloatingAssistantButton from './FloatingAssistantButton';
+import BrandMark from './BrandMark';
 import AnalysisHost from './analysis/AnalysisHost';
+import { FurasAvailabilityProvider, useFurasAvailability } from '../context/FurasAvailabilityContext';
 import { useFitTables } from '../utils/fitTables';
 
-function Icon({ name }) {
-  // Minimal inline icons (no external deps)
-  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2 };
-  switch (name) {
-    case 'dashboard':
-      return (
-        <svg {...common}>
-          <path d="M4 13h7V4H4v9z" />
-          <path d="M13 20h7V11h-7v9z" />
-          <path d="M13 4h7v5h-7V4z" />
-          <path d="M4 20h7v-5H4v5z" />
-        </svg>
-      );
-    case 'invoices':
-      return (
-        <svg {...common}>
-          <path d="M6 2h9l3 3v17l-2-1-2 1-2-1-2 1-2-1-2 1V2z" />
-          <path d="M8 7h8" />
-          <path d="M8 11h8" />
-          <path d="M8 15h6" />
-        </svg>
-      );
-    case 'risk':
-      return (
-        <svg {...common}>
-          <path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z" />
-          <path d="M12 8v4" />
-          <path d="M12 16h.01" />
-        </svg>
-      );
-    case 'settings':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-        </svg>
-      );
-    case 'collection':
-      return (
-        <svg {...common}>
-          <path d="M3 3v18h18" />
-          <path d="M7 14l4-4 3 3 6-6" />
-        </svg>
-      );
-    case 'assistant':
-      return (
-        <svg {...common}>
-          <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8z" />
-        </svg>
-      );
-    case 'enforcement':
-      return (
-        <svg {...common}>
-          <path d="M12 3v18M7 21h10M5 7h14" />
-          <path d="M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7z" />
-        </svg>
-      );
-    case 'invoice-paid':
-      return (
-        <svg {...common}>
-          <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" />
-          <path d="M9 10l2 2 4-4" />
-          <path d="M9 16h6" />
-        </svg>
-      );
-    case 'invoice-open':
-      return (
-        <svg {...common}>
-          <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" />
-          <circle cx="12" cy="10" r="2.5" />
-          <path d="M12 9v1.2l.8.5M9 16h6" />
-        </svg>
-      );
-    case 'contracts':
-      return (
-        <svg {...common}>
-          <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-5-5z" />
-          <path d="M14 2v5h5M9 13h6M9 17h4" />
-        </svg>
-      );
-    case 'chevrons':
-      return (<svg {...common} className="sb-chev"><path d="M13 17l-5-5 5-5M18 17l-5-5 5-5" /></svg>);
-    case 'data-sources':
-      return (
-        <svg {...common}>
-          <ellipse cx="12" cy="6" rx="8" ry="3" />
-          <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
-        </svg>
-      );
-    case 'smart-reports':
-      return (
-        <svg {...common}>
-          <path d="M9 2h6l5 5v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
-          <path d="M9 12l2 2 4-4" />
-        </svg>
-      );
-    case 'what-if':
-      return (
-        <svg {...common}>
-          <path d="M4 19h16" />
-          <path d="M4 19V7" />
-          <path d="M4 15l4-3 4 2 8-7" />
-          <path d="M20 7v4M20 7h-4" />
-        </svg>
-      );
-    case 'decision-room':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="12" r="5" />
-          <circle cx="12" cy="12" r="1" fill="currentColor" />
-        </svg>
-      );
-    default:
-      return (
-        <svg {...common}>
-          <path d="M12 2v20" />
-          <path d="M2 12h20" />
-        </svg>
-      );
-  }
-}
+function Icon({ name }) { return <AppIcon name={name} size={18} className={name === 'chevrons' ? 'sb-chev' : undefined} />; }
 
 function LayoutInner() {
+  const furasAvailability = useFurasAvailability();
   const { t, lang } = useI18n();
   // D-12: «today» is read once when the page loads; a tab left open past midnight (Riyadh) says so instead of silently showing yesterday
   const [dayChanged, setDayChanged] = useState(false);
@@ -223,7 +106,7 @@ function LayoutInner() {
 
       <aside id="app-sidebar" ref={sbRef} className="sidebar" data-open={drawer ? 'true' : undefined}>
         <NavLink to="/" className="side-brand" title={collapsed ? t('side_brand') : undefined}>
-          <div className="side-brand__logo">IB</div>
+          <BrandMark className="side-brand__logo" />
           <div className="side-brand__text">
             <b>{t('side_brand')}</b>
             <span>{t('brand_tagline')}</span>
@@ -253,7 +136,7 @@ function LayoutInner() {
         <main className="content" id="main-content" tabIndex={-1}>
           <Outlet />
         </main>
-        <footer className="app-footer">{lang === 'ar' ? 'بيانات تجريبية اصطناعية — وليست بيانات فعلية للوزارة، عدا صفحات العقود الاستثمارية فتقرأ نسخة محلية من تصديرات بنك البيانات · التواريخ والأوقات بتوقيت الرياض' : 'Synthetic demo data — not the Ministry’s actual data, except the Investment contracts pages, which read a local copy of the Databank exports · dates and times are Asia/Riyadh'}</footer>
+        <footer className="app-footer">{lang === 'ar' ? `بيانات التحليل المالي تجريبية. ${furasAvailability.message.ar} · التواريخ والأوقات بتوقيت الرياض` : `Financial analysis uses demo data. ${furasAvailability.message.en} · dates and times are Asia/Riyadh`}</footer>
 
         <FloatingAssistantButton />
         <AnalysisHost />
@@ -265,7 +148,7 @@ function LayoutInner() {
 export default function Layout() {
   return (
     <ToastProvider>
-      <LayoutInner />
+      <FurasAvailabilityProvider><LayoutInner /></FurasAvailabilityProvider>
     </ToastProvider>
   );
 }

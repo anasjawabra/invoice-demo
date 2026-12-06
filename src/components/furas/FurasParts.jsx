@@ -4,7 +4,13 @@ import { NOT_AVAILABLE } from '../../data/contractRules';
 import { Chip, NaCell, BarList, Icon } from './FurasUI';
 import { storedText } from '../../data/furasLabels';
 
-// Shared pieces of the FURAS DATASET MODE pages. Every number comes from the local exports through /api/furas/*; nothing here is generated.
+// Shared presentation for the original dataset screens and the local contract preview.
+export function ContractDemoNotice({ dataset }) {
+  const { L } = useL();
+  if (dataset?.mode !== 'demo') return null;
+  return <div className="fu-strip" role="note"><Chip tone="warn">{L('Demo contracts', 'عقود تجريبية')}</Chip><span>{L('Fictional data for previewing this page and its interactions.', 'بيانات افتراضية لمعاينة هذه الصفحة وتجربة تفاعلاتها.')}</span></div>;
+}
+
 export function NA({ why }) { const { B } = useL(); return <span className="fu-na" title={why}>{B(NOT_AVAILABLE)}</span>; }
 export const Tag = ({ children, tone = '' }) => <Chip tone={tone === 'proposed' ? 'warn' : tone || 'value'}>{children}</Chip>;
 

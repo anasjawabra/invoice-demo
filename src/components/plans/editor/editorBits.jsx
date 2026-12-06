@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import AppIcon from '../../AppIcon';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../../context/I18nContext';
 import { topModal } from '../../../utils/modalFocus';
 import { tt } from './editorText';
 import { milInputText, parseMillions, parsePctToBp, bpText, riyalText } from './editorLogic';
 
-/* Shared building blocks of the plan editor: translation hook, inline icons (same 24 px / 2 px stroke style as the header and sidebar icons — no icon package), notices, the modal overlay used by the side panel and the
+/* Shared building blocks of the plan editor: translation hook, shared application icons, notices, the modal overlay used by the side panel and the
    preview / check-list dialogs, and the two number inputs (million riyals, percent). Tab is trapped by Layout's global handler for every [role=dialog][aria-modal=true]; Escape only closes the TOPMOST one. */
 
 export function useTx() {
@@ -14,19 +15,7 @@ export function useTx() {
   return { tx, lang, ar: lang === 'ar' };
 }
 
-const ICONS = {
-  close: <path d="M6 6l12 12M18 6L6 18" />,
-  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  cross: <path d="M6 6l12 12M18 6L6 18" />,
-  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
-  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
-  plus: <path d="M12 5v14M5 12h14" />,
-  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
-  undo: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
-};
-export function Icon({ name, size = 16 }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{ICONS[name] || ICONS.info}</svg>;
-}
+export function Icon(props) { return <AppIcon {...props} size={props.size || 16} />; }
 
 export function Notice({ kind = 'info', title, children, role, className = '' }) {
   return (

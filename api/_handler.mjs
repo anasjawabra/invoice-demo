@@ -4981,6 +4981,16 @@ function flagsOf(o) {
   return { noMunicipalTarget: !!o.noMunicipalTarget, isHistorical: !!o.isHistorical, zeroTarget: !!o.zeroTarget, assumedDistribution: !!o.assumedDistribution, partialMonth: !!o.partialMonth, aboveTarget: !!o.aboveTarget, staleData: !!o.staleData, periodEnded: !!o.periodEnded, incompleteActual: !!o.incompleteActual, allocationIncomplete: !!o.allocationIncomplete };
 }
 
+// src/utils/planDisplayName.js
+function displayPlanName(plan2, lang = "ar") {
+  if (!plan2) return "";
+  const name = plan2.name || plan2.content?.name || "";
+  if (lang !== "en") return name;
+  if (plan2.nameEn) return plan2.nameEn;
+  if (plan2.isSystem && plan2.id === "plan-5eed2026" && /^خطة تحصيل \d{4} — توضيحية \(بيانات توضيحية\)$/.test(name)) return `${name.match(/\d{4}/)[0]} Collection Plan \u2014 illustrative (demo data)`;
+  return name;
+}
+
 // src/data/referenceTarget.js
 var bi2 = (ar, en) => ({ ar, en });
 var MONTHS = 12;
@@ -5001,7 +5011,8 @@ var nm = (c) => c.name || c.planId;
 function referenceLine(ref, lang = "ar") {
   if (!ref || ref.state !== "ok") return null;
   const pre = ref.source === "only_eligible" ? bi2("\u0627\u0644\u062E\u0637\u0629 \u0627\u0644\u0648\u062D\u064A\u062F\u0629 \u0627\u0644\u0645\u0624\u0647\u0644\u0629", "The only eligible plan") : bi2("\u0627\u0644\u062E\u0637\u0629 \u0627\u0644\u0645\u0631\u062C\u0639\u064A\u0629", "Reference plan");
-  const line = bi2(`${pre.ar}: ${ref.name}`, `${pre.en}: ${ref.name}`);
+  const english = displayPlanName({ id: ref.planId, name: ref.name, nameEn: ref.nameEn, isSystem: !!ref.illustrative }, "en");
+  const line = bi2(`${pre.ar}: ${ref.name}`, `${pre.en}: ${english}`);
   return lang ? line[lang === "ar" ? "ar" : "en"] : line;
 }
 function referenceNotice(ref, lang = "ar") {
@@ -5047,7 +5058,7 @@ function compute(year, entityKeys, viewScope, { muniGroup: muniGroup2 = false } 
   const vs = normalizeViewScope(viewScope);
   const bound = vs.amanah !== "all";
   const keys = Array.isArray(entityKeys) && entityKeys.length ? entityKeys : null;
-  const base = { state: "ok", ok: true, year, planId: view2.planId, versionId: view2.versionId, versionNumber: view2.versionNumber, name: view2.name, origin: view2.origin ?? null, illustrative: view2.origin === "seed" || view2.isSystem === true, source: view2.source, sourceLabel: view2.sourceLabel, period: view2.period, planScopeKind: view2.scope?.kind ?? null, link: REFERENCE_LINK };
+  const base = { state: "ok", ok: true, year, planId: view2.planId, versionId: view2.versionId, versionNumber: view2.versionNumber, name: view2.name, ...view2.nameEn ? { nameEn: view2.nameEn } : {}, origin: view2.origin ?? null, illustrative: view2.origin === "seed" || view2.isSystem === true, source: view2.source, sourceLabel: view2.sourceLabel, period: view2.period, planScopeKind: view2.scope?.kind ?? null, link: REFERENCE_LINK };
   const masked = content.target?.masked === true || view2.masked === true;
   const b = planningBasisFromPlan({ view: view2, entityKeys: keys, viewScope: bound ? vs : null });
   if (b.state === "invalid_view_scope" || b.state === "invalid_period") {

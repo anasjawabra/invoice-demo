@@ -9,7 +9,7 @@ const lx = (ar) => (a, e) => (ar ? a : e);
 export function grossToNetChart(T, lang) {
   const L = lx(lang === 'ar');
   if (!(T.gross > 0)) return null;
-  return { type: 'chart', kind: 'waterfall', dim: dimOf('step', { ordered: true, measures: [{ key: 'amount', kind: 'amount' }] }), title: L('من إجمالي المفوتر إلى صافي المفوتر', 'From gross billed to net billed'), labels: [L('إجمالي المفوتر', 'Gross billed'), L('الاستبعادات', 'Exclusions'), L('صافي المفوتر', 'Net billed')], series: [{ label: L('المبلغ', 'Amount'), values: [T.gross, -T.exclusions, T.net] }], totals: [true, false, true], note: L('صافي المفوتر = إجمالي المفوتر − الاستبعادات (ويشمل الإلغاء).', 'Net billed = gross billed − exclusions (cancellation included).') };
+  return { type: 'chart', kind: 'waterfall', stepRoles: ['gross', 'exclusions', 'net'], dim: dimOf('step', { ordered: true, measures: [{ key: 'amount', kind: 'amount' }] }), title: L('من إجمالي المفوتر إلى صافي المفوتر', 'From gross billed to net billed'), labels: [L('إجمالي المفوتر', 'Gross billed'), L('الاستبعادات', 'Exclusions'), L('صافي المفوتر', 'Net billed')], series: [{ label: L('المبلغ', 'Amount'), values: [T.gross, -T.exclusions, T.net] }], totals: [true, false, true], note: L('صافي المفوتر = إجمالي المفوتر − الاستبعادات (ويشمل الإلغاء).', 'Net billed = gross billed − exclusions (cancellation included).') };
 }
 /** the collected and uncollected parts of net billed (they add up to it); not drawn when net billed is zero (no denominator) */
 export function collectedShareChart(T, lang) {

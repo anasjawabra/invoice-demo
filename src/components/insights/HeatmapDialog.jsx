@@ -1,3 +1,4 @@
+import PerformanceIcon from '../PerformanceIcon';
 // The OPTIONAL advanced comparison (opened from the regional component's «⋯» menu, never in the default flow): Amanahs × revenue sources as a heat matrix, from the SAME page dataset
 // (page scope, authorised entities). Colour is never the only cue: every cell prints its value. A cell opens the details panel of its Amanah.
 import React, { useMemo, useState } from 'react';
@@ -28,13 +29,13 @@ export default function HeatmapDialog({ dataset, open, onClose, onSelectEntity }
               <tbody>{m.rows.map((r) => (
                 <tr key={r.key}><th scope="row"><button type="button" className="ins-rowbtn" onClick={() => onSelectEntity(r.key)}>{pick(r.label, lang)}</button></th>
                   {m.cols.map((c) => { const x = r.cells[c.key]; return x.available
-                    ? <td key={c.key} className="num ins-heat__c" style={{ background: x.fill, color: inkOn(x.fill.startsWith('#') ? x.fill : '#E5E7EB') }}><bdi dir="ltr">{x.glyph ? <span aria-hidden="true">{x.glyph} </span> : null}{x.text.sign}{x.text.number}{x.text.unit === '%' ? '%' : ''}</bdi></td>
+                    ? <td key={c.key} className="num ins-heat__c" style={{ background: x.fill, color: inkOn(x.fill.startsWith('#') ? x.fill : '#E5E7EB') }}><bdi dir="ltr">{x.glyph ? <span aria-hidden="true"><PerformanceIcon glyph={x.glyph} /> </span> : null}{x.text.sign}{x.text.number}{x.text.unit === '%' ? '%' : ''}</bdi></td>
                     : <td key={c.key} className="num ins-heat__c ins-heat__c--na" title={pick(REASONS[x.reason]?.short, lang)}><span className="ins-na">{x.reason === 'new' ? L('جديد', 'new') : '—'}</span></td>; })}
                 </tr>))}</tbody>
             </table>
           </div>
         )}
-        {legend ? <ul className="ins-legend__list">{legend.map((it) => <li key={it.index}><i className="ins-sw" style={{ background: it.color, color: inkOn(it.color) }} aria-hidden="true">{it.glyph}</i><span><b>{pick(it.name, lang)}</b> <small className="muted"><bdi>{pick(it.label, lang)}</bdi></small></span></li>)}<li><i className="ins-sw ins-sw--na" aria-hidden="true" /><span>{L('غير متاح (ليس صفراً)', 'Not available (not zero)')}</span></li></ul> : null}
+        {legend ? <ul className="ins-legend__list">{legend.map((it) => <li key={it.index}><i className="ins-sw" style={{ background: it.color, color: inkOn(it.color) }} aria-hidden="true"><PerformanceIcon glyph={it.glyph} /></i><span><b>{pick(it.name, lang)}</b> <small className="muted"><bdi>{pick(it.label, lang)}</bdi></small></span></li>)}<li><i className="ins-sw ins-sw--na" aria-hidden="true" /><span>{L('غير متاح (ليس صفراً)', 'Not available (not zero)')}</span></li></ul> : null}
       </div>
     </Overlay>
   );

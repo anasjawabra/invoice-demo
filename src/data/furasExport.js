@@ -10,10 +10,12 @@ const HEAD_LIST = { en: ['Contract number', 'Opportunity name', 'Investor (maske
 const one = (x) => (x.state === 'single' ? x.value : '');
 export function contractsCsvRows(rows, ar = false) {
   const text = (kind, v) => stored(kind, v, ar).text;
-  return [HEAD_LIST[ar ? 'ar' : 'en'], ...rows.map((r) => [
+  const demo = rows.some((r) => r.investors.some((i) => i.demoName));
+  return [[...HEAD_LIST[ar ? 'ar' : 'en'], ...(demo ? [ar ? 'اسم المستثمر التجريبي' : 'Demo investor name'] : [])], ...rows.map((r) => [
     r.no, r.name.state === 'single' ? r.name.value : '', r.investors.map((i) => i.masked).join(' | '), r.executionStatuses.map((s) => text('rental', s.value)).join(' | '),
     one(r.start), one(r.end), r.contractValue.state === 'single' ? r.contractValue.value : '', r.annualValue.state === 'single' ? r.annualValue.value : '', one(r.valueWithVat),
-    r.municipalities.map((m) => m.sourceName).join(' | '), r.types.map((t) => text('type', t.value)).join(' | '), r.opportunities, r.records])];
+    r.municipalities.map((m) => m.sourceName).join(' | '), r.types.map((t) => text('type', t.value)).join(' | '), r.opportunities, r.records,
+    ...(demo ? [r.investors.map((i) => i.demoName?.[ar ? 'ar' : 'en'] || '').filter(Boolean).join(' | ')] : [])])];
 }
 
 const HEAD_INST = { en: ['Opportunity', 'Batch no.', 'Batch year', 'Months', 'Type', 'Due date', 'Period end', 'Invoice date', 'Payment date', 'Payable (PAYMENTAMOUNT)', 'VAT (VATAMOUNT, not added)', 'Paid (BATCHAMOUNTPAID)', 'Outstanding (BATCHAMOUNTBALANCE)', 'Status (as stored)'],

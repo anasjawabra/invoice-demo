@@ -21,12 +21,14 @@ const r1 = (x) => Math.round(x * 10) / 10;
 
 /* ---------------------------------------------------------------- the palette (no blue) */
 // red · orange · yellow · green are the shared percentage colours (components/strategic/PctScale.jsx re-exports them); the hatch (NA_COLORS) = unavailable
-export const CLASS_COLORS = Object.freeze({ critical: '#e53935', attention: '#f4903b', slight: '#fde85c', ok: '#4caf2f' });
-export const NA_COLORS = Object.freeze({ base: '#F3F4F6', stroke: '#8A919C' });
+// DGA foundations: Error 300, Warning 300 / 100 and Saudi Green 300.
+// Softer map fills retain the four ordered bands without fluorescent colours.
+export const CLASS_COLORS = Object.freeze({ critical: '#FDA29B', attention: '#FEC84B', slight: '#FEF0C7', ok: '#88D8AD' });
+export const NA_COLORS = Object.freeze({ base: '#F3F4F6', stroke: '#9DA4AE' });
 export const PCT_COLORS_4 = Object.freeze([CLASS_COLORS.critical, CLASS_COLORS.attention, CLASS_COLORS.slight, CLASS_COLORS.ok]);
 const lum = (hex) => { const n = parseInt(hex.slice(1), 16); const f = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
 /** the text colour that reads on a fill (WCAG contrast) */
-export const inkOn = (hex) => (hex && lum(hex) < 0.32 ? '#FFFFFF' : '#111927');
+export const inkOn = (hex) => { if (!hex) return '#111927'; const l = lum(hex); return 1.05 / (l + 0.05) > (l + 0.05) / (lum('#111927') + 0.05) ? '#FFFFFF' : '#111927'; };
 export const CLASS_ORDER = Object.freeze(['critical', 'attention', 'slight', 'ok', 'na']);
 
 /* ---------------------------------------------------------------- THE BANDS (the only place thresholds live) */

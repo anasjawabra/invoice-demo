@@ -1,3 +1,4 @@
+import GlyphIcon from '../components/GlyphIcon';
 // «غرفة القرارات» — the findings a reviewer should look at, derived from the platform's own figures for the SELECTED scope (src/data/decisionRoom.js). No assignment: a reviewer can only flag an
 // item for follow-up (وضع علامة للمتابعة), mark it followed up, or remove the flag; the financial condition of the issue is read from the data and is separate from the flag.
 // Order: title + purpose → ONE shared filter toolbar → a small summary strip → 2–3 focused charts (a bar filters the list) → the ranked items → the expandable analysis.
@@ -63,7 +64,7 @@ export default function DecisionRoom() {
           <h1 className="page-title" style={{ margin: 0 }}>{L('غرفة القرارات', 'Decision room')}</h1>
           <div className="muted" style={{ fontSize: 13 }}>{L('ما يستحق المراجعة الآن في أرقام الإيرادات للتصفية المختارة، مع الدليل والمقارنة. كل بند مقترح للمراجعة وليس قراراً معتمداً.', 'What deserves review now in the revenue figures for the selected filters, with the evidence and the comparison. Every item is proposed for review, not an approved decision.')}</div>
         </div>
-        <Link className="btn btn-sm" to="/collection?analysis=noncollection" title={L('يفتح قائمة الفواتير غير المحصّلة حيث يبدأ تحليل أسباب عدم التحصيل', 'Opens the uncollected-invoices list, where the non-collection analysis starts')}>{L('تحليل أسباب عدم التحصيل', 'Non-collection analysis')} {ar ? '←' : '→'}</Link>
+        <Link className="btn btn-sm" to="/collection?analysis=noncollection" title={L('يفتح قائمة الفواتير غير المحصّلة حيث يبدأ تحليل أسباب عدم التحصيل', 'Opens the uncollected-invoices list, where the non-collection analysis starts')}>{L('تحليل أسباب عدم التحصيل', 'Non-collection analysis')} {ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</Link>
       </header>
 
       {rev.ready ? <ScopeFilters {...FILTER_PAGES.decisions} local={{ ...local, values: pageValues, onChange: (patch) => setValues({ ...patch, item: '' }) }} onClearLocal={resetLocal} extraChips={extraChips} resultCount={resultCount} /> : null}

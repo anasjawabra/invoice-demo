@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 import React from 'react';
 import { useL } from '../../utils/bi';
 import { SHOW_INTERNAL_NOTES } from '../../data/uiFlags';
@@ -59,7 +60,7 @@ export const SOURCE_LABEL = {
 
 export function Chip({ def, extra = null }) {
   const { B } = useL();
-  return <span className={`rv-cat ${def.cls || ''}`}>{B(def)}{extra}</span>;
+  return <span className={`rv-cat rv-status ${def.cls || ''}`}>{B(def)}{extra}</span>;
 }
 export const OrderStatusChip = ({ status }) => <Chip def={ORDER_STATUS_LABEL[status] || ORDER_STATUS_LABEL.open} />;
 export const PayStatusChip = ({ status }) => (PAY_STATUS_LABEL[status] ? <Chip def={PAY_STATUS_LABEL[status]} /> : <span className="muted">—</span>);
@@ -106,8 +107,8 @@ export function EnforcementChips({ enf }) {
     <>
       <Chip def={CURRENT_ENFORCEMENT_LABEL[enf.current]} />
       {enf.referredEver
-        ? <span className="rv-cat rv-cat--linkage_unresolved" title={L('Referred to enforcement at least once (confirmed link) — remains true after the order closes', 'أُحيلت إلى التنفيذ مرة على الأقل (رابط مؤكد) — وتبقى هذه الحقيقة بعد إغلاق الأمر')}>{L(`Referred before · ${enf.confirmed.length} order(s)`, `سبقت إحالتها · ${enf.confirmed.length} أمر`)}</span>
-        : <span className="rv-cat">{L('Never referred', 'لم تُحَل إلى التنفيذ')}</span>}
+        ? <span className="rv-cat rv-status rv-cat--linkage_unresolved" title={L('Referred to enforcement at least once (confirmed link) — remains true after the order closes', 'أُحيلت إلى التنفيذ مرة على الأقل (رابط مؤكد) — وتبقى هذه الحقيقة بعد إغلاق الأمر')}>{L(`Referred before · ${enf.confirmed.length} order(s)`, `سبقت إحالتها · ${enf.confirmed.length} أمر`)}</span>
+        : <span className="rv-cat rv-status">{L('Never referred', 'لم تُحَل إلى التنفيذ')}</span>}
       {enf.proposed.length > 0 && <span className="rv-tag rv-tag--warn">{L(`${enf.proposed.length} proposed link(s) — no effect`, `${enf.proposed.length} رابط مقترح — بلا أثر`)}</span>}
     </>
   );
@@ -116,7 +117,7 @@ export function EnforcementChips({ enf }) {
 // the three completeness states in one compact cell — each its own line, never merged into a single label
 export function CompletenessMarks({ comp }) {
   const { L } = useL();
-  const m = (ok, text) => <div className={ok ? 'rp-ok' : 'rp-warn'} style={{ fontSize: 12 }}>{ok ? '✓' : '!'} {text}</div>;
+  const m = (ok, text) => <div className={ok ? 'rp-ok' : 'rp-warn'} style={{ fontSize: 12 }}>{ok ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />} {text}</div>;
   return (
     <div>
       {m(comp.references.state === 'complete', comp.references.state === 'complete' ? L('references complete', 'المراجع مكتملة') : comp.references.state === 'none' ? L('invoice numbers not identified — needs review', 'لم يتم تحديد أرقام الفواتير — تحتاج مراجعة') : L(`${comp.references.unresolved + comp.references.proposed} reference(s) open`, `${comp.references.unresolved + comp.references.proposed} مرجع مفتوح`))}

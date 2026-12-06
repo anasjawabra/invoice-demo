@@ -137,11 +137,12 @@ await ok('switching language keeps the user id, the session token, the permissio
 });
 
 /* ---------------- 4. the language selector and the theme toggle work ---------------- */
-await ok('language selector: العربية | EN, exactly one pressed; theme toggle: a labelled, pressed-state button in both languages', async () => {
+await ok('language selector: one labelled action for the other language; theme toggle: a labelled, pressed-state button in both languages', async () => {
   await signedIn(ME.demo);
   const ar = render(E(LanguageSwitch), 'ar'); const en = render(E(LanguageSwitch), 'en');
-  assert.equal((ar.match(/aria-pressed="true"/g) || []).length, 1); assert.equal((en.match(/aria-pressed="true"/g) || []).length, 1); assert.ok(ar.includes('العربية') && ar.includes('EN'));
-  assert.ok(/aria-pressed="true"[^>]*>العربية|العربية<\/button>/.test(ar));
+  for (const html of [ar, en]) { assert.equal((html.match(/<button\b/g) || []).length, 1); assert.ok(!html.includes('aria-pressed=')); assert.ok(html.includes('data-app-icon="language"')); }
+  assert.ok(ar.includes('aria-label="English"') && ar.includes('lang="en" dir="ltr">English</span>'));
+  assert.ok(en.includes('aria-label="العربية"') && en.includes('lang="ar" dir="rtl">العربية</span>'));
   const t = render(E(ThemeToggle), 'ar'); assert.ok(t.includes('aria-pressed="false"') && t.includes('التبديل إلى الوضع الداكن')); assert.ok(render(E(ThemeToggle), 'en').includes('Switch to dark mode'));
   const src = read('src/components/header/ThemeToggle.jsx'); assert.ok(src.includes('toggleTheme'));
   const ls = read('src/components/header/LanguageSwitch.jsx'); assert.ok(ls.includes('setLang(code)'));

@@ -1,3 +1,5 @@
+import Select from '../ui/Select';
+import GlyphIcon from '../GlyphIcon';
 import React, { useMemo, useRef, useState } from 'react';
 import { useL } from '../../utils/bi';
 import { RecordLink } from '../../utils/returnContext';
@@ -126,7 +128,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
     <div className="oj ed-flow" aria-label={L('From the document to the link', 'من المستند إلى الربط')} id="journey">
       <ol className="oj-steps" aria-label={L('Steps', 'الخطوات')}>
         {[[1, L('Document', 'المستند')], [2, L('Extraction', 'الاستخراج')], [3, L('Reviewer check', 'مراجعة المراجع')], [4, L('Confirmation', 'التأكيد')]].map(([k, t]) => (
-          <li key={k} className={`oj-step oj-step--${stateOf(k)}`} aria-current={stateOf(k) === 'now' ? 'step' : undefined}><span className="oj-step__n" aria-hidden="true">{stateOf(k) === 'done' ? '✓' : digit(k)}</span><span className="oj-step__t">{t}<span className="sr-only"> — {STEP_WORD[stateOf(k)]}</span></span></li>
+          <li key={k} className={`oj-step oj-step--${stateOf(k)}`} aria-current={stateOf(k) === 'now' ? 'step' : undefined}><span className="oj-step__n" aria-hidden="true">{stateOf(k) === 'done' ? <GlyphIcon glyph="✓" /> : digit(k)}</span><span className="oj-step__t">{t}<span className="sr-only"> — {STEP_WORD[stateOf(k)]}</span></span></li>
         ))}
       </ol>
 
@@ -141,12 +143,12 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
       {/* other ways to add references (another file, a prepared sample, typed numbers) and the analysis of the fields / description / those documents */}
       <details className="ed-more" open={moreOpen || pending.length > 0 || !!work.progress || badDocs.length > 0} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
         <summary>{L('Other ways to add references: another file, a prepared sample, typed numbers — then analyse', 'طرق أخرى لإضافة المراجع: ملف آخر أو عينة معدّة أو إدخال يدوي — ثم التحليل')}</summary>
-        <div className="ed-more__body" style={{ display: 'grid', gap: 14 }}>
+        <div className="ed-more__body" style={{ display: 'grid', gap: 16 }}>
       {/* 1 · add */}
       <div className="oj-panel">
         <h3>{L('Another file, a prepared sample or typed numbers', 'ملف آخر أو عينة معدّة أو إدخال يدوي')}</h3>
         <div className="oj-row">
-          <label style={{ display: 'grid', gap: 3, fontSize: 13 }}>{L('Upload a file (PDF or Word .docx)', 'رفع ملف (PDF أو Word .docx)')}
+          <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>{L('Upload a file (PDF or Word .docx)', 'رفع ملف (PDF أو Word .docx)')}
             <input ref={fileRef} className="input" type="file" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.tif,.tiff,application/pdf" disabled={!canUpload || work.busy} onChange={async (e) => { const f = e.target.files?.[0]; await work.addFile(f); if (fileRef.current) fileRef.current.value = ''; setTick((x) => x + 1); }} />
           </label>
           <span className="rv-tag rv-tag--warn">{L('Simulation — pending the link to the Sanad database', 'محاكاة – بانتظار الربط مع قاعدة بيانات سند')}</span>
@@ -236,14 +238,14 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
                     <td><b dir="ltr">{row.value}</b>
                       <div className="muted" style={{ fontSize: 12 }}>{B(KIND_LABEL[row.kind] || { en: row.kind, ar: row.kind })}{row.normalized ? ` → ${row.normalized}` : ''}</div>
                       <Found row={row} L={L} B={B} ar={ar} />
-                      {row.origins.some((o) => o.raw && o.raw !== row.value) && <div className="muted" style={{ fontSize: 12 }} dir="ltr">{L('as written', 'كما كُتب')}: «{row.origins.find((o) => o.raw && o.raw !== row.value).raw}»</div>}
+                      {row.origins.some((o) => o.raw && o.raw !== row.value) && <div className="muted" style={{ fontSize: 12 }} dir="ltr">{L('as written', 'كما كُتب')}: <GlyphIcon glyph="«" />{row.origins.find((o) => o.raw && o.raw !== row.value).raw}<GlyphIcon glyph="»" /></div>}
                       {dupes.length > 0 && <div className="muted" style={{ fontSize: 12 }}>{L('Also written as', 'مكتوب أيضاً بصيغة')}: <span dir="ltr">{dupes.map((d) => d.value).join(', ')}</span> ({L('same invoice — evidence kept, amount counted once', 'الفاتورة نفسها — الدليل محفوظ والمبلغ مرة واحدة')})</div>}
                       {st.kind === 'confirmed' && <LinkEvidence link={row.link} />}
                       <CorrectionNote corr={c.corrections?.[row.key]} />
                     </td>
                     <td>
                       {cand && <><RecordLink to={invoicePath(id)} dir="ltr"><b>{id}</b></RecordLink> · {B(SOURCE_LABEL[cand.source] || { en: cand.source, ar: cand.source })}
-                        {(row.resolved[id] || []).map((r) => <div key={r.conflict} className="rp-ok" style={{ fontSize: 12 }}>✓ {L('conflict resolved by evidence', 'حُسم التعارض بدليل')}</div>)}
+                        {(row.resolved[id] || []).map((r) => <div key={r.conflict} className="rp-ok" style={{ fontSize: 12 }}><GlyphIcon glyph="✓" /> {L('conflict resolved by evidence', 'حُسم التعارض بدليل')}</div>)}
                         {(others.get(id) || []).map((o) => <div key={o.enforceNum} className="muted" style={{ fontSize: 12 }}>{L('also on', 'عليها أيضاً')} <RecordLink to={`/enforcement-orders/${o.enforceNum}`} dir="ltr">{o.enforceNum}</RecordLink></div>)}
                       </>}
                       {st.kind === 'ambiguous' && (
@@ -262,7 +264,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
                       {cand.enfConflict && <div><span className="rv-tag rv-tag--bad">{L('source / enforcement conflict', 'تعارض المصدر والتنفيذ')}</span></div>}</> : <span className="muted">—</span>}</td>
                     <td>{row.criteria && cand ? (
                       <ul className="oj-crit" aria-label={L('Matching criteria', 'معايير المطابقة')}>
-                        {[[L('Invoice number', 'رقم الفاتورة'), row.criteria.invoiceNo], [L('Amanah', 'الأمانة'), row.criteria.amanah], [L('Amount', 'المبلغ'), row.criteria.amount]].map(([lbl, ok]) => <li key={lbl} className={ok === true ? 'rp-ok' : ok === false ? 'rp-bad' : 'muted'}><span aria-hidden="true">{ok === true ? '✓' : ok === false ? '✗' : '—'}</span> {lbl}</li>)}
+                        {[[L('Invoice number', 'رقم الفاتورة'), row.criteria.invoiceNo], [L('Amanah', 'الأمانة'), row.criteria.amanah], [L('Amount', 'المبلغ'), row.criteria.amount]].map(([lbl, ok]) => <li key={lbl} className={ok === true ? 'rp-ok' : ok === false ? 'rp-bad' : 'muted'}><span aria-hidden="true">{ok === true ? <GlyphIcon glyph="✓" /> : ok === false ? <GlyphIcon glyph="✗" /> : '—'}</span> {lbl}</li>)}
                         {row.confidence && <li className="oj-conf" style={{ marginBlockStart: 4 }}><b>{L('Confidence', 'درجة التيقن')}:</b> <span dir="ltr">{row.confidence.score}%</span> — {B(CONFIDENCE_LABEL[row.confidence.level])}</li>}
                       </ul>) : <span className="muted">—</span>}</td>
                     <td>{resultChip(st, row)}
@@ -277,7 +279,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
                       {st.kind === 'unmatched' && <div className="muted" style={{ fontSize: 12 }}>{L('Possibly a typing or OCR error — never replaced by a “similar” invoice.', 'ربما خطأ طباعة أو OCR — ولا يُستبدل بفاتورة «مشابهة».')}</div>}
                       {st.kind === 'weak' && <div className="muted" style={{ fontSize: 12 }}>{L('Incomplete number that matches one invoice — not preselected.', 'رقم ناقص يطابق فاتورة واحدة — غير محدد مسبقاً.')}</div>}
                       {canReview && (st.kind === 'ready' || st.kind === 'weak' || st.kind === 'needs_evidence') && !row.link && <div><button type="button" className="rv-link" onClick={() => { rev.enforcement.reject(c.enforceNum, id, { note: why[id] || '', input: inputFor(row, cand) }); }}>{L('Not an invoice of this order', 'ليست من فواتير هذا الأمر')}</button></div>}
-                      {canReview && (st.kind === 'unmatched' || st.kind === 'corrupted' || st.kind === 'ambiguous') && !(c.dismissedRefs || []).includes(row.key) && <div className="oj-row" style={{ gap: 10 }}><button type="button" className="rv-link" onClick={() => { setFixing(fixing === row.key ? null : row.key); setFixForm({ to: '', reason: '' }); }}>{L('Correct the number…', 'تصحيح الرقم…')}</button>
+                      {canReview && (st.kind === 'unmatched' || st.kind === 'corrupted' || st.kind === 'ambiguous') && !(c.dismissedRefs || []).includes(row.key) && <div className="oj-row" style={{ gap: 12 }}><button type="button" className="rv-link" onClick={() => { setFixing(fixing === row.key ? null : row.key); setFixForm({ to: '', reason: '' }); }}>{L('Correct the number…', 'تصحيح الرقم…')}</button>
                         {st.kind !== 'ambiguous' && <button type="button" className="rv-link" onClick={() => rev.enforcement.dismiss(c.enforceNum, row.key, {})}>{L('Set aside', 'استبعاد')}</button>}</div>}
                       {fixing === row.key && (() => {
                         const options = visible.filter((r2) => r2.key !== row.key && !(c.dismissedRefs || []).includes(r2.key) && rowState(r2).candidate && rowState(r2).kind !== 'duplicate');
@@ -293,12 +295,12 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
                         };
                         return (
                           <div className="wf-fix" role="group" aria-label={L('Correct the number', 'تصحيح الرقم')}>
-                            <label style={{ display: 'grid', gap: 3, fontSize: 12 }}>{L('Replace it with a number found elsewhere in this order', 'استبدله برقم وُجد في هذا الأمر')}
-                              <select className="input" value={options.some((r2) => r2.value === fixForm.to) ? fixForm.to : ''} onChange={(e) => setFixForm((f) => ({ ...f, to: e.target.value }))}>
-                                <option value="">{L('— choose —', '— اختر —')}</option>{options.map((r2) => <option key={r2.key} value={r2.value}>{r2.value}</option>)}</select></label>
-                            <label style={{ display: 'grid', gap: 3, fontSize: 12 }}>{L('…or type the corrected number', '…أو اكتب الرقم المصحَّح')}
+                            <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>{L('Replace it with a number found elsewhere in this order', 'استبدله برقم وُجد في هذا الأمر')}
+                              <Select className="input" value={options.some((r2) => r2.value === fixForm.to) ? fixForm.to : ''} onChange={(e) => setFixForm((f) => ({ ...f, to: e.target.value }))}>
+                                <option value="">{L('— choose —', '— اختر —')}</option>{options.map((r2) => <option key={r2.key} value={r2.value}>{r2.value}</option>)}</Select></label>
+                            <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>{L('…or type the corrected number', '…أو اكتب الرقم المصحَّح')}
                               <input className="input" dir="ltr" value={chosen ? '' : fixForm.to} onChange={(e) => setFixForm((f) => ({ ...f, to: e.target.value }))} placeholder="177-407940123186" /></label>
-                            <label style={{ display: 'grid', gap: 3, fontSize: 12 }}>{L('Reason (required)', 'السبب (مطلوب)')}
+                            <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>{L('Reason (required)', 'السبب (مطلوب)')}
                               <textarea className="input" rows={2} value={fixForm.reason} onChange={(e) => setFixForm((f) => ({ ...f, reason: e.target.value }))} aria-required="true" /></label>
                             <div className="oj-row"><button type="button" className="btn btn-sm btn-primary" onClick={submitFix}>{L('Record the correction', 'تسجيل التصحيح')}</button><button type="button" className="btn btn-sm" onClick={() => setFixing(null)}>{L('Cancel', 'إلغاء')}</button></div>
                           </div>);

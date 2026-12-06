@@ -63,7 +63,7 @@ for (const lang of ['ar', 'en']) {
     assert.ok(txt.some((t) => /bn|مليار/.test(t)) && count(svg.replace(/<title>[\s\S]*?<\/title>|<desc>[\s\S]*?<\/desc>|aria-label="[^"]*"/g, ''), /bn SAR|مليار ريال/g) === 1, 'unit named once');
   });
   ok(`stacked: negative, zero, missing and incomplete data (${lang})`, () => {
-    const b = S.stacked_edge; const svg = chartSvg(b, { lang }); const rects = marks(svg); const y0 = Number(svg.match(/<line [^>]*y1="([\d.]+)"[^>]*stroke="#98A2B3" stroke-width="1.4"/)[1]);
+    const b = S.stacked_edge; const svg = chartSvg(b, { lang }); const rects = marks(svg); const y0 = Number(svg.match(/<line [^>]*y1="([\d.]+)"[^>]*stroke="#9da4ae" stroke-width="1.4"/)[1]);
     const neg = rects.find((r) => r.i === '0' && r.j === '1'); assert.ok(neg.y >= y0 - 0.5, 'a negative part hangs below the zero line');
     assert.equal(rects.filter((r) => r.i === '1').length, 0, 'zeros draw no mark'); assert.ok(titleTexts(svg).some((t) => t.startsWith(`${b.labels[1]}: 0`)) && texts(svg).includes('0'), 'a zero category is labelled 0');
     assert.equal(rects.filter((r) => r.i === '2').length, 1, 'only the known part of an incomplete category is drawn'); assert.ok(texts(svg).includes('—'), 'incomplete → «—», not a total');
@@ -104,7 +104,7 @@ for (const lang of ['ar', 'en']) {
   });
   ok(`area: zero baseline, missing breaks the area, never drops to zero (${lang})`, () => {
     const svg = chartSvg(S.area, { lang }); const polys = [...svg.matchAll(/<polygon points="([^"]*)"/g)].map((m) => m[1].split(' ').map((p) => p.split(',').map(Number)));
-    assert.equal(polys.length, 3, 'net billed (1) + collected in two parts (2)'); const y0 = Number(svg.match(/<line [^>]*y1="([\d.]+)"[^>]*stroke="#98A2B3" stroke-width="1.4"/)[1]);
+    assert.equal(polys.length, 3, 'net billed (1) + collected in two parts (2)'); const y0 = Number(svg.match(/<line [^>]*y1="([\d.]+)"[^>]*stroke="#9da4ae" stroke-width="1.4"/)[1]);
     polys.forEach((p) => assert.ok(Math.max(...p.map((q) => q[1])) <= y0 + 0.01 && Math.abs(Math.max(...p.map((q) => q[1])) - y0) < 0.01, 'baseline is the zero line'));
     assert.equal(count(svg, /<path /g), 3, 'one line per segment'); assert.ok(titleTexts(svg).some((t) => t.includes(S.area.labels[5]) && /no data|لا بيانات/.test(t)), 'gap marked at the baseline, not drawn as zero');
     const tips = titleTexts(svg); S.area.series[0].values.forEach((v, i) => assert.ok(tips.some((t) => t.startsWith(`${S.area.labels[i]} — ${S.area.series[0].label}`) && t.includes(fmtSar(v, lang))), 'point tooltip'));
@@ -177,7 +177,7 @@ for (const lang of ['ar', 'en']) {
   });
   ok(`bubble: area proportional to size, size legend, labels for the largest only (${lang})`, () => {
     const b = S.bubble; const svg = chartSvg(b, { lang }); const bub = marks(svg, 'circle'); assert.equal(bub.length, 7); const big = bub.find((r) => r.i === '0'); const small = bub.find((r) => r.i === '3');
-    const ratio = (big.r / small.r) ** 2; assert.ok(Math.abs(ratio - b.points[0].size / b.points[3].size) < 0.25, `area ∝ size (${ratio})`); const legendCircles = (svg.match(/<circle [^>]*fill="none" stroke="#667085"/g) || []).length; assert.ok(legendCircles >= 2 && legendCircles <= 3, 'size legend with reference sizes');
+    const ratio = (big.r / small.r) ** 2; assert.ok(Math.abs(ratio - b.points[0].size / b.points[3].size) < 0.25, `area ∝ size (${ratio})`); const legendCircles = (svg.match(/<circle [^>]*fill="none" stroke="#4D5761"/g) || []).length; assert.ok(legendCircles >= 2 && legendCircles <= 3, 'size legend with reference sizes');
     assert.ok(texts(svg).some((x) => x.includes(L('غير المحصّل', 'Uncollected'))), 'size legend title'); assert.ok(texts(svg).includes(L('العلاقة لا تعني السببية', 'A relationship is not causation')));
     assert.equal(texts(svg).filter((x) => b.points.some((p) => p.label === x)).length, 6, 'labels only for the 6 largest'); assert.ok(titleTexts(svg).some((x) => x.startsWith(b.points[6].label)), 'all points keep a tooltip');
     assert.ok(titleTexts(svg).some((x) => x.includes(fmtSar(b.points[0].size, lang))), 'size in the tooltip, exact SAR');

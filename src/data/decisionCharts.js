@@ -33,7 +33,7 @@ export function buildDecisionCharts(inputs, lang = 'ar') {
     return {
       type: 'chart', kind: 'hbar', ranked: true, ...frame, basis: L(basis.ar, basis.en),
       title: kind === 'amanah' ? L('أكبر المتأخرات غير المسدّدة حسب الأمانة', 'Largest unpaid overdue by entity') : L('أكبر المتأخرات غير المسدّدة حسب مصدر الإيراد', 'Largest unpaid overdue by revenue source'),
-      labels: top.map(([k]) => bi2(labels, kind, k, lang)), series: [{ label: L('المتأخر غير المسدّد', 'Unpaid overdue'), values: top.map(([, v]) => v) }],
+      labels: top.map(([k]) => bi2(labels, kind, k, lang)), series: [{ label: L('المتأخر غير المسدّد', 'Unpaid overdue'), role: 'overdue', values: top.map(([, v]) => v) }],
       marks: top.map(([k]) => ({ label: bi2(labels, kind, k, lang), filter: { [kind]: k } })),
       note: `${noteBase(basis)}${all.length > MAX_BARS ? L(` المعروض أكبر ${MAX_BARS} من ${all.length} (${((shown / total) * 100).toFixed(1)}% من المتأخر).`, ` Showing the largest ${MAX_BARS} of ${all.length} (${((shown / total) * 100).toFixed(1)}% of the overdue).`) : ''}`
     };
@@ -54,7 +54,7 @@ export function buildDecisionCharts(inputs, lang = 'ar') {
       planVsActual = {
         type: 'chart', kind: 'bar', ...frame, period: { from: P.period?.start || `${P.year}-01-01`, to: P.reportingDate }, cutoff: P.reportingDate, basis: L(basis.ar, basis.en),
         title: L('المحصّل مقابل المخطط حتى تاريخه', 'Collected against the plan to date'),
-        labels: ents.map((e) => bi2(labels, 'amanah', e.key, lang)), series: [{ label: L('المخطط حتى تاريخه', 'Planned to date'), values: ents.map((e) => e.plannedToDate) }, { label: L('المحصّل', 'Collected'), values: ents.map((e) => e.collected) }],
+        labels: ents.map((e) => bi2(labels, 'amanah', e.key, lang)), series: [{ label: L('المخطط حتى تاريخه', 'Planned to date'), role: 'planned', values: ents.map((e) => e.plannedToDate) }, { label: L('المحصّل', 'Collected'), role: 'collected', values: ents.map((e) => e.collected) }],
         marks: ents.map((e) => ({ label: bi2(labels, 'amanah', e.key, lang), filter: { category: 'plan_deviation', amanah: e.key } })),
         note: `${L(`المبالغ بالريال السعودي. الفترة: ${from0} إلى ${P.reportingDate}. الأساس: ${basis.ar}.${P.source ? ` المصدر: ${P.source.label.ar}.` : ''} مستهدف الخطة للجهات المعروضة ${num(sum(ents, (e) => e.target))} ريالاً ويُذكر منفصلاً؛ ليس أساس المقارنة.`, `Amounts in SAR. Period: ${from0} to ${P.reportingDate}. Basis: ${basis.en}.${P.source ? ` Source: ${P.source.label.en}.` : ''} The plan target of the entities shown is SAR ${num(sum(ents, (e) => e.target))}, stated separately; it is not the comparison basis.`)}`
       };
@@ -72,7 +72,7 @@ export function buildDecisionCharts(inputs, lang = 'ar') {
       aging = {
         type: 'chart', kind: 'bar', ...frame, period: { from: null, to: cutoff }, basis: L(basis.ar, basis.en),
         title: L('الرصيد المتأخر حسب عمر التأخر', 'Overdue balance by age past due'),
-        labels: buckets.map((a) => a.label?.[lang] || a.label?.en || a.key), series: [{ label: L('الرصيد المتأخر', 'Overdue balance'), values: buckets.map((a) => a.amount) }],
+        labels: buckets.map((a) => a.label?.[lang] || a.label?.en || a.key), series: [{ label: L('الرصيد المتأخر', 'Overdue balance'), role: 'overdue', values: buckets.map((a) => a.amount) }],
         marks: buckets.map((a) => ({ label: a.label?.[lang] || a.label?.en || a.key, filter: { category: 'overdue_aging' } })),
         note: `${L(`المبالغ بالريال السعودي. تاريخ القطع: ${cutoff}. الأساس: ${basis.ar}. «لم يحن استحقاقه» (${num(ag[0]?.amount)} ريالاً) ليس تأخراً ولا يدخل هنا.`, `Amounts in SAR. Cutoff: ${cutoff}. Basis: ${basis.en}. «Not yet due» (SAR ${num(ag[0]?.amount)}) is not lateness and is left out.`)}`
       };
@@ -95,7 +95,7 @@ export function itemTrend(item, { snapshot: S, lang = 'ar' } = {}) {
   return {
     type: 'chart', kind: 'bar', basis: 'monthly', unit: 'SAR', period: { from: S.scope.from, to: S.scope.to }, cutoff: S.cutoff,
     title: L('صافي المفوتر والمحصّل حسب شهر الفاتورة', 'Net invoiced and collected by invoice month'),
-    labels: rows.map((r) => r.month), series: [{ label: L('صافي المفوتر', 'Net invoiced'), values: rows.map((r) => r.net) }, { label: L('المحصّل', 'Collected'), values: rows.map((r) => r.collected) }],
+    labels: rows.map((r) => r.month), series: [{ label: L('صافي المفوتر', 'Net invoiced'), role: 'net', values: rows.map((r) => r.net) }, { label: L('المحصّل', 'Collected'), role: 'collected', values: rows.map((r) => r.collected) }],
     note: L(`المبالغ بالريال السعودي. الفترة: ${S.scope.from} إلى ${S.scope.to}؛ القطع: ${S.cutoff}. الأشهر حسب تاريخ إصدار الفاتورة؛ الفرق بين العمودين هو غير المحصّل ويشمل ما لم يحن موعده.`, `Amounts in SAR. Period: ${S.scope.from} to ${S.scope.to}; cutoff: ${S.cutoff}. Months are by invoice issue date; the gap between the bars is the uncollected part and includes amounts not yet due.`)
   };
 }

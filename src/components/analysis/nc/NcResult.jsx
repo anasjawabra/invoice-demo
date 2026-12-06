@@ -1,3 +1,4 @@
+import Select from '../../ui/Select';
 // «تحليل أسباب عدم التحصيل» — the result as a decision-ready report: a header block (scope · period · cut-off · generation time · version), four tabs and, behind every chart mark and card,
 // the supporting invoices. The tab, the drill-down filter, the search, the sort and the page live in the ADDRESS (search parameters), so a return from an invoice page restores exactly this view.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -93,9 +94,9 @@ export default function NcResult({ analysis, version, versions, onSelectVersion,
           <div className="nc-head__acts">
             {versions.length > 1 && onSelectVersion && (
               <label className="nc-verpick">{L('Version', 'الإصدار')}
-                <select className="select" value={version.n} onChange={(e) => onSelectVersion(Number(e.target.value))}>
+                <Select className="select" value={version.n} onChange={(e) => onSelectVersion(Number(e.target.value))}>
                   {[...versions].reverse().map((v) => <option key={v.n} value={v.n}>{L(`v${v.n}${v.n === latestN ? ' (latest)' : ''} — ${fmtRiyadh(v.generatedAt)} · data to ${v.cutoff}`, `الإصدار ${v.n}${v.n === latestN ? ' (الأحدث)' : ''} — ${iso(fmtRiyadh(v.generatedAt))} · بيانات حتى ${iso(v.cutoff)}`)}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             {onRefresh && <button type="button" className="btn btn-sm" onClick={onRefresh} disabled={refreshing}>{refreshing ? L('Refreshing…', 'جارٍ التحديث…') : L('Refresh analysis', 'تحديث التحليل')}</button>}
@@ -103,6 +104,7 @@ export default function NcResult({ analysis, version, versions, onSelectVersion,
             {onExport && exportDenied && <button type="button" className="btn btn-sm btn-primary" disabled title={exportDenied} data-reason={exportDenied}>{L('Export report', 'تصدير التقرير')}</button>}
           </div>
           <p className="nc-prov">{ar ? PROVENANCE.ar : PROVENANCE.en}</p>
+          <p className="nc-prov">{L('Rule-generated analysis. Review the evidence and limitations before making decisions.', 'تحليل مولّد آليًا بالقواعد. راجع الأدلة والقيود قبل اتخاذ القرارات.')}</p>
         </section>
 
         {newerVersion && <div className="nc-banner" role="status">{L(`A newer version (${newerVersion}) was just created. `, `أُنشئ إصدار أحدث (${newerVersion}) للتو. `)}<button type="button" className="nc-linkbtn" onClick={onOpenNewer}>{L('Open it', 'فتحه')}</button></div>}

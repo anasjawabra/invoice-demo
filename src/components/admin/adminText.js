@@ -3,7 +3,7 @@
 
 export const TEXT = {
   /* common */
-  'common.all': ['الكل', 'All'], 'common.actions': ['إجراءات', 'Actions'], 'common.cancel': ['إلغاء', 'Cancel'], 'common.clearFilters': ['مسح التصفية', 'Clear filters'], 'common.close': ['إغلاق', 'Close'],
+  'common.search': ['بحث', 'Search'], 'common.all': ['الكل', 'All'], 'common.actions': ['إجراءات', 'Actions'], 'common.cancel': ['إلغاء', 'Cancel'], 'common.clearFilters': ['مسح الفلاتر', 'Clear filters'], 'common.close': ['إغلاق', 'Close'],
   'common.copied': ['تم النسخ', 'Copied'], 'common.delete': ['حذف', 'Delete'], 'common.dismiss': ['إخفاء الرسالة', 'Dismiss the message'], 'common.edit': ['تعديل', 'Edit'], 'common.view': ['عرض', 'View'],
   'common.forbiddenTitle': ['لا تملك الصلاحية', 'You do not have access'], 'common.loading': ['جارٍ التحميل…', 'Loading…'], 'common.off': ['غير مفعّل', 'Off'], 'common.on': ['مفعّل', 'On'],
   'common.retry': ['إعادة المحاولة', 'Try again'], 'common.save': ['حفظ', 'Save'], 'common.saving': ['جارٍ الحفظ…', 'Saving…'],

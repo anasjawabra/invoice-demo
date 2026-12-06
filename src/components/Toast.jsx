@@ -1,3 +1,4 @@
+import AppIcon from './AppIcon';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -10,13 +11,13 @@ function uid() {
 function iconFor(type) {
   switch (type) {
     case 'success':
-      return '✓';
+      return <AppIcon name="check" size={20} />;
     case 'error':
-      return '!';
+      return <AppIcon name="risk" size={20} />;
     case 'warning':
-      return '!';
+      return <AppIcon name="risk" size={20} />;
     default:
-      return 'i';
+      return <AppIcon name="info" size={20} />;
   }
 }
 
@@ -111,7 +112,7 @@ export function ToastProvider({ children }) {
                     aria-label="Close"
                     type="button"
                   >
-                    ×
+                    <AppIcon name="close" size={16} />
                   </button>
                 </div>
                 <div className="toast__bar">

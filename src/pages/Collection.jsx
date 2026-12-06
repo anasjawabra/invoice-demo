@@ -1,3 +1,6 @@
+import ListPanel from '../components/ListPanel';
+import SortField from '../components/filters/SortField';
+import GlyphIcon from '../components/GlyphIcon';
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useExportGate } from '../components/access/ExportLink';
 import { useAsync } from '../utils/useAsync';
@@ -64,7 +67,7 @@ export default function Collection() {
   const [sel, setSel] = useState(mem.sel ?? {}); // chart selection: { dueState } (the revenue-source selection IS the shared scope source: one state, one control)
   const [page, setPage] = useState(mem.page ?? 0);
   const [pageSize, setPageSize] = useState(PAGE_SIZES.includes(mem.pageSize) ? mem.pageSize : DEFAULT_PAGE_SIZE);
-  const [sort, setSort] = useState(mem.sort ?? { key: 'priority', dir: 'desc' });
+  const [sort, setSort] = useState(() => { const requested = searchParams.get('sort'); if (SORT_OPTIONS.some((x) => x.value === requested)) { const [key, dir] = requested.split(':'); return { key, dir }; } return mem.sort ?? { key: 'priority', dir: 'desc' }; });
   // the due position lives in the shared scope while this list is open (the KPIs, the list and the analysis read it); it is not carried to other pages, and a return from an invoice restores it
   React.useEffect(() => {
     rev.setStatus(legacy.status || (restore ? dueStatusFor(mem.status) : dueStatusFor(rev.scope.status))); // an explicit ?category= link wins over the remembered state
@@ -130,11 +133,12 @@ export default function Collection() {
         </div>
         <div className="il-head-act">
           <button type="button" className="btn btn-primary btn-sm" onClick={() => rev.startAnalysis('noncollection', {}, { origin: 'collection' })}>{L('Analyze reasons for noncollection', 'تحليل أسباب عدم التحصيل')}</button>
-          <Link className="il-head-link" to="/planning">{L('Collection goal', 'هدف التحصيل السنوي')} <span aria-hidden="true">{ar ? '←' : '→'}</span></Link>
+          <Link className="il-head-link" to="/planning">{L('Collection goal', 'هدف التحصيل السنوي')} <span aria-hidden="true">{ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</span></Link>
         </div>
       </div>
 
       <ScopeFilters {...FILTER_PAGES.uncollected} local={{ ...local, values: localValues, onChange: onLocalChange }} extraChips={extraChips} onClearLocal={clearLocal} onChange={() => setPage(0)}
+        trailing={<SortField value={`${sort.key}:${sort.dir}`} onChange={sortValue} options={SORT_OPTIONS} />}
         search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري أو دافع', en: 'Invoice, SADAD, subscription, violation, CR or payer' } }} />
 
       <KpiStrip items={kpiItems} loading={loading} label={L('The three populations of unpaid money', 'المجاميع الثلاثة لغير المحصّل')} />
@@ -148,20 +152,20 @@ export default function Collection() {
           onSelect={(k) => setSel((s) => ({ ...s, dueState: k }))} onReset={dropSel('dueState')} />
       </div>
 
-      <div className="card card-pad il-listcard" id="uncollected-list">
+      <ListPanel className="il-listcard" id="uncollected-list">
         {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذّر على خدمة البيانات تحميل هذه الصفحة.')} {String(error.message || '')}</div>}
         {!error && (
           <ListTools
             heading={loading && !res ? <span className="muted">{L('Loading…', 'جارٍ التحميل…')}</span> : <b>{L(`${count(total)} uncollected invoices`, `${count(total)} فاتورة غير محصّلة`)}</b>}
             sub={kpi && total > 0 ? L(`${count(kpi.openCount)} open + ${count(kpi.excludedCount)} excluded`, `${count(kpi.openCount)} مفتوحة + ${count(kpi.excludedCount)} مستبعدة`) : null}
-            sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
+            showSort={false} sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
         )}
         {!loading && !error && total === 0 && filtered
           ? <NoResults lang={lang} title={L('No uncollected invoices match these filters', 'لا توجد فواتير غير محصّلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every uncollected invoice of the default period.', 'لم تُوسَّع القائمة. امسح الفلاتر لعرض كل الفواتير غير المحصّلة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="uncollected" ariaLabel={L('Uncollected invoices', 'الفواتير غير المحصّلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
         <p className="muted il-foot">{L('Collected invoices never appear here. An excluded invoice shows its reason in the details; the exclusion applies to the uncollected part only and never changes the payment status.', 'لا تظهر هنا الفواتير المحصّلة. وتظهر المستبعدة وسببها في التفاصيل؛ والاستبعاد يخص الجزء غير المحصّل فقط ولا يغيّر حالة السداد.')}</p>
-      </div>
+      </ListPanel>
     </div>
   );
 }

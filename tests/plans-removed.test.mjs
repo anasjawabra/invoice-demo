@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 let n = 0; const ok = (name, fn) => { try { fn(); n += 1; } catch (e) { e.message = `[${name}] ${e.message}`; throw e; } };
-const walk = (dir, out = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p, out); else if (/\.(jsx?|mjs|css)$/.test(e.name)) out.push(p); } return out; };
+const walk = (dir, out = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p, out); else if (/\.(jsx?|mjs|css)$/.test(e.name)) out.push(p.split(path.sep).join('/')); } return out; };
 const SRC = walk('src'); const SERVER = walk('server');
 const text = new Map([...SRC, ...SERVER].map((f) => [f, fs.readFileSync(f, 'utf8')]));
 const hits = (needle, files = SRC) => files.filter((f) => (needle instanceof RegExp ? needle.test(text.get(f)) : text.get(f).includes(needle)));

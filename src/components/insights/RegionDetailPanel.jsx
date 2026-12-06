@@ -1,3 +1,5 @@
+import GlyphIcon from '../GlyphIcon';
+import AppIcon from '../AppIcon';
 // The dashboard's ONE details panel («التفاصيل عند الطلب»): opened by a region (map or table row), an entity row, a summary finding or «عرض المقارنة الكاملة».
 // A side sheet (a full-screen sheet on phones, Overlay.jsx) over `regionDetail(dataset, …)`: the level label, the selection chips with «إزالة التحديد» (narrows ONLY the panel — the page filters are never touched),
 // the authorised entities of the region → their revenue sources (+ municipalities), the full increases / decreases, the monthly trend and the invoices link.
@@ -46,7 +48,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
   const link = invoicesAllowed ? invoicesLinkFor({ level: eff.level, key: eff.key, row: d.row }) : null;
   const entityRows = d.entities.filter((e) => e.cur.count > 0 || (e.prev && e.prev.count > 0));
   const cmpB = comparisonBasisText(dataset.comparison); const compareLbl = pick(cmpB.label, lang);
-  const trendSeries = d.trend.length ? [{ label: L('المحصّل', 'Collected'), values: d.trend.map((t) => t.collected) }, ...(comparable ? [{ label: L('المحصّل في الفترة المماثلة', 'Collected, comparison period'), values: d.trend.map((t) => t.prevCollected) }] : [])] : null;
+  const trendSeries = d.trend.length ? [{ label: L('المحصّل', 'Collected'), role: 'collected', values: d.trend.map((t) => t.collected) }, ...(comparable ? [{ label: L('المحصّل في الفترة المماثلة', 'Collected, comparison period'), role: 'collectedPrevious', dashed: true, values: d.trend.map((t) => t.prevCollected) }] : [])] : null;
   const Fig = ({ label, children }) => (<div className="ins-fig"><span>{label}</span><b>{children}</b></div>);
   const changeRow = (c) => (
     <li key={`${c.kind}-${c.key}`}><span className="ins-chg__n">{pick(c.label, lang)} <small className="muted">· {c.kind === 'entity' ? pick(LEVEL_LABELS.entity, lang) : L('مصدر', 'Source')}</small></span><span className="ins-chg__v"><Val text={S(c.change)} lang={lang} /> <small className="muted">{c.isNew ? L('جديد', 'new') : c.changePct == null ? '' : <Val text={C(c.changePct)} lang={lang} />}</small></span></li>
@@ -57,7 +59,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
       <div className="ins-det">
         <div className="ins-det__lvl"><span className="rv-tag">{L('المستوى', 'Level')}: {levelLabel}</span>{eff.level === 'region' ? <small className="muted"> {L(`تجمع ${d.row.entityCount} ${d.row.entityCount === 1 ? 'أمانة مصرّحاً بها' : 'أمانات مصرّحاً بها'}`, `aggregates ${d.row.entityCount} authorised ${d.row.entityCount === 1 ? 'Amanah' : 'Amanahs'}`)}</small> : null}</div>
         <div className="ins-det__chips" role="group" aria-label={L('التحديد الحالي في اللوحة', 'Current selection in this panel')}>
-          {chips.map((c) => (<span key={c.key} className="ins-chipx"><span>{pick(c.label, lang)}{c.value ? `: ${pick(c.value, lang)}` : ''}</span><button type="button" className="ins-chipx__x" aria-label={`${L('إزالة', 'Remove')}: ${pick(c.label, lang)}${c.value ? ` ${pick(c.value, lang)}` : ''}`} onClick={() => onSelect(c.remove)}>×</button></span>))}
+          {chips.map((c) => (<span key={c.key} className="ins-chipx"><span>{pick(c.label, lang)}{c.value ? `: ${pick(c.value, lang)}` : ''}</span><button type="button" className="ins-chipx__x" aria-label={`${L('إزالة', 'Remove')}: ${pick(c.label, lang)}${c.value ? ` ${pick(c.value, lang)}` : ''}`} onClick={() => onSelect(c.remove)}><AppIcon name="close" size={16} /></button></span>))}
           <button type="button" className="btn btn-sm btn-ghost" disabled={total} onClick={() => onSelect(TOTAL_SEL)}>{L('إزالة التحديد', 'Clear selection')}</button>
         </div>
         <small className="muted">{L('يغيّر هذا التحديد اللوحة فقط، ولا يغيّر مرشحات الصفحة.', 'This selection changes the panel only; the page filters are not changed.')}</small>
@@ -151,7 +153,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
           ) : null}
         </section>
 
-        {link ? <div className="ins-det__foot"><Link className="btn btn-sm" to={link}>{L('فتح الفواتير', 'Open the invoices')} {ar ? '←' : '→'}</Link></div> : null}
+        {link ? <div className="ins-det__foot"><Link className="btn btn-sm" to={link}>{L('فتح الفواتير', 'Open the invoices')} {ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</Link></div> : null}
       </div>
     </Overlay>
   );

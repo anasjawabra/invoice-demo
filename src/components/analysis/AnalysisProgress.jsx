@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import AppIcon from '../AppIcon';
 import { useL } from '../../utils/bi';
 import { describeScope } from '../../data/revenueInsights';
 
@@ -24,10 +25,7 @@ const STAGE_STATE_LABEL = {
 export const isTerminal = (task) => ['completed', 'completed_with_limitations', 'failed', 'cancelled'].includes(task.status);
 
 function StageIcon({ status, index }) {
-  if (status === 'completed') return <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
-  if (status === 'failed') return <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
-  if (status === 'skipped' || status === 'not_run') return <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M6 12h12" /></svg>;
-  if (status === 'cancelled') return <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
+  if (['completed', 'failed', 'skipped', 'not_run', 'cancelled'].includes(status)) return <AppIcon name={({ completed: 'check', failed: 'close', skipped: 'minus', not_run: 'minus', cancelled: 'stop' })[status]} size={16} />;
   if (status === 'active') return <span className="ap-spin" aria-hidden="true" />;
   return <span className="ap-num">{index + 1}</span>;
 }

@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // ActiveFilterChips — removable chips ONLY for meaningful non-default selections.
 //   <ActiveFilterChips chips={[{ key, label, value, onRemove }]} notice="أُزيلت البلدية لأن الأمانة تغيّرت" onDismissNotice={…} lang="ar" />
 // Never an «All …» chip and never the period (it lives in PeriodSelect). `notice` is the visible, aria-live announcement of a dependent selection that was cleared.
@@ -11,10 +12,10 @@ export default function ActiveFilterChips({ chips = [], notice = '', onDismissNo
       {chips.map((c) => (
         <span key={c.key} className="ft-chip">
           <em>{c.label}</em> <bdi>{c.value}</bdi>
-          <button type="button" className="ft-chip__x" aria-label={ar ? `إزالة فلتر ${c.label}: ${c.value}` : `Remove filter ${c.label}: ${c.value}`} onClick={c.onRemove}>×</button>
+          <button type="button" className="ft-chip__x" aria-label={ar ? `إزالة فلتر ${c.label}: ${c.value}` : `Remove filter ${c.label}: ${c.value}`} onClick={c.onRemove}><AppIcon name="close" size={16} /></button>
         </span>
       ))}
-      <span className="ft-notice ft-notice--inline" role="status" aria-live="polite">{notice}{notice && onDismissNotice ? <button type="button" className="ft-chip__x" aria-label={ar ? 'إخفاء الإشعار' : 'Dismiss the notice'} onClick={onDismissNotice}>×</button> : null}</span>
+      <span className="ft-notice ft-notice--inline" role="status" aria-live="polite">{notice}{notice && onDismissNotice ? <button type="button" className="ft-chip__x" aria-label={ar ? 'إخفاء الإشعار' : 'Dismiss the notice'} onClick={onDismissNotice}><AppIcon name="close" size={16} /></button> : null}</span>
     </div>
   );
 }

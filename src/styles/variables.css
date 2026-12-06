@@ -5,6 +5,10 @@
      ========================================================== */
 
   /* Brand */
+  --brand-green: #1B8354;
+  --brand-green-hover: #166A45;
+  --brand-green-deep: #074D31; /* Platforms Code: Background/background-SA-Flag → Colors/Green/900 */
+  --on-brand: #FFFFFF;
   --primary: #1B8354; /* DGA Saudi Green 600 */    /* brand green */
   --primary-2: #166A45;  /* green hover (darker) */
   --primary-light: #25935F; /* lighter green, used for glow/hover accents */
@@ -60,16 +64,29 @@
   --blue: var(--secondary);
   --grey: var(--low);
 
+  /* Shared component geometry: project density on the PDF's 4px grid. */
+  --control-height: 36px;
+  --control-font-size: 13px;
+  --control-padding: 12px;
+  --control-arrow-size: 16px;
+  --action-height: var(--control-height);
+  --action-font-size: var(--control-font-size);
+  --action-padding: 16px;
+
   /* Geometry */
   --radius: 12px;       /* cards / panels */
-  --radius-sm: 8px;    /* inputs */
+  --radius-sm: 8px;    /* inputs and small panels; audited controls override locally */
   --radius-pill: 999px; /* buttons / badges / tabs */
 
-  /* Font stack — IBM Plex Sans Arabic/Mono (Arabic + Latin), falling back to the system stack. Arabic and English are the only interface languages. */
-  --font: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  /* English uses IBM Plex Sans; the Arabic language selector below switches families. */
+  --font: 'IBM Plex Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
           'Helvetica Neue', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI Historic',
           sans-serif;
   --num: var(--font); /* one family; tabular figures come from font-variant-numeric */
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  :root { --control-height: 44px; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -153,3 +170,6 @@
   --purple: #a396d6;
   --grey: var(--low);
 }
+
+:root:lang(ar) { --font: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif; }
+:root { --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --text-small: 12px; --text-body: 14px; --text-title: 20px; }

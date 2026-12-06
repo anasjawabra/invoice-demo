@@ -1,3 +1,5 @@
+import ListPanel from '../components/ListPanel';
+import Select from '../components/ui/Select';
 import React, { useMemo, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Pager from '../components/Pager';
@@ -91,10 +93,10 @@ export default function EnforcementHome() {
 
       <section aria-label={L('Summary', 'الملخص')}>
         <SourceKpis onGo={(v, extra) => go(v, extra)} />
-        {SHOW_INTERNAL_NOTES && <div className="muted" style={{ fontSize: 12, marginBlockStart: 6 }}>{L('Requests and invoices are different units: the counts are not added together.', 'الطلبات والفواتير وحدتا عدّ مختلفتان: لا تُجمع الأعداد معاً.')}</div>}
-        {SHOW_INTERNAL_NOTES && (<details className="oj-more" style={{ marginBlockStart: 6 }}>
+        {SHOW_INTERNAL_NOTES && <div className="muted" style={{ fontSize: 12, marginBlockStart: 8 }}>{L('Requests and invoices are different units: the counts are not added together.', 'الطلبات والفواتير وحدتا عدّ مختلفتان: لا تُجمع الأعداد معاً.')}</div>}
+        {SHOW_INTERNAL_NOTES && (<details className="oj-more" style={{ marginBlockStart: 8 }}>
           <summary>{L('Breakdown of the counts', 'تفاصيل الأعداد')}</summary>
-          <div className="rp-tablewrap" tabIndex={0} style={{ marginBlockStart: 6 }}>
+          <div className="rp-tablewrap" tabIndex={0} style={{ marginBlockStart: 8 }}>
             <table aria-label={L('Counts', 'الأعداد')}>
               <thead><tr><th>{L('Unit', 'الوحدة')}</th><th>{L('Count', 'العدد')}</th><th className="num">{L('Number', 'العدد')}</th></tr></thead>
               <tbody>
@@ -149,9 +151,9 @@ function LegacyRecords() {
       <summary><b>{L(`${ids.length} saved record(s) under an old order number were not applied`, `${ids.length} سجل محفوظ بأرقام أوامر قديمة لم يُطبَّق على أي أمر`)}</b></summary>
       <div style={{ fontSize: 13 }}>{L('Order numbers of the demo samples were renumbered after these were saved, so they cannot be matched to an order safely. Nothing was deleted. Restore a record only to the order you know it belongs to.', 'أُعيد ترقيم بعض أوامر العرض بعد حفظ هذه السجلات، فلا يمكن ربطها بأمر بأمان. لم يُحذف شيء. استعد السجل فقط إلى الأمر الذي تعرف أنه يخصه.')}</div>
       {msg && <div role="status" className={msg.ok ? 'rp-ok' : 'rp-bad'}>{msg.t}</div>}
-      <ul style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>{ids.map((id) => { const r = rev.legacyRecords[id]; const docs = Object.values(r.docs || {}); const links = Object.values(r.links || {}); return (
-        <li key={id} style={{ marginBlockEnd: 6 }}><b dir="ltr">{id}</b> · {L(`${docs.length} document(s), ${links.length} link(s)`, `${docs.length} مستند، ${links.length} رابط`)}{docs[0] ? <span dir="ltr" className="muted"> · {docs[0].name}</span> : null}
-          <div className="oj-row" style={{ marginBlockStart: 3 }}><label style={{ fontSize: 12 }}>{L('Restore to', 'استعادة إلى')} <select className="input" value={target[id] || ''} onChange={(e) => setTarget((m) => ({ ...m, [id]: e.target.value }))}><option value="">—</option>{targets.map((c) => <option key={c.enforceNum} value={c.enforceNum}>{c.source?.requestNo || ''} · {c.enforceNum}</option>)}</select></label>
+      <ul style={{ margin: "8px 0 0", paddingInlineStart: 20 }}>{ids.map((id) => { const r = rev.legacyRecords[id]; const docs = Object.values(r.docs || {}); const links = Object.values(r.links || {}); return (
+        <li key={id} style={{ marginBlockEnd: 8 }}><b dir="ltr">{id}</b> · {L(`${docs.length} document(s), ${links.length} link(s)`, `${docs.length} مستند، ${links.length} رابط`)}{docs[0] ? <span dir="ltr" className="muted"> · {docs[0].name}</span> : null}
+          <div className="oj-row" style={{ marginBlockStart: 4 }}><label style={{ fontSize: 12 }}>{L('Restore to', 'استعادة إلى')} <Select className="input" value={target[id] || ''} onChange={(e) => setTarget((m) => ({ ...m, [id]: e.target.value }))}><option value="">—</option>{targets.map((c) => <option key={c.enforceNum} value={c.enforceNum}>{c.source?.requestNo || ''} · {c.enforceNum}</option>)}</Select></label>
             <button type="button" className="btn btn-sm" disabled={!target[id] || !rev.canDo.enforcementReview} onClick={() => { const r = rev.enforcement.restoreLegacy(id, target[id]); setMsg(r.ok ? { ok: true, t: L('Restored.', 'تمت الاستعادة.') } : { ok: false, t: L('Could not restore (the order already has its own record).', 'تعذّرت الاستعادة (للأمر سجل خاص به بالفعل).') }); }}>{L('Restore', 'استعادة')}</button></div></li>); })}</ul>
     </details>
   );
@@ -166,10 +168,11 @@ function EligibleInvoices() {
   const rows = data?.rows || [];
   useRestoreScroll(rows.length > 0);
   return (
-    <section className="rp-section" aria-label={L('Invoices eligible for referral', 'الفواتير القابلة للإحالة')}>
+    <section className="rp-section ef-data-list" aria-label={L('Invoices eligible for referral', 'الفواتير القابلة للإحالة')}>
       {/* this list follows the SHARED revenue scope (Amanah, source, …) across all dates up to the cutoff: it is shown here so nothing narrows it invisibly */}
       <ScopeFilters primary={['amanah', 'source']} secondary={['municipality', 'invoiceOrigin', 'product', 'mainClass']} dateBasis="issue" onChange={() => setPage(0)} resultCount={<><b>{data?.total ?? '…'}</b> {L('invoices', 'فاتورة')}</>} />
       {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Overdue, uncollected invoices that are not excluded or cancelled, have complete data and no execution order yet. They can be referred now.', 'فواتير متأخرة وغير محصّلة، غير مستبعدة ولا ملغاة، بياناتها مكتملة، وليس لها أمر تنفيذ بعد. يمكن إحالتها الآن.')}</div>}
+      <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Invoices eligible for referral', 'الفواتير القابلة للإحالة')}>
         <thead><tr><th>{L('Invoice', 'رقم الفاتورة')}</th><th>{L('Amanah / entity', 'الأمانة / الجهة')}</th><th>{L('Product', 'اسم المنتج')}</th><th className="num">{L('Amount', 'المبلغ')}</th><th>{L('Due date', 'تاريخ الاستحقاق')}</th><th className="num">{L('Days overdue', 'أيام التأخر')}</th></tr></thead>
         <tbody>{rows.map((r) => (
@@ -178,6 +181,7 @@ function EligibleInvoices() {
         {!rows.length && <tr><td colSpan={6} className="muted">{L('No invoice is eligible for referral in this scope.', 'لا فواتير قابلة للإحالة في هذا النطاق.')}</td></tr>}</tbody>
       </table></div>
       <Pager page={page} total={data?.total ?? 0} size={25} onPage={setPage} />
+      </ListPanel>
     </section>
   );
 }
@@ -195,9 +199,10 @@ function ReferredInvoices({ idx }) {
   const by = useMemo(() => new Map((data?.results || []).map((r) => [r.ref.value, r.candidates[0]])), [data]);
   useRestoreScroll(view.length > 0);
   return (
-    <section className="rp-section" aria-label={L('Referred invoices', 'الفواتير المحالة')}>
+    <section className="rp-section ef-data-list" aria-label={L('Referred invoices', 'الفواتير المحالة')}>
       {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Invoices with at least one CONFIRMED order. Payment status and remaining balance are the invoice’s own; the enforcement columns are separate.', 'فواتير عليها أمر مؤكد واحد على الأقل. حالة السداد والمتبقي من الفاتورة نفسها؛ وأعمدة الإنفاذ منفصلة.')}</div>}
       <ListToolbar fields={fields} values={fv} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder="177-2200000123" count={<><b>{all.length}</b> {L('invoices', 'فاتورة')}</>} />
+      <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Referred invoices', 'الفواتير المحالة')}>
         <thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Payer', 'الدافع')}</th><th>{L('Payment status', 'حالة السداد')}</th><th className="num">{L('Remaining', 'المتبقي')}</th><th>{L('Enforcement status', 'حالة الإنفاذ')}</th><th>{L('Orders', 'الأوامر')}</th></tr></thead>
         <tbody>{view.map(({ id, e }) => { const k = by.get(id); return (
@@ -211,6 +216,7 @@ function ReferredInvoices({ idx }) {
           {!view.length && <tr><td colSpan={6} className="muted">{L('No invoice matches.', 'لا فاتورة مطابقة.')} {idx.size > 0 && <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button>}</td></tr>}</tbody>
       </table></div>
       <Pager page={page} total={all.length} size={25} onPage={setPage} />
+      </ListPanel>
     </section>
   );
 }
@@ -221,9 +227,10 @@ function RelatedContracts({ items }) {
   const [page, setPage] = useState(0);
   const view = items.slice(page * 25, (page + 1) * 25);
   return (
-    <section className="rp-section" aria-label={L('Related contracts', 'العقود ذات الصلة')}>
+    <section className="rp-section ef-data-list" aria-label={L('Related contracts', 'العقود ذات الصلة')}>
       {amLabel && <div className="ft-notice" role="status">{L(`Limited to the Amanah selected in the platform scope: ${amLabel}.`, `مقيّدة بالأمانة المختارة في نطاق المنصة: ${amLabel}.`)} <button type="button" className="rv-link" onClick={() => rev.setAmanah('all')}>{L('Clear filters', 'مسح الفلاتر')}</button></div>}
       {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Three different facts, never merged: «mentioned» (an order’s text or a document names the contract, unreviewed); «directly referred» (Sanad’s structured field, or a mention a reviewer confirmed from a document); «invoices referred» (the contract’s own invoices that carry a confirmed order). None implies another, and a contract is never linked by an amount or a payer name.', 'ثلاث حقائق مختلفة لا تُدمج: «مذكورة» (نص أمر أو مستند يذكر العقد دون مراجعة)؛ و«محالة مباشرة» (حقل سند المهيكل أو ذكر أكّده مراجع من مستند)؛ و«فواتير محالة» (فواتير العقد نفسه التي عليها أمر مؤكد). لا تدل إحداها على أخرى، ولا يُربط عقد بمبلغ أو اسم دافع.')}</div>}
+      <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Related contracts', 'العقود ذات الصلة')}>
         <thead><tr><th>{L('Contract', 'العقد')}</th><th>{L('Tenant', 'المستأجر')}</th><th>{L('Order and the contract', 'الأمر والعقد')}</th><th>{L('Invoices referred', 'فواتير محالة')}</th></tr></thead>
         <tbody>{view.map(({ k, direct, mentioned, ids, referred, open }) => (
@@ -236,6 +243,7 @@ function RelatedContracts({ items }) {
           {!view.length && <tr><td colSpan={4} className="muted">{L('No contract is referred directly or through its invoices.', 'لا عقد محال مباشرة أو عبر فواتيره.')}</td></tr>}</tbody>
       </table></div>
       <Pager page={page} total={items.length} size={25} onPage={setPage} />
+      </ListPanel>
     </section>
   );
 }

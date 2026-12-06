@@ -1,8 +1,10 @@
 import React from 'react';
+import GlyphIcon from '../GlyphIcon';
+import AppIcon from '../AppIcon';
 
 // Pure, reusable KSA province SVG map. Callers own all the data/colouring/selection logic (fillFor / titleFor / selectedIso / onSelect); this component only draws.
 //   fillFor(p) → colour | 'none-pattern'      titleFor(p) → the accessible name + native tooltip (carries the value, so colour is never the only cue)
-//   labelFor(p) → { name, value? } | null     a SHORT region label drawn only where the caller says it fits (the value line is optional: the dashboard draws names only)
+//   labelFor(p) → { name, value?, x?, y? } | null; compact name and optional percentage
 //   isInert(p)  → true for a region with no data of the viewer's scope: drawn muted, not focusable, no tooltip
 //   defs        → extra <defs> children (e.g. the hatch pattern of an unavailable value)      height → optional CSS height of the drawing
 export default function ProvinceMap({ provinces, viewBox, fillFor, selectedIso, onSelect, titleFor, labelFor, onHover, isInert, defs, height, label }) {
@@ -37,9 +39,22 @@ export default function ProvinceMap({ provinces, viewBox, fillFor, selectedIso, 
         </path>
       )))}
       {labelFor && provinces.map((p) => { if (inert(p)) return null; const t = labelFor(p); return t ? (
-        <text key={`l-${p.iso}`} x={p.cx} y={p.cy} textAnchor="middle" pointerEvents="none" aria-hidden="true" className="ins-map__label" style={{ fontSize: 17, fontWeight: 700, fill: t.ink || '#111927', paintOrder: 'stroke', stroke: t.halo || 'rgba(255,255,255,.7)', strokeWidth: 3, strokeLinejoin: 'round' }}>
-          <tspan x={p.cx} dy={t.value ? '-0.2em' : '0.3em'}>{t.name}</tspan>{t.value ? <tspan x={p.cx} dy="1.2em" style={{ fontSize: 17 }}>{t.value}</tspan> : null}
-        </text>) : null; })}
+        <MapLabel key={`l-${p.iso}`} province={p} label={t} />) : null; })}
     </svg>
   );
+}
+
+function MapLabel({ province: p, label: t }) {
+  const x = t.x ?? p.cx; const y = t.y ?? p.cy;
+  const match = /^(▼▼|▼|▽|▲|◐|✓|○)\s*/.exec(t.name || '');
+  const name = match ? t.name.slice(match[0].length) : t.name;
+  const iconSize = name ? 24 : 18;
+  const iconX = name ? x - Math.min(120, name.length * 4.5) - 24 : x - iconSize / 2;
+  return <g pointerEvents="none" aria-hidden="true" className="ins-map__label" data-label-iso={p.iso} style={{ color: t.ink || '#111927' }}>
+    {match && (t.icon ? <AppIcon name={t.icon} x={iconX} y={y - 16} size={iconSize} /> : <GlyphIcon glyph={match[1]} x={iconX} y={y - 16} size={iconSize} />)}
+    {(name || t.value) && <text className="ins-map__label" x={x} y={y} textAnchor="middle" style={{ fontSize: 17, fontWeight: 700, fill: t.ink || '#111927', paintOrder: 'stroke', stroke: t.halo || 'rgba(255,255,255,.7)', strokeWidth: 1.5, strokeLinejoin: 'round' }}>
+      {name && <tspan x={x + (match ? 8 : 0)} dy={t.value ? '-0.2em' : '0.3em'}>{name}</tspan>}
+      {t.value && <tspan x={x} dy={name ? '1.25em' : '1.1em'} direction="ltr" style={{ fontSize: 15, fontWeight: 500, unicodeBidi: 'isolate' }}>{t.value}</tspan>}
+    </text>}
+  </g>;
 }

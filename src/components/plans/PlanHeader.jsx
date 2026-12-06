@@ -1,3 +1,5 @@
+import { SearchBox } from '../filters/FilterBar';
+import GlyphIcon from '../GlyphIcon';
 // The top of the ONE plan page (docs/revenue-plans-spec.md §10): the concise plan SELECTOR («خطط الإيرادات» — name · period · scope · owner · «افتراضية» / «الخطة الافتراضية للنظام · توضيحية», no performance figures, plus «خطة جديدة»),
 // the HEADER (title · creation date · «حفظ الخطة» primary · «تعديل الخطة» · a ⋯ menu: «حفظ كخطة جديدة» · «تعيين كافتراضية» · «تعيين كافتراضية للنظام» (administrators) · «تعيين كخطة مرجعية للتقارير») and the «تغييرات غير محفوظة» bar of the working copy.
 // No state chip, no version block, no status, no owner / last-editor / scope / period line, no approval wording anywhere.
@@ -6,7 +8,7 @@ import { useAr } from '../../utils/useAr';
 import { fmtDateText } from '../../data/clock';
 import PlanModal from './PlanModal';
 import InfoTip from '../invoices/InfoTip';
-import { pickL, userText, scopeText, periodText, entityNameOf, selectorRows, PERSONAL_DEFAULT, SYSTEM_DEFAULT, SYSTEM_PLAN, upcomingLabel, savedContentOf } from './planUi';
+import { displayName, pickL, userText, scopeText, periodText, entityNameOf, selectorRows, PERSONAL_DEFAULT, SYSTEM_DEFAULT, SYSTEM_PLAN, upcomingLabel, savedContentOf } from './planUi';
 import { DEMO_TODAY } from '../../data/clock';
 
 const dateOfIso = (iso, lang) => (iso ? fmtDateText(String(iso).slice(0, 10), lang) : '—');
@@ -47,13 +49,13 @@ export function PlanSelector({ plans, defaults, selectedId, selectedName, isNew,
     <div className="pln-selector" id="plan-selector">
       <span className="pln-selector__label" id="plan-selector-label">{L('خطط الإيرادات', 'Revenue plans')}</span>
       <button type="button" className="btn pln-selector__btn" aria-haspopup="dialog" aria-expanded={open} aria-labelledby="plan-selector-label plan-selector-value" onClick={() => setOpen(true)}>
-        <b id="plan-selector-value">{isNew ? L('خطة جديدة', 'New plan') : selectedName || '—'}</b><span aria-hidden="true">▾</span>
+        <b id="plan-selector-value">{isNew ? L('خطة جديدة', 'New plan') : selectedName || '—'}</b><span aria-hidden="true"><GlyphIcon glyph="▾" /></span>
       </button>
       <button type="button" className="btn btn-sm" id="plan-new" onClick={onNew} disabled={!canNew} title={canNew ? undefined : pickL(newReason, lang)}>{L('خطة جديدة', 'New plan')}</button>
       {open && (
         <PlanModal title={L('خطط الإيرادات', 'Revenue plans')} subtitle={L('اختر خطة لتحميل إعداداتها المحفوظة وإعادة التحليل.', 'Choose a plan to load its saved configuration and re-run the analysis.')} onClose={close} size="md">
           <div className="pln-form">
-            <input className="pln-input" type="search" data-autofocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('ابحث بالاسم أو المالك', 'Search by name or owner')} aria-label={L('بحث في الخطط', 'Search plans')} />
+            <SearchBox id="plan-search" value={q} onChange={setQ} label={L('بحث في الخطط', 'Search plans')} placeholder={L('ابحث بالاسم أو المالك', 'Search by name or owner')} lang={lang} />
             <PlanOptions rows={rows} total={plans.length} selectedId={selectedId} isNew={isNew} today={today} onPick={(id) => { close(); onSelect(id); }} />
             <button type="button" className="btn btn-primary" onClick={() => { close(); onNew(); }} disabled={!canNew} title={canNew ? undefined : pickL(newReason, lang)}>{L('خطة جديدة', 'New plan')}</button>
           </div>
@@ -74,7 +76,7 @@ function MoreMenu({ items }) {
   }, [open]);
   return (
     <div className="pln-more" ref={ref}>
-      <button type="button" className="btn" id="plan-more" aria-haspopup="menu" aria-expanded={open} aria-label={L('المزيد', 'More')} onClick={() => setOpen((o) => !o)}>⋯</button>
+      <button type="button" className="btn" id="plan-more" aria-haspopup="menu" aria-expanded={open} aria-label={L('المزيد', 'More')} onClick={() => setOpen((o) => !o)}><GlyphIcon glyph="⋯" /></button>
       {open && (
         <ul className="pln-menu" role="menu" id="plan-menu">
           {items.map((it) => (
@@ -106,16 +108,16 @@ export function PlanHeader({ name, plan, isNew, saveGate, editGate, dirty, busy,
     <header className="card pl-section pln-header" id="plan-header">
       <div className="pln-header__top">
         <div className="pln-header__title">
-          <h1 className="page-title" style={{ margin: 0 }} id="plan-title">{name || L('خطة جديدة', 'New plan')}</h1>
+          <h1 className="page-title" style={{ margin: 0 }} id="plan-title">{(plan?.isSystem && name === (plan.name || plan.content?.name) ? displayName(plan, lang) : name) || L('خطة جديدة', 'New plan')}</h1>
           {created && <div className="pln-created" id="plan-created">{L('تاريخ الإنشاء', 'Created')}: <time dateTime={String(plan.createdAt).slice(0, 10)}>{created}</time></div>}
         </div>
         <div className="pln-header__actions">
           <span className="pln-act">
-            <button type="button" className="btn btn-primary" id="plan-save" onClick={onSave} disabled={saveGate.mode === 'none' || busy}>{busy ? L('جارٍ الحفظ…', 'Saving…') : L('حفظ الخطة', 'Save plan')}</button>
+            <button type="button" className="btn btn-primary" id="plan-save" onClick={onSave} disabled={saveGate.mode === 'none' || busy}>{busy ? L('جارٍ الحفظ…', 'Saving…') : (isNew ? L('إنشاء خطة', 'Create plan') : L('حفظ الخطة', 'Save plan'))}</button>
             {saveReason && <InfoTip label={saveReason}>{saveReason}</InfoTip>}
           </span>
           <span className="pln-act">
-            <button type="button" className="btn" id="plan-edit" onClick={onEdit} disabled={!editGate.allowed}>{L('تعديل الخطة', 'Edit plan')}</button>
+            <button type="button" className="btn" id="plan-edit" onClick={onEdit} disabled={!editGate.allowed}>{isNew ? L('بيانات الخطة', 'Plan details') : L('تعديل الخطة', 'Edit plan')}</button>
             {editReason && <InfoTip label={editReason}>{editReason}</InfoTip>}
           </span>
           <MoreMenu items={items} />
@@ -131,7 +133,7 @@ export function UnsavedBar({ isNew, onSave, onDiscard, busy, saveDisabled }) {
   return (
     <div className="pln-unsaved" id="plan-unsaved" role="status">
       <span><b>{L('تغييرات غير محفوظة', 'Unsaved changes')}</b> — {isNew ? L('الخطة الجديدة لم تُحفظ؛ الأرقام أدناه معاينة حية لها.', 'The new plan is not saved; the figures below are a live preview of it.') : L('الأرقام أدناه معاينة حية للتعديلات؛ لم يُخزَّن شيء بعد.', 'The figures below are a live preview of your edits; nothing is stored yet.')}</span>
-      <span className="pln-unsaved__act"><button type="button" className="btn btn-sm btn-primary" id="plan-unsaved-save" onClick={onSave} disabled={busy || saveDisabled}>{L('حفظ الخطة', 'Save plan')}</button><button type="button" className="btn btn-sm" id="plan-unsaved-discard" onClick={onDiscard} disabled={busy}>{L('تجاهل', 'Discard')}</button></span>
+      <span className="pln-unsaved__act"><button type="button" className="btn btn-sm btn-primary" id="plan-unsaved-save" onClick={onSave} disabled={busy || saveDisabled}>{(isNew ? L('إنشاء خطة', 'Create plan') : L('حفظ الخطة', 'Save plan'))}</button><button type="button" className="btn btn-sm" id="plan-unsaved-discard" onClick={onDiscard} disabled={busy}>{L('تجاهل', 'Discard')}</button></span>
     </div>
   );
 }

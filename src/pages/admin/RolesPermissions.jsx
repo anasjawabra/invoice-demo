@@ -1,3 +1,5 @@
+import FilterToolbar from '../../components/filters/FilterToolbar';
+import { SearchBox } from '../../components/filters/FilterBar';
 import React, { useEffect, useState } from 'react';
 import { adminApi } from '../../api/adminClient';
 import SettingsNav from '../../components/settings/SettingsNav';
@@ -42,12 +44,9 @@ export default function RolesPermissions() {
       <>
         {!canManage && <Notice kind="info">{reason}</Notice>}
         {flash && <Notice kind="ok" onClose={() => setFlash(null)}>{flash}</Notice>}
-        {roles.length > 6 && (
-          <div className="adm-filters" role="search">
-            <label className="adm-search"><AIcon name="search" size={15} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('roles.search')} aria-label={tx('roles.search')} /></label>
-            <span className="adm-muted adm-filters__count" role="status">{tx('roles.count', { n: shown.length, total: roles.length })}</span>
-          </div>
-        )}
+        <FilterToolbar lang={lang}
+          search={<SearchBox id="roles-search" label={tx('common.search')} value={q} onChange={setQ} placeholder={tx('roles.search')} lang={lang} />}
+          clearLabel={tx('common.clearFilters')} showClear={!!q} onClear={() => setQ('')} resultCount={tx('roles.count', { n: shown.length, total: roles.length })} />
         <RoleTable roles={shown} users={users} canManage={canManage} onEdit={setEditing} onDelete={(r) => { setDelErr(null); setDel(r); }} />
       </>
     );

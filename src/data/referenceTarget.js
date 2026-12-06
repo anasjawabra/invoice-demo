@@ -17,6 +17,7 @@ import { referenceViewFor, plansStatus, getPlans, getSnapshot } from './plans/pl
 import { planningBasisFromPlan, planScope, normalizeViewScope, RESTRICTED_LABEL, MINISTRY_LABEL, NO_MUNICIPAL_TARGET, PLAN_STATE_TEXT } from './plans/planBasis.js';
 import { parseMuniKey } from './municipalityModel';
 import { APPROPRIATION_YEAR } from './appropriations';
+import { displayPlanName } from '../utils/planDisplayName';
 
 const bi = (ar, en) => ({ ar, en });
 const MONTHS = 12;
@@ -42,7 +43,8 @@ const nm = (c) => c.name || c.planId;
 export function referenceLine(ref, lang = 'ar') {
   if (!ref || ref.state !== 'ok') return null;
   const pre = ref.source === 'only_eligible' ? bi('الخطة الوحيدة المؤهلة', 'The only eligible plan') : bi('الخطة المرجعية', 'Reference plan');
-  const line = bi(`${pre.ar}: ${ref.name}`, `${pre.en}: ${ref.name}`); // the plan NAME is what people see; the saved snapshot (versionId) travels in the data, not in the wording (spec §10)
+  const english = displayPlanName({ id: ref.planId, name: ref.name, nameEn: ref.nameEn, isSystem: !!ref.illustrative }, 'en');
+  const line = bi(`${pre.ar}: ${ref.name}`, `${pre.en}: ${english}`); // Saved identifiers and user-authored names remain unchanged.
   return lang ? line[lang === 'ar' ? 'ar' : 'en'] : line;
 }
 /** the sentence of a state that is NOT ok (or an ok plan without a target for the view): never a number */
@@ -108,7 +110,7 @@ function compute(year, entityKeys, viewScope, { muniGroup = false } = {}) {
   const vs = normalizeViewScope(viewScope);
   const bound = vs.amanah !== 'all';
   const keys = Array.isArray(entityKeys) && entityKeys.length ? entityKeys : null;
-  const base = { state: 'ok', ok: true, year, planId: view.planId, versionId: view.versionId, versionNumber: view.versionNumber, name: view.name, origin: view.origin ?? null, illustrative: view.origin === 'seed' || view.isSystem === true, source: view.source, sourceLabel: view.sourceLabel, period: view.period, planScopeKind: view.scope?.kind ?? null, link: REFERENCE_LINK };
+  const base = { state: 'ok', ok: true, year, planId: view.planId, versionId: view.versionId, versionNumber: view.versionNumber, name: view.name, ...(view.nameEn ? { nameEn: view.nameEn } : {}), origin: view.origin ?? null, illustrative: view.origin === 'seed' || view.isSystem === true, source: view.source, sourceLabel: view.sourceLabel, period: view.period, planScopeKind: view.scope?.kind ?? null, link: REFERENCE_LINK };
   const masked = content.target?.masked === true || view.masked === true;
   const b = planningBasisFromPlan({ view, entityKeys: keys, viewScope: bound ? vs : null });
   if (b.state === 'invalid_view_scope' || b.state === 'invalid_period') {

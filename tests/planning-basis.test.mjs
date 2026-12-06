@@ -186,7 +186,8 @@ await ok('one target per (year, scope, plan) on every surface — reports, Smart
     assert.equal(sec.ministry.target, v, 'Decision Room'); assert.ok(near(sec.ministry.plannedToDate, b.plannedToDate, 1e-6), 'Decision Room: the same planned to date'); assert.equal(sec.source.versionId, view.versionId);
     const out = { snapshot: w.sn, forecast: o, targetPos: tp, cards: [], anomalies: [] };
     for (const lang of ['en', 'ar']) {
-      const a = answerFor('forecast', out, { lang }); assert.ok(a.text.includes(fmtMoney(v, { lang })), `assistant (${lang}) names the same target`); assert.ok(a.text.includes(view.name), `assistant (${lang}) names the source plan`);
+      const expectedName = label === 'seed' && lang === 'en' ? '2026 Collection Plan — illustrative (demo data)' : view.name;
+      const a = answerFor('forecast', out, { lang }); assert.ok(a.text.includes(fmtMoney(v, { lang })), `assistant (${lang}) names the same target`); assert.ok(a.text.includes(expectedName), `assistant (${lang}) names the source plan in the interface language; user names stay literal`);
       const r = buildSmartReport({ snapshot: w.sn, forecast: o, targetPos: tp, achievement: null, cards: [], anomalies: [], cases: [], lang });
       assert.ok(strings(r.predictions).some((s) => s.includes(fmtMoney(v, { lang }))), `Smart Report (${lang}) names the same target`);
     }

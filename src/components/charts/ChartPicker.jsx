@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 // «تغيير الرسم» — the chart-type picker (docs/chart-library.md, «Picker and Smart Reports integration»).
 // A popover on desktop, a bottom sheet on a phone (≤ 640 px). Options are grouped by purpose; each is a card with a small drawing of the person's OWN data in that type (a grey generic
 // shape + the reason when the data cannot carry it). Choosing a card only PREVIEWS it in the larger pane; «تطبيق» applies it. Before applying, «ما سيتغيّر» states every change in how the
@@ -114,7 +115,7 @@ export default function ChartPicker({ block, cfg, lang, anchorRef, onApply, onRe
       <div ref={panelRef} className="cp" role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} dir={rtl ? 'rtl' : 'ltr'} lang={lang} onKeyDown={onPanelKey} style={pos ? { left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight } : undefined} tabIndex={-1}>
         <header className="cp__head">
           <div><h3 id={`${uid}-t`} className="cp__title">{title}</h3>{block.title && <div className="cp__sub" dir="auto">{block.title}</div>}</div>
-          <button type="button" className="cp__x" aria-label={T(lang, 'إغلاق', 'Close')} onClick={onClose}>✕</button>
+          <button type="button" className="cp__x" aria-label={T(lang, 'إغلاق', 'Close')} onClick={onClose}><GlyphIcon glyph="✕" /></button>
         </header>
         <div className="cp__body">
           <div className="cp__list" role="radiogroup" aria-label={T(lang, 'نوع الرسم', 'Chart type')}>
@@ -122,7 +123,7 @@ export default function ChartPicker({ block, cfg, lang, anchorRef, onApply, onRe
             {model.more.length > 0 && (
               <div className="cp-more">
                 <button type="button" className="cp-morebtn" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
-                  <span aria-hidden="true">{showMore ? '▾' : '▸'}</span> {T(lang, 'مخططات أخرى', 'More charts')} <small>({model.more.reduce((n, g) => n + g.items.length, 0)})</small>
+                  <span aria-hidden="true">{showMore ? <GlyphIcon glyph="▾" /> : <GlyphIcon glyph="▸" />}</span> {T(lang, 'مخططات أخرى', 'More charts')} <small>({model.more.reduce((n, g) => n + g.items.length, 0)})</small>
                 </button>
                 {showMore && renderGroups(model.more)}
               </div>

@@ -1,3 +1,4 @@
+import GlyphIcon from '../components/GlyphIcon';
 import React from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import { useL } from '../utils/bi';
@@ -23,7 +24,7 @@ export default function MetricDetail() {
         {cat && <li><Link to={back}>{B(CATEGORIES[cat])}</Link></li>}
         <li><span aria-current="page">{B(e.name)}</span></li>
       </ol></nav>
-      <Link className="gl-back" to={back}><span aria-hidden="true">{ar ? '→' : '←'}</span> {cat ? L(`Back to ${CATEGORIES[cat].en}`, `العودة إلى ${CATEGORIES[cat].ar}`) : L('Back to the dictionary', 'العودة إلى القاموس')}</Link>
+      <Link className="gl-back" to={back}><span aria-hidden="true">{ar ? <GlyphIcon glyph="→" /> : <GlyphIcon glyph="←" />}</span> {cat ? L(`Back to ${CATEGORIES[cat].en}`, `العودة إلى ${CATEGORIES[cat].ar}`) : L('Back to the dictionary', 'العودة إلى القاموس')}</Link>
       <div className="page-head">
         <div>
           <h1 className="page-title">{B(e.name)}</h1>

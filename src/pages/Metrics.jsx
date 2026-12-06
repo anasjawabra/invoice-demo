@@ -1,3 +1,5 @@
+import { SearchBox } from '../components/filters/FilterBar';
+import GlyphIcon from '../components/GlyphIcon';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useL } from '../utils/bi';
@@ -22,7 +24,7 @@ function Card({ e }) {
       <p className="gl-card__src"><span className="gl-card__src-h">{L('Sources', 'المصادر')}</span>{e.sourceLabels.length ? e.sourceLabels.map((s) => B(s)).join(ar ? '، ' : ', ') : <span className="muted">{L('Defined in the application', 'معرَّف في التطبيق')}</span>}</p>
       <div className="gl-card__foot">
         <SchemaBadge state={e.schema.state} />
-        <Link className="gl-card__link" to={`/settings/metrics/${e.id}`} aria-label={`${L('View details', 'عرض التفاصيل')} — ${B(e.name)}`}>{L('View details', 'عرض التفاصيل')}<span aria-hidden="true" className="gl-card__arrow">→</span></Link>
+        <Link className="gl-card__link" to={`/settings/metrics/${e.id}`} aria-label={`${L('View details', 'عرض التفاصيل')} — ${B(e.name)}`}>{L('View details', 'عرض التفاصيل')}<span aria-hidden="true" className="gl-card__arrow"><GlyphIcon glyph="→" /></span></Link>
       </div>
     </li>
   );
@@ -32,7 +34,7 @@ function Card({ e }) {
 const hay = (e) => [e.id, e.name?.ar, e.name?.en, e.brief?.ar, e.brief?.en, e.formula?.ar, e.formula?.en, e.symbolic].filter(Boolean).join(' ').toLowerCase();
 
 export default function Metrics() {
-  const { L, B } = useL();
+  const { L, B, lang } = useL();
   const [sp] = useSearchParams(); const cat = CATEGORIES[sp.get('category')] ? sp.get('category') : null; // ?category=planning → the planning category page
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
@@ -63,9 +65,7 @@ export default function Metrics() {
             <Link key={id} to={`/settings/metrics?category=${id}`} className={`gl-cat${cat === id ? ' is-on' : ''}`} aria-current={cat === id ? 'page' : undefined}>{B(c)} <span className="gl-cat__n">{categoryEntries(id).length}</span></Link>
           ))}
         </nav>
-        <label className="gl-search"><span className="sr-only">{L('Search the dictionary', 'بحث في القاموس')}</span>
-          <input type="search" className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Search a metric or a term', 'ابحث عن مقياس أو مصطلح')} aria-label={L('Search the dictionary', 'بحث في القاموس')} />
-        </label>
+        <div className="gl-search"><SearchBox id="dictionary-search" value={q} onChange={setQ} label={L('Search the dictionary', 'بحث في القاموس')} placeholder={L('Search a metric or a term', 'ابحث عن مقياس أو مصطلح')} lang={lang} /></div>
       </div>
       {cat ? section(cat, B(CATEGORIES[cat]), inCat, B(CATEGORIES[cat].intro)) : <>
         {section('metric', L('Metrics', 'المقاييس'), shown('metric'))}

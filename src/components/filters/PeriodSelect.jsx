@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // PeriodSelect — the ONE period control of the platform.
 //   <PeriodSelect preset="ytd" from="2026-01-01" to="2026-11-05" today="2026-11-05" dateBasis="issue" lang="ar"
 //                 onPreset={(key)=>…} onRange={(from,to)=>…} />
@@ -13,8 +14,8 @@ import { fmtDateText, fmtRangeText } from '../../data/clock';
 import { Popover, useUid } from './overlay';
 import { dateBasisLabel, dateBasisLine, periodText, validateCustomRange, FIELD_LABELS, pick } from './filterLogic';
 
-const Cal = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>;
-const Chevron = () => <svg className="ft-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+const Cal = () => <AppIcon name="calendar" size={16} />;
+const Chevron = () => <AppIcon name="chevron" size={16} className="ft-chev" />;
 
 export default function PeriodSelect({ preset, from, to, today, start = DATA_START, dateBasis = 'issue', lang = 'ar', onPreset, onRange, id: idProp, label, className = '' }) {
   const ar = lang === 'ar'; const auto = useUid('ft-p'); const id = idProp || auto;

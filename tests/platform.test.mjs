@@ -2207,10 +2207,14 @@ await test('Group A · the 20-row findings are marked superseded in the active d
   assert.ok(!/\d{1,3},\d{3} (?:of|rows|records)/.test(re), 'no real export figure is copied into the repository');
 });
 
-import { DATA_SOURCES as DS_T, SOURCE_MESSAGE as DS_MSG } from '../src/data/dataSources.js';
+import { DATA_SOURCES as DS_T, SOURCE_GROUPS as DS_GROUPS, SOURCE_MESSAGE as DS_MSG } from '../src/data/dataSources.js';
 await test('Data Sources directory (/products): one card per source with its services inside, the exact click message, no filters, no figures, no invented or tool sources', () => {
   assert.deepEqual(DS_T.map((s) => s.id), ['balady-licences', 'balady-tobacco', 'balady-accommodation', 'furas', 'mumtathil', 'sanad', 'sadad', 'tahseel', 'efaa', 'naqd', 'alshamel'], 'Balady split into three cards; Sanad keeps its services inside its card');
   assert.equal(new Set(DS_T.map((s) => s.id)).size, DS_T.length); assert.deepEqual(DS_T.find((s) => s.id === 'balady-licences').services.length, 3); assert.equal(DS_T.find((s) => s.id === 'sanad').services.length, 2);
+  assert.deepEqual(DS_GROUPS.map((g) => g.kind), ['invoices', 'supporting'], 'invoice sources precede supporting data');
+  assert.deepEqual(DS_T.filter((s) => s.kind === 'invoices').map((s) => s.id), ['balady-licences', 'balady-tobacco', 'balady-accommodation', 'furas', 'mumtathil', 'alshamel']);
+  assert.deepEqual(DS_T.filter((s) => s.kind === 'supporting').map((s) => s.id), ['sanad', 'sadad', 'tahseel', 'efaa', 'naqd']);
+  for (const g of DS_GROUPS) assert.ok(g.title.ar && g.title.en && (!g.desc || (g.desc.ar && g.desc.en)), `${g.kind}: bilingual group heading and optional explanation`);
   for (const s of DS_T) { assert.ok(s.name.ar && s.name.en && s.desc.ar && s.desc.en, `${s.id}: bilingual name and description`); assert.ok(!/\d/.test(s.desc.en + s.desc.ar), `${s.id}: no figure in the description`); }
   const all = JSON.stringify(DS_T); assert.ok(!/makeen|incorta|bayanat|databank|data bank|مكين|إنكورتا|بنك البيانات/i.test(all), 'no tool or technology is listed as a source');
   assert.equal(DS_MSG.en, 'Data will be displayed once the integration is connected.'); assert.equal(DS_MSG.ar, 'سيتم عرض البيانات عند الربط');
@@ -2247,7 +2251,7 @@ await test('Metrics and Glossary Dictionary: every metric and term has a card an
   for (const e of DIR_T) { const rows = e.schema.rows; assert.equal(e.schema.state === 'verified', rows.some((r) => r.verified)); if (rows.length === 0) assert.equal(e.schema.state, 'none'); else if (rows.every((r) => !r.schema)) assert.equal(e.schema.state, 'none'); }
   assert.equal(DS_SCHEMA_T.remainingToTarget.state, 'none'); assert.equal(entryById_T('budgetCh13').schema.state, 'none');
   const all = JSON.stringify([DIR_T.map((e) => e.sourceLabels), DIR_T.map((e) => e.schema.rows.map((r) => r.sources))]); assert.ok(!/makeen|incorta|databank|bayanat|بنك البيانات/i.test(all), 'no tool or technology is listed as a source system');
-  const page = nodeFs.readFileSync('src/pages/Metrics.jsx', 'utf8'); assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"|DictionaryTabs/.test(page), 'no filters, no live snapshot values'); assert.deepEqual([...page.matchAll(/<input[^>]*>/g)].map((m) => /type="search"/.test(m[0])), [true], 'PD1: the only input is the dictionary’s text search (no financial filter)');
+  const page = nodeFs.readFileSync('src/pages/Metrics.jsx', 'utf8'); assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"|DictionaryTabs/.test(page), 'no filters, no live snapshot values'); assert.equal((page.match(/<SearchBox\b/g) || []).length, 1, 'PD1: one shared dictionary text search (no financial filter)'); assert.equal((page.match(/<input\b/g) || []).length, 0, 'no additional inputs outside the shared SearchBox');
   assert.ok(page.includes("'قاموس المقاييس والمصطلحات'") && page.includes("'Metrics and Glossary Dictionary'") && page.includes("'View details'") && page.includes("'عرض التفاصيل'"));
   const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); assert.ok(app.includes("page('settings/metrics/:id'"));
   assert.ok(SS_T.none.ar === 'مخطط البيانات غير متاح حالياً' && SS_T.none.en === 'Data schema is not currently available');

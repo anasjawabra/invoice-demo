@@ -1,3 +1,5 @@
+import Select from '../ui/Select';
+import AppIcon from '../AppIcon';
 // FilterField — ONE labelled filter control (label ABOVE, 36px control, same width rules everywhere).
 //   <FilterField label="البلدية" value="all" options={[{ value, label: {ar,en}|string, disabled? }]} onChange={(v)=>…} />
 //   type 'select' (default): native <select> up to 12 options (best keyboard / screen-reader support), a searchable combobox above 12 (or searchable={true}).
@@ -11,7 +13,7 @@ import { useUid } from './overlay';
 export const SEARCHABLE_AFTER = 12;
 const norm = (s) => String(s || '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
 const T = (ar, a, e) => (ar ? a : e);
-const Chevron = () => <svg className="ft-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+const Chevron = () => <AppIcon name="chevron" size={16} className="ft-chev" />;
 
 function Combobox({ id, label, value, options, onChange, disabled, loading, lang, placeholder, describedBy, active }) {
   const ar = lang === 'ar'; const listId = `${id}-list`;
@@ -84,10 +86,9 @@ export default function FilterField({ id: idProp, label, value, onChange, option
         : combo ? <Combobox id={id} label={text} value={value} options={opts} onChange={onChange} disabled={disabled} loading={loading} lang={lang} placeholder={placeholder} describedBy={showHint ? hintId : undefined} active={isActive} />
           : (
             <div className="ft-selectwrap">
-              <select id={id} className={`ft-ctl ft-ctl--select${isActive ? ' is-active' : ''}`} value={value ?? ''} disabled={disabled} aria-describedby={showHint ? hintId : undefined} title={showHint ? pick(hint, lang) : undefined} onChange={(e) => onChange(e.target.value)}>
+              <Select id={id} className={`ft-ctl ft-ctl--select${isActive ? ' is-active' : ''}`} value={value ?? ''} disabled={disabled} aria-describedby={showHint ? hintId : undefined} title={showHint ? pick(hint, lang) : undefined} onChange={(e) => onChange(e.target.value)}>
                 {opts.map((o) => <option key={String(o.value)} value={o.value} disabled={o.disabled}>{pick(o.label, lang)}</option>)}
-              </select>
-              <Chevron />
+              </Select>
             </div>
           )}
       {loading && <span className="ft-hint" role="status">{T(ar, 'جارٍ التحميل…', 'Loading…')}</span>}

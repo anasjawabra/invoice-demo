@@ -26,6 +26,20 @@ const ok = (name, fn) => { const run = async () => { try { await fn(); n += 1; }
 process.env.IIM_PLANS_FILE = ':memory:';
 resetForTests(':memory:');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'plans-test-'));
+const storageFallbackEvidence = [];
+// Use a test-owned location; the application's shared OS-temp store is never touched.
+const withTempDirectory = (directory, run) => {
+  const original = os.tmpdir;
+  os.tmpdir = () => directory;
+  try { return run(); } finally { os.tmpdir = original; }
+};
+const blockedPlanPath = (name) => {
+  const parent = path.join(TMP, name);
+  fs.writeFileSync(parent, 'A file deliberately blocks this directory path.');
+  const file = path.join(parent, 'plans.json');
+  assert.throws(() => fs.writeFileSync(file, 'probe'), 'the requested path must really reject writes on this OS');
+  return file;
+};
 let store = resetPlanStore(':memory:');
 assert.equal(typeof window, 'undefined', 'the suite runs without a window (the client cache is Node-safe)');
 
@@ -384,9 +398,53 @@ ok('RESTART persistence: a file store written through the API is read back by a 
   assert.ok(!/password|credential|scrypt|secret|hash/i.test(JSON.stringify(snap)), 'the document never contains secrets');
   useStore(resetPlanStore(':memory:'));
 });
-ok('the store falls back instead of failing: an unwritable path → temp dir / memory; ":memory:" is never durable', () => {
+ok('an explicit memory store is never durable and starts with the demo plans', () => {
   const m = openPlanStore(':memory:'); assert.deepEqual(m.info(), { mode: 'memory', durable: false, localDemo: true });
-  const f = openPlanStore('/proc/definitely/not/writable/plans.json'); assert.ok(['tmp', 'memory'].includes(f.mode)); assert.equal(f.info().durable, false); assert.equal(f.db.plans.length >= 1, true);
+  assert.ok(m.db.plans.length >= 1);
+  storageFallbackEvidence.push({ scenario: 'explicit memory', ...m.info(), seededPlans: m.db.plans.length });
+});
+ok('a genuinely unwritable requested path falls back to an isolated temp file; mutations can be read back', () => {
+  const requested = blockedPlanPath('blocked-requested-parent');
+  const fallbackDirectory = path.join(TMP, 'writable-fallback');
+  withTempDirectory(fallbackDirectory, () => {
+    const f = openPlanStore(requested);
+    assert.deepEqual(f.info(), { mode: 'tmp', durable: false, localDemo: true });
+    assert.equal(f.file, path.join(fallbackDirectory, 'iim-plans.json'));
+    assert.ok(f.db.plans.length >= 1);
+    f.mutate((db) => db.audit.push({ id: 'fallback-temp-roundtrip', action: 'test' }));
+    assert.ok(JSON.parse(fs.readFileSync(f.file, 'utf8')).audit.some((a) => a.id === 'fallback-temp-roundtrip'));
+    assert.ok(openPlanStore(requested).db.audit.some((a) => a.id === 'fallback-temp-roundtrip'));
+    storageFallbackEvidence.push({ scenario: 'requested path rejects real writes; isolated temp path writable', ...f.info(), seededPlans: f.db.plans.length, mutationReadBack: true });
+  });
+});
+ok('when both requested and temp paths reject real writes the store falls back to memory and remains usable', () => {
+  const requested = blockedPlanPath('blocked-memory-request');
+  const fallbackDirectory = path.join(TMP, 'blocked-temp-parent');
+  fs.writeFileSync(fallbackDirectory, 'This file also blocks the fallback directory.');
+  assert.throws(() => fs.writeFileSync(path.join(fallbackDirectory, 'iim-plans.json'), 'probe'));
+  withTempDirectory(fallbackDirectory, () => {
+    const f = openPlanStore(requested);
+    assert.deepEqual(f.info(), { mode: 'memory', durable: false, localDemo: true });
+    assert.equal(f.file, null); assert.ok(f.db.plans.length >= 1);
+    f.mutate((db) => db.audit.push({ id: 'fallback-memory-only', action: 'test' }));
+    assert.ok(f.db.audit.some((a) => a.id === 'fallback-memory-only'));
+    assert.ok(!openPlanStore(requested).db.audit.some((a) => a.id === 'fallback-memory-only'), 'a fresh instance must not pretend memory data was persisted');
+    storageFallbackEvidence.push({ scenario: 'both paths reject real writes', ...f.info(), seededPlans: f.db.plans.length, mutationRetainedInMemory: true, freshInstanceDoesNotRetainMutation: true });
+  });
+});
+ok('a file store whose directory becomes unwritable during persist downgrades to memory without losing the mutation', () => {
+  const directory = path.join(TMP, 'persist-becomes-blocked'); const file = path.join(directory, 'plans.json');
+  const f = openPlanStore(file);
+  assert.deepEqual(f.info(), { mode: 'file', durable: true, localDemo: true });
+  // Only our newly created fixture file and empty directory are removed, without recursive operations.
+  fs.unlinkSync(file); fs.rmdirSync(directory);
+  fs.writeFileSync(directory, 'The original directory is now blocked by this file.');
+  assert.throws(() => fs.writeFileSync(file, 'probe'));
+  assert.doesNotThrow(() => f.mutate((db) => db.audit.push({ id: 'persist-memory-retained', action: 'test' })));
+  assert.deepEqual(f.info(), { mode: 'memory', durable: false, localDemo: true });
+  assert.equal(f.file, null); assert.ok(f.db.audit.some((a) => a.id === 'persist-memory-retained'));
+  assert.equal(fs.readFileSync(directory, 'utf8'), 'The original directory is now blocked by this file.');
+  storageFallbackEvidence.push({ scenario: 'directory becomes blocked after initial durable file open', ...f.info(), mutationRetainedInMemory: true, blockerUnchanged: true });
 });
 
 /* ================================================================== 15. migration of a store written in the OLD shape */
@@ -528,4 +586,5 @@ ok('plansClient end to end (fetch → handleApi): every route has a function; er
 });
 
 for (const run of pending) await run();
+if (process.env.IIM_STORAGE_FALLBACK_EVIDENCE) fs.writeFileSync(process.env.IIM_STORAGE_FALLBACK_EVIDENCE, JSON.stringify({ result: 'Pass', method: 'Real filesystem write rejection caused by file-blocked directory paths in a unique test temp directory; OS tmpdir is redirected only within synchronous fixtures and restored in finally. This does not claim OS ACL or chmod validation.', scenarios: storageFallbackEvidence }, null, 2));
 console.log(`plans-server: ${n} tests passed`);

@@ -4,6 +4,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Val, StatusChip } from './RegionalParts';
 import { useAr } from '../../utils/useAr';
+import GlyphIcon from '../GlyphIcon';
 
 const pick = (o, lang) => (o == null ? '' : typeof o === 'string' ? o : (lang === 'ar' ? o.ar : o.en) || o.en || '');
 
@@ -13,7 +14,7 @@ export default function PerformanceSummary({ summary, onSelect, onOpenFull }) {
   const list = summary.findings;
   return (
     <section className="ins-sum" aria-labelledby="ins-sum-h">
-      <div className="ins-sum__head"><h2 className="ins-h" id="ins-sum-h" style={{ margin: 0 }}>{L('ملخص الأداء', 'Performance summary')}</h2><button type="button" className="btn btn-sm btn-ghost" onClick={onOpenFull}>{L('عرض المقارنة الكاملة', 'Open the full comparison')}</button></div>
+      <div className="ins-sum__head"><h2 className="ins-h" id="ins-sum-h" style={{ margin: 0 }}>{L('ملخص الأداء', 'Performance summary')}</h2><button type="button" className="action-link" onClick={onOpenFull}>{L('عرض المقارنة الكاملة', 'Open the full comparison')}<GlyphIcon glyph={ar ? '←' : '→'} /></button></div>
       {list.length ? (
         <ul className="ins-sum__list">
           {list.map((f) => {
@@ -27,8 +28,8 @@ export default function PerformanceSummary({ summary, onSelect, onOpenFull }) {
                   {sec ? <small className="muted"> · {pick(sec.label, lang)}: {sec.value ? <Val text={sec.value[lang]} lang={lang} /> : <span className="ins-na">{L('جديد', 'new')}</span>}</small> : null}</div>
                 {f.status ? <div className="ins-find__st"><StatusChip status={f.status} lang={lang} size="sm" /></div> : null}
                 {f.action.kind === 'open_item'
-                  ? <Link className="btn btn-sm ins-find__go" to={f.action.target.to} aria-label={`${pick(f.action.label, lang)}: ${pick(f.title, lang)}`}>{pick(f.action.label, lang)}</Link>
-                  : <button type="button" className="btn btn-sm ins-find__go" onClick={() => onSelect(f.action.target)} aria-label={`${pick(f.action.label, lang)}: ${pick(f.title, lang)}`}>{pick(f.action.label, lang)}</button>}
+                  ? <Link className="action-link ins-find__go" to={f.action.target.to} aria-label={`${pick(f.action.label, lang)}: ${pick(f.title, lang)}`}>{pick(f.action.label, lang)}<GlyphIcon glyph={ar ? '←' : '→'} /></Link>
+                  : <button type="button" className="action-link ins-find__go" onClick={() => onSelect(f.action.target)} aria-label={`${pick(f.action.label, lang)}: ${pick(f.title, lang)}`}>{pick(f.action.label, lang)}<GlyphIcon glyph={ar ? '←' : '→'} /></button>}
               </li>);
           })}
         </ul>

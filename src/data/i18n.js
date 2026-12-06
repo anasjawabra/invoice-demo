@@ -854,7 +854,7 @@ export const translations = {
     hero_title: 'INTELLIBILL<br><span>منصة الفواتير الذكية</span>',
     hero_sub:
       'تحليل التحصيل ومتابعة الفواتير والتنفيذ والمخاطر لمراكز الخدمة المشتركة الحكومية.',
-    brand_tagline: 'INTELLIBILL · AI SUITE',
+    brand_tagline: 'حزمة الذكاء الاصطناعي',
     side_brand: 'منصة الفواتير الذكية',
     welcome: 'مرحباً بعودتك',
     login_lead: 'سجل الدخول للوصول إلى لوحة التحكم',

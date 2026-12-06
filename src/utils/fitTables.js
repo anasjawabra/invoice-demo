@@ -25,7 +25,7 @@ function label(table) {
       if (span > 1 && span >= heads.length) cell.setAttribute('data-span-all', ''); else cell.removeAttribute('data-span-all');
       const h = heads[col];
       const text = h ? (h.getAttribute('aria-label') || h.textContent || '').trim() : '';
-      if (text) cell.setAttribute('data-label', text); else cell.removeAttribute('data-label');
+      if (text && !cell.hasAttribute('data-no-label')) cell.setAttribute('data-label', text); else cell.removeAttribute('data-label');
       col += span;
     });
   });

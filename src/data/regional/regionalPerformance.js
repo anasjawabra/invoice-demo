@@ -145,6 +145,8 @@ export function factsOf(row, dataset) {
   const change = comparable && p ? c.collected - p.collected : null;
   return {
     count: c.count, gross: c.gross, exclusions: c.exclusions, net: c.net, collected: c.collected, uncollected: c.uncollected, rate: c.net > EPS ? c.rate : null,
+    // The same filtered, authorised total as the KPI, including unattributed collections.
+    collectionShare: c.count > 0 ? div(c.collected, dataset.total.cur.collected) : null,
     prevCollected: comparable && p ? p.collected : null, prevNet: comparable && p ? p.net : null, prevRate: comparable && p ? p.rate : null,
     change, changePct: comparable && p && p.collected > EPS ? (c.collected - p.collected) / p.collected : null,
     changePp: comparable && p && c.rate != null && p.rate != null ? (c.rate - p.rate) * 100 : null

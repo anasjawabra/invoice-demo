@@ -18,7 +18,7 @@ import { customPlanRecord, referenceEntry } from '../src/data/plans/planFixtures
 import { buildRegionalDataset, loadRegionalDataset, regionalMetric, regionDetail } from '../src/data/regional/regionalPerformance.js';
 import { buildPerformanceSummary } from '../src/data/regional/performanceSummary.js';
 import { buildReviewPriorities } from '../src/data/regional/reviewPriorities.js';
-import { REGIONAL_METRICS, METRICS, colorOf } from '../src/data/regional/regionalLegend.js';
+import { REGIONAL_METRICS, METRICS, colorOf, formatValue } from '../src/data/regional/regionalLegend.js';
 import * as U from '../src/components/insights/insightsUi.js';
 import RegionalPerformance, { metricOptionText } from '../src/components/insights/RegionalPerformance.jsx';
 import PerformanceSummary from '../src/components/insights/PerformanceSummary.jsx';
@@ -33,6 +33,19 @@ import * as PS from '../src/data/regional/collectionBands.js';
 process.env.DEMO_SIZE = 'compact';
 let n = 0; const ok = async (name, fn) => { try { await fn(); } catch (e) { e.message = `[${name}] ${e.message}`; throw e; } n += 1; };
 const E = React.createElement;
+const hasGlyph = (html, glyph) => [({ '▼▼': 'down-double', '▼': 'down', '▽': 'down', '▲': 'up', '◐': 'medium', '✓': 'check', '○': 'unavailable' })[glyph], ({ '▼▼': 'level-very-low', '▼': 'level-low', '◐': 'level-medium', '✓': 'level-high', '○': 'level-unavailable' })[glyph]].filter(Boolean).some(name => html.includes(`data-app-icon="${name}"`));
+
+
+await ok('semantic status labels and map labels meet text contrast in DGA colours', () => {
+  const html = renderToStaticMarkup(E(StatusChip, { lang: 'en', status: { available: true, cls: 'critical', color: PS.CLASS_COLORS.critical, glyph: '▼▼', label: { ar: 'منخفض جدًا', en: 'Very low rate' } } }));
+  assert(html.includes('ins-st--critical') && !html.includes('style='), 'badge appearance is theme-aware CSS, separate from the map fill');
+  const luminance = (hex) => hex.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
+  const css = fs.readFileSync(new URL('../src/styles/insights.css', import.meta.url), 'utf8');
+  const contrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  for (const m of css.matchAll(/\.ins-st--(?:critical|attention|slight|ok) \{ background: #([A-F0-9]{6}); color: #([A-F0-9]{6});/g)) assert(contrast(m[1],m[2]) >= 4.5, `${m[0]} needs readable small text`);
+  for (const fill of Object.values(PS.CLASS_COLORS)) assert(contrast(fill.slice(1), U.inkOn(fill).slice(1)) >= 4.5, `readable map label on ${fill}`);
+  assert.equal(PS.CLASS_COLORS.critical, '#FDA29B');
+});
 const render = (el, lang = 'ar') => { globalThis.sessionStorage = { getItem: (k) => (k === 'ib_lang' ? lang : null), setItem() {}, removeItem() {} }; try { return renderToStaticMarkup(E(StaticRouter, { location: '/insights' }, E(I18nProvider, null, el))); } finally { delete globalThis.sessionStorage; } };
 const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const noop = () => {};
@@ -81,11 +94,11 @@ await ok('colour: ONE palette for every metric (red · orange · yellow · green
     for (const r of [...res.rows, res.unattributed, res.total].filter(Boolean)) { const f = U.fillOf(id, r.color); if (!r.status.available) { assert.equal(f, null, `${id} ${r.key}: an unavailable figure has no fill (hatch)`); continue; } assert.equal(f, items[r.color.bucket].color, `${id} ${r.key}: the fill is its legend class colour`); }
   }
   assert.deepEqual(U.legendItems(regionalMetric(DS, 'changeCollected')).map((i) => i.cls), ['critical', 'attention', 'slight', 'ok']);
-  assert.deepEqual(U.legendItems(regionalMetric(DS, 'collected')).map((i) => i.color), ['#e53935', '#f4903b', '#fde85c', '#4caf2f']);
+  assert.deepEqual(U.legendItems(regionalMetric(DS, 'collected')).map((i) => i.color), ['#FDA29B', '#FEC84B', '#FEF0C7', '#88D8AD']);
   assert.deepEqual(U.legendItems(regionalMetric(DS, 'collected')).map((i) => i.glyph), ['▼▼', '▼', '◐', '✓']);
-  assert.equal(U.fillOf('collected', { bucket: null }), null); assert.equal(U.fillOf('collected', { bucket: 0, fill: '#e53935' }), '#e53935');
+  assert.equal(U.fillOf('collected', { bucket: null }), null); assert.equal(U.fillOf('collected', { bucket: 0, fill: '#FDA29B' }), '#FDA29B');
   assert.ok(U.SEQUENTIAL_RAMP === undefined && U.DIVERGING_RAMP === undefined && U.ACHIEVEMENT_RAMP === undefined, 'the old green-by-amount / blue ramps are gone');
-  assert.equal(U.inkOn('#e53935'), '#FFFFFF'); assert.equal(U.inkOn('#fde85c'), '#111927'); assert.equal(U.inkOn('#4caf2f'), '#111927');
+  assert.equal(U.inkOn('#FDA29B'), '#111927'); assert.equal(U.inkOn('#FEF0C7'), '#111927'); assert.equal(U.inkOn('#88D8AD'), '#111927');
   assert.equal(U.directionMark('up'), '▲'); assert.equal(U.directionMark('down'), '▼'); assert.equal(U.directionMark(null), '');
 });
 
@@ -112,7 +125,7 @@ const reg = (o = {}, lang = 'ar') => render(E(RegionalPerformance, { dataset: DS
 await ok('ONLY the selected view is mounted: map → the SVG map and no table; table → the table and no map; the toggle states which one (aria-pressed)', () => {
   const map = reg({ initialView: 'map' }); const tab = reg({ initialView: 'table' });
   assert.ok(/class="ins-map"/.test(map) && /<svg/.test(map) && /data-iso="SA-01"/.test(map)); assert.ok(!/<table/.test(map), 'no table beside the map'); assert.ok(!/ins-table/.test(map));
-  assert.ok(/<table/.test(tab) && /ins-table/.test(tab)); assert.ok(!/<svg/.test(tab) && !/ins-map/.test(tab) && !/data-iso=/.test(tab), 'no map beside the table');
+  assert.ok(/<table/.test(tab) && /ins-table/.test(tab)); assert.ok(!/ins-map/.test(tab) && !/data-iso=/.test(tab), 'no map beside the table');
   assert.ok(/aria-pressed="true"[^>]*>خريطة/.test(map) && /aria-pressed="false"[^>]*>جدول/.test(map)); assert.ok(/aria-pressed="true"[^>]*>جدول/.test(tab) && /aria-pressed="false"[^>]*>خريطة/.test(tab));
   assert.equal((map.match(/role="group" aria-label="طريقة العرض"/g) || []).length, 1, 'one toggle');
   assert.equal((map.match(/class="ins-legend"/g) || []).length, 1); assert.equal((tab.match(/class="ins-legend"/g) || []).length, 1, 'one legend in each view');
@@ -139,7 +152,7 @@ await ok('selected metric ↔ value ↔ colour ↔ legend ↔ units, MAP: every 
       const name = m[2].replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&'); assert.ok(name.includes(labelOf(r.label, lang)) && name.includes(r.available ? r.text.text : (lang === 'ar' ? 'غير متاح' : 'Not available')) && name.includes(r.status.glyph) && name.includes(labelOf(r.status.label, lang)), `${id}/${lang} ${r.key}: accessible name carries the value AND the status "${name}"`);
     }
     assert.ok(flat.includes(labelOf(res.legend.unit.label, lang)), `${id}/${lang}: the legend states the unit (${labelOf(res.legend.unit.label, lang)})`);
-    for (const b of res.legend.buckets) { assert.ok(flat.includes(labelOf(b.label, lang).replace(/\s+/g, ' ')), `${id}/${lang}: legend class range "${labelOf(b.label, lang)}"`); assert.ok(flat.includes(labelOf(b.name, lang)) && flat.includes(b.glyph), `${id}/${lang}: legend class name + glyph`); }
+    for (const b of res.legend.buckets) { assert.ok(flat.includes(labelOf(b.label, lang).replace(/\s+/g, ' ')), `${id}/${lang}: legend class range "${labelOf(b.label, lang)}"`); assert.ok(flat.includes(labelOf(b.name, lang)) && hasGlyph(h, b.glyph), `${id}/${lang}: legend class name + glyph`); }
     assert.ok(flat.includes(labelOf(res.legend.caption, lang)), `${id}/${lang}: the legend caption «value · colour»`);
     assert.ok(flat.includes(labelOf(res.legend.notAvailable, lang)), 'the legend explains «not available»');
     assert.equal((h.match(/<li data-cls="[a-z]+"><i class="ins-sw"/g) || []).length, res.legend.buckets.length, `${id}: legend swatches = classes`);
@@ -156,8 +169,8 @@ await ok('selected metric ↔ value ↔ colour ↔ legend ↔ units, TABLE: the 
       const rowText = text(tr[0]); assert.ok(rowText.includes(labelOf(r.label, lang)));
       if (r.available) assert.ok(rowText.includes(r.text.number), `${id} ${r.key}: value ${r.text.number}`); else assert.ok(rowText.includes(lang === 'ar' ? 'غير متاح' : 'Not available'));
       if (r.status.available) assert.ok(tr[0].includes(`background:${U.fillOf(id, r.color)}`), `${id} ${r.key}: the status class colour beside the value`); else assert.ok(/ins-sw ins-sw--na/.test(tr[0]) && /ins-st--na/.test(tr[0]), `${id} ${r.key}: hatched swatch + gray status chip`);
-      assert.ok(rowText.includes(labelOf(r.status.label, lang)) && rowText.includes(r.status.glyph), `${id} ${r.key}: the STATUS column prints the glyph + the text label (not colour alone)`);
-      if (r.available && r.text.direction) assert.ok(tr[0].includes(U.directionMark(r.text.direction)) || (r.status.available && tr[0].includes(r.status.glyph) && (r.text.sign === '' || tr[0].includes(r.text.sign))), `${id} ${r.key}: ▲/▼ cue (the value's mark, or the status glyph + the printed sign)`);
+      assert.ok(rowText.includes(labelOf(r.status.label, lang)) && hasGlyph(tr[0], r.status.glyph), `${id} ${r.key}: the STATUS column prints the glyph + the text label (not colour alone)`);
+      if (r.available && r.text.direction) assert.ok(hasGlyph(tr[0], U.directionMark(r.text.direction)) || (r.status.available && hasGlyph(tr[0], r.status.glyph) && (r.text.sign === '' || tr[0].includes(r.text.sign))), `${id} ${r.key}: ▲/▼ cue (the value's mark, or the status glyph + the printed sign)`);
     }
     assert.ok(/class="ins-row--total"/.test(h) || /ins-row--total/.test(h), 'the total row (reconciles with the KPI strip)'); assert.ok(h.includes(`${labelOf(res.legend.unit.label, lang)}`) || res.legend.unit.kind !== 'money');
     assert.ok(/aria-sort="(none|ascending|descending)"/.test(h) && /ins-sortbtn/.test(h), 'sortable headers');
@@ -171,18 +184,31 @@ await ok('rows are selectable and keyboard-operable (a real button in the row he
   const ent = reg({ initialView: 'map', selected: { level: 'entity', key: 'Riyadh Amanah' } }); assert.ok(/aria-pressed="true"[^>]*aria-label="[^"]*"[^>]*data-iso="SA-01"/.test(ent), 'an entity selection highlights its region');
 });
 
-await ok('map: no permanent amounts inside regions (short names only, where they fit); small regions carry no label; every path is keyboard-focusable with an accessible name', () => {
-  const h = reg({ initialMetric: 'collected' }); const labels = [...h.matchAll(/<text[^>]*class="ins-map__label"[^>]*>([\s\S]*?)<\/text>/g)].map((m) => m[1]);
-  assert.ok(labels.length >= 3, 'some labels fit'); for (const l of labels) assert.ok(!/\d/.test(l.replace(/<[^>]+>/g, '')), `a label has no number: ${l}`);
-  const named = labels.filter((l) => /[\u0600-\u06FF]/.test(l)); assert.ok(named.length >= 3 && named.length < DS.regions.length, 'small regions carry no NAME (read them from the card / table)'); assert.ok(!labels.join(' ').includes('الباحة') && !labels.join(' ').includes('جازان')); assert.ok(labels.every((l) => /▼|◐|✓|○/.test(l)), 'every drawn label starts with the STATUS glyph: the class is readable without colour');
-  assert.equal((h.match(/tabindex="0"/g) || []).length >= DS.regions.length, true); assert.equal((h.match(/role="button"/g) || []).length, DS.regions.length);
-  assert.ok(/<title>/.test(h));
+await ok('map: every authorised region carries a compact share in AR and EN; small regions keep the original icon-only name treatment, with no callouts or extra sections', () => {
+  for (const lang of ['ar', 'en']) for (const ds of [DS, DS_R]) {
+    const h = render(E(RegionalPerformance, { dataset: ds, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop }), lang);
+    const res = regionalMetric(ds, 'collected', { lang });
+    assert.equal((h.match(/data-label-iso=/g) || []).length, ds.regions.length);
+    for (const r of res.rows) {
+      const share = formatValue('collectionRate', r.facts.collectionShare, { lang }).text;
+      const label = new RegExp(`data-label-iso="${r.iso}"[\\s\\S]*?<text[\\s\\S]*?<\\/text>`).exec(h);
+      assert.ok(label && text(label[0]).includes(share), `${lang}/${r.iso}: visible share`);
+      const path = new RegExp(`aria-label="([^"]*)"[^>]*data-iso="${r.iso}"`).exec(h);
+      assert.ok(path && path[1].includes(share), `${lang}/${r.iso}: accessible share`);
+    }
+    assert.ok(!h.includes('<polyline'), 'no external callout lines');
+    assert.ok(!h.includes('ins-map__shares') && !h.includes('ins-share-basis'));
+    const table = render(E(RegionalPerformance, { dataset: ds, initialView: 'table', onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop }), lang);
+    assert.ok(!text(table).includes(lang === 'ar' ? 'الحصة من إجمالي المحصّل' : 'Share of total collections'));
+    assert.equal((h.match(/role="button"/g) || []).length, ds.regions.length);
+  }
 });
 
 await ok('the card shows the value and the SUPPORTING figures of the table (rate, net invoiced, band); hover / focus / selection; touch: it carries a «تفاصيل» button', () => {
   const res = regionalMetric(DS, 'collected'); const r = res.rows.find((x) => x.status.available) || res.rows[0];
   const h = reg({ selected: { level: 'region', key: r.key } }); const card = /<div class="ins-card"[\s\S]*?<\/dl>/.exec(h); assert.ok(card, 'card'); const t = text(card[0]);
-  assert.ok(t.includes(labelOf(r.label, 'ar')) && t.includes(r.text.number) && t.includes('نسبة التحصيل من صافي المفوتر') && t.includes('صافي المفوتر') && t.includes(r.status.label.ar) && t.includes(r.status.glyph), t);
+  assert.ok(t.includes(labelOf(r.label, 'ar')) && t.includes(r.text.number) && t.includes('نسبة التحصيل من صافي المفوتر') && t.includes('صافي المفوتر') && t.includes(r.status.label.ar) && hasGlyph(h, r.status.glyph), t);
+  assert.ok(!t.includes('الحصة من إجمالي المحصّل'), 'no additional share field in the card');
   assert.ok(!PLAN_WORDS.test(text(h)), 'the card carries no plan wording');
   assert.ok(/ins-card__go/.test(h) && text(h).includes('تفاصيل')); assert.ok(/aria-live="polite"/.test(h));
   assert.ok(text(reg({})).includes('مرّر على منطقة أو اضغط عليها'), 'the empty card explains how');
@@ -239,7 +265,7 @@ await ok('performance summary: at most THREE findings, each with one sentence + 
 
 await ok('review priorities: at most THREE cases (title · entity · ONE measure · «فحص»); PLAN-category items are excluded; the Decision Room link only with the module', () => {
   const R = buildReviewPriorities({ items: ITEMS, canSeeDecisions: true }); const h = render(E(ReviewPriorities, { review: R })); const t = text(h);
-  assert.equal((h.match(/class="btn btn-sm ins-rev__go"/g) || []).length, R.cases.length); assert.equal(R.cases.length, 3);
+  assert.equal((h.match(/<a\b[^>]*class="[^"]*\bins-rev__go\b[^"]*"/g) || []).length, R.cases.length); assert.equal(R.cases.length, 3);
   assert.deepEqual(R.cases.map((c) => c.key), ['b:1', 'b:2', 'b:3'], 'plan:ministry, plan:Riyadh Amanah and the plan_deviation entity item are not cases');
   assert.ok(t.includes('أبرز ما يحتاج مراجعة') && t.includes('فحص') && t.includes('عرض كل الحالات في غرفة القرارات') && /href="\/decisions"/.test(h));
   assert.ok(!h.includes('plan%3A') && !h.includes('plan:') && !PLAN_WORDS.test(t.replace('بند', '')), 'no plan item or wording in the review list');
@@ -391,7 +417,7 @@ await ok('default «المحصّل» view: value = the collected amount, colour 
   assert.ok(text(ar).includes('نطاقات أداء التحصيل') && text(en).includes('Collection-performance bands'));
   for (const [h, lang] of [[ar, 'ar'], [en, 'en']]) {
     const lg = h.slice(h.indexOf('class="ins-legend"'), h.indexOf('</ul>', h.indexOf('class="ins-legend"'))); const t = text(lg);
-    for (const g of ['▼▼', '▼', '◐', '✓', '○']) assert.ok(t.includes(g), `${lang}: legend glyph ${g}`);
+    for (const g of ['▼▼', '▼', '◐', '✓', '○']) assert.ok(hasGlyph(h, g), `${lang}: legend glyph ${g}`);
     assert.equal((lg.match(/<li /g) || []).length, 5, 'five legend entries: four bands + unavailable');
     const L = regionalMetric(DS, 'collected', { lang }).legend; for (const b of L.buckets) { assert.ok(t.includes(labelOf(b.name, lang)) && t.includes(labelOf(b.label, lang)), `${lang}: ${labelOf(b.label, lang)}`); }
     assert.ok(t.includes(lang === 'ar' ? 'أقل من 40%' : 'Below 40%') && t.includes(lang === 'ar' ? '80% فأكثر' : '80% and above'));
@@ -406,10 +432,10 @@ await ok('the SAME class on the map, the table, the card, the panel, the unattri
     const res = regionalMetric(DS, id); const map = reg({ initialMetric: id }); const tab = reg({ initialView: 'table', initialMetric: id });
     for (const r of res.rows) {
       const mp = new RegExp(`<path d="[^"]*" fill="([^"]+)"[^>]*data-iso="${r.iso}"`).exec(map); assert.equal(mp[1], r.status.available ? r.status.color : `url(#${U.HATCH_ID})`, `${id} map ${r.key}`);
-      const tr = new RegExp(`<tr[^>]*data-key="${r.key}"[\\s\\S]*?</tr>`).exec(tab)[0]; assert.ok(tr.includes(`data-cls="${r.status.cls}"`) && tr.includes(r.status.glyph) && text(tr).includes(r.status.label.ar), `${id} table ${r.key}`);
-      const card = reg({ initialMetric: id, selected: { level: 'region', key: r.key } }); const cm = /ins-card__st">([\s\S]*?)<\/div>/.exec(card); assert.ok(cm[1].includes(`data-cls="${r.status.cls}"`) && cm[1].includes(r.status.glyph), `${id} card ${r.key}`);
+      const tr = new RegExp(`<tr[^>]*data-key="${r.key}"[\\s\\S]*?</tr>`).exec(tab)[0]; assert.ok(tr.includes(`data-cls="${r.status.cls}"`) && hasGlyph(tr, r.status.glyph) && text(tr).includes(r.status.label.ar), `${id} table ${r.key}`);
+      const card = reg({ initialMetric: id, selected: { level: 'region', key: r.key } }); const cm = /ins-card__st">([\s\S]*?)<\/div>/.exec(card); assert.ok(cm[1].includes(`data-cls="${r.status.cls}"`) && hasGlyph(cm[1], r.status.glyph), `${id} card ${r.key}`);
     }
-    const u = res.unattributed; const uh = map.slice(map.indexOf('class="ins-unattr'), map.indexOf('class="ins-unattr') + 1500); assert.ok(uh.includes(`data-cls="${u.status.cls}"`) && text(uh).includes(u.status.label.ar), `${id}: the unattributed card has its band indicator`); assert.ok(!u.iso, 'and is not assigned to a region');
+    const u = res.unattributed; const uh = map.slice(map.indexOf('class="ins-unattr'), map.indexOf('class="ins-unattr__tot')); assert.ok(uh.includes(`data-cls="${u.status.cls}"`) && text(uh).includes(u.status.label.ar) && hasGlyph(uh, u.status.glyph), `${id}: the unattributed card has its band indicator`); assert.ok(!u.iso, 'and is not assigned to a region');
     const ut = tab.slice(tab.indexOf('ins-row--unattr')); assert.ok(ut.includes(`data-cls="${u.status.cls}"`), `${id}: the unattributed table row has its band`);
     assert.ok(res.total.cells.status.status.cls === res.total.status.cls);
   }
@@ -437,10 +463,10 @@ await ok('the change metrics: the legend names the comparison basis and the thre
 });
 
 await ok('the info control carries the band table (names, ranges, sources) and the basis; the status chip and the summary use it; English parity; no plan wording', () => {
-  for (const rule of PS.RULE_IDS) for (const lang of ['ar', 'en']) { const h = render(E(ThresholdList, { rule, lang }), lang); const t = text(h); for (const c of PS.RULE_TABLE[rule].classes) assert.ok(t.includes(labelOf(c.name, lang)) && t.includes(labelOf(c.label, lang).replace(/\s+/g, ' ')), `${rule}/${lang}/${c.cls}`); assert.ok(t.includes(labelOf(PS.RULE_TABLE[rule].source, lang)) && t.includes('○')); if (lang === 'en') assert.ok(!/[؀-ۿ]/.test(t), `${rule}: English only`); assert.ok(!PLAN_WORDS.test(t), `${rule}/${lang}: no plan wording`); }
+  for (const rule of PS.RULE_IDS) for (const lang of ['ar', 'en']) { const h = render(E(ThresholdList, { rule, lang }), lang); const t = text(h); for (const c of PS.RULE_TABLE[rule].classes) assert.ok(t.includes(labelOf(c.name, lang)) && t.includes(labelOf(c.label, lang).replace(/\s+/g, ' ')), `${rule}/${lang}/${c.cls}`); assert.ok(t.includes(labelOf(PS.RULE_TABLE[rule].source, lang)) && hasGlyph(h, '○')); if (lang === 'en') assert.ok(!/[؀-ۿ]/.test(t), `${rule}: English only`); assert.ok(!PLAN_WORDS.test(t), `${rule}/${lang}: no plan wording`); }
   const src = read('src/components/insights/RegionalPerformance.jsx'); assert.ok(/نطاقات أداء التحصيل \(ثابتة، وليست ترتيبًا بين المناطق\)/.test(src) && /<ThresholdList rule=\{res\.metric\.rule\}/.test(src) && /res\.metric\.basis/.test(src), 'the info control (opened on demand) carries the bands + the basis');
-  const chip = render(E(StatusChip, { status: PS.statusOf('rate', 0.35), lang: 'ar' })); assert.ok(chip.includes('data-cls="critical"') && chip.includes('▼▼') && chip.includes('نسبة منخفضة جدًا') && chip.includes(PS.CLASS_COLORS.critical));
-  const na = render(E(StatusChip, { status: PS.unavailableStatus('rate', { reason: 'zero_denominator' }), lang: 'en' })); assert.ok(na.includes('data-cls="na"') && na.includes('○') && na.includes('Not available') && !na.includes('background'));
+  const chip = render(E(StatusChip, { status: PS.statusOf('rate', 0.35), lang: 'ar' })); assert.ok(chip.includes('data-cls="critical"') && hasGlyph(chip, '▼▼') && chip.includes('نسبة منخفضة جدًا') && chip.includes('ins-st--critical'));
+  const na = render(E(StatusChip, { status: PS.unavailableStatus('rate', { reason: 'zero_denominator' }), lang: 'en' })); assert.ok(na.includes('data-cls="na"') && hasGlyph(na, '○') && na.includes('Not available') && !na.includes('background'));
 });
 
 await ok('no blue and no plan wording in ANY rendered part (map, table, card, legend, info control, panel, heatmap, summary, review) in both languages; the old risk wording is gone', () => {

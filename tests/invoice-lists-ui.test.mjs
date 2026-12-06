@@ -75,7 +75,7 @@ ok('the shared drawing renders the tips in the bar tooltips and a bar is a selec
   const svg = chartRender(b, { lang: 'en', w: 640, interactive: true }).svg;
   assert.ok(svg.includes('35.3% of the total · 64 invoices'), 'tooltip carries share and count'); assert.ok(svg.includes('data-key="fines"')); assert.ok(svg.includes('role="button"'));
   assert.ok(svg.includes('#1B8354'), 'collection green');
-  const amber = chartRender({ ...b, series: [{ ...b.series[0], role: 'uncollected' }] }, { lang: 'en', w: 640 }).svg; assert.ok(amber.includes('#E58A00'), 'unpaid is amber');
+  const amber = chartRender({ ...b, series: [{ ...b.series[0], role: 'uncollected' }] }, { lang: 'en', w: 640 }).svg; assert.ok(amber.includes('#F79009'), 'unpaid is amber');
 });
 ok('origin and revenue-source labels come from the facet or the catalogue, never a raw key', () => {
   assert.equal(facetLabel('origin', { key: 'central' }, true), 'مركزي'); assert.equal(facetLabel('origin', { key: 'internal' }, false), 'Internal');

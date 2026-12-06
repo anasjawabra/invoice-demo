@@ -1,3 +1,4 @@
+import Select from '../../ui/Select';
 import React from 'react';
 import { Field, Notice } from './editorBits';
 import { entityName, scopeChoices, setName, setPeriodPreset, setPeriodRange, setScopeKind, toggleScopeEntity } from './editorLogic';
@@ -38,7 +39,7 @@ export default function TabBasics({ ctx }) {
         <label className="pe-radio"><input type="radio" name="pe-period" checked={preset} onChange={() => update((c) => setPeriodPreset(c, year))} /><span>{tx('basics.periodYear')}</span></label>
         {preset && (
           <div className="pe-indent">
-            <Field label={tx('basics.year')} htmlFor="pe-year"><select id="pe-year" className="select" value={year} onChange={(e) => update((c) => setPeriodPreset(c, Number(e.target.value)))}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></Field>
+            <Field label={tx('basics.year')} htmlFor="pe-year"><Select id="pe-year" className="select" value={year} onChange={(e) => update((c) => setPeriodPreset(c, Number(e.target.value)))}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</Select></Field>
             <Notice kind="info" className="pe-notice--sm">{tx('basics.fiscalAssumption', { start: content.period.start, end: content.period.end })}</Notice>
           </div>
         )}

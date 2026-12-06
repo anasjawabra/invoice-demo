@@ -5,12 +5,13 @@
 // labels (wrapped, rotated or cut with the full text in the tooltip) · legends sit in their own band below the plot · role=img + a one-sentence aria-label + <title>/<desc>.
 import { chartInfo, chartSummary } from '../data/reportFormat';
 import { fmtSar } from './money';
+import { CHART_COLORS, CATEGORY_COLORS, CHART_RAMPS, roleColor, seriesColor, withChartSemantics } from './chartColors';
 
-export const PALETTE = ['#194185', '#1B8354', '#FDB022', '#B42318', '#6941C6', '#0E9384'];
-const ROLE = { net: '#194185', gross: '#194185', total: '#194185', collected: '#1B8354', uncollected: '#E58A00', exclusions: '#B42318', cash: '#6941C6', target: '#6941C6' };
-const colorOf = (s, k) => ROLE[s?.role] || PALETTE[k % PALETTE.length];
-const INK = '#1D2939'; const MUTE = '#667085'; const GRID = '#E4E7EC'; const AXIS = '#98A2B3';
-const DEC = '#B42318'; const INC = '#1B8354'; const TOTAL = '#194185';
+export const PALETTE = CATEGORY_COLORS;
+const ROLE = CHART_COLORS;
+const colorOf = seriesColor;
+const INK = '#1F2A37'; const MUTE = '#4D5761'; const GRID = '#E5E7EB'; const AXIS = '#9da4ae';
+const DEC = CHART_COLORS.decrease; const INC = CHART_COLORS.increase; const TOTAL = CHART_COLORS.total;
 export const FONT_EXPORT = 'Tahoma, Arial, sans-serif';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -18,11 +19,13 @@ const f = (n) => (Number.isFinite(n) ? +n.toFixed(2) : 0);
 const iso = (s) => `⁦${s}⁩`; // a number inside Arabic text keeps its own left-to-right order
 const MINUS = '−';
 const tw = (s, size = 11) => String(s ?? '').length * size * 0.56; // text-width estimate (Arabic and Latin alike)
-const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
-const onColor = (hex) => (lum(hex) > 0.62 ? INK : '#fff');
+const lum = (hex) => { const n = parseInt(hex.slice(1), 16); const rgb = [16, 8, 0].map(s => { const v = ((n >> s) & 255) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722; };
+const onColor = (hex) => { const l = lum(hex); return (l + .05) / (lum('#111927') + .05) >= 1.05 / (l + .05) ? '#111927' : '#fff'; };
 const mix = (a, b, t) => { const pa = parseInt(a.slice(1), 16); const pb = parseInt(b.slice(1), 16); const ch = (s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t); return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`; };
-const RAMP = ['#EAF2FB', '#7FB0DC', '#12306B']; // one-hue sequential ramp: lightness alone carries the order (colour-blind safe)
-const rampAt = (t) => { const x = Math.min(1, Math.max(0, t)) * 2; return x <= 1 ? mix(RAMP[0], RAMP[1], x) : mix(RAMP[1], RAMP[2], x - 1); };
+const RAMP = CHART_RAMPS.neutral;
+const rampAt = (t, role = 'neutral') => { const r = CHART_RAMPS[role] || RAMP; const x = Math.min(1, Math.max(0, t)) * 2; return x <= 1 ? mix(r[0], r[1], x) : mix(r[1], r[2], x - 1); };
+// Parts of the same financial measure use shades of its semantic hue.
+const partColor = (b, index, count) => { const explicit = b.series?.[0]?.pointRoles?.[index]; if (explicit) return roleColor(explicit); const role = b.series?.[0]?.role || b.colorRole || 'neutral'; const ramp = ({ actionable: 'uncollected', cash: 'collected', received: 'collected', actual: 'collected', rate: 'collected' })[role] || role; return rampAt(count > 1 ? .3 + .65 * ((index % Math.min(count, 8)) / (Math.min(count, 8) - 1)) : .7, ramp); };
 const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i += 1) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 
 // ---------- scale ----------
@@ -84,12 +87,20 @@ function makeCtx(b, o) {
   return c;
 }
 function finish(c, h, body, extra = '') {
+  if (c.o.responsive) {
+    // Export drawings stay self-contained. Only screen labels and grid lines
+    // inherit the current theme; text placed on a coloured mark keeps its ink.
+    body = body.replaceAll(`fill="${INK}"`, `fill="var(--txt, ${INK})"`).replaceAll(`fill="${MUTE}"`, `fill="var(--txt-mute, ${MUTE})"`).replaceAll(`stroke="${GRID}"`, `stroke="var(--line, ${GRID})"`).replaceAll(`stroke="${AXIS}"`, `stroke="var(--line-strong, ${AXIS})"`);
+  }
   const { b, w, o } = c; const sum = chartSummary(b, o.lang);
   const dim = o.responsive ? ' style="width:100%;height:auto;display:block;overflow:visible"' : ` width="${w}" height="${h}"`;
   const bg = o.responsive ? '' : `<rect width="${w}" height="${h}" fill="#fff"/>`;
   return { w, h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"${dim} direction="ltr" role="${o.interactive ? 'group' : 'img'}" aria-label="${esc(sum)}" data-kind="${esc(b.kind || 'bar')}"${extra}><title>${esc(b.title || sum)}</title><desc>${esc(sum)}</desc>${bg}${body}</svg>` };
 }
 const unitHead = (c, y = 15) => (c.info.plain && !c.b.valueTitle ? '' : c.text(6, y, c.axisTitle(), { size: 11.5, fill: MUTE, weight: 600 }));
+const seriesLegend = (c, s, k, kind) => s.role === 'deviation'
+  ? [{ label: c.ar ? 'دون المخطط' : 'Below plan', color: DEC, kind }, { label: c.ar ? 'فوق المخطط' : 'Above plan', color: INC, kind }]
+  : [{ label: c.serLabel(s), color: colorOf(s, k), kind }];
 
 // ---------- legend (own band below the plot; wraps to several rows, never over marks) ----------
 function legendPlan(c, items, maxW) {
@@ -151,13 +162,13 @@ const valueLabel = (c, x, y, v, a = {}) => c.b.showLabels === false ? '' : c.num
 function colBars(c, kind) {
   const { b } = c; const labels = b.labels; const series = b.series; const n = labels.length; const ns = series.length;
   const vals = series.flatMap((s) => s.values).filter((v) => v != null && Number.isFinite(v)); if (!vals.length) return c.noData();
-  const items = series.map((s, k) => ({ label: c.serLabel(s), color: colorOf(s, k), kind: kind === 'line' ? (s.dashed ? 'dash' : 'line') : 'rect', shape: kind === 'line' && b.markers === true ? k : null }));
+  const items = series.flatMap((s, k) => kind === 'line' ? [{ label: c.serLabel(s), color: colorOf(s, k), kind: s.dashed ? 'dash' : 'line', shape: b.markers === true ? k : null }] : seriesLegend(c, s, k, 'rect'));
   const fr = colFrame(c, vals, items, n, labels); let out = fr.grid;
   const showAll = ns * n <= 36 || kind === 'line';
   if (kind === 'bar') {
     const bw = Math.min(44, (fr.band * 0.8) / ns); const gw = bw * ns;
     labels.forEach((lab, i) => series.forEach((s, k) => {
-      const v = s.values[i]; const x = fr.xc(i) - gw / 2 + k * bw; const mid = x + bw / 2; const col = colorOf(s, k);
+      const v = s.values[i]; const x = fr.xc(i) - gw / 2 + k * bw; const mid = x + bw / 2; const col = colorOf(s, k, i);
       if (v == null || !Number.isFinite(v)) { out += c.text(mid, fr.y0 - 4, '—', { size: 10.5, align: 'm', fill: MUTE, title: c.tip(lab, c.serLabel(s), null) }); return; }
       if (v === 0) { out += c.num(mid, fr.y0 - 4, '0', { size: 10.5, align: 'm', fill: INK, title: c.tip(lab, c.serLabel(s), 0) }); return; }
       const y = fr.yOf(v);
@@ -177,7 +188,7 @@ function colBars(c, kind) {
           const alone = !pts[i - 1] && !pts[i + 1]; const shown = b.markers === true || alone;
           out += marker(c, b.markers === true ? k : 0, p[0], p[1], b.markers === true ? 4.2 : 3.8, shown ? (s.dashed ? '#fff' : col) : col, { stroke: shown ? col : 'none', op: shown ? null : 0, title: c.tip(labels[i], c.serLabel(s), p[2]), d: { i, j: k } });
         } else out += c.circle(p[0], p[1], 3.8, s.dashed ? '#fff' : col, { stroke: col, title: c.tip(labels[i], c.serLabel(s), p[2]) });
-        if (labelAll || i === lastIdx) out += valueLabel(c, p[0], p[1] - 9, p[2], { fill: col === '#FDB022' ? '#8A5A00' : col, weight: 600 });
+        if (labelAll || i === lastIdx) out += valueLabel(c, p[0], p[1] - 9, p[2], { fill: INK, weight: 600 });
       });
     });
   }
@@ -204,18 +215,18 @@ function waterfall(c) {
     const body = `${c.rect(14, 14, c.w - 28, 112, '#FEF3F2', { stroke: DEC, sw: 1.6, rx: 6 })}${lines.map((ln, k) => c.text(c.w / 2, 40 + k * 24, ln, { size: k ? 12.5 : 14, weight: k ? 400 : 700, fill: k ? INK : DEC, align: 'm' })).join('')}`;
     return finish(c, 140, body, ' data-recon="fail"');
   }
-  const kinds = [...(bars.some((x) => x.total) ? [{ label: ar ? 'إجمالي' : 'Total', color: TOTAL, kind: 'rect' }] : []), ...(bars.some((x) => x.delta && x.v < 0) ? [{ label: ar ? 'خصم / تخفيض' : 'Reduction', color: DEC, kind: 'rect' }] : []), ...(bars.some((x) => x.delta && x.v > 0) ? [{ label: ar ? 'زيادة' : 'Increase', color: INC, kind: 'rect' }] : [])];
+  const kinds = b.stepRoles ? b.stepRoles.map((role,i) => ({label: labels[i], color: roleColor(role), kind:'rect'})) : [...(bars.some((x) => x.total) ? [{ label: ar ? 'إجمالي' : 'Total', color: TOTAL, kind: 'rect' }] : []), ...(bars.some((x) => x.delta && x.v < 0) ? [{ label: ar ? 'خصم / تخفيض' : 'Reduction', color: DEC, kind: 'rect' }] : []), ...(bars.some((x) => x.delta && x.v > 0) ? [{ label: ar ? 'زيادة' : 'Increase', color: INC, kind: 'rect' }] : [])];
   const levels = bars.flatMap((x) => (x.missing ? [] : [x.from, x.to]));
   const fr = colFrame(c, levels, kinds, n, labels); let out = fr.grid; const bw = Math.min(84, fr.band * 0.58);
   const signed = (v) => `\u2066${v > 0 ? `+${cu.tick(v)}` : v < 0 ? `${MINUS}${cu.tick(-v)}` : cu.tick(0)}\u2069`; // isolated left-to-right: the sign stays on the left of the number inside Arabic text
   bars.forEach((x, j) => {
     const cx = fr.xc(x.i); const lab = labels[x.i];
     if (x.missing) { out += c.text(cx, fr.y0 - 4, '—', { align: 'm', fill: MUTE, title: lab }); return; }
-    const col = x.total ? TOTAL : x.v < 0 ? DEC : INC; const yA = fr.yOf(x.from); const yB = fr.yOf(x.to); const top = Math.min(yA, yB); const hgt = Math.abs(yA - yB);
+    const col = b.stepRoles?.[x.i] ? roleColor(b.stepRoles[x.i]) : x.total ? TOTAL : x.v < 0 ? DEC : INC; const yA = fr.yOf(x.from); const yB = fr.yOf(x.to); const top = Math.min(yA, yB); const hgt = Math.abs(yA - yB);
     if (x.v === 0) out += c.line(cx - bw / 2, yB, cx + bw / 2, yB, col, { sw: 1.5 });
     else out += c.rect(cx - bw / 2, top, bw, Math.max(1, hgt), col, { rx: 2, d: { i: x.i }, title: `${lab}: ${x.delta ? (x.v < 0 ? MINUS : '+') + cu.fmt(Math.abs(x.v)) : cu.fmt(x.v)}` });
     const below = x.delta && x.v < 0; const txt = x.total ? cu.tick(x.v) : signed(x.v);
-    out += c.num(cx, below ? top + hgt + 14 : top - 5, txt, { size: 12, align: 'm', weight: 700, fill: x.total ? INK : col });
+    out += c.num(cx, below ? top + hgt + 14 : top - 5, txt, { size: 12, align: 'm', weight: 700, fill: x.total || b.stepRoles ? INK : col });
     const nxt = bars[j + 1]; if (nxt && !nxt.missing) out += c.line(cx + bw / 2, yB, fr.xc(nxt.i) - bw / 2, yB, MUTE, { dash: '3 3' });
   });
   out += catDraw(c, fr.cat, labels, fr.xs, fr.axisY) + fr.leg.draw(fr.legY);
@@ -229,8 +240,8 @@ function hbar(c) {
   const sc = niceScale(Math.min(...vals), Math.max(...vals)); const tickStr = sc.ticks.map((t) => cu.tick(t));
   const labW = Math.min(Math.max(...labels.map((l) => Math.min(String(l).length, 34))) * 6.2 + 18, w * 0.38, 210); const ml = Math.max(70, labW); const mr = Math.max(46, tw(cu.tick(Math.max(...vals)), 10.5) + 14);
   const pw = w - ml - mr; const maxChars = Math.floor((ml - 14) / 6.2);
-  const barH = ns > 1 ? 13 : 18; const rowH = Math.max(26, ns * (barH + 2) + 12); const items = series.map((s, k) => ({ label: c.serLabel(s), color: colorOf(s, k), kind: 'rect' }));
-  const leg = ns > 1 ? legendPlan(c, items, w - 28) : { h: 0, draw: () => '' }; const top = 30; const fixed = top + 26 + leg.h + 6; const ph = c.height(fixed, n * rowH); const rh = ph / Math.max(1, n);
+  const barH = ns > 1 ? 13 : 18; const rowH = Math.max(26, ns * (barH + 2) + 12); const items = series.flatMap((s, k) => seriesLegend(c, s, k, 'rect'));
+  const leg = ns > 1 || series.some(s => s.role === 'deviation') ? legendPlan(c, items, w - 28) : { h: 0, draw: () => '' }; const top = 30; const fixed = top + 26 + leg.h + 6; const ph = c.height(fixed, n * rowH); const rh = ph / Math.max(1, n);
   const H = fixed + ph; const xOf = (v) => ml + ((v - sc.lo) / sc.span) * pw; const x0 = xOf(0); let out = unitHead(c);
   sc.ticks.forEach((t, i) => { const x = xOf(t); out += c.line(x, top, x, top + ph, t === 0 ? AXIS : GRID, { sw: t === 0 ? 1.4 : 1 }) + c.num(x, top + ph + 15, tickStr[i], { size: 11, fill: MUTE, align: 'm' }); });
   labels.forEach((lab, i) => {
@@ -238,7 +249,7 @@ function hbar(c) {
     wr.lines.forEach((ln, li) => { out += c.text(ml - 8, y1 + li * lh, ln, { size: 11.5, align: 'e', title: lab, d: { k: 'label', i } }); });
     const gh = ns * barH + (ns - 1) * 2; const yTop = cy - gh / 2;
     series.forEach((s, k) => {
-      const v = s.values[i]; const y = yTop + k * (barH + 2); const col = colorOf(s, k);
+      const v = s.values[i]; const y = yTop + k * (barH + 2); const col = colorOf(s, k, i);
       if (v == null || !Number.isFinite(v)) { out += c.text(x0 + 6, y + barH - 3, '—', { size: 11, fill: MUTE, title: c.tip(lab, c.serLabel(s), null) }); return; }
       if (v === 0) { out += c.num(x0 + 6, y + barH - 3, '0', { size: 10.5, title: c.tip(lab, c.serLabel(s), 0) }); return; }
       const xe = xOf(v); out += c.rect(Math.min(x0, xe), y, Math.max(1, Math.abs(xe - x0)), barH, col, { rx: 2, title: c.tip(lab, c.serLabel(s), v) + (b.tips && b.tips[i] ? ` · ${b.tips[i]}` : ''), d: { i, j: k } }); // optional block.tips[i]: extra hover text of a bar (e.g. share of the total · invoice count)
@@ -287,8 +298,10 @@ function heatmap(c) {
   const ml = Math.min(0.3 * w, Math.max(76, Math.min(...[Math.max(...rows.map((s) => String(s.label).length)) * 6 + 18, 190]))); const mr = 12; const pw = w - ml - mr; const cw = pw / n;
   const cat = catLayout(labels, cw, 11, 3); const cellH = m > 14 ? 24 : 32; const top = 30 + cat.height + 6;
   const lw = Math.min(200, w - 28); const stackLeg = w < 520; const legH = stackLeg ? 62 : 36; const ph = m * cellH; const H = top + ph + 14 + legH;
-  const colorFor = (v) => rampAt(mx === mn ? 1 : (v - mn) / (mx - mn)); const maxChars = Math.floor((ml - 12) / 6);
-  let out = unitHead(c, 15) + `<defs><pattern id="${pat}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F2F4F7"/><line x1="0" y1="0" x2="0" y2="6" stroke="#98A2B3" stroke-width="1.4"/></pattern><linearGradient id="${pat}g" x1="${ar ? 1 : 0}" y1="0" x2="${ar ? 0 : 1}" y2="0">${[0, 0.5, 1].map((t) => `<stop offset="${t}" stop-color="${rampAt(t)}"/>`).join('')}</linearGradient></defs>`;
+  const rampRole = rate ? 'collected' : rows[0]?.role || b.colorRole || 'neutral';
+  const heatRamp = (t) => rampAt(t, rampRole);
+  const colorFor = (v) => heatRamp(mx === mn ? 1 : (v - mn) / (mx - mn)); const maxChars = Math.floor((ml - 12) / 6);
+  let out = unitHead(c, 15) + `<defs><pattern id="${pat}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F3F4F6"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9DA4AE" stroke-width="1.4"/></pattern><linearGradient id="${pat}g" x1="${ar ? 1 : 0}" y1="0" x2="${ar ? 0 : 1}" y2="0">${[0, 0.5, 1].map((t) => `<stop offset="${t}" stop-color="${heatRamp(t)}"/>`).join('')}</linearGradient></defs>`;
   const xs = labels.map((_, j) => ml + j * cw + cw / 2);
   out += catDraw(c, cat, labels, xs, top - 6, true, false);
   rows.forEach((s, i) => {
@@ -319,13 +332,13 @@ function pie(c) {
   if (tot > 0) {
     let a0 = -Math.PI / 2; const pos = all.filter((p) => p.v > 0);
     pos.forEach((p) => {
-      const idx = all.indexOf(p); const a1 = a0 + (p.v / tot) * Math.PI * 2; const col = PALETTE[idx % PALETTE.length]; const tip = `${p.l}: ${cu.fmt(p.v)} (${((p.v / tot) * 100).toFixed(1)}%)`;
+      const idx = all.indexOf(p); const a1 = a0 + (p.v / tot) * Math.PI * 2; const col = partColor(b, idx, all.length); const tip = `${p.l}: ${cu.fmt(p.v)} (${((p.v / tot) * 100).toFixed(1)}%)`;
       if (pos.length === 1) out += c.circle(cx, cy, r, col, { title: tip });
       else { const pt = (a) => `${f(c.ar ? w - (cx + r * Math.cos(a)) : cx + r * Math.cos(a))},${f(cy + r * Math.sin(a))}`; out += `<path d="M${f(ar ? w - cx : cx)},${f(cy)} L${pt(a0)} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} ${ar ? 0 : 1} ${pt(a1)} Z" fill="${col}" stroke="#fff" stroke-width="1.5"${c.dat({ d: { i: idx }, title: tip })}><title>${esc(tip)}</title></path>`; }
       a0 = a1;
     });
-  } else out += c.circle(cx, cy, r, '#F2F4F7', { stroke: AXIS }) + c.num(cx, cy + 4, '0', { size: 16, align: 'm', fill: MUTE });
-  shown.forEach((p, i) => { const y = 44 + i * 24; out += c.rect(legendX, y - 10, 12, 12, PALETTE[i % PALETTE.length], { rx: 2 }) + c.text(legendX + 18, y, `${cutStr(p.l, 30).s} — ${iso(p.miss ? '—' : `${cu.tick(p.v)} (${tot > 0 ? ((p.v / tot) * 100).toFixed(1) : '0.0'}%)`)}`, { size: 12.5, title: p.l }); });
+  } else out += c.circle(cx, cy, r, '#F3F4F6', { stroke: AXIS }) + c.num(cx, cy + 4, '0', { size: 16, align: 'm', fill: MUTE });
+  shown.forEach((p, i) => { const y = 44 + i * 24; out += c.rect(legendX, y - 10, 12, 12, partColor(b, i, all.length), { rx: 2 }) + c.text(legendX + 18, y, `${cutStr(p.l, 30).s} — ${iso(p.miss ? '—' : `${cu.tick(p.v)} (${tot > 0 ? ((p.v / tot) * 100).toFixed(1) : '0.0'}%)`)}`, { size: 12.5, title: p.l }); });
   if (hidden > 0) out += c.text(legendX + 18, 44 + shown.length * 24, ar ? `+ ${hidden} أخرى` : `+ ${hidden} more`, { size: 12, fill: MUTE });
   return finish(c, H, out);
 }
@@ -336,9 +349,10 @@ const DRAW = { bar: (c) => colBars(c, 'bar'), line: (c) => colBars(c, 'line'), h
 // A drawer is `(c) => finish(c, height, svgBody)` where `c` is the context from makeCtx. The primitives below are the SAME helpers the built-in kinds use.
 export const DRAW_KINDS = () => Object.keys(DRAW);
 export function registerDraw(kind, fn) { DRAW[kind] = fn; }
-export const drawKit = { marker, legendPlan, catLayout, catDraw, makeCtx, finish, unitHead, colFrame, niceScale, wrapText, cutStr, esc, f, iso, tw, mix, rampAt, onColor, colorOf, hash, PALETTE, ROLE, INK, MUTE, GRID, AXIS, DEC, INC, TOTAL, MINUS, RAMP };
+export const drawKit = { marker, legendPlan, catLayout, catDraw, makeCtx, finish, unitHead, colFrame, niceScale, wrapText, cutStr, esc, f, iso, tw, mix, rampAt, onColor, colorOf, partColor, hash, PALETTE, ROLE, INK, MUTE, GRID, AXIS, DEC, INC, TOTAL, MINUS, RAMP };
 
 export function chartRender(b, { lang = 'ar', w = 900, h, font, responsive = false, interactive = false } = {}) {
+  b = withChartSemantics(b);
   const c = makeCtx(b, { lang, w, h, font, responsive, interactive }); const kind = DRAW[b.kind] ? b.kind : 'bar';
   return (DRAW[kind] || DRAW.bar)(c);
 }

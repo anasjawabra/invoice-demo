@@ -57,7 +57,7 @@ export function flowBlock({ title, nodes, links, note }) {
     const inn = sumOf(ls.filter((l) => l.to === n.id), (l) => l.value); const out = sumOf(ls.filter((l) => l.from === n.id), (l) => l.value);
     if (inn > 0 && out > 0 && !near(inn, out)) return null;
   }
-  return { type: 'chart', kind: 'sankey', title, nodes: ns, links: ls, note };
+  return { type: 'chart', kind: 'sankey', title, nodes: ns.map(n => ({ ...n, role: n.role || ({ gross:'gross', net:'net', excluded:'exclusions', collected:'collected', uncollected:'uncollected', overdue:'overdue', notdue:'notDue', unknown:'dueUnknown' })[n.id] || (n.id.startsWith('reason:') ? 'exclusions' : undefined) })), links: ls, note };
 }
 
 /** Gross billed → Exclusions | Net billed → Collected | Uncollected (→ Overdue | Not yet due); Exclusions → by reason (top 6 + «other reasons»). T = the snapshot totals. null when gross = 0 or an identity fails. */

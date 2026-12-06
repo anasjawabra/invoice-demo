@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import { useL } from '../../utils/bi';
 import { loadPdfLib } from '../../data/pdfText';
@@ -52,17 +53,17 @@ export default function SanadDocumentPreview({ doc, page = 1, onPage, onCount })
       <div className="rp-pdf__bar">
         <b dir="ltr" style={{ overflowWrap: 'anywhere' }}>{doc.name}</b>
         {paged ? (
-          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <button type="button" className="btn btn-sm" disabled={pg <= 1} onClick={() => onPage?.(pg - 1)} aria-label={L('Previous page', 'الصفحة السابقة')}>‹</button>
+          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" className="btn btn-sm" disabled={pg <= 1} onClick={() => onPage?.(pg - 1)} aria-label={L('Previous page', 'الصفحة السابقة')}><GlyphIcon glyph="‹" /></button>
             <span dir="ltr">{pg} / {n}</span>
-            <button type="button" className="btn btn-sm" disabled={pg >= n} onClick={() => onPage?.(pg + 1)} aria-label={L('Next page', 'الصفحة التالية')}>›</button>
+            <button type="button" className="btn btn-sm" disabled={pg >= n} onClick={() => onPage?.(pg + 1)} aria-label={L('Next page', 'الصفحة التالية')}><GlyphIcon glyph="›" /></button>
           </span>
         ) : fmt ? <span className="rv-tag">{B(FORMAT_LABEL[fmt] || FORMAT_LABEL.unknown)}</span> : null}
       </div>
       {status === 'loading' && <div role="status" className="muted">{L('Loading the document…', 'جارٍ تحميل المستند…')}</div>}
       {status === 'error' && <div role="alert" className="rp-bad">{L('The document could not be shown.', 'تعذّر عرض المستند.')} {err}</div>}
       {fmt === 'pdf' && <canvas ref={canvas} role="img" aria-label={`${doc.name} — ${L('page', 'صفحة')} ${pg}`} style={{ display: status === 'ready' ? 'block' : 'none' }} />}
-      {fmt === 'docx' && docx[pg - 1] && <pre dir="auto" tabIndex={0} aria-label={`${doc.name} — ${L('page', 'صفحة')} ${pg}`} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: 13, margin: 0, padding: 10, border: '1px solid var(--line)', borderRadius: 4, background: 'var(--surface)' }}>{docx[pg - 1].text}</pre>}
+      {fmt === 'docx' && docx[pg - 1] && <pre dir="auto" tabIndex={0} aria-label={`${doc.name} — ${L('page', 'صفحة')} ${pg}`} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: 13, margin: 0, padding: 12, border: '1px solid var(--line)', borderRadius: 4, background: 'var(--surface)' }}>{docx[pg - 1].text}</pre>}
       {fmt === 'image' && imgUrl && <img className="sd-img" src={imgUrl} alt={doc.name} />}
       {status === 'ready' && fmt && !paged && fmt !== 'image' && <div className="rp-limit rp-limit--warn" role="alert"><b>{B(UNREAD_REASON[fmt === 'doc' ? 'unsupported_format' : 'unknown_format'])}</b></div>}
       {status === 'ready' && fmt === 'image' && <div className="muted" style={{ fontSize: 12 }}>{L('An image: shown as it is. No text is read from it.', 'صورة: تُعرض كما هي. لا يُقرأ منها أي نص.')}</div>}

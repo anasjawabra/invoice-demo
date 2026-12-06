@@ -1,3 +1,4 @@
+import AppIcon from '../../AppIcon';
 // Small shared parts of the non-collection result page: the context every tab reads, the fact-kind / evidence vocabulary, a chart card with drill-down, and the one-line limitation notes.
 import React, { createContext, useContext, useMemo } from 'react';
 import ReportChart from '../../smart/ReportChart';
@@ -22,7 +23,7 @@ export function EvidenceText({ status }) {
 export function LimitNote({ children }) {
   const { L } = useL(); const nc = useNc();
   return (
-    <p className="nc-limit"><span aria-hidden="true">ⓘ</span> <span>{children}</span> {nc && <button type="button" className="nc-linkbtn" onClick={() => nc.goTab('quality')}>{L('Methodology', 'المنهجية')}</button>}</p>
+    <p className="nc-limit"><span aria-hidden="true"><AppIcon name="info" size={16} /></span> <span>{children}</span> {nc && <button type="button" className="nc-linkbtn" onClick={() => nc.goTab('quality')}>{L('Methodology', 'المنهجية')}</button>}</p>
   );
 }
 

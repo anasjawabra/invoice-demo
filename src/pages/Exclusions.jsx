@@ -1,3 +1,6 @@
+import ListPanel from '../components/ListPanel';
+import SortField from '../components/filters/SortField';
+import AppIcon from '../components/AppIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAsync } from '../utils/useAsync';
@@ -127,6 +130,11 @@ export default function Exclusions() {
       <ExclusionUpload />
 
       <ScopeFilters {...FILTER_PAGES.exclusions} local={{ ...local, values: localValues, onChange: onLocalChange }} onClearLocal={clearLocal} onChange={() => setPage(0)}
+        trailing={<SortField value={`${sort.key}:${sort.dir}`} onChange={v => { const [key, dir] = v.split(':'); setSort({key,dir}); }} options={[
+          {value:'exclusionAmount:desc',en:'Excluded: highest first',ar:'الأعلى استبعاداً'},
+          {value:'exclusionAmount:asc',en:'Excluded: lowest first',ar:'الأقل استبعاداً'},
+          {value:'id:asc',en:'Invoice number',ar:'رقم الفاتورة'}
+        ]} />}
         search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري، دافع أو عقد', en: 'Invoice, SADAD, subscription, violation, CR, payer or contract' } }}
         actions={<ExportLink filters={request.filters} href={exportHref}>{L('Export CSV', 'تصدير CSV')}</ExportLink>} />
 
@@ -147,7 +155,7 @@ export default function Exclusions() {
                     <td>
                       <span className="ex-rname">{ar ? r.ar : r.en}</span>
                       {r.workingLabel && <span className="rv-tag rv-tag--warn" title={L('A working label, to be confirmed', 'تسمية مؤقتة للتأكيد')}>{L('working label', 'تسمية مؤقتة')}</span>}
-                      <button type="button" className="ex-info" aria-expanded={open === r.ruleId} aria-controls={`ex-more-${r.ruleId}`} aria-label={L(`Rule, source and exact amount: ${r.en}`, `القاعدة والمصدر والمبلغ الدقيق: ${r.ar}`)} title={L('Rule, source and exact amount', 'القاعدة والمصدر والمبلغ الدقيق')} onClick={() => setOpen(open === r.ruleId ? null : r.ruleId)}>i</button>
+                      <button type="button" className="ex-info" aria-expanded={open === r.ruleId} aria-controls={`ex-more-${r.ruleId}`} aria-label={L(`Rule, source and exact amount: ${r.en}`, `القاعدة والمصدر والمبلغ الدقيق: ${r.ar}`)} title={L('Rule, source and exact amount', 'القاعدة والمصدر والمبلغ الدقيق')} onClick={() => setOpen(open === r.ruleId ? null : r.ruleId)}><AppIcon name="info" size={16} /></button>
                     </td>
                     <td className="num">{count(r.count)}</td>
                     <td className="num" dir="ltr" title={sar(r.amount)}>{short(r.amount)}</td>
@@ -179,8 +187,8 @@ export default function Exclusions() {
         </details>
       </section>
 
-      <section className="card card-pad" id="excluded-invoices" aria-labelledby="ex-list-h">
-        <div className="ex-list-head">
+      <ListPanel as="section" id="excluded-invoices" aria-labelledby="ex-list-h">
+        <div className="ex-list-head list-panel__tools">
           <h2 className="ex-h" id="ex-list-h" ref={headRef} tabIndex={-1}>{L('Excluded invoices', 'الفواتير المستبعدة')}</h2>
           {!error && !(loading && !res) && <span className="muted" style={{ fontSize: 13 }} role="status" aria-live="polite">{L(`${count(total)} invoices · ${sar(shownAmount)} excluded`, `${count(total)} فاتورة · ${sar(shownAmount)} مستبعد`)}{reason !== 'all' ? ` — ${label(reason)}` : ''}</span>}
         </div>
@@ -189,8 +197,8 @@ export default function Exclusions() {
           ? <NoResults lang={ar ? 'ar' : 'en'} title={L('No excluded invoices match these filters', 'لا توجد فواتير مستبعدة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every excluded invoice of the default period.', 'لم تُوسَّع القائمة. امسح الفلاتر لعرض كل الفواتير المستبعدة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="excluded" rows={list} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} ariaLabel={L('Excluded invoices', 'الفواتير المستبعدة')} />}
         <Pager page={page} total={total} size={PAGE_SIZE} onPage={setPage} />
-        <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>{L('Invoice amount is the original amount; the excluded amount is the unpaid remainder that leaves the collectible base (a partial payment stays collected). Where several reasons apply, the effective one is shown and the others are listed under it; the amount is excluded once.', 'مبلغ الفاتورة هو المبلغ الأصلي؛ والمبلغ المستبعد هو المتبقي غير المسدد الذي يخرج من القابل للتحصيل (وتبقى الدفعة الجزئية محصّلة). وإذا انطبق أكثر من سبب يُعرض السبب الفعلي وتُسرد الأسباب الأخرى تحته؛ ويُستبعد المبلغ مرة واحدة.')}</p>
-      </section>
+        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{L('Invoice amount is the original amount; the excluded amount is the unpaid remainder that leaves the collectible base (a partial payment stays collected). Where several reasons apply, the effective one is shown and the others are listed under it; the amount is excluded once.', 'مبلغ الفاتورة هو المبلغ الأصلي؛ والمبلغ المستبعد هو المتبقي غير المسدد الذي يخرج من القابل للتحصيل (وتبقى الدفعة الجزئية محصّلة). وإذا انطبق أكثر من سبب يُعرض السبب الفعلي وتُسرد الأسباب الأخرى تحته؛ ويُستبعد المبلغ مرة واحدة.')}</p>
+      </ListPanel>
     </div>
   );
 }

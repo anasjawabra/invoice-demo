@@ -26,7 +26,7 @@ import { sanitizeScopeValues, SANITIZE_NOTICE } from '../../data/reportAccess';
 
 const SHARED_KEYS = ['period', 'amanah', 'municipality', 'source', 'status', 'invoiceOrigin', 'product', 'mainClass'];
 
-export default function ScopeFilters({ primary = ['period', 'amanah', 'source'], secondary = [], dateBasis = 'issue', search, actions, resultCount, extra, comparison, extraChips = [], onClearLocal, hideStatuses = [], onChange, label, footer, local, ignoreKeys = [] }) {
+export default function ScopeFilters({ primary = ['period', 'amanah', 'source'], secondary = [], dateBasis = 'issue', search, trailing, actions, resultCount, extra, comparison, extraChips = [], onClearLocal, hideStatuses = [], onChange, label, footer, local, ignoreKeys = [] }) {
   const rev = useRevenue(); const { ar, B } = useL(); const lang = ar ? 'ar' : 'en';
   const { scope, snapshot, meta, cfg } = rev; const today = cfg.cutoff;
   const { scope: access, ready: accessReady } = usePickerAccess(); // the user's geographic access: the Amanah / municipality lists below come ONLY from it
@@ -96,7 +96,7 @@ export default function ScopeFilters({ primary = ['period', 'amanah', 'source'],
   const note = accessNote || scopeNote ? <div className="ft-notice" role="status" aria-live="polite">{accessNote || scopeNote}</div> : null;
 
   return (
-    <FilterBar defs={defs} primary={barPrimary.filter((k) => k !== 'extra')} values={values} onChange={handleChange} onClear={handleClear} ctx={{ today, dateBasis }} search={search} actions={actions} info={info}
+    <FilterBar defs={defs} primary={barPrimary.filter((k) => k !== 'extra')} values={values} onChange={handleChange} onClear={handleClear} ctx={{ today, dateBasis }} search={search} trailing={trailing} actions={actions} info={info}
       resultCount={resultCount} extraChips={[...hidden, ...extraChips]} extraNodes={extra} lang={lang} label={label} footer={<>{note}{alert}{footer}</>} />
   );
 }

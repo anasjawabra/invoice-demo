@@ -1,3 +1,4 @@
+import Select from '../ui/Select';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useL } from '../../utils/bi';
 import { useAuth } from '../../context/AuthContext';
@@ -92,10 +93,10 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
         <div className="sd-attach__box">
           <b style={{ fontSize: 13 }}>{L('Pick a synthetic scenario document', 'اختيار مستند تجريبي من السيناريوهات')}</b>
           <label>{L('Document', 'المستند')}
-            <select className="input" value={pick} disabled={!canUpload} onChange={(e) => setPick(e.target.value)} aria-label={L('Synthetic scenario document', 'مستند سيناريو تجريبي')}>
+            <Select className="input" value={pick} disabled={!canUpload} onChange={(e) => setPick(e.target.value)} aria-label={L('Synthetic scenario document', 'مستند سيناريو تجريبي')}>
               <option value="">{L('— choose —', '— اختر —')}</option>
               {SCENARIO_DOCS.map((s) => <option key={s.id} value={s.id}>{`${s.n} · ${B(s.title)} (${s.recordKey})`}</option>)}
-            </select>
+            </Select>
           </label>
           {wrongRecord && <div className="rp-warn" role="alert" style={{ fontSize: 12 }}>{L(`This synthetic document belongs to record ${chosen.recordKey}. Attached to this record it will show conflicts with the Sanad data.`, `هذا المستند التجريبي يخص السجل ${chosen.recordKey}. إرفاقه بهذا السجل سيُظهر تعارضات مع بيانات سند.`)}</div>}
           <div><button type="button" className="btn btn-sm btn-primary" disabled={!pick || !canUpload} onClick={() => attach(() => attachScenarioDoc(store, orderId, pick, { by: by || null, catalog }))}>{L('Attach the document', 'إرفاق المستند')}</button></div>

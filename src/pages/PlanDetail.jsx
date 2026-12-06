@@ -35,6 +35,7 @@ import useUnsavedGuard from '../components/plans/useUnsavedGuard';
 import { savedContentOf, viewOf, displayName, isDirty, newPlanContent, saveMode, canEditPlan, clientSaveProblems, requestProblems, entityNameOf, pickL, bi, isConflict, userText, municipalOnlyViewer } from '../components/plans/planUi';
 import { reviewDataDate } from './Plans';
 import { submitUpdate } from '../components/plans/planActions';
+import { planEntryState } from '../components/plans/planUi';
 import PlanActions from '../components/strategic/PlanActions';
 import PlanFactors from '../components/strategic/PlanFactors';
 import '../components/strategic/planning.css';
@@ -156,13 +157,15 @@ export default function PlanDetail() {
   };
   const onSaveAsNew = () => openNaming({ defaultName: lang === 'ar' ? `${content.name} — نسخة` : `${(plan?.nameEn || content.name)} — copy`, copyOf: plan?.id || null, reason: null });
 
-  const editing = sp.get('edit') === '1' || (typeof window !== 'undefined' && window.location.hash === '#plan-targets');
-  const setEditing = (on) => setSp((cur) => { const n = new URLSearchParams(cur); if (on) n.set('edit', '1'); else n.delete('edit'); return n; }, { replace: true });
+  const entry = planEntryState({ isNew, content, previewRequested: sp.get('preview') === '1', editRequested: sp.get('edit') === '1' || (typeof window !== 'undefined' && window.location.hash === '#plan-targets') });
+  const { editing, showAnalysis } = entry;
+  useEffect(() => { if (entry.resetPreview) setSp((cur) => { const n = new URLSearchParams(cur); n.delete('preview'); return n; }, { replace: true }); }, [entry.resetPreview, setSp]);
+  const setEditing = (on) => setSp((cur) => { const n = new URLSearchParams(cur); if (on) n.set('edit', '1'); else { n.delete('edit'); if (isNew) n.set('preview', '1'); } return n; }, { replace: true });
   useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#plan-targets' && editGate.allowed) setSp((cur) => { const n = new URLSearchParams(cur); n.set('edit', '1'); return n; }, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onContentChange = useCallback((next) => setWork(isNew ? next : (isDirty(saved, next) ? next : null)), [isNew, saved]);
 
   const selectPlan = (id) => { if (id === planId) return; guard.request(`/planning/${encodeURIComponent(id)}`); };
-  const newPlan = () => { if (isNew) return; guard.request('/planning/new'); };
+  const newPlan = () => { if (isNew) { setEditing(true); return; } guard.request('/planning/new'); };
   const refYears = view ? (() => { const out = []; for (let y = Number(view.period.start.slice(0, 4)); y <= Number(view.period.end.slice(0, 4)); y += 1) out.push(y); return out; })() : [];
   const refYearsNow = Object.entries(snap.references || {}).filter(([, r]) => r?.planId === plan?.id).map(([y]) => Number(y));
   const isPersonalDefault = !!plan && snap.defaults?.userDefaultPlanId === plan.id; const isGlobalDefault = !!plan && (snap.defaults?.globalDefaultPlanId || snap.defaults?.systemDefaultPlanId) === plan.id;
@@ -190,13 +193,15 @@ export default function PlanDetail() {
         onSave={onSave} onSaveAsNew={onSaveAsNew} onEdit={() => setEditing(true)} onSetDefault={() => setDialog({ kind: 'default' })} onSetReference={() => setDialog({ kind: 'reference' })} onSetSystemDefault={() => setDialog({ kind: 'sysdefault' })} />
       <LegacyImportNotice plans={snap.plans} capabilities={snap.capabilities} />
       {notice && <div className="pl-notice pl-notice--good" role="status" id="plan-flash">{notice}</div>}
-      {dirty && <UnsavedBar isNew={isNew} busy={busy} saveDisabled={saveGate.mode === 'none'} onSave={onSave} onDiscard={() => (isNew ? navigate('/planning') : setDialog({ kind: 'discard' }))} />}
+      {dirty && showAnalysis && <UnsavedBar isNew={isNew} busy={busy} saveDisabled={saveGate.mode === 'none'} onSave={onSave} onDiscard={() => (isNew ? navigate('/planning') : setDialog({ kind: 'discard' }))} />}
       {problems.length > 0 && <div className="rv-callout rv-callout--bad" role="alert" id="plan-save-problems-page"><b>{L('لم تُحفظ الخطة', 'The plan was not saved')}</b><ul className="pln-problems">{problems.map((p, i) => <li key={i}>{pickL(p, lang)}</li>)}</ul><div className="pl-note">{L('بقيت قيمك كما أدخلتها.', 'Your values were kept as you entered them.')}</div></div>}
       {conflict && (
         <div className="rv-callout rv-callout--warn" role="alert" id="plan-conflict"><b>{L('عُدِّلت هذه الخطة بعد تحميلك لها', 'This plan was changed after you loaded it')}</b>
           <div>{L(`آخر محرّر: ${pickL(userText(conflict.lastEditedBy), 'ar')}. لم يُستبدل شيء؛ تعديلاتك ما زالت هنا.`, `Last editor: ${pickL(userText(conflict.lastEditedBy), 'en')}. Nothing was overwritten; your edits are still here.`)}</div>
           <span className="pln-unsaved__act"><button type="button" className="btn btn-sm" onClick={() => { setWork(null); setConflict(null); }}>{L('تجاهل تعديلاتي وتحميل المحفوظ', 'Discard my edits and load the saved plan')}</button><button type="button" className="btn btn-sm btn-primary" onClick={() => { setConflict(null); onSaveAsNew(); }}>{L('حفظ تعديلاتي كخطة جديدة', 'Save my edits as a new plan')}</button></span></div>
       )}
+      {!showAnalysis && <div className="card pl-section" role="note">{L('أدخل بيانات الخطة والمستهدف أولاً، ثم اختر «معاينة الخطة» لعرض التحليل.', 'Enter the plan details and target first, then choose “Preview plan” to see the analysis.')}</div>}
+      {showAnalysis && <>
       <PlanViewScope vsc={vsc} values={url.values} onChange={onScope} ministry={view.scope.kind === 'ministry'} restrictedLabel={vis.restricted && view.scope.kind === 'ministry' ? bi('إجمالي الجهات المتاحة لك', 'Total of the entities available to you') : null} />
 
       <PlanSummary measures={measures} view={view} plan={plan} basis={basis} budget={budget} />
@@ -222,9 +227,10 @@ export default function PlanDetail() {
         </>
       )}
 
+      </>}
       {editing && editGate.allowed && (
         <Suspense fallback={null}>
-          <PlanEditor open plan={plan} content={content} baseContent={saved} onContentChange={onContentChange} viewScope={{ amanah: vsc.amanah, muni: vsc.muni }} initialTab={window.location.hash === '#plan-targets' ? 'target' : 'basics'} readOnlyReason={null} onClose={() => setEditing(false)} />
+          <PlanEditor open creating={isNew} plan={plan} content={content} baseContent={saved} onContentChange={onContentChange} viewScope={{ amanah: vsc.amanah, muni: vsc.muni }} initialTab={window.location.hash === '#plan-targets' ? 'target' : 'basics'} readOnlyReason={null} onPreview={() => setEditing(false)} onClose={() => isNew ? (work ? guard.request('/planning') : navigate('/planning')) : setEditing(false)} />
         </Suspense>
       )}
       {editing && !editGate.allowed && <div className="rv-callout rv-callout--warn" role="status">{pickL(editGate.reason, lang)}</div>}

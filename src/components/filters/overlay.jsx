@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // Overlay primitives of the filter toolbar: useMediaQuery, useDismiss (outside click + Esc, focus returns to the trigger), Popover (anchored, desktop) and Drawer (bottom sheet, mobile).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
@@ -65,7 +66,7 @@ export function Drawer({ open, onClose, title, closeLabel, footer, children, id 
     <div className="ft-drawer-wrap">
       <div className="ft-drawer-backdrop" onClick={onClose} aria-hidden="true" />
       <div ref={ref} id={id} className="ft-drawer" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="ft-drawer__head"><b>{title}</b><button type="button" className="ft-x" aria-label={closeLabel} onClick={onClose}>×</button></div>
+        <div className="ft-drawer__head"><b>{title}</b><button type="button" className="ft-x" aria-label={closeLabel} onClick={onClose}><AppIcon name="close" size={16} /></button></div>
         <div className="ft-drawer__body">{children}</div>
         {footer && <div className="ft-drawer__foot">{footer}</div>}
       </div>

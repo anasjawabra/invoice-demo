@@ -1,3 +1,5 @@
+import FilterToolbar from '../filters/FilterToolbar';
+import { SearchBox } from '../filters/FilterBar';
 import React, { useMemo, useState } from 'react';
 import { normText } from '../../data/textNorm';
 import { adminApi } from '../../api/adminClient';
@@ -17,9 +19,7 @@ export default function AuditList() {
   const shown = needle ? rows.filter((r) => normText(`${r.actor} ${r.action} ${r.summary}`).includes(needle)) : rows;
   return (
     <div className="adm-audit">
-      <div className="adm-filters" role="search">
-        <label className="adm-search"><AIcon name="search" size={15} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('audit.search')} aria-label={tx('audit.search')} /></label>
-      </div>
+      <FilterToolbar lang={lang} search={<SearchBox id="audit-search" value={q} onChange={setQ} label={tx('common.search')} placeholder={tx('audit.search')} lang={lang} />} clearLabel={tx('common.clearFilters')} showClear={!!q} onClear={() => setQ('')} />
       {s.error ? <ErrorNotice error={s.error} onRetry={s.reload} /> : s.loading && !s.data ? <div className="adm-loading" role="status">{tx('common.loading')}</div> : shown.length === 0 ? <div className="adm-empty">{tx('audit.empty')}</div> : (
         <div className="adm-tablewrap">
           <table className="adm-table adm-table--audit">

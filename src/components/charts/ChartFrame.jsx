@@ -11,6 +11,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useL } from '../../utils/bi';
 import ReportChart from '../smart/ReportChart';
+import AppIcon from '../AppIcon';
 import ChartPicker from './ChartPicker';
 import ChartCustomize from './ChartCustomize';
 import { chartConfigOf, setChartConfig } from '../../data/reportView';
@@ -18,8 +19,8 @@ import { typeIdOf } from '../../data/chartCatalog';
 import { customizeModel, displayFor, hasCfg, sameEffective, typeName, recommendedConfig, changeNote, customizeNote, resetNote } from './chartPickerLogic';
 
 const T = (lang, ar, en) => (lang === 'ar' ? ar : en);
-const IconSwap = () => <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13V8M6 13V3M10 13V6M14 13V9" /></svg>;
-const IconTune = () => <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2 4h7M13 4h1M2 12h1M7 12h7" /><circle cx="11" cy="4" r="1.7" /><circle cx="5" cy="12" r="1.7" /></svg>;
+const IconSwap = () => <AppIcon name="chart" size={16} />;
+const IconTune = () => <AppIcon name="tune" size={16} />;
 
 export default function ChartFrame({ block, displayBlock = null, chartId: chartIdProp, view, onViewChange, lang: langProp, picker = 'full', onSelect = null, table = true, selected = null, className = '' }) {
   const { lang: ctxLang } = useL(); const lang = langProp || ctxLang; const chartId = chartIdProp || block.id;
@@ -43,8 +44,8 @@ export default function ChartFrame({ block, displayBlock = null, chartId: chartI
     <div className={`cf-bar${compact ? ' cf-bar--compact' : ''}`} role="group" aria-label={T(lang, 'أدوات الرسم', 'Chart tools')}>
       <span className="cf-chip" title={T(lang, 'نوع الرسم الحالي', 'Current chart type')}>{typeName(typeIdOf(shown), lang)}</span>
       {modified && <span className="cf-mod"><span className="cf-mod__t">{T(lang, 'معدّل', 'Modified')}</span><button type="button" className="cf-link" onClick={resetRecommended}>{T(lang, 'إعادة إلى الموصى به', 'Reset to recommended')}</button></span>}
-      <button type="button" ref={btnRef} className="cf-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={compact ? T(lang, 'تغيير الرسم', 'Change chart') : undefined} title={T(lang, 'تغيير نوع الرسم', 'Change the chart type')} onClick={() => setOpen(true)}><IconSwap />{!compact && <span>{T(lang, 'تغيير الرسم', 'Change chart')}</span>}</button>
-      <button type="button" className={`cf-btn${cust ? ' is-on' : ''}`} aria-expanded={cust} aria-controls={`${uid}-cust`} aria-label={compact ? T(lang, 'تخصيص', 'Customize') : undefined} title={T(lang, 'تخصيص الرسم', 'Customize the chart')} onClick={startCust}><IconTune />{!compact && <span>{T(lang, 'تخصيص', 'Customize')}</span>}</button>
+      <button type="button" ref={btnRef} className="btn btn-square cf-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={compact ? T(lang, 'تغيير الرسم', 'Change chart') : undefined} title={T(lang, 'تغيير نوع الرسم', 'Change the chart type')} onClick={() => setOpen(true)}><IconSwap />{!compact && <span>{T(lang, 'تغيير الرسم', 'Change chart')}</span>}</button>
+      <button type="button" className={`btn btn-square cf-btn${cust ? ' is-on' : ''}`} aria-expanded={cust} aria-controls={`${uid}-cust`} aria-label={compact ? T(lang, 'تخصيص', 'Customize') : undefined} title={T(lang, 'تخصيص الرسم', 'Customize the chart')} onClick={startCust}><IconTune />{!compact && <span>{T(lang, 'تخصيص', 'Customize')}</span>}</button>
     </div>
   );
   const extra = cust ? (

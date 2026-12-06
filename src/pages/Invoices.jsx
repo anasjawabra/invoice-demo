@@ -1,3 +1,6 @@
+import ListPanel from '../components/ListPanel';
+import SortField from '../components/filters/SortField';
+import AppIcon from '../components/AppIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useExportGate } from '../components/access/ExportLink';
 import { Navigate, useSearchParams } from 'react-router-dom';
@@ -133,6 +136,7 @@ export default function Invoices() {
       </div>
 
       <ScopeFilters {...FILTER_PAGES.collected} local={{ ...local, values: localValues, onChange: onLocalChange }} extraChips={extraChips} onClearLocal={clearLocal} onChange={() => setPage(0)}
+        trailing={<SortField value={`${sort.key}:${sort.dir}`} onChange={sortValue} options={SORT_OPTIONS} />}
         search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري، دافع أو عقد', en: 'Invoice, SADAD, subscription, violation, CR, payer or contract' } }}
         resultCount={<span className="muted">{L(COLLECTED_WORDS.periodBasis.en, COLLECTED_WORDS.periodBasis.ar)}</span>} />
 
@@ -146,11 +150,11 @@ export default function Invoices() {
         <CollectionRateCard totals={rev.snapshot?.totals} loading={!rev.snapshot} />
       </div>
 
-      <div className="card card-pad il-listcard">
+      <ListPanel className="il-listcard">
         {filterMode === 'problem' && (
           <div className="card il-problem">
             <span style={{ fontSize: 13, fontWeight: 700 }}>{t('inv_filter_problem_title')}</span>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSearchParams((p) => { const n = new URLSearchParams(p); n.delete('filter'); return n; })}>{t('inv_filter_clear')} ×</button>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSearchParams((p) => { const n = new URLSearchParams(p); n.delete('filter'); return n; })}>{t('inv_filter_clear')} <AppIcon name="close" size={16} /></button>
           </div>
         )}
         {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذّر على خدمة البيانات تحميل هذه الصفحة.')} {String(error.message || '')}</div>}
@@ -158,13 +162,13 @@ export default function Invoices() {
           <ListTools
             heading={loading && !res ? <span className="muted">{L('Loading…', 'جارٍ التحميل…')}</span> : <b>{L(`${nf(total)} collected invoices`, `${nf(total)} فاتورة محصّلة`)}</b>}
             sub={res && total > 0 ? L('Amounts are full SAR.', 'المبالغ بالريال كاملة.') : null}
-            sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
+            showSort={false} sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
         )}
         {!loading && !error && total === 0 && filtered
           ? <NoResults lang={lang} title={L('No collected invoices match these filters', 'لا توجد فواتير محصّلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every collected invoice of the default period.', 'لم تُوسَّع القائمة. امسح الفلاتر لعرض كل الفواتير المحصّلة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="collected" ariaLabel={L('Collected invoices', 'الفواتير المحصّلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} highlightId={idParam} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
-      </div>
+      </ListPanel>
     </div>
   );
 }

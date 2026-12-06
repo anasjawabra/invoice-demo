@@ -5,6 +5,9 @@ import { EQUAL_PROFILE_LABEL, NO_MUNICIPAL_TARGET_LABEL, UNALLOCATED_TO_MUNICIPA
 const P = (ar, en) => ({ ar, en });
 export const TEXT = {
   "editor.title": P("تعديل الخطة", "Edit plan"),
+  "editor.createTitle": P("إنشاء خطة", "Create plan"),
+  "foot.preview": P("معاينة الخطة", "Preview plan"),
+  "foot.createNote": P("أدخل اسم الخطة والمستهدف للمعاينة. لا تُحفظ الخطة حتى تختار «إنشاء خطة».", "Enter a plan name and target to preview. The plan is saved only when you choose “Create plan”."),
   "editor.untitled": P("خطة بلا اسم", "Untitled plan"),
   "editor.tabs": P("أقسام تعديل الخطة", "Plan editor sections"),
   "editor.readOnlyTitle": P("التعديل غير متاح لك", "Editing is not available to you"),

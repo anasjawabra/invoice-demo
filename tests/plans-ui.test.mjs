@@ -405,6 +405,11 @@ await ok('the SAME 2027 plan once the period is running (demo date 2027-03-15): 
 await ok('names by language: a system plan shows nameEn in English and its Arabic name in Arabic; a saved plan keeps its single name; the selector searches both names', () => {
   const p27 = SYS27(); const mine = plan({ id: 'm1', name: 'خطتي' });
   assert.equal(U.displayName(p27, 'ar'), 'خطة تحصيل 2027'); assert.equal(U.displayName(p27, 'en'), '2027 Collection Plan'); assert.equal(U.displayName(mine, 'en'), 'خطتي'); assert.equal(U.displayName(null, 'en'), '');
+  const seed = { id: 'plan-5eed2026', isSystem: true, name: 'خطة تحصيل 2026 — توضيحية (بيانات توضيحية)' };
+  assert.equal(U.displayName(seed, 'en'), '2026 Collection Plan — illustrative (demo data)');
+  assert.equal(U.displayName(seed, 'ar'), seed.name);
+  assert.equal(U.displayName({ ...seed, isSystem: false }, 'en'), seed.name, 'user names stay literal');
+  assert.equal(U.displayName({ ...seed, name: 'خطة مخصصة' }, 'en'), 'خطة مخصصة', 'edited names stay literal');
   const defaults = { userDefaultPlanId: null, globalDefaultPlanId: p27.id, systemDefaultPlanId: p27.id, effectiveDefaultPlanId: p27.id, source: 'global' };
   assert.equal(U.selectorRows([mine, p27], defaults, { lang: 'en' })[0].name, '2027 Collection Plan'); assert.equal(U.selectorRows([mine, p27], defaults, { query: '2027 collection' }).length, 1, 'the English name is searchable in Arabic mode'); assert.equal(U.selectorRows([mine, p27], defaults, { query: 'تحصيل' }).length, 1);
   const ar = text(render(E(PlanOptions, { rows: U.selectorRows([mine, p27], defaults), total: 2, selectedId: p27.id, isNew: false, onPick: noop, today: '2026-11-06' }))); const en = text(render(E(PlanOptions, { rows: U.selectorRows([mine, p27], defaults, { lang: 'en' }), total: 2, selectedId: p27.id, isNew: false, onPick: noop, today: '2026-11-06' }), 'en'));

@@ -1,3 +1,7 @@
+import ListPanel from '../ListPanel';
+import SortField from '../filters/SortField';
+import GlyphIcon from '../GlyphIcon';
+import Select from '../ui/Select';
 import React, { useEffect, useMemo, useState } from 'react';
 import Pager from '../Pager';
 import { useRevenue } from '../../context/RevenueContext';
@@ -28,7 +32,7 @@ const TONE = { ok: 'rv-tag--ok', warn: 'rv-tag--warn', muted: '', bad: 'rv-tag--
 // The text is always there and a glyph repeats the tone, so colour is never the only carrier of the meaning.
 export function Chip({ tone = 'muted', title, children }) { return <span className={`rv-tag ef-chip ef-chip--${tone} ${TONE[tone] || ''}`} title={title}>{children}</span>; }
 
-export function SourceTag({ source }) { const { B } = useL(); const cls = source === 'sanad' ? 'rv-cat--enforcement' : source === 'eefaa' ? 'rv-cat--partial' : 'rv-cat--objection'; return <span className={`rv-cat ${cls}`}>{B(SOURCES[source])}</span>; }
+export function SourceTag({ source }) { const { B } = useL(); const cls = source === 'sanad' ? 'rv-cat--enforcement' : source === 'eefaa' ? 'rv-cat--partial' : 'rv-cat--objection'; return <span className={`rv-cat rv-tag-category ${cls}`}>{B(SOURCES[source])}</span>; }
 export function RelationChip({ status, conflicting }) {
   const { B } = useL(); const d = RELATION_STATUS[status];
   return <><Chip tone={d.tone}>{B(d)}</Chip>{conflicting && <> <Chip tone="bad">{B({ ar: 'قيم متعارضة', en: 'Conflicting values' })}</Chip></>}</>;
@@ -68,7 +72,7 @@ export function OpenRow({ to, children }) {
 }
 export function OpenCell({ to, id }) {
   const { L } = useL();
-  return <td className="ef-open-cell"><RecordLink className="ef-open" to={to} aria-label={`${L('Open', 'فتح')} ${id}`}>{L('Open', 'فتح')} <span className="ef-open__chev" aria-hidden="true">›</span></RecordLink></td>;
+  return <td className="ef-open-cell"><RecordLink className="ef-open" to={to} aria-label={`${L('Open', 'فتح')} ${id}`}>{L('Open', 'فتح')} <span className="ef-open__chev" aria-hidden="true"><GlyphIcon glyph="›" /></span></RecordLink></td>;
 }
 export const OpenTh = () => { const { L } = useL(); return <th><span className="sr-only">{L('Open', 'فتح')}</span></th>; };
 // a column header whose definition is one hover / long-press away (and in the details page)
@@ -91,9 +95,10 @@ export function ListToolbar({ fields, values, onChange, onClear, onQ, qPlacehold
   const q = values.q || '';
   const chips = q.trim() ? [{ key: 'q', label: L('Search', 'بحث'), value: q.trim(), onRemove: () => onQ('') }] : [];
   return (
-    <LocalFilterToolbar fields={fields} values={values} onChange={onChange} onClear={onClear} extraChips={chips} label={L('Filters', 'التصفية')}
+    <div className="ef-list-filters"><LocalFilterToolbar fields={fields} values={values} onChange={onChange} onClear={onClear} extraChips={chips} label={L('Filters', 'التصفية')}
       search={{ value: q, onChange: onQ, label: L('Search', 'بحث'), placeholder: qPlaceholder }}
-      resultCount={<div className="ef-countline"><span>{count}</span>{sort && <label className="ef-sortline">{L('Sort', 'الترتيب')}<select id="ef-sort" className="ft-ctl ft-ctl--select" value={sort.value} onChange={(e) => sort.set(e.target.value)}>{sort.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}</div>} />
+      trailing={sort && <SortField id="ef-sort" value={sort.value} onChange={sort.set} options={sort.options} />}
+      resultCount={count} /></div>
   );
 }
 
@@ -119,9 +124,9 @@ export function SourceKpis({ onGo }) {
     return (
       <div className="ef-kcard" key={key}>
         {o.onClick
-          ? <button type="button" className="ef-kcard__main" onClick={o.onClick} aria-expanded={o.expanded} title={def}>{body}<span className={`ef-kcard__chev${o.expanded ? ' ef-kcard__chev--open' : ''}`} aria-hidden="true">›</span></button>
+          ? <button type="button" className="ef-kcard__main" onClick={o.onClick} aria-expanded={o.expanded} title={def}>{body}<span className={`ef-kcard__chev${o.expanded ? ' ef-kcard__chev--open' : ''}`} aria-hidden="true"><GlyphIcon glyph="›" /></span></button>
           : <div className="ef-kcard__main">{body}</div>}
-        <button type="button" className="ef-kcard__i" aria-expanded={!!defs[key]} aria-label={`${L('Definition', 'التعريف')}: ${label}`} title={L('Definition', 'التعريف')} onClick={() => setDefs((d) => ({ ...d, [key]: !d[key] }))}>ⓘ</button>
+        <button type="button" className="ef-kcard__i" aria-expanded={!!defs[key]} aria-label={`${L('Definition', 'التعريف')}: ${label}`} title={L('Definition', 'التعريف')} onClick={() => setDefs((d) => ({ ...d, [key]: !d[key] }))}><GlyphIcon glyph="ⓘ" /></button>
         {defs[key] && <p className="ef-kcard__def" role="note">{def}</p>}
       </div>
     );
@@ -216,10 +221,11 @@ export function AllView() {
   useRestoreScroll(view.length > 0);
   const amountDef = `${L('Sanad: the claim amount of the request.', 'سند: مبلغ المطالبة في الطلب.')} ${L('Eefaa:', 'إيفاء:')} ${B(AMOUNT_DEFINITION)}`;
   return (
-    <section className="rp-section" aria-label={L('All records', 'كل السجلات')}>
+    <section className="rp-section ef-data-list" aria-label={L('All records', 'كل السجلات')}>
       <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Request, violation, Sadad or invoice number', 'رقم الطلب أو المخالفة أو السداد أو الفاتورة')}
         count={<><b>{all.filter((r) => r.type === 'sanad').length}</b> {L('Sanad requests', 'طلب سند')} · <b>{all.filter((r) => r.type === 'eefaa').length}</b> {L('Eefaa violations', 'مخالفة إيفاء')}</>}
         sort={{ value: v.sort, set: (x) => F.set({ sort: x }), options: sortOptions('all').map((o) => ({ value: o.value, label: B(o.label) })) }} />
+      <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table className="ef-table" aria-label={L('All records', 'كل السجلات')}>
         <thead><tr><th>{L('Source', 'المصدر')}</th><th>{L('Identifier', 'المعرّف')}</th><th>{L('Source status (as written)', 'حالة المصدر (كما وردت)')}</th><th>{L('Amanah / municipality', 'الأمانة / البلدية')}</th><InfoTh num label={L('Amount', 'المبلغ')} def={amountDef} /><th>{L('Review', 'المراجعة')}</th><OpenTh /></tr></thead>
         <tbody>{view.map((r) => { const to = r.type === 'sanad' ? orderPath(r.key) : violationPath(r.key); return (
@@ -235,6 +241,7 @@ export function AllView() {
           {!view.length && <EmptyRow cols={7}>{L('No record matches the filters.', 'لا سجل يطابق التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button></EmptyRow>}</tbody>
       </table></div>
       <Pager page={page} total={all.length} size={PAGE} onPage={setPage} />
+      </ListPanel>
     </section>
   );
 }
@@ -270,14 +277,15 @@ export function EefaaView() {
   const byValue = useMemo(() => new Map((resolved?.results || []).map((x) => [x.ref?.value || x.value, x])), [resolved]);
   const COLS = 8;
   return (
-    <section className="rp-section" aria-label={L('Eefaa violations', 'مخالفات إيفاء')}>
+    <section className="rp-section ef-data-list" aria-label={L('Eefaa violations', 'مخالفات إيفاء')}>
       <details className="ef-note" style={{ marginBlockEnd: 8 }}>
         <summary>{L('An Eefaa violation is a violation record, not an enforcement order.', 'مخالفة إيفاء سجل مخالفة وليست أمر تنفيذ.')} <b>{L('Details', 'تفاصيل')}</b></summary>
         <div className="ef-note__body"><p>{L('An Eefaa violation is a violation record — not an enforcement order. Execution evidence is shown only where a source report states it; nothing here declares a violation eligible for execution. Rows from different reports are grouped only by an EQUAL candidate violation number, which is not a confirmed identity.', 'مخالفة إيفاء سجل مخالفة وليست أمر تنفيذ. ويُعرض دليل التنفيذ فقط حيث يذكره تقرير مصدري؛ ولا يُعلن هنا أن أي مخالفة قابلة للتنفيذ. وتُجمَّع صفوف التقارير المختلفة فقط عند تساوي رقم المخالفة المرشّح، وهو ليس هوية مؤكدة.')}</p></div>
       </details>
       <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Violation, serial, reference or Sadad number', 'رقم المخالفة أو التسلسلي أو المرجع أو السداد')}
         count={<><b>{shown.length}</b> {L('violations', 'مخالفة')}</>} sort={{ value: v.sort, set: (x) => F.set({ sort: x }), options: sortOptions('eefaa').map((o) => ({ value: o.value, label: B(o.label) })) }} />
-      <div className="rp-tablewrap" tabIndex={0}><table className="ef-table" aria-label={L('Eefaa violations', 'مخالفات إيفاء')}>
+      <ListPanel>
+      <div className="rp-tablewrap" tabIndex={0}><table className="ef-table ef-table--violations" aria-label={L('Eefaa violations', 'مخالفات إيفاء')}>
         <thead><tr><th>{L('Violation no.', 'رقم المخالفة')}</th><th>{L('Source status (as written)', 'حالة المصدر (كما وردت)')}</th><th>{L('Entity · city', 'الجهة · المدينة')}</th><InfoTh num label={L('Violation amount', 'قيمة المخالفة')} def={B(AMOUNT_DEFINITION)} /><th>{L('Execution', 'التنفيذ')}</th><th>{L('Mumtathil', 'ممتثل')}</th><InfoTh label={L('Candidate invoices', 'الفواتير المرشحة')} def={L('Invoices matched by an exact Sadad number. They are candidates only: a link is made by a reviewer on the details page.', 'فواتير مطابقة برقم سداد مطابق تماماً. وهي مرشحة فقط: يُنشأ الربط بيد مراجع في صفحة التفاصيل.')} /><OpenTh /></tr></thead>
         <tbody>{view.map(({ g, r, st: sts, ent }) => { const to = violationPath(g.key); const no = g.violationNo || g.records[0].keyValue; const serial = g.fields.serialNo?.value; return (
           <OpenRow key={g.key} to={to}>
@@ -295,6 +303,7 @@ export function EefaaView() {
           {!view.length && <EmptyRow cols={COLS}>{sr.groups.length ? <>{L('No violation matches the filters.', 'لا مخالفة تطابق التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button></> : L('No Eefaa records imported yet. Open «Data import» to load the synthetic demo data or import an Excel file.', 'لا سجلات إيفاء مستوردة بعد. افتح «استيراد البيانات» لتحميل البيانات التجريبية أو استيراد ملف إكسل.')}</EmptyRow>}</tbody>
       </table></div>
       <Pager page={page} total={shown.length} size={PAGE} onPage={setPage} />
+      </ListPanel>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 // Renders a report MODEL (src/data/reportModel.js) inside the conversation. Nothing here recomputes a figure: tables show the model's
 // numbers in the ONE unit stated in each header, charts use one unit per chart.
 import React, { useMemo, useState } from 'react';
@@ -17,12 +18,12 @@ function Insight({ it }) {
   const SEV = { info: L('معلومة', 'Info'), watch: L('للمتابعة', 'Watch'), action: L('يستدعي إجراء', 'Action') };
   return (
     <article className={`rv-insight rv-insight--${it.severity}`}>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}><b>{B(it.title)}</b><span className="rv-tag">{KIND[it.kind]}</span><span className={`rv-tag ${it.severity === 'action' ? 'rv-tag--bad' : it.severity === 'watch' ? 'rv-tag--warn' : ''}`}>{SEV[it.severity]}</span></div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}><b>{B(it.title)}</b><span className="rv-tag">{KIND[it.kind]}</span><span className={`rv-tag ${it.severity === 'action' ? 'rv-tag--bad' : it.severity === 'watch' ? 'rv-tag--warn' : ''}`}>{SEV[it.severity]}</span></div>
       <div>{fillTokens(B(it.body), it.tokens, lang)}</div>
       {it.evidence.length > 0 && <div className="rv-insight__ev">{it.evidence.map((e, i) => <span key={i}>{B(e.k)}: <b dir="ltr">{fmtEvidence(e, lang)}</b></span>)}</div>}
       <div className="muted" style={{ fontSize: 12 }}>{L('الأساس', 'Basis')}: {B(it.basis)}</div>
       {it.caveat && <div className="muted" style={{ fontSize: 12 }}>{L('تحفظ', 'Caveat')}: {B(it.caveat)}</div>}
-      {it.drill && <div><Link className="btn btn-sm btn-ghost" to={it.drill.to}>{B(it.drill.label)} {lang === 'ar' ? '←' : '→'}</Link></div>}
+      {it.drill && <div><Link className="btn btn-sm btn-ghost" to={it.drill.to}>{B(it.drill.label)} {lang === 'ar' ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</Link></div>}
     </article>
   );
 }
@@ -46,7 +47,7 @@ function Table({ b }) {
       {b.title && <h4 className="rv-sec-title" style={{ fontSize: 14 }}>{b.title}{t.unitText ? <small className="muted"> — {L('المبالغ بوحدة', 'amounts in')}: {t.unitText}</small> : null}</h4>}
       <div className="table-wrap" tabIndex={0}>
         <table className="table rv-table" aria-label={b.title}>
-          <thead><tr>{t.headers.map((h, i) => <th key={i} aria-sort={aria(i)}><button type="button" className="rv-sort" onClick={() => click(i)} title={L('اضغط للفرز', 'Click to sort')}>{h}{sort && sort.col === i ? <span aria-hidden="true">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span> : null}</button></th>)}</tr></thead>
+          <thead><tr>{t.headers.map((h, i) => <th key={i} aria-sort={aria(i)}><button type="button" className="rv-sort" onClick={() => click(i)} title={L('اضغط للفرز', 'Click to sort')}>{h}{sort && sort.col === i ? <span aria-hidden="true">{sort.dir === 'asc' ? <GlyphIcon glyph="▲" /> : <GlyphIcon glyph="▼" />}</span> : null}</button></th>)}</tr></thead>
           <tbody>
             {shown.map((i) => { const r = t.rows[i]; const link = b.links?.[i]; return (
               <tr key={i} className={link ? 'rv-row--link' : undefined}>{r.map((c, j) => <td key={j} dir={j === 0 ? 'auto' : 'ltr'} title={b.headers[j].kind === 'money' && typeof b.rows[i][j] === 'number' ? fmtSar(b.rows[i][j], lang) : undefined}>{j === 0 && link ? <Link to={link} title={L('افتح الفواتير غير المحصّلة لهذا الصف', 'Open the uncollected invoices for this row')}>{c}</Link> : c}</td>)}</tr>
@@ -57,7 +58,7 @@ function Table({ b }) {
         </table>
       </div>
       {order.length > TOP + 2 && <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAll((v) => !v)}>{all ? L(`عرض أعلى ${TOP} فقط`, `Show the top ${TOP} only`) : L(`عرض كل الصفوف (${order.length})`, `Show all ${order.length} rows`)}</button>}
-      {b.note && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{b.note}</div>}
+      {b.note && <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{b.note}</div>}
     </div>
   );
 }
@@ -78,7 +79,7 @@ function Block({ b, chartCtx = null }) {
   if (b.type === 'relations') return <div className="card card-pad"><FinancialRelations totals={b.totals} /></div>;
   if (b.type === 'table') return <Table b={b} />;
   if (b.type === 'chart') { const pre = chartCtx && b.id ? chartCtx.pre.get(b.id) : null; return pre ? <ChartFrame block={pre} displayBlock={b} chartId={b.id} view={chartCtx.view} onViewChange={chartCtx.onChartView} lang={lang} picker="full" /> : <ReportChart block={b} />; }
-  if (b.type === 'insights') return <div style={{ display: 'grid', gap: 14 }}>{b.title && <h4 className="rv-sec-title" style={{ fontSize: 14 }}>{b.title}</h4>}{b.items.map((it) => <Insight key={it.id} it={it} />)}</div>;
+  if (b.type === 'insights') return <div style={{ display: 'grid', gap: 16 }}>{b.title && <h4 className="rv-sec-title" style={{ fontSize: 14 }}>{b.title}</h4>}{b.items.map((it) => <Insight key={it.id} it={it} />)}</div>;
   if (b.type === 'callout') return <div className={`rv-callout ${b.tone === 'warn' ? 'rv-callout--warn' : ''}`}>{b.text}</div>;
   if (b.type === 'list') return <ul className="res__list res__list--plain">{b.items.map((x, i) => <li key={i} dir="auto">{x}</li>)}</ul>;
   return null;
@@ -107,13 +108,13 @@ export default function ReportView({ model, base = null, view = null, onChartVie
       {model.sections.map((sec) => FOLD.includes(sec.key) ? (
         <details key={sec.key} className="sr-section rv-more">
           <summary>{sec.title}</summary>
-          <div style={{ display: 'grid', gap: 14, marginTop: 8 }}>{sec.blocks.map((b, i) => <Block key={i} b={b} chartCtx={chartCtx} />)}</div>
+          <div style={{ display: 'grid', gap: 16, marginTop: 8 }}>{sec.blocks.map((b, i) => <Block key={i} b={b} chartCtx={chartCtx} />)}</div>
         </details>
       ) : (
         <section key={sec.key} className="sr-section" aria-label={sec.title}>
           <h3 className="sr-section__title">{sec.title}</h3>
           {sec.purpose && <div className="muted" style={{ fontSize: 13 }}>{sec.purpose}</div>}
-          <div style={{ display: 'grid', gap: 14, marginTop: 8 }}>{sec.blocks.map((b, i) => <Block key={i} b={b} chartCtx={chartCtx} />)}</div>
+          <div style={{ display: 'grid', gap: 16, marginTop: 8 }}>{sec.blocks.map((b, i) => <Block key={i} b={b} chartCtx={chartCtx} />)}</div>
         </section>
       ))}
     </div>

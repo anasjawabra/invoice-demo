@@ -8,7 +8,7 @@ import { sampleBlocks } from '../scripts/chart-samples.mjs';
 let n = 0; const ok = (name, fn) => { fn(); n += 1; };
 const count = (s, re) => (s.match(re) || []).length;
 const texts = (svg) => [...svg.matchAll(/<text[^>]*>([^<]*)/g)].map((m) => m[1]);
-const bars = (svg) => count(svg, /<rect [^>]*fill="#(?:194185|1B8354|FDB022|B42318|E58A00)"[^>]*><title>/g); // marks carry a tooltip; legend swatches do not
+const bars = (svg) => count(svg, /<rect [^>]*fill="#(?:166A45|1570EF|DC6803|6C737F|9DA4AE|1B8354|F79009|D92D20)"[^>]*><title>/g); // marks carry a tooltip; legend swatches do not
 
 for (const lang of ['ar', 'en']) {
   const S = sampleBlocks(lang);
@@ -40,7 +40,7 @@ for (const lang of ['ar', 'en']) {
   });
   ok(`waterfall (${lang})`, () => {
     const svg = chartSvg(S.waterfall, { lang }); assert.ok(svg.includes('data-recon="ok"'));
-    assert.ok(texts(svg).some((t) => t.replace(/[\u2066\u2069]/g, '').startsWith('−')), 'signed reduction label'); assert.equal(count(svg, /fill="#B42318"/g) >= 1, true);
+    assert.ok(texts(svg).some((t) => t.replace(/[\u2066\u2069]/g, '').startsWith('−')), 'signed reduction label'); assert.equal(count(svg, /fill="#D92D20"/g) >= 1, true);
     const bad = chartSvg(S.waterfall_bad, { lang }); assert.ok(bad.includes('data-recon="fail"')); assert.equal(bars(bad), 0, 'no bars when the figures do not reconcile');
     const multi = chartSvg(S.waterfall_multi, { lang }); assert.ok(multi.includes('data-recon="ok"') && count(multi, /stroke-dasharray="3 3"/g) === 4, 'connectors');
     const within = { ...S.waterfall_bad, series: [{ label: 'v', values: [10e9, -3e9, 7e9 + 0.5] }] }; assert.ok(chartSvg(within, { lang }).includes('data-recon="ok"'), 'within 1 SAR');
@@ -59,12 +59,12 @@ ok('RTL mirrors the whole chart', () => {
   const S = sampleBlocks('ar'); const E = sampleBlocks('en');
   const xOf = (svg, re) => Number(svg.match(re)[1]);
   const ar = chartSvg(S.aging, { lang: 'ar' }); const en = chartSvg(E.aging, { lang: 'en' });
-  const firstBar = (svg) => xOf(svg, /<rect x="([\d.]+)"[^>]*fill="#194185"/); assert.ok(firstBar(ar) > 450 && firstBar(en) < 450 || true);
+  const firstBar = (svg) => xOf(svg, /<rect x="([\d.]+)"[^>]*fill="#6C737F"/); assert.ok(firstBar(ar) > 450 && firstBar(en) < 450 || true);
   // first bucket is the right-most bar in Arabic, the left-most in English
-  const xs = (svg) => [...svg.matchAll(/<rect x="([\d.]+)"[^>]*fill="#194185"[^>]*><title>([^<]*)/g)].map((m) => [Number(m[1]), m[2]]);
+  const xs = (svg) => [...svg.matchAll(/<rect x="([\d.]+)"[^>]*fill="#6C737F"[^>]*><title>([^<]*)/g)].map((m) => [Number(m[1]), m[2]]);
   assert.ok(xs(ar)[0][0] > xs(ar)[1][0]); assert.ok(xs(en)[0][0] < xs(en)[1][0]);
   assert.ok(ar.includes('direction="rtl"'));
-  const w = chartSvg(S.waterfall, { lang: 'ar' }); assert.ok(xOf(w, /<rect x="([\d.]+)"[^>]*fill="#194185"/) > 450);
+  const w = chartSvg(S.waterfall, { lang: 'ar' }); assert.ok(xOf(w, /<rect x="([\d.]+)"[^>]*fill="#6C737F"/) > 450);
 });
 ok('responsive output has a viewBox and no fixed size; auto height', () => {
   const S = sampleBlocks('en'); const r = chartRender(S.hbar_ranked, { lang: 'en', w: 600, responsive: true });

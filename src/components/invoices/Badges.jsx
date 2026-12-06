@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // Small badges of the invoice lists. PriorityBadge: High / Medium / Low (never a number) with an accessible explanation (a button that opens the rule that gave the level).
 // ExclusionBadge: a SEPARATE compact badge for an excluded invoice — never merged into the payment status.
 import React, { useEffect, useRef, useState } from 'react';
@@ -18,7 +19,7 @@ export function PriorityBadge({ priority }) {
   return (
     <span className="il-prio-wrap" ref={ref} onClick={(e) => e.stopPropagation()}>
       <button type="button" className={`il-prio il-prio--${priority.level}`} aria-expanded={open} aria-label={priorityAria(priority, ar)} onClick={() => setOpen((x) => !x)}>
-        {priorityText(priority.level, ar)}<span className="il-prio__i" aria-hidden="true">i</span>
+        {priorityText(priority.level, ar)}<span className="il-prio__i" aria-hidden="true"><AppIcon name="info" size={16} /></span>
       </button>
       {open && (
         <span className="il-pop" role="note">

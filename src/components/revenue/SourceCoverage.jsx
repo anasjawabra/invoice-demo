@@ -59,7 +59,7 @@ export default function SourceCoverage() {
       <div style={{ marginTop: 8 }}>
         <button type="button" className="btn btn-sm btn-ghost" aria-expanded={showAssume} onClick={() => setShowAssume((v) => !v)}>{showAssume ? L('Hide the demo assumptions', 'إخفاء الافتراضات التجريبية') : L(`Show the demo assumptions (${ASSUMPTIONS.length})`, `عرض الافتراضات التجريبية (${ASSUMPTIONS.length})`)}</button>
         {showAssume && (
-          <ul className="rv-list" style={{ fontSize: 12, marginTop: 6 }}>{ASSUMPTIONS.map((a) => <li key={a.id}><b dir="ltr">{a.id}</b> <span className="muted" dir="ltr">[{a.sources.join(', ')}]</span> — <span dir="auto">{B(a.text)}</span></li>)}</ul>
+          <ul className="rv-list" style={{ fontSize: 12, marginTop: 8 }}>{ASSUMPTIONS.map((a) => <li key={a.id}><b dir="ltr">{a.id}</b> <span className="muted" dir="ltr">[{a.sources.join(', ')}]</span> — <span dir="auto">{B(a.text)}</span></li>)}</ul>
         )}
       </div>
     </section>

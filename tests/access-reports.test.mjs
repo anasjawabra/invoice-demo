@@ -238,7 +238,7 @@ ok('source wiring: drafts, caches, export gate, interpretation and pickers are b
   assert.ok(sr.includes('draftKey(uk)') && !/getItem\(DRAFT_KEY\)/.test(sr), 'drafts are filed under the user');
   assert.ok(sr.includes('boundRef.current.bind(ra.signature)') && sr.includes('attData.current = {}'), 'derived caches drop on an access change');
   assert.ok(sr.includes('!viewer.canExport') && sr.includes('REOPEN_MSG.exportDenied') && /viewerRef\.current\.canExport/.test(sr), 'exports follow the smart_reports module (no separate export permission), re-checked at click time');
-  assert.ok(sr.includes('{ base: sharedSpec, access }'), 'requests are interpreted within the access'); assert.ok(!/rev\.org/.test(sr), 'no persona object is read');
+  assert.ok(sr.includes('{ base: composeSpec, access }'), 'requests are interpreted within the access using the visible request scope'); assert.ok(!/rev\.org/.test(sr), 'no persona object is read');
   assert.ok(sr.includes('access: token.access') && sr.includes('owner: uk'), 'the model builders and the saved record receive the authorized scope');
   assert.ok(sr.includes('regenerateWithin') && sr.includes('respecWithin'), 'a locked conversation can be regenerated within the current access');
   assert.ok(sr.includes('NoReportsAccess') && /!ra\.permitted/.test(sr), 'without the smart_reports module nothing is read or shown');

@@ -69,9 +69,10 @@ await ok('the same reference plan gives the identical target in the viewer targe
   const task = await runTask(createTaskState('forecast', { scope: sc }), { data, cases: [], decisions: {}, cfg: { ...DEFAULT_CONFIG, cutoff: T }, targets: viewerTargets(null) });
   assert.ok(/^completed/.test(task.status), task.status);
   for (const lang of ['ar', 'en']) {
-    const a = answerFor('forecast', out, { lang }).text; assert.ok(a.includes(fmtMoney(V, { lang })) || a.includes(fmtMoney(V, { lang, unit: undefined })), `assistant (${lang}) target`); assert.ok(a.includes(view.name), `assistant (${lang}) names the source plan`);
+    const sourceName = lang === 'en' ? `${YEAR} Collection Plan — illustrative (demo data)` : view.name;
+    const a = answerFor('forecast', out, { lang }).text; assert.ok(a.includes(fmtMoney(V, { lang })) || a.includes(fmtMoney(V, { lang, unit: undefined })), `assistant (${lang}) target`); assert.ok(a.includes(sourceName), `assistant (${lang}) names the source plan in the interface language`);
     const r = buildSmartReport({ snapshot: sn, forecast: o, targetPos: tp, achievement: ach, cards: [], anomalies: [], cases: [], lang });
-    assert.ok(strings(r.predictions).join(' ').includes(view.name) && strings(r.keyMetrics).join(' ').includes(view.name), `Smart Report (${lang}) names the source plan`);
+    assert.ok(strings(r.predictions).join(' ').includes(sourceName) && strings(r.keyMetrics).join(' ').includes(sourceName), `Smart Report (${lang}) names the source plan in the interface language`);
   }
   assert.equal(referenceLine(DEFAULT_TARGETS.reference, 'ar'), `الخطة المرجعية: ${view.name}`); assert.ok(/^Reference plan: /.test(referenceLine(DEFAULT_TARGETS.reference, 'en')));
 });

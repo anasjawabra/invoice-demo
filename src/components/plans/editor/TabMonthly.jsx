@@ -1,3 +1,4 @@
+import Select from '../../ui/Select';
 import React, { useState } from 'react';
 import { Chip, Field, Icon, Notice, PctInput } from './editorBits';
 import { BP_TOTAL, bpText, entityName, milText, monthlyModel, riyalText, setEntityOverride, setMonthBp, setProfile } from './editorLogic';
@@ -25,10 +26,10 @@ export default function TabMonthly({ ctx }) {
       <p className="pe-note">{tx('monthly.intro')}</p>
       {entities.length > 0 && (
         <Field label={tx('monthly.scopeLabel')} htmlFor="pe-mon-scope">
-          <select id="pe-mon-scope" className="select" value={entityKey || ''} onChange={(e) => setSel(e.target.value)}>
+          <Select id="pe-mon-scope" className="select" value={entityKey || ''} onChange={(e) => setSel(e.target.value)}>
             <option value="">{tx('monthly.scopePlan')}</option>
             {entities.map((k) => <option key={k} value={k}>{entityName(k, lang)}{content.entityDistributions?.[k] ? ` — ${tx('monthly.hasOverride')}` : ''}</option>)}
-          </select>
+          </Select>
         </Field>
       )}
       {entityKey && m.inherited && (
@@ -42,12 +43,12 @@ export default function TabMonthly({ ctx }) {
       )}
 
       <Field label={tx('monthly.profile')} htmlFor="pe-profile">
-        <select id="pe-profile" className="select" value={m.profile || ''} disabled={dis || (entityKey && m.inherited)} title={why}
+        <Select id="pe-profile" className="select" value={m.profile || ''} disabled={dis || (entityKey && m.inherited)} title={why}
           onChange={(e) => update((c) => setProfile(c, entityKey, e.target.value || null))}>
           <option value="">{tx('monthly.profileNone')}</option>
           <option value="equal">{EQUAL_PROFILE_LABEL[lang]}</option>
           <option value="manual">{tx('monthly.profileManual')}</option>
-        </select>
+        </Select>
       </Field>
       {!m.profile && <Notice kind="warn">{tx('monthly.noProfile')}</Notice>}
       {equal && <Notice kind="info" title={EQUAL_PROFILE_LABEL[lang]}>{tx('monthly.equalAssumption')}</Notice>}

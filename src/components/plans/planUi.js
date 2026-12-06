@@ -1,3 +1,4 @@
+import { displayPlanName } from '../../utils/planDisplayName';
 // «خطط الإيرادات» — the PURE helpers behind the ONE plan page (no React, no I/O): labels, the plan selector rows, the working-copy view, save modes and naming rules, and the save error texts. Workflow: docs/revenue-plans-spec.md §10.
 // Everything user-facing is bilingual { ar, en }; nothing here calculates a plan figure (those come from planBasis / planForecast / planMeasures).
 import * as rules from '../../data/plans/planRules';
@@ -19,7 +20,7 @@ export const SYSTEM_PLAN = bi('خطة النظام · بيانات توضيحي�
 /** the label of an upcoming plan period (the plan starts in the future) */
 export const upcomingLabel = (start, fmtDate) => bi(`قادمة — تبدأ ${fmtDate ? fmtDate(start) : start}`, `Upcoming — starts ${fmtDate ? fmtDate(start) : start}`);
 /** the plan's name in the interface language: a SYSTEM plan carries `nameEn`; saved / user plans keep their single name */
-export const displayName = (plan, lang = 'ar') => (lang === 'en' && plan && plan.nameEn ? plan.nameEn : (plan && (plan.name || plan.content?.name)) || '');
+export const displayName = displayPlanName;
 export const UNSAVED = bi('تغييرات غير محفوظة', 'Unsaved changes');
 
 /** the bilingual name of an entity key (the catalog's own names; the headquarters row has its own label) */
@@ -72,6 +73,12 @@ export function isDirty(base, working) {
   return !base || norm(base) !== norm(working);
 }
 export function newPlanContent({ year, name = '' } = {}) { return rules.emptyContent({ name, year }); }
+export function hasPlanPreviewInputs(content) { return !!content?.name?.trim() && fin(content.target?.amount) && content.target.amount > 0; }
+export function planEntryState({ isNew, content, previewRequested = false, editRequested = false }) {
+  const valid = hasPlanPreviewInputs(content);
+  const showAnalysis = !isNew || (previewRequested && valid);
+  return { showAnalysis, editing: editRequested || (isNew && !showAnalysis), resetPreview: isNew && previewRequested && !valid };
+}
 
 /**
  * the default flags of a plan for the selector: `personal` (the caller's EXPLICIT choice) · `global` (the GLOBAL default plan every user opens unless they chose their own; alias `system`, which also stays true for a system plan when the

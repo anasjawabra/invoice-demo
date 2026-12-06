@@ -1,3 +1,5 @@
+import AppIcon from '../AppIcon';
+import GlyphIcon from '../GlyphIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRevenue, SCOPE_PRESETS } from '../../context/RevenueContext';
@@ -50,7 +52,7 @@ export function DefinitionButton({ metric }) {
   const comp = entry.completeness;
   return (
     <span className="rv-def" ref={ref}>
-      <button type="button" className="rv-def__btn" aria-expanded={open} aria-controls={popId} aria-label={L('How is this calculated?', 'كيف يُحتسب هذا؟')} onClick={() => setOpen((o) => !o)}>?</button>
+      <button type="button" className="rv-def__btn" aria-expanded={open} aria-controls={popId} aria-label={L('How is this calculated?', 'كيف يُحتسب هذا؟')} onClick={() => setOpen((o) => !o)}><AppIcon name="info" size={16} /></button>
       {open && (
         <div id={popId} role="dialog" className="rv-def__pop">
           <b>{B(entry.label)}</b>
@@ -87,8 +89,8 @@ export function MetricTile({ label, value, sub, metric, tone, delta, children, w
       {delta}
       {sub && <div className="rv-tile__sub">{sub}</div>}
       {children}
-      {onAction && <button type="button" className="rv-tile__more" onClick={onAction} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', textAlign: 'start' }}>{actionLabel} ←</button>}
-      {to && <Link className="rv-tile__more" to={to}>{L('Drill down: invoices and evidence', 'التفاصيل: الفواتير والأدلة')} ←</Link>}
+      {onAction && <button type="button" className="rv-tile__more" onClick={onAction} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', textAlign: 'start' }}>{actionLabel} <GlyphIcon glyph="←" /></button>}
+      {to && <Link className="rv-tile__more" to={to}>{L('Drill down: invoices and evidence', 'التفاصيل: الفواتير والأدلة')} <GlyphIcon glyph="←" /></Link>}
     </div>
   );
 }
@@ -102,7 +104,7 @@ export function PpDelta({ change, comparable = true, label }) {
   const dir = v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
   return (
     <div className={`rv-delta rv-delta--${dir}`} dir="auto" title={L('Each period is measured at its own end date (same age), so the comparison is like for like.', 'تُقاس كل فترة عند نهايتها (العمر نفسه) فالمقارنة مماثلة.')}>
-      {v > 0 ? '▲' : v < 0 ? '▼' : '■'} {v > 0 ? '+' : ''}{v.toFixed(1)} {L('pp', 'نقطة مئوية')} {label ? <span className="rv-delta__lbl">{label}</span> : null}
+      {v > 0 ? <GlyphIcon glyph="▲" /> : v < 0 ? <GlyphIcon glyph="▼" /> : <GlyphIcon glyph="■" />} {v > 0 ? '+' : ''}{v.toFixed(1)} {L('pp', 'نقطة مئوية')} {label ? <span className="rv-delta__lbl">{label}</span> : null}
     </div>
   );
 }
@@ -131,7 +133,7 @@ export function DateRangeFields({ from, to, onChange, today, lang, idPrefix = 'r
   return (
     <span className="rv-scope__dates">
       <input className="input rv-scope__date" type="date" aria-label={ar ? 'من' : 'From'} value={draft.from} min={DATA_START} max={today} aria-invalid={msg?.bad ? 'true' : undefined} aria-describedby={hintId} onChange={(e) => apply({ ...draft, from: e.target.value })} onBlur={flush} onKeyDown={key} />
-      <span className="muted">→</span>
+      <span className="muted"><GlyphIcon glyph="→" /></span>
       <input className="input rv-scope__date" type="date" aria-label={ar ? 'إلى' : 'To'} value={draft.to} min={DATA_START} max={today} aria-invalid={msg?.bad ? 'true' : undefined} aria-describedby={hintId} onChange={(e) => apply({ ...draft, to: e.target.value })} onBlur={flush} onKeyDown={key} />
       <span id={hintId} className={`rv-scope__hint ${msg ? (msg.bad ? 'rv-scope__hint--bad' : 'rv-scope__hint--note') : ''}`} role={msg ? 'alert' : undefined}>{msg ? rangeMessage(msg.code, lang, { today, planMax }) : (hint || coverageLine(lang, { today }))}</span>
     </span>
@@ -180,7 +182,7 @@ export function ProductPicker({ value, onChange }) {
   const text = value.length === 0 ? L('All products', 'كل المنتجات') : value.map((k) => (lang === 'ar' ? PRODUCTS[k].ar : PRODUCTS[k].en)).join('، ');
   return (
     <details className="rv-multi">
-      <summary className="select" aria-label={L('Product', 'اسم المنتج')}><span className="rv-scope__lbl" style={{ marginInlineEnd: 6 }}>{L('Product', 'اسم المنتج')}</span>{text}</summary>
+      <summary className="select" aria-label={L('Product', 'اسم المنتج')}><span className="rv-scope__lbl" style={{ marginInlineEnd: 8 }}>{L('Product', 'اسم المنتج')}</span>{text}</summary>
       <div className="rv-multi__list" role="group" aria-label={L('Product', 'اسم المنتج')}>
         {keys.map((k) => (
           <label key={k} className="rv-multi__item"><input type="checkbox" checked={value.includes(k)} onChange={() => toggle(k)} /> {lang === 'ar' ? PRODUCTS[k].ar : PRODUCTS[k].en}</label>

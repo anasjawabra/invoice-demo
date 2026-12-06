@@ -1,3 +1,6 @@
+import { SearchBox } from '../components/filters/FilterBar';
+import GlyphIcon from '../components/GlyphIcon';
+import AppIcon from '../components/AppIcon';
 // «التقارير الذكية» — the ONE reporting experience (it replaces the former report centre and the former smart-reports page).
 // A conversation: the user asks for a report or asks a question, or attaches files; the assistant answers from the shared data layer and the files.
 // Follow-ups act on the latest result («change the chart», «show the tables only», «turn it into a presentation»); see src/data/chatIntents.js.
@@ -42,6 +45,7 @@ import { createStore, userKeyOf, makeRecord, modelOfRecord, versionsOf, nextVers
 import { useReportAccess } from '../data/useReportAccess';
 import { coverageGeo, checkCoverage, createAccessBoundCache, respecWithin, sanitizeScopeValues, allAuthorizedLabel, allMunicipalitiesLabel, isNoAccess, REOPEN_MSG, SANITIZE_NOTICE } from '../data/reportAccess';
 import { geoScopeKey } from '../data/geoScope';
+import { interpretInvoiceRequest } from '../data/invoiceQuestion';
 
 // Conversations and the reports they produced are saved PER SIGNED-IN USER by src/data/reportStore.js: the light conversation list, and for every report its finished model in both languages.
 // A saved report is shown as it was saved; it is never rebuilt when a conversation is reopened. A message left 'working' by a closed page is shown as interrupted.
@@ -67,7 +71,7 @@ const STEPS = { scope: ['أحدد النطاق والتصفية', 'Setting the s
 
 // The editor of a report's scope (opened by «تعديل» on the scope line): the SAME shared filter components as every page (FieldsForm / PeriodSelect / FilterField), with its own draft and an explicit Apply.
 // It changes nothing by itself: «تطبيق» hands { compare, scope } to applyFilters(), which builds the new report exactly as before.
-function FilterPanel({ spec, today, ar, L, onApply, onCancel, access }) {
+function FilterPanel({ spec, today, ar, L, onApply, onCancel, access, beforeRequest = false }) {
   const rev = useRevenue(); const lang = ar ? 'ar' : 'en';
   const sp = spec || defaultSpec(today); const sc = sp.scope;
   const defs = useMemo(() => buildScopeDefs(['period', 'amanah', 'municipality', 'source', 'status', 'comparison'], { access, today, comparison: { value: sp.compare, default: 'none' } }), [access, today, sp.compare]); // the Amanah / municipality lists come only from the user's access
@@ -82,9 +86,9 @@ function FilterPanel({ spec, today, ar, L, onApply, onCancel, access }) {
     <div className="ft-scopeedit" role="region" aria-label={L('تعديل نطاق التقرير', 'Edit the report scope')}>
       <FieldsForm defs={defs} values={d} onChange={change} lang={lang} ctx={{ today }} notice={note} idPrefix="sr-ed" flat />
       <div className="ft-panel__foot">
-        <button type="button" className="btn btn-primary btn-sm ft-btn" disabled={!dirty} onClick={() => onApply({ compare: d.comparison, scope: { from: d.period.from, to: d.period.to, amanah: d.amanah === '__multi' ? sc.amanah : d.amanah, muni: d.municipality, source: d.source, status: d.status, scopeType: sc.scopeType || 'all' } })}>{L('تطبيق وتحديث التقرير', 'Apply and update the report')}</button>
+        <button type="button" className="btn btn-primary btn-sm ft-btn" disabled={!dirty} onClick={() => onApply({ compare: d.comparison, scope: { from: d.period.from, to: d.period.to, amanah: d.amanah === '__multi' ? sc.amanah : d.amanah, muni: d.municipality, source: d.source, status: d.status, scopeType: sc.scopeType || 'all' } })}>{beforeRequest ? L('تطبيق النطاق', 'Apply scope') : L('تطبيق وتحديث التقرير', 'Apply and update the report')}</button>
         {onCancel && <button type="button" className="btn btn-ghost btn-sm ft-btn" onClick={onCancel}>{L('إلغاء', 'Cancel')}</button>}
-        <span className="muted" style={{ fontSize: 12 }}>{L('التقارير الجديدة تستخدم هذا النطاق حتى تغيّره.', 'New reports keep using this scope until you change it.')}</span>
+        <span className="muted" style={{ fontSize: 12 }}>{beforeRequest ? L('يُطبَّق على طلبك التالي، دون إنشاء تقرير الآن.', 'Applies to your next request; no report is generated now.') : L('التقارير الجديدة تستخدم هذا النطاق حتى تغيّره.', 'New reports keep using this scope until you change it.')}</span>
       </div>
     </div>
   );
@@ -97,7 +101,7 @@ function InterpretationSummary({ msg, chips, L, editable, editing, onEdit, panel
   const changed = new Set(msg.changeKeys || []); const keyOf = { period: ['period'], amanah: ['amanah', 'muni'], source: ['source'], status: ['status', 'scopeType'], cmp: ['compare'] };
   const secs = msg.spec?.sections || sections || [];
   const sc0 = msg.spec?.scope; const inherited = (g) => !!sc0 && ((g === 'amanah' && (sc0.amanah !== 'all' || sc0.muni !== 'all')) || (g === 'source' && sc0.source !== 'all') || (g === 'status' && ((sc0.status || 'all') !== 'all' || (sc0.scopeType || 'all') !== 'all')));
-  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? L('من تصفية لوحة المعلومات', 'from the dashboard filter') : null);
+  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية لوحة المعلومات', 'from the dashboard filter')) : null);
   const allMuni = L('كل البلديات', 'All municipalities'); const allMuni2 = L('كل البلديات ضمن صلاحيتك', 'All municipalities within your access'); const allStatus = L('كل الحالات', 'All statuses');
   const parts = [
     ['period', by.period?.value],
@@ -152,7 +156,7 @@ function FileChip({ f, ar, L, open, onToggle, onRemove }) {
         <b dir="auto">{f.name}</b>
         <small>{kindLabel(f.kind, ar)} · {sizeText(f.size)} · {f.reading ? <><span className="sr-spin" aria-hidden="true" /> {state}</> : state}</small>
       </button>
-      <button type="button" className="sr-file__x" aria-label={`${L('إزالة', 'Remove')} ${f.name}`} onClick={onRemove}>×</button>
+      <button type="button" className="sr-file__x" aria-label={`${L('إزالة', 'Remove')} ${f.name}`} onClick={onRemove}><AppIcon name="close" size={16} /></button>
     </div>
   );
 }
@@ -166,7 +170,7 @@ function AgentSteps({ order, current, textOf, L, onStop }) {
   return (
     <div className="sr-steps" role="status" aria-live="polite">
       <div className="sr-steps__head"><TypingDots label={L('المساعد يعمل', 'The assistant is working')} /><b>{L('المساعد يعمل على طلبك…', 'The assistant is working on your request…')}</b>{onStop && <button type="button" className="btn btn-sm btn-ghost" onClick={onStop}>{L('إيقاف', 'Stop')}</button>}</div>
-      <ol className="sr-steps__list">{order.map((k, i) => <li key={k} className={i < idx ? 'is-done' : i === idx ? 'is-now' : ''}><span className="sr-steps__mark" aria-hidden="true">{i < idx ? '✓' : i === idx ? <span className="sr-spin" /> : '○'}</span>{textOf(k)}</li>)}</ol>
+      <ol className="sr-steps__list">{order.map((k, i) => <li key={k} className={i < idx ? 'is-done' : i === idx ? 'is-now' : ''}><span className="sr-steps__mark" aria-hidden="true">{i < idx ? <AppIcon name="check" size={16} /> : i === idx ? <span className="sr-spin" /> : <AppIcon name="circle" size={16} />}</span>{textOf(k)}</li>)}</ol>
     </div>
   );
 }
@@ -190,7 +194,7 @@ export default function SmartReports(props) {
 function NoReportsAccess({ L }) {
   return (
     <div className="sr-page"><div className="sr-restricted" role="alert">
-      <h2>🔒 {L('لا تملك صلاحية التقارير الذكية', 'You do not have access to Smart reports')}</h2>
+      <h2><AppIcon name="lock" size={16} /> {L('لا تملك صلاحية التقارير الذكية', 'You do not have access to Smart reports')}</h2>
       <p>{L(REOPEN_MSG.permission.ar, REOPEN_MSG.permission.en)}</p>
     </div></div>
   );
@@ -220,6 +224,8 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const closeHistory = useCallback(() => { setShowHistory(false); window.setTimeout(() => histBtnRef.current?.focus(), 0); }, []); // closing returns to the same conversation state, with focus back on the button that opened it
   useEffect(() => { if (showHistory) window.setTimeout(() => histCloseRef.current?.focus(), 0); }, [showHistory]);
   const [editOpen, setEditOpen] = useState(false); const [editPendingId, setEditPendingId] = useState(null);
+  const [requestScope, setRequestScope] = useState(null);
+  const [requestScopeOpen, setRequestScopeOpen] = useState(false);
   const [exporting, setExporting] = useState('');
   // saved reports of this user, by the assistant message that produced them (loaded from the store as a conversation is opened; never rebuilt)
   const recsRef = useRef({}); const loadedRef = useRef(new Set()); const unreadableRef = useRef(new Set()); const [tick, bump] = useReducer((n) => n + 1, 0);
@@ -310,6 +316,8 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const curRec = latest ? recsRef.current[latest.rootId] || null : null;
   const selRootMsg = latest && conv ? conv.messages.find((x) => x.id === latest.rootId) : null;
   const spec = restricted ? null : (selRootMsg?.spec || conv?.spec || null); // a follow-up, the filter panel and the scope line all speak about the version that is open
+  const composeSpec = requestScope || spec || sharedSpec;
+  useEffect(() => { setRequestScope(null); setRequestScopeOpen(false); }, [activeId]);
 
   /* ---------------- generation of a system report ---------------- */
   const generate = useCallback(async (sp, token, setStep) => {
@@ -449,13 +457,15 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     if ((!q0 && !sendFiles.length) || busy || (!fresh && !override && readingAny)) return;
     const q = q0 || L('حلّل الملفات المرفقة مع بيانات النظام', 'Analyse the attached files together with the system data');
     let c = fresh ? null : conv; // a request that arrives through a link starts its own conversation
-    if (!c) { c = { id: uid(), title: q.slice(0, 48), createdAt: Date.now(), updatedAt: Date.now(), spec: sharedSpec, messages: [] }; }
+    if (!c) { c = { id: uid(), title: q.slice(0, 48), createdAt: Date.now(), updatedAt: Date.now(), spec: composeSpec, messages: [] }; }
     const lr = fresh ? null : latest;
     const userMsg = { id: uid(), role: 'user', text: q, ...(sendFiles.length ? { attachments: sendFiles.map(({ id, name, size, kind, status, note }) => ({ id, name, size, kind, status, note })) } : {}) };
     const asId = uid();
+    const invoiceRequest = !override && !sendFiles.length
+      ? interpretInvoiceRequest(q, c.messages.some((m) => m.spec) ? composeSpec : null, today, { base: composeSpec, access }) : null;
     // a chart request («اعرضه كأشرطة أفقية», «أعلى 5 + أخرى», …) is read first by src/data/chartRequests.js; whatever it returns is answered (applied, asked about, or explained) — never ignored
-    let cr = !override && lr && !sendFiles.length && hasCharts(lr.model) ? interpretChartRequest(q, { model: lr.baseAll, base: lr.base, view: lr.view, lang }) : null;
-    const legacy = override ? null : interpretChat(q, { hasResult: !!lr, resultKind: lr?.rootKind || null, hasCharts: lr ? hasCharts(lr.model) : false, hasTables: lr ? hasTables(lr.model) : false, pendingFiles: sendFiles.length });
+    let cr = !override && !invoiceRequest && lr && !sendFiles.length && hasCharts(lr.model) ? interpretChartRequest(q, { model: lr.baseAll, base: lr.base, view: lr.view, lang }) : null;
+    const legacy = override || invoiceRequest ? null : interpretChat(q, { hasResult: !!lr, resultKind: lr?.rootKind || null, hasCharts: lr ? hasCharts(lr.model) : false, hasTables: lr ? hasTables(lr.model) : false, pendingFiles: sendFiles.length });
     if (cr && cr.type === 'ask' && legacy && legacy.type === 'chart') cr = null; // «اعرضها كأعمدة»: the global command (every chart that can take it) keeps working instead of asking which chart
     const chat = override || cr ? null : legacy;
     let aMsg = null; let after = null; let interpretText = q;
@@ -497,13 +507,13 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       } else if (chat.type === 'section') interpretText = chat.text;
     }
     if (!aMsg) {
-      const res = override ? { kind: 'report', spec: override.spec, changes: override.changes || [], ...(override.accessNotice ? { accessNotice: override.accessNotice } : {}) } : interpret(interpretText, c.messages.some((m) => m.spec) ? ((lr && lr.rootKind === 'report' && c.messages.find((x) => x.id === lr.rootId)?.spec) || c.spec) : null, today, { base: sharedSpec, access });
+      const res = override ? { kind: 'report', spec: override.spec, changes: override.changes || [], ...(override.accessNotice ? { accessNotice: override.accessNotice } : {}) } : invoiceRequest || interpret(interpretText, c.messages.some((m) => m.spec) ? composeSpec : null, today, { base: composeSpec, access });
       const lbl = (ch) => describeChange(ch, lang, { amanahLabel: labelOfAmanah, spec: res.spec, access });
       if (res.kind === 'unsupported' && res.noAccess) aMsg = { id: asId, role: 'assistant', kind: 'unsupported', question: res.question, status: 'done' };
-      else if (res.kind === 'unsupported' || res.kind === 'empty') aMsg = { id: asId, role: 'assistant', kind: 'unsupported', question: res.question || null, status: 'done' };
+      else if (res.kind === 'unsupported' || res.kind === 'empty') aMsg = { id: asId, role: 'assistant', kind: 'unsupported', question: res.question || null, ...(res.searchHref ? { searchHref: res.searchHref } : {}), status: 'done' };
       else if (res.kind === 'clarify') aMsg = { id: asId, role: 'assistant', kind: 'clarify', question: res.question, options: res.options, status: 'done' };
-      else if (res.confirm?.length && !override) aMsg = { id: asId, role: 'assistant', kind: 'confirm', status: 'pending', confirm: res.confirm, ...(res.accessNotice ? { accessNote: res.accessNotice } : {}), pending: { kind: res.kind, spec: res.spec, changes: res.changes.map(lbl), changeKeys: res.changes.map((x) => x.key), firstReport: !c.messages.some((m) => m.spec) } };
-      else { aMsg = { id: asId, role: 'assistant', kind: res.kind, spec: res.spec, changes: res.changes.map(lbl), changeKeys: res.changes.map((x) => x.key), firstReport: !c.messages.some((m) => m.spec), status: 'working', ...(res.accessNotice ? { accessNote: res.accessNotice } : {}), ...(override?.refreshOf ? { refreshOf: override.refreshOf } : {}), ...(chat?.type === 'section' && lr ? { view: lr.view } : {}) }; after = () => run(c.id, asId, aMsg.spec, { pace: PACE, requestId: userMsg.id }); }
+      else if (res.confirm?.length && !override) aMsg = { id: asId, role: 'assistant', kind: 'confirm', status: 'pending', confirm: res.confirm, ...(res.accessNotice ? { accessNote: res.accessNotice } : {}), pending: { kind: res.kind, spec: res.spec, changes: res.changes.map(lbl), changeKeys: res.changes.map((x) => x.key), firstReport: !c.messages.some((m) => m.spec), scopeOrigin: requestScope ? 'request_scope' : 'dashboard' } };
+      else { aMsg = { id: asId, role: 'assistant', kind: res.kind, spec: res.spec, changes: res.changes.map(lbl), changeKeys: res.changes.map((x) => x.key), firstReport: !c.messages.some((m) => m.spec), scopeOrigin: requestScope ? 'request_scope' : 'dashboard', status: 'working', ...(res.accessNotice ? { accessNote: res.accessNotice } : {}), ...(override?.refreshOf ? { refreshOf: override.refreshOf } : {}), ...(chat?.type === 'section' && lr ? { view: lr.view } : {}) }; after = () => run(c.id, asId, aMsg.spec, { pace: PACE, requestId: userMsg.id }); }
     }
     const next = { ...c, ...accessOf(c.id, c), title: c.messages.length ? c.title : q.slice(0, 48), updatedAt: Date.now(), spec: aMsg.spec || c.spec, messages: [...c.messages.map((m) => (m.kind === 'confirm' && m.status === 'pending' ? { ...m, status: 'superseded' } : m)), userMsg, aMsg] };
     setConvs((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? next : x)) : [next, ...cs]));
@@ -517,7 +527,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       const done = () => { window.clearTimeout(thinkTimers.current[asId]); delete thinkTimers.current[asId]; setTyping((t) => { const { [asId]: _x, ...rest } = t; return rest; }); setBusy((b) => (b && b.msgId === asId ? null : b)); };
       thinkTimers.current[asId] = window.setTimeout(done, 750 + Math.min(600, q.length * 8)); token.finish = done;
     }
-  }, [busy, conv, today, lang, labelOfAmanah, run, runAttach, runExport, sharedSpec, files, readingAny, latest, buildAttModel, L, ar, access, viewer.canExport]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [busy, conv, today, lang, labelOfAmanah, run, runAttach, runExport, sharedSpec, composeSpec, files, readingAny, latest, buildAttModel, L, ar, access, viewer.canExport]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a change made with the chart toolbar (picker / customize / reset): ONE new view message on the open result — the saved report and its version are untouched, nothing is regenerated and no data is fetched
   const commitChartView = useCallback((newView, meta = {}) => {
@@ -537,7 +547,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   // the demo asks the user to confirm the interpreted scope in the risky categories BEFORE anything is generated
   const confirmPending = (msg) => {
     const pd = msg.pending; if (busy || !pd) return;
-    patchConv(conv.id, (c) => ({ ...c, spec: pd.spec, updatedAt: Date.now(), messages: c.messages.map((m) => (m.id === msg.id ? { id: m.id, role: 'assistant', kind: pd.kind, spec: pd.spec, changes: pd.changes, changeKeys: pd.changeKeys, firstReport: pd.firstReport, confirmedByUser: true, status: 'working' } : m)) }));
+    patchConv(conv.id, (c) => ({ ...c, spec: pd.spec, updatedAt: Date.now(), messages: c.messages.map((m) => (m.id === msg.id ? { id: m.id, role: 'assistant', kind: pd.kind, spec: pd.spec, changes: pd.changes, changeKeys: pd.changeKeys, firstReport: pd.firstReport, scopeOrigin: pd.scopeOrigin, confirmedByUser: true, status: 'working' } : m)) }));
     run(conv.id, msg.id, pd.spec, { pace: PACE });
   };
   const cancelPending = (msg) => patchConv(conv.id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === msg.id ? { ...m, status: 'cancelled' } : m)) }));
@@ -673,7 +683,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       <div className="sr-top">
         {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('التقارير الذكية', 'Smart reports')}</h1><p className="sr-top__sub">{L('اطلب تقريراً أو اسأل عن الإيرادات والتحصيل بلغتك.', 'Ask for a report or a question about revenue and collection.')}</p></div>}
         <div className="sr-top__actions">
-          <button type="button" className="btn btn-sm btn-primary" onClick={newConv} disabled={!!busy}>＋ {L('محادثة جديدة', 'New conversation')}</button>
+          <button type="button" className="btn btn-sm btn-primary" onClick={newConv} disabled={!!busy}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button>
           <button type="button" ref={histBtnRef} className="btn btn-sm" aria-haspopup="dialog" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>{L('سجل المحادثات', 'Conversation history')}{convs.length > 0 && <span className="sr-top__count" aria-label={L(`${convs.length} محادثة`, `${convs.length} conversations`)}>{convs.length}</span>}</button>
         </div>
       </div>
@@ -689,9 +699,9 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
         return (
           <div className="sr-drawer__scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) closeHistory(); }}>
           <aside className="sr-drawer" role="dialog" aria-modal="true" aria-label={L('سجل المحادثات', 'Conversation history')} onKeyDown={(e) => { if (e.key === 'Escape') closeHistory(); }}>
-            <header className="sr-drawer__head"><h2>{L('سجل المحادثات', 'Conversation history')}</h2><button type="button" ref={histCloseRef} className="btn btn-sm btn-ghost" aria-label={L('إغلاق السجل', 'Close history')} onClick={closeHistory}>✕</button></header>
-            {convs.length > 0 && <input type="search" className="input sr-history__q" value={histQ} onChange={(e) => setHistQ(e.target.value)} placeholder={L('ابحث في المحادثات…', 'Search conversations…')} aria-label={L('بحث في المحادثات', 'Search conversations')} />}
-            {!convs.length && <div className="sr-drawer__empty"><p>{L('لا توجد محادثات محفوظة بعد', 'No saved conversations yet')}</p><button type="button" className="btn btn-sm btn-primary" onClick={() => { closeHistory(); newConv(); }}>＋ {L('محادثة جديدة', 'New conversation')}</button></div>}
+            <header className="sr-drawer__head"><h2>{L('سجل المحادثات', 'Conversation history')}</h2><button type="button" ref={histCloseRef} className="btn btn-sm btn-ghost" aria-label={L('إغلاق السجل', 'Close history')} onClick={closeHistory}><AppIcon name="close" size={16} /></button></header>
+            {convs.length > 0 && <div className="sr-history-search"><SearchBox id="history-search" value={histQ} onChange={setHistQ} label={L('بحث في المحادثات', 'Search conversations')} placeholder={L('ابحث في المحادثات…', 'Search conversations…')} lang={lang} /></div>}
+            {!convs.length && <div className="sr-drawer__empty"><p>{L('لا توجد محادثات محفوظة بعد', 'No saved conversations yet')}</p><button type="button" className="btn btn-sm btn-primary" onClick={() => { closeHistory(); newConv(); }}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button></div>}
             {convs.length > 0 && !list.length && <div className="muted">{L('لا نتائج مطابقة.', 'No matching conversations.')}</div>}
             <div className="sr-drawer__list">
             {groups.map(([label, items]) => (
@@ -708,9 +718,9 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
                     ) : <>
                     {renaming?.id === c.id
                       ? <input id={`sr-rni-${c.id}`} className="input" autoFocus maxLength={80} aria-label={L('اسم المحادثة', 'Conversation name')} value={renaming.text} onChange={(e) => setRenaming({ id: c.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') renameConv(c.id, renaming.text); if (e.key === 'Escape') setRenaming(null); }} onBlur={() => renameConv(c.id, renaming.text)} />
-                      : <button type="button" className="sr-history__open" onClick={() => { if (!busy) { setActiveId(c.id); closeHistory(); } }}>{locked ? <><b>🔒 {lockedTitle}</b><small className="sr-history__prev">{L('لم يعد لديك صلاحية على كامل نطاقها؛ يمكنك إعادة إنشائها ضمن صلاحياتك أو حذفها.', 'You no longer have access to its full scope; you can regenerate it within your access or delete it.')}</small></> : <><b>{c.title}</b><small className="sr-history__prev">{(c.messages.find((m) => m.role === 'user')?.text || '').slice(0, 90)}</small></>}<small>{fmtRiyadh(c.updatedAt)}{locked ? '' : ` · ${c.messages.filter((m) => m.role === 'user').length} ${L('طلب', 'requests')}`}{!locked && c.reports > 1 ? ` · ${c.reports} ${L('إصدارات', 'versions')}` : ''}</small></button>}
-                    {!locked && <button type="button" id={`sr-rn-${c.id}`} className="btn btn-sm btn-ghost" aria-label={L('إعادة تسمية المحادثة', 'Rename the conversation')} onClick={() => setRenaming({ id: c.id, text: c.title })}>✎</button>}
-                    <button type="button" className="btn btn-sm btn-ghost" aria-label={L('حذف المحادثة', 'Delete the conversation')} onClick={() => setConfirmDel(c.id)}>×</button>
+                      : <button type="button" className="sr-history__open" onClick={() => { if (!busy) { setActiveId(c.id); closeHistory(); } }}>{locked ? <><b><AppIcon name="lock" size={16} /> {lockedTitle}</b><small className="sr-history__prev">{L('لم يعد لديك صلاحية على كامل نطاقها؛ يمكنك إعادة إنشائها ضمن صلاحياتك أو حذفها.', 'You no longer have access to its full scope; you can regenerate it within your access or delete it.')}</small></> : <><b>{c.title}</b><small className="sr-history__prev">{(c.messages.find((m) => m.role === 'user')?.text || '').slice(0, 90)}</small></>}<small>{fmtRiyadh(c.updatedAt)}{locked ? '' : ` · ${c.messages.filter((m) => m.role === 'user').length} ${L('طلب', 'requests')}`}{!locked && c.reports > 1 ? ` · ${c.reports} ${L('إصدارات', 'versions')}` : ''}</small></button>}
+                    {!locked && <button type="button" id={`sr-rn-${c.id}`} className="btn btn-sm btn-ghost" aria-label={L('إعادة تسمية المحادثة', 'Rename the conversation')} onClick={() => setRenaming({ id: c.id, text: c.title })}><AppIcon name="edit" size={16} /></button>}
+                    <button type="button" className="btn btn-sm btn-ghost" aria-label={L('حذف المحادثة', 'Delete the conversation')} onClick={() => setConfirmDel(c.id)}><AppIcon name="close" size={16} /></button>
                     </>}
                   </div>); })}
               </section>))}
@@ -729,16 +739,16 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           <span className="sr-vers__lbl">{L('الإصدارات:', 'Versions:')}</span>
           {versions.map((r) => { const on = latest?.rootId === r.msgId; return (
             <button key={r.msgId} type="button" className={`sr-vers__btn${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!!busy && !on} onClick={() => pickVersion(r.msgId)} title={`${L('الإصدار', 'Version')} ${r.version} · ${L('أُنشئ', 'generated')} ${when(r.generatedAt)} · ${L('بيانات حتى', 'data to')} ${r.cutoff}${r.prune ? ` · ${L('حُذف جزء منه لتوفير المساحة', 'part removed to save space')}` : ''}`}>
-              <b>v{r.version}</b><small dir="ltr">{when(r.generatedAt).slice(5)}</small><small>{L('حتى', 'to')} <bdi dir="ltr">{r.cutoff.slice(5)}</bdi></small>{r.prune ? <i aria-hidden="true">⚠</i> : null}
+              <b>v{r.version}</b><small dir="ltr">{when(r.generatedAt).slice(5)}</small><small>{L('حتى', 'to')} <bdi dir="ltr">{r.cutoff.slice(5)}</bdi></small>{r.prune ? <i aria-hidden="true"><GlyphIcon glyph="⚠" /></i> : null}
             </button>); })}
         </nav>)}
 
       <div className="sr-thread" aria-live="polite">
         {restricted && (
           <div className="sr-restricted" role="alert">
-            <h2>🔒 {L(REOPEN_MSG.scope.ar.split('،')[0], REOPEN_MSG.scope.en.split(',')[0])}</h2>
+            <h2><AppIcon name="lock" size={16} /> {L(REOPEN_MSG.scope.ar.split('،')[0], REOPEN_MSG.scope.en.split(',')[0])}</h2>
             <p>{L(REOPEN_MSG.scope.ar.split('، ').slice(1).join('، '), REOPEN_MSG.scope.en.split(', ').slice(1).join(', ').replace(/^./, (c) => c.toUpperCase()))} {L('بدّل إلى جهة تشمل ذلك النطاق، أو أعد الإنشاء ضمن صلاحياتك، أو احذف المحادثة من السجل.', 'Switch to an organisation that covers that scope, regenerate within your access, or delete the conversation from the history.')}</p>
-            <div><button type="button" className="btn btn-sm btn-primary" disabled={!!busy || !canRegenerate(conv)} onClick={() => regenerateWithin(conv)}>↻ {L('إعادة الإنشاء ضمن صلاحياتي الحالية', 'Regenerate within my current access')}</button> <button type="button" className="btn btn-sm" onClick={newConv}>＋ {L('محادثة جديدة', 'New conversation')}</button> <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmDel(conv.id) || setShowHistory(true)}>{L('حذف هذه المحادثة', 'Delete this conversation')}</button></div>
+            <div><button type="button" className="btn btn-sm btn-primary" disabled={!!busy || !canRegenerate(conv)} onClick={() => regenerateWithin(conv)}><GlyphIcon glyph="↻" /> {L('إعادة الإنشاء ضمن صلاحياتي الحالية', 'Regenerate within my current access')}</button> <button type="button" className="btn btn-sm" onClick={newConv}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button> <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmDel(conv.id) || setShowHistory(true)}>{L('حذف هذه المحادثة', 'Delete this conversation')}</button></div>
           </div>
         )}
         {!restricted && empty && (
@@ -755,13 +765,13 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           const model = modelOf(m); const isBusy = busy?.msgId === m.id; const res = resultOf(m, conv.messages); const isLast = !!latest && m.id === latest.msgId;
           const shown = res?.model || null; const isFileResult = m.kind === 'attachments'; const showCard = !!shown && m.kind !== 'export';
           const fresh = animated.current.has(m.id); const tick = () => endRef.current?.scrollIntoView({ block: 'end' });
-          if (typing[m.id]) return <div key={m.id} className="sr-msg sr-msg--ai sr-msg--new"><div className="sr-avatar" aria-hidden="true">ذ</div><div className="sr-ai"><div className="sr-bubble sr-bubble--ai"><TypingDots label={L('المساعد يكتب', 'The assistant is typing')} /></div></div></div>;
+          if (typing[m.id]) return <div key={m.id} className="sr-msg sr-msg--ai sr-msg--new"><div className="sr-avatar" aria-hidden="true"><AppIcon name="assistant" size={20} /></div><div className="sr-ai"><div className="sr-bubble sr-bubble--ai"><TypingDots label={L('المساعد يكتب', 'The assistant is typing')} /></div></div></div>;
           return (
             <div key={m.id} className={`sr-msg sr-msg--ai${fresh ? ' sr-msg--new' : ''}`}>
-              <div className="sr-avatar" aria-hidden="true">ذ</div>
+              <div className="sr-avatar" aria-hidden="true"><AppIcon name="assistant" size={20} /></div>
               <div className="sr-ai">
                 {m.kind === 'clarify' && <div className="sr-bubble sr-bubble--ai"><b><Typewriter text={m.question[ar ? 'ar' : 'en']} animate={fresh} onTick={tick} /></b><div className="sr-suggest sr-suggest--inline">{(m.options || []).map((o) => <button key={o.text} type="button" className="sr-suggest__btn" disabled={!!busy} onClick={() => send(o.text)}>{o.label[ar ? 'ar' : 'en']}</button>)}</div></div>}
-                {m.kind === 'unsupported' && <div className="sr-bubble sr-bubble--ai"><b><Typewriter text={m.question ? m.question[ar ? 'ar' : 'en'] : L('لم أفهم الطلب. جرّب مثلاً:', 'I did not understand the request. Try for example:')} animate={fresh} onTick={tick} /></b><div className="sr-suggest sr-suggest--inline">{SUGGESTIONS.slice(0, 3).map((x) => <button key={x.ar} type="button" className="sr-suggest__btn" disabled={!!busy} onClick={() => send(x[ar ? 'ar' : 'en'])}>{x[ar ? 'ar' : 'en']}</button>)}</div></div>}
+                {m.kind === 'unsupported' && <div className="sr-bubble sr-bubble--ai"><b><Typewriter text={m.question ? m.question[ar ? 'ar' : 'en'] : L('لم أفهم الطلب. جرّب مثلاً:', 'I did not understand the request. Try for example:')} animate={fresh} onTick={tick} /></b>{m.searchHref && <p><Link className="action-link" to={m.searchHref}>{L('فتح بحث الفواتير غير المحصّلة', 'Open uncollected invoice search')}</Link></p>}<div className="sr-suggest sr-suggest--inline">{SUGGESTIONS.slice(0, 3).map((x) => <button key={x.ar} type="button" className="sr-suggest__btn" disabled={!!busy} onClick={() => send(x[ar ? 'ar' : 'en'])}>{x[ar ? 'ar' : 'en']}</button>)}</div></div>}
                 {m.kind === 'text' && <div className="sr-bubble sr-bubble--ai" style={{ whiteSpace: 'pre-line' }}><Typewriter text={m.plain} animate={fresh} onTick={tick} /></div>}
                 {m.kind === 'confirm' && (
                   <div className="sr-bubble sr-bubble--ai" role="group" aria-label={L('تأكيد فهم الطلب', 'Confirm how the request was read')}>
@@ -810,15 +820,15 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
                 {showCard && (
                   <div className={`sr-card card${fresh ? ' sr-reveal' : ''}${isLast ? ' is-cur' : ''}`} id={`sr-card-${m.id}`} data-root={res.rootId}>
                     <div className="sr-card__bar">
-                      <button type="button" className="btn btn-sm btn-ghost" onClick={() => setCollapsed((c) => ({ ...c, [m.id]: !(c[m.id] ?? !isLast) }))}>{(collapsed[m.id] ?? !isLast) ? `▸ ${L('عرض', 'Show')} — ${shown.title}` : `▾ ${L('إغلاق', 'Close')}`}</button>
+                      <button type="button" className="btn btn-sm btn-ghost" onClick={() => setCollapsed((c) => ({ ...c, [m.id]: !(c[m.id] ?? !isLast) }))}><AppIcon name={(collapsed[m.id] ?? !isLast) ? 'right' : 'chevron'} size={16} />{(collapsed[m.id] ?? !isLast) ? `${L('عرض', 'Show')} — ${shown.title}` : L('إغلاق', 'Close')}</button>
                       {isLast && <>
                         {exportButtons(shown, res.rootId)}
                       </>}
                     </div>
                     {isLast && curRec && !(collapsed[m.id] ?? !isLast) && (
                       <div className={`sr-saved${saveFail ? ' is-unsaved' : ''}`} role="status">
-                        <span><b>{saveFail ? L('تقرير غير محفوظ', 'Report not saved') : curRec.kind === 'report' ? L('تقرير محفوظ', 'Saved report') : L('تحليل محفوظ', 'Saved analysis')}</b> · {L('أُنشئ', 'Generated')} <bdi dir="ltr">{when(curRec.generatedAt)}</bdi> <small>({L(RIYADH_NOTE[0], RIYADH_NOTE[1])})</small> · {L('بيانات حتى', 'Data to')} <bdi dir="ltr">{curRec.cutoff}</bdi>{curRec.kind === 'report' && <> · {L('الإصدار', 'Version')} {curRec.version}</>}</span>
-                        {curRec.kind === 'report' && <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => refreshReport(curRec.msgId)} title={L('يبني إصداراً جديداً ببيانات اليوم ولا يستبدل هذا الإصدار', 'Builds a new version with today’s data; this version is not replaced')}>↻ {L('تحديث التقرير', 'Refresh report')}</button>}
+                        <span><span className="sr-generated-note">{L('مولّد آليًا بالقواعد · راجع النتائج قبل اتخاذ القرار', 'Rule-generated · Review results before making decisions')}</span><b>{saveFail ? L('تقرير غير محفوظ', 'Report not saved') : curRec.kind === 'report' ? L('تقرير محفوظ', 'Saved report') : L('تحليل محفوظ', 'Saved analysis')}</b> · {L('أُنشئ', 'Generated')} <bdi dir="ltr">{when(curRec.generatedAt)}</bdi> <small>({L(RIYADH_NOTE[0], RIYADH_NOTE[1])})</small> · {L('بيانات حتى', 'Data to')} <bdi dir="ltr">{curRec.cutoff}</bdi>{curRec.kind === 'report' && <> · {L('الإصدار', 'Version')} {curRec.version}</>}</span>
+                        {curRec.kind === 'report' && <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => refreshReport(curRec.msgId)} title={L('يبني إصداراً جديداً ببيانات اليوم ولا يستبدل هذا الإصدار', 'Builds a new version with today’s data; this version is not replaced')}><GlyphIcon glyph="↻" /> {L('تحديث التقرير', 'Refresh report')}</button>}
                         <small className="sr-saved__note">{curRec.kind === 'report' ? L('الأرقام كما حُفظت وقت الإنشاء؛ التحديث ينشئ إصداراً جديداً ولا يستبدل هذا.', 'The figures are as they were when generated; refreshing builds a new version and never replaces this one.') : L('الملفات المرفقة لا تُحفظ؛ يُحفظ التحليل فقط.', 'The attached files are not stored; only the analysis is.')}</small>
                       </div>)}
                     {!(collapsed[m.id] ?? !isLast) && (shown.empty ? <div className="rv-empty">{isFileResult ? L('لم يمكن قراءة أي ملف من المرفقات؛ راجع الملاحظات أعلاه.', 'None of the attached files could be read; see the notes above.') : L('لا فواتير في هذا الاختيار؛ البيانات غير متاحة وليست صفراً. وسّع الفترة أو التصفية.', 'No invoices in this selection; the data is unavailable, not zero. Widen the period or filters.')}</div> : <ReportView model={shown} base={isLast && !busy ? res.base : null} view={res.view} onChartView={isLast && !busy ? commitChartView : null} />)}
@@ -834,6 +844,19 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       </div>
 
       <div className="sr-dock" ref={dockRef}>
+        {!restricted && <section className="sr-request-scope" aria-label={L('نطاق الطلب قبل الإرسال', 'Scope before sending')}>
+          <div className="sr-request-scope__head"><strong>{L('نطاق الطلب التالي', 'Scope for your next request')}</strong>
+            <button type="button" className="sr-link" disabled={!!busy} aria-expanded={requestScopeOpen} onClick={() => setRequestScopeOpen((v) => !v)}>{L('تعديل النطاق', 'Edit scope')}</button>
+            <button type="button" className="sr-link" disabled={!!busy} onClick={() => { setRequestScope({ ...composeSpec, scope: { ...composeSpec.scope, amanah: 'all', muni: 'all' } }); setRequestScopeOpen(false); }}>{L('كل الجهات ضمن صلاحياتي', 'All entities within my access')}</button>
+          </div>
+          <div className="sr-request-scope__values">
+            <span>{L('الفترة: ', 'Period: ')}{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)}</span>
+            <span>{L('الجهة: ', 'Entity: ')}{composeSpec.scope.amanah === 'all' ? (access.all ? L('كل الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}{composeSpec.scope.muni && composeSpec.scope.muni !== 'all' ? ` · ${muniLabel(composeSpec.scope.muni, lang)}` : ''}</span>
+            <span>{L('المصدر: ', 'Source: ')}{composeSpec.scope.source === 'all' ? L('كل المصادر', 'All sources') : (ar ? sourceAr(composeSpec.scope.source) : sourceEn(composeSpec.scope.source))}</span>
+          </div>
+          <div className="sr-request-scope__origin">{requestScope ? L('نطاق اخترته لهذا الطلب.', 'Scope selected for this request.') : spec ? L('موروث من المحادثة الحالية.', 'Inherited from the current conversation.') : L('موروث من تصفية لوحة المعلومات. يمكنك تعديله قبل الإرسال.', 'Inherited from dashboard filters. You can change it before sending.')}</div>
+          {requestScopeOpen && <FilterPanel key={JSON.stringify(composeSpec)} spec={composeSpec} today={today} ar={ar} L={L} access={access} beforeRequest onCancel={() => setRequestScopeOpen(false)} onApply={(patch) => { setRequestScope({ ...composeSpec, ...patch, scope: { ...composeSpec.scope, ...patch.scope } }); setRequestScopeOpen(false); }} />}
+        </section>}
         {!restricted && versions.length > 1 && curRec?.kind === 'report' && <div className="sr-buildson" role="note">{L('الطلب التالي يُبنى على', 'Your next request builds on')} <b>{L('الإصدار', 'version')} {curRec.version}</b> · <bdi dir="ltr">{when(curRec.generatedAt)}</bdi>{curRec.msgId !== versions[versions.length - 1].msgId ? <> · <button type="button" className="sr-link" onClick={() => pickVersion(versions[versions.length - 1].msgId)}>{L('الانتقال إلى الأحدث', 'Switch to the latest')}</button></> : null}</div>}
         {!restricted && !empty && followUps.length > 0 && <div className="sr-suggest sr-suggest--inline" aria-label={L('طلبات متابعة', 'Follow-ups')}>{followUps.map((s) => <button key={s.ar} type="button" className="sr-suggest__btn sr-suggest__btn--sm" disabled={!!busy} title={s.why ? s.why[ar ? 'ar' : 'en'] : undefined} onClick={() => send(s[ar ? 'ar' : 'en'])}>{s[ar ? 'ar' : 'en']}</button>)}</div>}
         {files.length > 0 && <div className="sr-files" role="list" aria-label={L('المرفقات', 'Attachments')}>{files.map((f) => <FileChip key={f.id} f={f} ar={ar} L={L} open={previewId === f.id} onToggle={() => setPreviewId((p) => (p === f.id ? null : f.id))} onRemove={() => removeFile(f.id)} />)}</div>}
@@ -842,11 +865,11 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
         <div className={`sr-composer${busy ? ' is-busy' : canSend ? ' is-ready' : ''}${restricted ? ' is-disabled' : ''}`}>
           <input ref={fileRef} id="sr-file" type="file" multiple accept={ACCEPT} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
           <button type="button" className="sr-composer__attach" onClick={() => fileRef.current?.click()} disabled={!!busy || restricted || files.length >= MAX_FILES} aria-label={L('إرفاق ملفات', 'Attach files')} title={L('إرفاق PDF أو Word أو Excel أو CSV أو PowerPoint أو صور', 'Attach PDF, Word, Excel, CSV, PowerPoint or images')}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+            <AppIcon name="attachment" size={20} />
           </button>
           <textarea ref={taRef} id="sr-input" rows={1} disabled={restricted} className="sr-composer__input" value={input} onChange={(e) => onInput(e.target.value)} onKeyDown={onKey} aria-label={L('طلب تقرير أو سؤال', 'Report request or question')} placeholder={files.length ? L('ماذا تريد من الملفات؟ أو أرسل للتحليل', 'What do you want from the files? Or just send') : L('اطلب تقريرًا أو اسأل، أو أرفق ملفات…', 'Ask for a report or a question, or attach files…')} />
-          {busy ? <button type="button" className="sr-composer__btn sr-composer__btn--stop" onClick={stop} aria-label={L('إيقاف الإعداد', 'Stop generation')}>■</button>
-            : <button type="button" className="sr-composer__btn" onClick={() => send(input)} disabled={!canSend} aria-label={L('إرسال', 'Send')}>{ar ? '↰' : '➤'}</button>}
+          {busy ? <button type="button" className="sr-composer__btn sr-composer__btn--stop" onClick={stop} aria-label={L('إيقاف الإعداد', 'Stop generation')}><GlyphIcon glyph="■" /></button>
+            : <button type="button" className="sr-composer__btn" onClick={() => send(input)} disabled={!canSend} aria-label={L('إرسال', 'Send')}>{ar ? <GlyphIcon glyph="↰" /> : <GlyphIcon glyph="➤" />}</button>}
         </div>
         <div className="muted sr-hint">{L('Enter للإرسال · Shift+Enter لسطر جديد · اسحب الملفات إلى هنا لإرفاقها', 'Enter to send · Shift+Enter for a new line · drag files here to attach them')}</div>
       </div>

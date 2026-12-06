@@ -34,7 +34,7 @@ export default function FurasDecisionRoom({ embedded = false }) {
                 <button type="button" className="btn btn-ghost" aria-expanded={open === it.key} onClick={() => setOpen(open === it.key ? null : it.key)} style={{ width: '100%', textAlign: 'start' }}><b>{B(it.title)}</b></button>
                 <div className="muted" style={{ fontSize: 13 }}>{B(it.problem)}</div>
                 {open === it.key && (
-                  <div className="dr-detail" style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                  <div className="dr-detail" style={{ display: 'grid', gap: 8, marginTop: 8 }}>
                     <div className="fu-figs">{it.figures.map((f, i) => <div key={i} className="fu-fig"><span className="fu-fig__label">{B(f.label)}</span><span className="fu-fig__value" dir="ltr">{fig(f)}</span></div>)}</div>
                     <div><b>{L('Cause', 'السبب')}</b> <Tag tone={it.cause.status === 'confirmed' ? '' : 'proposed'}>{{ confirmed: L('Confirmed by the data', 'مؤكد بالبيانات'), hypothesis: L('Hypothesis', 'فرضية'), unknown: L('Unknown', 'غير معروف') }[it.cause.status]}</Tag> {B(it.cause.text)}</div>
                     <div><b>{L('Recommendation', 'التوصية')}</b> {B(it.recommendation)}</div>

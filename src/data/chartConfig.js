@@ -1,3 +1,4 @@
+import { chartSeriesRole } from '../utils/chartColors';
 // Chart presentation config — PURE (no React, no data service). docs/chart-library.md §3–§4.
 // A chart is a saved model block; a presentation change (type, orientation, amount ↔ share, grouped ↔ stacked, monthly ↔ cumulative, sort, Top N, labels, legend) is derived
 // from that block + a small config and never touches the saved figures. Every transformation is checked: the sums of the displayed data equal the sums of the saved data
@@ -300,7 +301,7 @@ export function patchConfig(cfg, patch) {
 /* ------------------------------------------------------------------ transformations (pure; each returns a new block) */
 const copy = (b) => ({ ...b, labels: [...(b.labels || [])], series: (b.series || []).map((s) => ({ ...s, values: [...(s.values || [])] })) });
 function permute(b, order) {
-  const out = { ...b, labels: order.map((i) => b.labels[i]), series: b.series.map((s) => ({ ...s, values: order.map((i) => (s.values ? s.values[i] ?? null : null)) })) };
+  const out = { ...b, labels: order.map((i) => b.labels[i]), series: b.series.map((s) => ({ ...s, ...(s.pointRoles ? { pointRoles: order.map(i => s.pointRoles[i]) } : {}), values: order.map((i) => (s.values ? s.values[i] ?? null : null)) })) };
   for (const k of PARALLEL) if (Array.isArray(b[k]) && b[k].length === b.labels.length) out[k] = order.map((i) => b[k][i]);
   return out;
 }
@@ -324,7 +325,7 @@ export function foldTopN(b, keep, p, lang) {
   if (!rest.length) return base;
   const count = folded.length + (prior ? prior.count : 0); const label = otherLabelOf(count, lang);
   const out = { ...base, labels: [...base.labels, label] };
-  out.series = base.series.map((s, j) => { const vs = rest.map((i) => b.series[j].values[i]); return { ...s, values: [...s.values, anyNum(vs) ? sumOf(vs) : null] }; });
+  out.series = base.series.map((s, j) => { const vs = rest.map((i) => b.series[j].values[i]); return { ...s, ...(s.pointRoles ? { pointRoles: [...s.pointRoles, rest.every(i => b.series[j].pointRoles[i] === b.series[j].pointRoles[rest[0]]) ? b.series[j].pointRoles[rest[0]] : 'neutral'] } : {}), values: [...s.values, anyNum(vs) ? sumOf(vs) : null] }; });
   for (const k of PARALLEL) if (Array.isArray(out[k])) out[k] = [...out[k], null];
   out.otherIndex = out.labels.length - 1; out.otherCount = count; out.otherLabel = label;
   return out;
@@ -362,7 +363,7 @@ function buildPie(work, id, p, lang) {
   const parts = pieParts(work, profileOf(work)); const total = sumOf(parts.values);
   let { labels, values } = parts; let extraAdded = false; const w = p.whole;
   if (w && w.value - total > 0.5) { labels = [...labels, lang === 'ar' ? 'أخرى (باقي الإجمالي)' : 'Other (rest of total)']; values = [...values, R4(w.value - total)]; extraAdded = true; }
-  let out = { ...work, labels, series: [{ ...(work.series[0] || {}), label: parts.transposed ? String(work.labels[0] ?? '') : (work.series[0]?.label ?? ''), values }] };
+  let out = { ...work, labels, series: [{ ...(work.series[0] || {}), ...(parts.transposed ? { pointRoles: work.series.map((s,i) => chartSeriesRole(work,s,i)) } : {}), label: parts.transposed ? String(work.labels[0] ?? '') : (work.series[0]?.label ?? ''), values }] };
   delete out.dashed; delete out.otherIndex; delete out.otherCount; delete out.otherLabel;
   if (extraAdded) { out.otherIndex = labels.length - 1; out.otherLabel = labels[labels.length - 1]; out.otherCount = 1; }
   if (values.length > PIE_MAX) {

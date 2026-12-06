@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // MoreFilters — «المزيد من الفلاتر»: the secondary filters behind ONE button. Desktop: popover; mobile: the FilterBar drawer reuses <FieldsForm>.
 //   <MoreFilters defs={secondaryDefs} values={values} ctx={{today}} lang="ar" onApply={(patch)=>…} />
 // It keeps its OWN draft: nothing changes until «تطبيق / Apply»; «إلغاء / Cancel» (or Esc) discards it. The trigger carries the count of applied advanced
@@ -10,7 +11,7 @@ import { fmtDateText } from '../../data/clock';
 import { Popover, useUid } from './overlay';
 import { GROUP_LABELS, activeKeys, cascadePatch, clearedNoticeText, defaultOf, isEqualJson, pick } from './filterLogic';
 
-const Sliders = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>;
+const Sliders = () => <AppIcon name="tune" size={16} />;
 
 // one control for a field definition (period / select / multi / text)
 export function FieldControl({ def, values, onChange, lang, ctx = {}, id }) {

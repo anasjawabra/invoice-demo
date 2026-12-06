@@ -89,20 +89,20 @@ function Body({ items, decisionsReady, canDecide }) {
   const bundleState = { ...bundle, data: bundle.data, loading: bundle.loading };
 
   return (
-    <div className="st-page ins-page" style={{ gap: 16 }}>
+    <div className="st-page ins-page">
       <div className="ins-kpis" aria-busy={rev.loading ? 'true' : undefined}>
         <KpiStrip items={kpis} label={L('المؤشرات المالية', 'Financial indicators')} />
         <ToDateFigure snapshot={snapshot} />
       </div>
       <AsyncBlock state={bundleState} onRetry={() => setRetry((n) => n + 1)} height={280}>
         {dataset && (
-          <>
+          <div className="ins-sections">
             <PerformanceSummary summary={summary} onSelect={openDetail} onOpenFull={() => openDetail(TOTAL_SEL)} />
             <RegionalPerformance dataset={dataset} selected={detail} onSelect={openDetail} onOpenHeatmap={() => setHeat(true)} onOpenFull={() => openDetail(TOTAL_SEL)} loading={bundle.loading} />
             {review ? <ReviewPriorities review={review} loading={!decisionsReady} /> : null}
             <RegionDetailPanel dataset={dataset} sel={detail} onSelect={openDetail} onClose={closeDetail} invoicesAllowed={access.can('invoices_collected')} />
             <HeatmapDialog dataset={dataset} open={heat} onClose={closeHeat} onSelectEntity={(k) => { setHeat(false); openDetail({ level: 'entity', key: k }); }} />
-          </>
+          </div>
         )}
       </AsyncBlock>
     </div>

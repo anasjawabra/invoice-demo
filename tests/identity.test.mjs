@@ -2,7 +2,6 @@
 // Uses an ISOLATED temp identity file (never server/.data/identity.json) and synthetic accounts only.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { MODULES, MODULE_IDS, moduleById, STARTER_ROLES, ADMIN_ROLE_ID, AUDITOR_ROLE_ID, permissionsOf, hasModule, describeUserSummary, moduleTitle, PERMISSION_IDS, hasPermission, closePermissions, permissionLabel } from '../src/data/permissions.js';
 import {
@@ -167,9 +166,13 @@ ok('geoScopeKey is stable and discriminating; long scopes are hashed', () => {
 
 
 /* ------------------------------------------------------------------ 3. identity: store, sessions, admin API */
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'iim-identity-test-'));
+// Keep durable fixtures in the test workspace; Windows system-temp scanners can
+// temporarily reject atomic replacements and trigger the store's memory fallback.
+const fixtureRoot = path.resolve('.test-build');
+fs.mkdirSync(fixtureRoot, { recursive: true });
+const tmp = fs.mkdtempSync(path.join(fixtureRoot, 'iim-identity-test-'));
 const FILE = path.join(tmp, 'identity.json');
-resetForTests(FILE);
+assert.deepEqual(resetForTests(FILE), { mode: 'file', durable: true });
 const TRANSCRIPT = []; // every raw response (for the no-secret scan)
 async function call(method, p, body, token) {
   const [pathname, qs] = p.split('?');
@@ -452,6 +455,7 @@ ok('audit trail: user / role / status / role+scope changes recorded newest-first
 });
 ok('persistence: reloading the file keeps users, roles, audit and the signing key (tokens survive a restart); the migration is idempotent', async () => {
   const tok = await tokenOf('demo', 'demo123'); const before = JSON.parse(JSON.stringify({ u: getDb().users.length, r: getDb().roles.length, a: getDb().audit.length, v: getDb().schemaVersion }));
+  assert.deepEqual(storageInfo(), { mode: 'file', durable: true }, 'the restart test must use the durable fixture, without memory fallback');
   const db = reloadFromDisk();
   assert.equal(db.users.length, before.u); assert.equal(db.roles.length, before.r); assert.equal(db.audit.length, before.a); assert.equal(db.schemaVersion, before.v);
   assert.ok(authenticate({ headers: { authorization: `Bearer ${tok}` } }), 'the same token verifies after the reload');

@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 // KpiStrip — the figures of the DISPLAYED population, each with a one-line definition of what it counts; PopulationNote — the secondary «period context» block
 // whose denominators are stated (never mixed with the register figures above it).
 import React from 'react';
@@ -14,7 +15,7 @@ export default function KpiStrip({ items, label, loading = false }) {
             : <div className={`il-kpi__value${loading && k.value == null ? ' il-kpi__value--skel' : ''}`} dir="ltr" title={k.title}>{k.value == null ? '…' : k.value}</div>}
           {k.sub && <div className="il-kpi__sub">{k.sub}</div>}
           {k.def && <div className="il-kpi__def">{k.def}</div>}
-          {k.action && <button type="button" className="il-kpi__act" onClick={k.action.onClick}>{k.action.label} <span aria-hidden="true">{k.action.arrow || '←'}</span></button>}
+          {k.action && <button type="button" className="il-kpi__act" onClick={k.action.onClick}>{k.action.label} <span aria-hidden="true"><GlyphIcon glyph={k.action.arrow || '←'} /></span></button>}
         </div>
       ))}
     </section>

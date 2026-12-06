@@ -1,3 +1,4 @@
+import Select from '../ui/Select';
 import React, { useId, useMemo, useState } from 'react';
 import { adminApi } from '../../api/adminClient';
 import { Dialog, useTx, Notice, ErrorNotice, AIcon } from './adminBits';
@@ -54,18 +55,18 @@ export default function UserForm({ user, roles, hier, me, canManage, onClose, on
       <div className="adm-grid2">
         <div className="adm-field">
           <label htmlFor={`${idp}-role`}>{tx('user.role')}</label>
-          <select id={`${idp}-role`} className="select" value={f.roleId} disabled={disabled || self} onChange={set('roleId')} aria-invalid={err('roleId') ? 'true' : undefined} aria-describedby={self ? `${idp}-self` : err('roleId') ? `${idp}-role-e` : undefined}>
+          <Select id={`${idp}-role`} className="select" value={f.roleId} disabled={disabled || self} onChange={set('roleId')} aria-invalid={err('roleId') ? 'true' : undefined} aria-describedby={self ? `${idp}-self` : err('roleId') ? `${idp}-role-e` : undefined}>
             <option value="">{tx('user.chooseRole')}</option>
             {roles.map((r) => <option key={r.id} value={r.id}>{roleDisplayName(r, lang)}{r.readOnly ? ` — ${tx('roles.readOnlyTag')}` : ''}</option>)}
             {f.roleId && !role && <option value={f.roleId}>{f.roleId}</option>}
-          </select>
+          </Select>
           {err('roleId') && <div id={`${idp}-role-e`} className="adm-fielderr" role="alert">{err('roleId')}</div>}
         </div>
         <div className="adm-field">
           <label htmlFor={`${idp}-status`}>{tx('user.status')}</label>
-          <select id={`${idp}-status`} className="select" value={f.status} disabled={disabled || creating} onChange={set('status')} aria-describedby={`${idp}-status-h`}>
+          <Select id={`${idp}-status`} className="select" value={f.status} disabled={disabled || creating} onChange={set('status')} aria-describedby={`${idp}-status-h`}>
             {statusChoices(creating, user && user.status).map((s) => <option key={s} value={s}>{tx(`status.${s}`)}</option>)}
-          </select>
+          </Select>
           <div id={`${idp}-status-h`} className="adm-field__hint">{creating ? tx('user.statusHintNew') : tx('user.statusHint')}</div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import GlyphIcon from '../../GlyphIcon';
 // Tab 4 · جودة البيانات والمنهجية — what is missing or in conflict, what is outside the totals, every reconciliation check with both sides, and the definitions / formulas / sources / rules.
 import React from 'react';
 import { useL } from '../../../utils/bi';
@@ -90,7 +91,7 @@ export default function NcQuality() {
             <thead><tr><th>{L('Check', 'الفحص')}</th><th className="num">{L('Left side', 'الطرف الأيسر')}</th><th className="num">{L('Right side', 'الطرف الأيمن')}</th><th>{L('Result', 'النتيجة')}</th></tr></thead>
             <tbody>
               {a.reconciliation.map((c) => (
-                <tr key={c.key}><td dir="auto">{ar ? c.labelAr : c.labelEn}</td><td className="num" dir="ltr">{val(c, c.lhs)}</td><td className="num" dir="ltr">{val(c, c.rhs)}</td><td><span className={`nc-res ${c.ok ? 'nc-res--ok' : 'nc-res--bad'}`}>{c.ok ? <>✓ {L('Holds', 'متحقق')}</> : <>✕ {L('Fails', 'غير متحقق')}</>}</span></td></tr>
+                <tr key={c.key}><td dir="auto">{ar ? c.labelAr : c.labelEn}</td><td className="num" dir="ltr">{val(c, c.lhs)}</td><td className="num" dir="ltr">{val(c, c.rhs)}</td><td><span className={`nc-res ${c.ok ? 'nc-res--ok' : 'nc-res--bad'}`}>{c.ok ? <><GlyphIcon glyph="✓" /> {L('Holds', 'متحقق')}</> : <><GlyphIcon glyph="✕" /> {L('Fails', 'غير متحقق')}</>}</span></td></tr>
               ))}
             </tbody>
           </table>

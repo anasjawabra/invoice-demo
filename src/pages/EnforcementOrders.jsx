@@ -1,3 +1,5 @@
+import ListPanel from '../components/ListPanel';
+import GlyphIcon from '../components/GlyphIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import Pager from '../components/Pager';
 import { useRevenue } from '../context/RevenueContext';
@@ -48,9 +50,10 @@ export default function OrdersView() {
   useRestoreScroll(view.length > 0);
 
   return (
-    <section className="rp-section" aria-label={L('Enforcement requests', 'طلبات التنفيذ')}>
+    <section className="rp-section ef-data-list" aria-label={L('Enforcement requests', 'طلبات التنفيذ')}>
       <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Request, claim or invoice number', 'رقم الطلب أو المطالبة أو الفاتورة')}
         count={<><b>{shown.length}</b> {L('requests', 'طلب')}</>} sort={{ value: v.sort, set: (x) => F.set({ sort: x }), options: sortOptions('sanad').map((o) => ({ value: o.value, label: B(o.label) })) }} />
+      <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}>
         <table className="ef-table" aria-label={L('Enforcement requests', 'طلبات التنفيذ')}>
           <thead><tr><th>{L('Request no.', 'رقم الطلب')}</th><th>{L('Amanah · municipality', 'الأمانة · البلدية')}</th><th>{L('Source status', 'حالة الطلب في سند')}</th><InfoTh num label={L('Amount', 'المبلغ')} def={L('The claim amount stated in the Sanad request (not an outstanding balance, not an invoice amount).', 'مبلغ المطالبة المذكور في طلب سند (ليس رصيداً مستحقاً ولا مبلغ فاتورة).')} /><th className="num">{L('Linked invoices', 'الفواتير المربوطة')}</th><th>{L('Sanad document', 'مستند سند')}</th><th>{L('Matching review', 'مراجعة المطابقة')}</th><OpenTh /></tr></thead>
@@ -63,7 +66,7 @@ export default function OrdersView() {
                 <td className="num" dir="ltr">{sar(c.amount)}</td>
                 <td className="num">{comp.references.confirmedLinks || <span className="muted">—</span>}</td>
                 <td><DocChip state={docsIdx ? documentState(c, docsIdx) : 'missing'} /></td>
-                <td><ReviewChip review={review} />{alerts.length > 0 && <div className="oj-alerts">{alerts.map((a) => <span key={a.key} className="oj-alert" title={B(a.why)}>⚠ {B(a)}</span>)}</div>}</td>
+                <td><ReviewChip review={review} />{alerts.length > 0 && <div className="oj-alerts">{alerts.map((a) => <span key={a.key} className="oj-alert" title={B(a.why)}><GlyphIcon glyph="⚠" /> {B(a)}</span>)}</div>}</td>
                 <OpenCell to={to} id={no} />
               </OpenRow>); })}
             {!view.length && <EmptyRow cols={8}>{L('No requests match these filters.', 'لا توجد طلبات مطابقة.')} {rows.length > 0 && <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button>}</EmptyRow>}
@@ -71,6 +74,7 @@ export default function OrdersView() {
         </table>
       </div>
       <Pager page={page} total={shown.length} size={PAGE} onPage={setPage} />
+      </ListPanel>
     </section>
   );
 }

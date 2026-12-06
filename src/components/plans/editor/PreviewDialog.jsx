@@ -1,3 +1,4 @@
+import GlyphIcon from '../../GlyphIcon';
 import React, { useMemo, useState } from 'react';
 import { Chip, Icon, Notice, Overlay } from './editorBits';
 import { applyPreview, bpText, buildPreview, entityName, milText, muniName, previewDefaults, riyalText } from './editorLogic';
@@ -78,7 +79,7 @@ export default function PreviewDialog({ kind, content, entityKey = null, tx, lan
           )}
           <dl className="pe-recon pe-recon--sum">
             <div><dt>{beforeLabel}</dt><dd dir="ltr">{monthly ? `${bpText(preview.remainingBefore)}% → ${bpText(preview.remainingAfter)}%` : `${milText(preview.unallocatedBefore)} → ${milText(preview.unallocatedAfter)} ${unit}`}</dd></div>
-            {!monthly && <div><dt>{tx('alloc.legendAllocated')}</dt><dd dir="ltr">{milText(preview.allocatedBefore)} → {milText(preview.allocatedAfter)} {unit}</dd></div>}
+            {!monthly && <div><dt>{tx('alloc.legendAllocated')}</dt><dd dir="ltr">{milText(preview.allocatedBefore)} <GlyphIcon glyph="→" /> {milText(preview.allocatedAfter)} {unit}</dd></div>}
             <div><dt>{tx('alloc.legendExcess')}</dt><dd dir="ltr">{monthly ? `${bpText(preview.excessAfter)}%` : `${milText(preview.excessAfter)} ${unit}`}</dd></div>
             <div><dt>{tx('preview.rounding')}</dt><dd>{(preview.remainder?.units || 0) === 0 ? tx('preview.roundingNone') : tx(monthly ? 'preview.roundingMonthly' : 'preview.roundingText', { units: preview.remainder.units, rows: (preview.remainder.rows || preview.remainder.months || []).map(nameById).join('، ') })}</dd></div>
           </dl>

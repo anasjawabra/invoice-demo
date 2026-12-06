@@ -1,3 +1,4 @@
+import Select from '../ui/Select';
 import React, { useState } from 'react';
 import { useL } from '../../utils/bi';
 import { fmtRiyadh } from '../../data/clock';
@@ -51,7 +52,7 @@ export default function OrderDocuments({ order, rev, onMessage, focus = null, ti
   const s = sup[d.id] || {};
   return (
     <>
-      {docs.length > 1 && <div role="tablist" aria-label={L('Documents', 'المستندات')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{docs.map((x, i) => <button key={x.id} role="tab" aria-selected={i === sel} type="button" className={`btn btn-sm${i === sel ? ' btn-primary' : ''}`} onClick={() => { setSel(i); setPage(1); }}><span dir="ltr">{x.kind === 'manual' ? L('Typed references', 'مراجع مُدخلة') : x.name}</span></button>)}</div>}
+      {docs.length > 1 && <div role="tablist" aria-label={L('Documents', 'المستندات')} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{docs.map((x, i) => <button key={x.id} role="tab" aria-selected={i === sel} type="button" className={`btn btn-sm${i === sel ? ' btn-primary' : ''}`} onClick={() => { setSel(i); setPage(1); }}><span dir="ltr">{x.kind === 'manual' ? L('Typed references', 'مراجع مُدخلة') : x.name}</span></button>)}</div>}
       {d.kind === 'manual' ? (
         <div className="rp-ev">{SHOW_INTERNAL_NOTES && <div className="rp-limit">{B(METHOD_NOTE.manual_entry)}. {L('There is no file: these references were typed by a person.', 'لا يوجد ملف: أدخل شخص هذه المراجع.')}</div>}
           <ul>{(ex?.refs || []).map((r) => <li key={r.value} dir="ltr">{r.value}</li>)}</ul></div>
@@ -96,7 +97,7 @@ export default function OrderDocuments({ order, rev, onMessage, focus = null, ti
             {canReview && unread.length > 0 && (
               <Section id="supply" secondary title={L('Supply text for unread pages', 'تزويد نص للصفحات غير المقروءة')}>
                 <div className="rv-form">
-                  <label>{L('Where the text came from', 'مصدر النص')}<select className="input" value={s.mode || 'ocr_import'} onChange={(e) => setSup((m) => ({ ...m, [d.id]: { ...s, mode: e.target.value } }))}><option value="ocr_import">{B(METHOD_NOTE.ocr_import)}</option><option value="manual_entry">{B(METHOD_NOTE.manual_entry)}</option></select></label>
+                  <label>{L('Where the text came from', 'مصدر النص')}<Select className="input" value={s.mode || 'ocr_import'} onChange={(e) => setSup((m) => ({ ...m, [d.id]: { ...s, mode: e.target.value } }))}><option value="ocr_import">{B(METHOD_NOTE.ocr_import)}</option><option value="manual_entry">{B(METHOD_NOTE.manual_entry)}</option></Select></label>
                   <label>{L('Starting page', 'صفحة البداية')}<input className="input" type="number" min="1" style={{ width: 90 }} value={s.page ?? (unread[0]?.page || 1)} onChange={(e) => setSup((m) => ({ ...m, [d.id]: { ...s, page: e.target.value } }))} /></label>
                 </div>
                 <label style={{ display: 'grid', gap: 4 }}>{L('Text (one page, or pages separated by «--- page N ---» lines)', 'النص (صفحة واحدة، أو صفحات تفصلها أسطر «--- page N ---»)')}<textarea className="input" style={{ height: 90, paddingBlock: 8 }} dir="ltr" value={s.text || ''} onChange={(e) => setSup((m) => ({ ...m, [d.id]: { ...s, text: e.target.value } }))} placeholder="177-2200000123" /></label>

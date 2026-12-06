@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // FilterToolbar — the layout shell shared by every page (presentational; FilterBar / ScopeFilters / LocalFilterToolbar fill it).
 //   <FilterToolbar lang primary={nodes} search={node} more={node} info={node} actions={node} onClear showClear chips={node} resultCount={node}
 //                  mobile activeCount drawerOpen onDrawerOpen onDrawerClose drawerBody drawerFooter />
@@ -6,9 +7,9 @@
 import React from 'react';
 import { Drawer } from './overlay';
 
-const Funnel = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>;
+const Funnel = () => <AppIcon name="filter" size={16} />;
 
-export default function FilterToolbar({ lang = 'ar', label, primary, search, more, info, actions, onClear, showClear, chips, resultCount, mobile, activeCount = 0, drawerOpen, onDrawerOpen, onDrawerClose, drawerBody, drawerFooter, footer, children }) {
+export default function FilterToolbar({ lang = 'ar', label, primary, search, trailing, more, info, actions, onClear, showClear, clearLabel, chips, resultCount, mobile, activeCount = 0, drawerOpen, onDrawerOpen, onDrawerClose, drawerBody, drawerFooter, footer, children }) {
   const ar = lang === 'ar'; const name = label || (ar ? 'التصفية' : 'Filters');
   return (
     <section className={`ft-bar${mobile ? ' is-mobile' : ''}`} role="region" aria-label={ar ? 'عناصر التصفية' : 'Filters'}>
@@ -16,6 +17,7 @@ export default function FilterToolbar({ lang = 'ar', label, primary, search, mor
         {mobile ? (
           <>
             {search && <div className="ft-search-slot">{search}</div>}
+            {trailing}
             <button type="button" className={`btn btn-sm ft-open${activeCount ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={!!drawerOpen} onClick={onDrawerOpen}>
               <Funnel />{ar ? 'تصفية' : 'Filter'}{activeCount > 0 && <span className="ft-badge" aria-label={ar ? `${activeCount} فلتر مطبّق` : `${activeCount} applied`}>{activeCount}</span>}
             </button>
@@ -25,9 +27,10 @@ export default function FilterToolbar({ lang = 'ar', label, primary, search, mor
           <>
             <div className="ft-primary">{primary}</div>
             {search && <div className="ft-search-slot">{search}</div>}
+            {trailing}
             <div className="ft-tools">
               {more}
-              {showClear && <button type="button" className="btn btn-sm btn-ghost ft-clear" onClick={onClear}>{ar ? 'مسح الفلاتر' : 'Clear filters'}</button>}
+              {showClear && <button type="button" className="btn btn-sm btn-ghost ft-clear" onClick={onClear}>{clearLabel || (ar ? 'مسح الفلاتر' : 'Clear filters')}</button>}
             </div>
             <div className="ft-end">{info}{actions && <div className="ft-actions">{actions}</div>}</div>
           </>

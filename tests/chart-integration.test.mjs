@@ -85,7 +85,7 @@ test('support matrix: where each page offers what (the pages measured are exactl
   assert.ok(!on('invoice_summaries').includes('sankey') && !on('invoice_summaries').includes('scatter') && !on('invoice_summaries').includes('stacked_col'), 'the summaries stay focused: only the compatible types of one breakdown');
 });
 test('support matrix: the document §6 holds exactly the generated table', () => {
-  const doc = readFileSync('docs/chart-library.md', 'utf8');
+  const doc = readFileSync('docs/chart-library.md', 'utf8').replace(/\r\n?/g, '\n');
   const m = doc.match(/<!-- matrix:start -->\n([\s\S]*?)\n<!-- matrix:end -->/); assert.ok(m, 'the matrix markers exist in docs/chart-library.md');
   assert.equal(m[1].trim(), matrixMarkdown(M).trim(), 'paste the output of `npm run chart:matrix` between the markers');
 });

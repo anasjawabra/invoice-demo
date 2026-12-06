@@ -1,3 +1,4 @@
+import Select from '../ui/Select';
 // The dialogs of the plan page (docs/revenue-plans-spec.md §10):
 //   SaveNameDialog      «اسم الخطة» + «تعيين كخطة افتراضية لي» + حفظ / إلغاء — for a NEW plan, «حفظ كخطة جديدة», the system plan, or a plan the person may not edit. Validates the name and the configuration BEFORE the request,
 //                       keeps every entered value when the save fails (the server's messages are shown as validation lines) and, on success, tells the page which plan was created so it can stay selected.
@@ -69,7 +70,7 @@ export function ConfirmDialog({ kind, view, years = [], currentReferenceYears = 
         <button type="button" className={`btn ${kind === 'leave' ? '' : 'btn-primary'}`} data-autofocus id="plan-confirm" onClick={run} disabled={busy || (kind === 'reference' && !year)}>{busy ? L('جارٍ التنفيذ…', 'Working…') : kind === 'leave' ? L('مغادرة وتجاهل التغييرات', 'Leave and discard the changes') : title}</button></>}>
       <p style={{ margin: 0 }}>{body}</p>
       {kind === 'reference' && (<label className="pln-field"><span>{L('العام التقويمي', 'Calendar year')}</span>
-        <select className="pln-input pln-input--sm" value={year} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}{currentReferenceYears.includes(y) ? L(' (مرجعية حالياً)', ' (currently the reference)') : ''}</option>)}</select></label>)}
+        <Select className="pln-input pln-input--sm" value={year} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}{currentReferenceYears.includes(y) ? L(' (مرجعية حالياً)', ' (currently the reference)') : ''}</option>)}</Select></label>)}
       {error && <div className="rv-callout rv-callout--bad" role="alert">{isConflict(error) ? L('عُدِّلت الخطة قبل لحظات.', 'The plan was changed a moment ago.') : requestProblems(error).map((t) => pickL(t, lang)).join(' · ')}</div>}
     </PlanModal>
   );

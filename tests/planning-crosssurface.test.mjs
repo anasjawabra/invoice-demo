@@ -13,7 +13,7 @@ import { nonCollectionAnalysis } from '../server/noncollection.js';
 import { DEFAULT_CONFIG, DEFAULT_TARGETS, targetAchievementFrom, cumulativeTargetToDate } from '../src/data/revenueMetrics.js';
 import { approvedConfigOf, loadPlanInputsForPlan } from '../src/data/planInputs.js';
 import { setPlansForTest, referenceViewFor } from '../src/data/plans/planStore.js';
-import { seededStore, customPlanRecord, referenceEntry } from '../src/data/plans/planFixtures.js';
+import { seededStore, customPlanRecord, referenceEntry, SEED_ID } from '../src/data/plans/planFixtures.js';
 import { seedPlanContent } from '../src/data/plans/planDefaults.js';
 import { planningBasisFromPlan } from '../src/data/plans/planBasis.js';
 import { forecastPlan } from '../src/data/planForecast.js';
@@ -111,7 +111,8 @@ for (const cov of [null, 0.7]) {
           assert.ok(txt.includes(M(f.forecast)), `${name} (${lang}): the forecast ${M(f.forecast)}`);
           assert.ok(txt.includes(pct), `${name} (${lang}): forecast achievement ${pct}`);
           assert.ok(txt.includes(M(S.basis.actualToDate)), `${name} (${lang}): actual to date`);
-          assert.ok(txt.includes(S.view.name), `${name} (${lang}): the SOURCE PLAN is named`); assert.ok(!/معتمد|approved/i.test(txt.replace(/not an approved model|غير معتمد|نموذجًا معتمدًا|نموذجاً معتمداً/g, '')), `${name} (${lang}): a plan target is never called approved`);
+          const sourceName = lang === 'en' && S.view.planId === SEED_ID ? `${YEAR} Collection Plan — illustrative (demo data)` : S.view.name;
+          assert.ok(txt.includes(sourceName), `${name} (${lang}): the SOURCE PLAN is named in the interface language`); assert.ok(!/معتمد|approved/i.test(txt.replace(/not an approved model|غير معتمد|نموذجًا معتمدًا|نموذجاً معتمداً/g, '')), `${name} (${lang}): a plan target is never called approved`);
           assert.ok(lang === 'en' ? /even/i.test(txt) && /assumption/i.test(txt) : /افتراض/.test(txt), `${name} (${lang}): the even split is labelled an assumption`);
           assert.ok(lang === 'en' ? /Not aligned with the forecasting teams/.test(txt) : /غير مُواءَم مع منهجية فرق التوقع/.test(txt), `${name} (${lang}): the non-alignment note`);
           assert.ok(txt.includes('runrate3_v2'), `${name} (${lang}): the method id`);
@@ -180,7 +181,14 @@ await ok('dictionary: every planning metric has all definition fields in AR and 
   assert.ok(!/0\.005/.test(PLANNING_METRICS.find((m) => m.key === 'planDeviation').f), 'no tolerance band in the deviation formula (spec §0.4)');
   for (const r of g.rows) assert.ok(r.f && r.where && r.name?.ar && r.meaning?.ar && r.unit && r.owner, 'formula rows keep the existing structure');
   // PD1: the dictionary has a TEXT search box and category links (the planning category); still no financial filter panel (scope / period / amount / source selectors, no live data)
-  for (const f of ['src/pages/Metrics.jsx']) { const src = fs.readFileSync(f, 'utf8'); assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"/.test(src), 'no financial filter panel on the dictionary page'); assert.deepEqual([...src.matchAll(/<input[^>]*>/g)].map((m) => /type="search"/.test(m[0])), [true], 'the only input is the text search'); }
+  for (const f of ['src/pages/Metrics.jsx']) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"/.test(src), 'no financial filter panel on the dictionary page');
+    // The page now uses the shared SearchBox, which renders type="search"; keep the one-search-only guard.
+    assert.match(src, /import \{ SearchBox \} from '\.\.\/components\/filters\/FilterBar'/);
+    const inputs = [...src.matchAll(/<(input|SearchBox)\b[^>]*>/g)];
+    assert.deepEqual(inputs.map((m) => m[1] === 'SearchBox' || /type="search"/.test(m[0])), [true], 'the only input is the text search');
+  }
   for (const m of PLANNING_METRICS) { const e = entryById(m.key); assert.ok(e.category === 'planning' && e.symbolic === m.f && e.where === m.where && e.filters === m.filters, `${m.key}: category, symbolic formula, provenance and filters are in the directory entry`); }
   assert.ok(!/مقبوض/.test(fs.readFileSync('src/data/planningMetricDocs.js', 'utf8')), 'the retired term is not used');
 });

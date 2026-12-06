@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useL } from '../../utils/bi';
@@ -17,7 +18,7 @@ export function RecordHeader({ crumbs = [], title, id = null, kind = null, statu
             <li key={i}>{c.to && i < crumbs.length - 1 ? <Link to={c.to}>{c.label}</Link> : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} dir={c.ltr ? 'ltr' : undefined}>{c.label}</span>}</li>
           ))}
         </ol>
-        {ret && <button type="button" className="btn btn-sm rp-return" onClick={ret.go}><span aria-hidden="true">{L('←', '→')}</span> {L('Back to', 'العودة إلى')} {ret.label}</button>}
+        {ret && <button type="button" className="btn btn-sm rp-return" onClick={ret.go}><span aria-hidden="true"><GlyphIcon glyph={L('←', '→')} /></span> {L('Back to', 'العودة إلى')} {ret.label}</button>}
       </nav>
       <div className="rp-titlebar">
         <div className="rp-title">

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { normalizeLang, readStoredLang, pickText, pickBi, migrateLangFields, SUPPORTED_LANGS, DEFAULT_LANG } from '../src/data/lang.js';
 import { translations } from '../src/data/i18n.js';
 import { buildBackup, validateBackup, applyBackup, backupLang, BACKUP_FORMAT } from '../src/data/localBackup.js';
@@ -108,7 +109,7 @@ ok('saved Smart Reports: a stored model/record of an unsupported language opens 
 });
 
 // repository scan: unsupported-language text is allowed ONLY in the listed data fixtures
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOWED_HAN = [ /* none: src/ and server/ hold no Han text. A data fixture that must keep source text (an imported-file sample) is listed here with the reason. */ ];
 const files = (dir) => { const out = []; const rec = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', 'dist', '.test-build'].includes(e.name)) rec(p); } else if (/\.(js|jsx|mjs|css|html|json)$/.test(e.name)) out.push(p); } }; rec(path.join(ROOT, dir)); return out; };
 ok('repository scan: no Han characters in src/ or server/ outside the documented allowlist', () => {

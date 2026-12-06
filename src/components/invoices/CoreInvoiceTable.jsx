@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 // CoreInvoiceTable — the simple, core table of the Collected and Uncollected lists (rendered by InvoiceListTable for modes «collected» and «uncollected»).
 //   Collected   : invoice (+ biller) · Amanah / municipality · billed party · collected amount · payment status · details
 //   Uncollected : invoice (+ biller) · Amanah / municipality · product · unpaid amount · payment status (+ a separate exclusion badge) · days overdue · priority · details
@@ -62,7 +63,7 @@ export default function CoreInvoiceTable({ rows, loading, sort, onSort, onOpen, 
     const k = sortable[key]; const active = k && sort.key === k;
     return (
       <th className={cls} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        {k ? <button type="button" className="rv-link il-th" onClick={() => onSort(k)}>{label}<span aria-hidden="true">{active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span></button> : label}
+        {k ? <button type="button" className="rv-link il-th" onClick={() => onSort(k)}>{label}<span aria-hidden="true">{active ? (sort.dir === 'asc' ? <GlyphIcon glyph="▲" /> : <GlyphIcon glyph="▼" />) : ''}</span></button> : label}
       </th>
     );
   };
@@ -96,17 +97,16 @@ export default function CoreInvoiceTable({ rows, loading, sort, onSort, onOpen, 
                   <td data-label={L('Amanah · municipality', 'الأمانة · البلدية')}>{amanah(r)}{r.municipalityEn && <div className="muted il-sub">{ar ? r.municipalityAr : r.municipalityEn}</div>}</td>{/* the municipality line only when the source names one (mapped); not specified / issued directly → the Amanah alone, nothing repeated */}
                   <td data-label={unpaid ? L('Product', 'المنتج') : L('Billed party', 'الجهة المفوترة')}>{unpaid ? (ar ? r.productAr : r.productEn) : (ar ? r.payerAr : r.payerEn)}</td>
                   <td className="il-num il-c-amt" dir="ltr" data-label={unpaid ? L('Unpaid', 'غير المحصّل') : L('Collected', 'المحصّل')}>{sar(unpaid ? unpaidOf(r) : r.collected)}</td>
-                  <td className="il-c-stat" data-label={L('Payment status', 'حالة السداد')}>
+                  <td className="il-c-stat" data-label={L('Payment status', 'حالة السداد')}><div className="il-status-values">
                     <PayStatusChip status={r.payStatus} />
                     {unpaid && (r.exclusionReason || r.exclusionAmount > 0) && <ExclusionBadge reason={r.exclusionReason} />}
-                  </td>
+                  </div></td>
                   {unpaid && <td className="il-num" dir="ltr" data-label={L('Days overdue', 'أيام التأخر')}>{r.daysOverdue > 0 ? r.daysOverdue : '—'}</td>}
                   {unpaid && <td data-label={L('Priority', 'الأولوية')}><PriorityBadge priority={r.priority} /></td>}
-                  <td className="row-view il-c-act">
+                  <td className="row-view il-c-act" data-no-label>
                     <button type="button" className="il-more" aria-expanded={open} aria-controls={did} onClick={(e) => { e.stopPropagation(); setOpenId(open ? null : r.id); }}>
-                      {open ? L('Less', 'إخفاء') : L('More', 'المزيد')}<span aria-hidden="true" className="il-more__chev">{open ? '▴' : '▾'}</span>
+                      {open ? L('Hide details', 'إخفاء التفاصيل') : viewLabel}<span aria-hidden="true" className="il-more__chev">{open ? <GlyphIcon glyph="▴" /> : <GlyphIcon glyph="▾" />}</span>
                     </button>
-                    <span className="row-view__link">{viewLabel}<span className="row-view__chev" aria-hidden="true">›</span></span>
                   </td>
                 </tr>
                 {open && <DetailRow r={r} mode={mode} colSpan={colCount} id={did} />}

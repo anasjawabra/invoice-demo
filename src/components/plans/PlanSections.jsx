@@ -1,3 +1,5 @@
+import GlyphIcon from '../GlyphIcon';
+import AppIcon from '../AppIcon';
 // The measure sections of a plan's detail page — ONE summary of the headline measures, the conditional notices, the position, the cumulative chart, the forecast + required pace, and the deviation breakdown.
 // Pure presentation of ONE planning basis + its forecast + planMeasures (spec §5). There is NO tolerance badge, NO «وفق الخطة / متقدم / متأخر» label, NO probability block and NO deviation-% headline (the deviation % lives
 // in a tooltip). The unavailable states always carry their reason; a missing figure is «غير متاح», never 0.
@@ -222,7 +224,7 @@ function PaceBlock({ basis, forecast }) {
           <div id="plan-pace-monthly"><div className="pl-pace__k">{L('المطلوبة شهرياً', 'Required per month')}</div><div className="pl-pace__v" dir="ltr">{short(req.monthly)}</div><div className="pl-pace__s">{L(`${up ? 'المستهدف' : 'المتبقي من المستهدف'} ${short(basis.remainingTarget)} ÷ ${dec(req.remainingMonths)} شهراً (بالأيام)`, `${up ? 'target' : 'remaining target'} ${short(basis.remainingTarget)} ÷ ${dec(req.remainingMonths)} months (by days)`)}</div></div>
           <div id="plan-pace-daily"><div className="pl-pace__k">{L('المطلوبة يومياً', 'Required per day')}</div><div className="pl-pace__v" dir="ltr">{short(req.daily)}</div><div className="pl-pace__s">{L(`÷ ${count(req.remainingDays)} يوماً ${up ? 'في الفترة' : 'متبقياً'} حتى ${basis.period?.end}`, `÷ ${count(req.remainingDays)} days ${up ? 'in the period' : 'left'} to ${basis.period?.end}`)}</div></div>
           {(ok || !up) && <div><div className="pl-pace__k">{L('الحالية (آخر 3 أشهر مكتملة)', 'Recent (last 3 complete months)')}</div><div className="pl-pace__v" dir="ltr">{fin(rate) ? short(rate) : '—'}</div><div className="pl-pace__s">{ok ? B(fc.method?.window?.label) : fc.message ? B(fc.message) : ''}</div></div>}
-          {ok && fin(fc.requiredVsRate) && <div><div className="pl-pace__k">{L('الزيادة اللازمة في الوتيرة', 'Increase needed in the pace')}</div><div className="pl-pace__v" dir="ltr">{dec(fc.requiredVsRate)}×</div><div className="pl-pace__s">{L('المطلوب ÷ الحالي', 'required ÷ recent')}</div></div>}
+          {ok && fin(fc.requiredVsRate) && <div><div className="pl-pace__k">{L('الزيادة اللازمة في الوتيرة', 'Increase needed in the pace')}</div><div className="pl-pace__v" dir="ltr">{dec(fc.requiredVsRate)}<AppIcon name="close" size={16} /></div><div className="pl-pace__s">{L('المطلوب ÷ الحالي', 'required ÷ recent')}</div></div>}
         </div>
       ) : (
         <div className="pl-pace__s" role="status">{why}{ok && fin(rate) && <> {L(`الوتيرة الحالية ${short(rate)} شهرياً (${B(fc.method?.window?.label)}).`, `Recent pace ${short(rate)} a month (${B(fc.method?.window?.label)}).`)}</>}</div>
@@ -316,7 +318,7 @@ export function PlanScheduleSection({ basis }) {
               </tr>
             ))}
           </tbody>
-          <tfoot><tr className="pln-total"><th scope="row">{L('إجمالي الفترة', 'Period total')}</th><td className="n" dir="ltr">{count(totals.days)}</td><td className="n" dir="ltr" title={sar(totals.planned)}>{short(totals.planned)}{totals.reconciles ? ' ✓' : ''}</td><td className="n" dir="ltr">100%</td><td />{sc.hasActual && <td className="n" dir="ltr">{fin(totals.actual) ? short(totals.actual) : '—'}</td>}{sc.hasActual && <td />}</tr></tfoot>
+          <tfoot><tr className="pln-total"><th scope="row">{L('إجمالي الفترة', 'Period total')}</th><td className="n" dir="ltr">{count(totals.days)}</td><td className="n" dir="ltr" title={sar(totals.planned)}>{short(totals.planned)}{totals.reconciles ? <GlyphIcon glyph="✓" /> : ''}</td><td className="n" dir="ltr">100%</td><td />{sc.hasActual && <td className="n" dir="ltr">{fin(totals.actual) ? short(totals.actual) : '—'}</td>}{sc.hasActual && <td />}</tr></tfoot>
         </table>
       </div>
       <p className="pl-note" role="note" id="plan-schedule-note">{assumed ? `${B(EQUAL_ASSUMPTION)}. ` : ''}{sc.partial ? L('الشهر الجزئي يُوزَّع بنسبة أيامه من أيام الشهر (وزن اليوم)، ومجموع الأشهر = المستهدف إلى الريال.', 'A partial month is weighted by its days over the days of the month; the months add up to the target to the riyal.') : L('مجموع الأشهر = المستهدف إلى الريال.', 'The months add up to the target to the riyal.')} {L('هذا الجدول هو توزيع المستهدف وليس توقعاً.', 'This is how the target is distributed, not a forecast.')}</p>
@@ -405,7 +407,7 @@ export function PlanBreakdownSection({ basis, dev, bd, view, onViewChange, onPic
         {dev?.available ? (
           <>
             <PageChart block={dev.block} view={view} onViewChange={onViewChange} picker="compact" table onPick={onPickRow ? pick : null} selected={selectedKey && dev.block.keys.indexOf(selectedKey) >= 0 ? { i: dev.block.keys.indexOf(selectedKey) } : null} />
-            <p className="pl-note" role="note">{L(`مجموع الأشرطة${dev.other ? ' (مع «أخرى»)' : ''} = الانحراف الكلي ${short(dev.sum)}${dev.reconciles ? ' ✓' : ''}. اضغط شريطاً لتصفية الصفحة على ذلك الصف.`, `The bars${dev.other ? ' (with “Other”)' : ''} add up to the total deviation ${short(dev.sum)}${dev.reconciles ? ' ✓' : ''}. Click a bar to filter the page to that row.`)}</p>
+            <p className="pl-note" role="note">{L(`مجموع الأشرطة${dev.other ? ' (مع «أخرى»)' : ''} = الانحراف الكلي ${short(dev.sum)}. اضغط شريطاً لتصفية الصفحة على ذلك الصف.`, `The bars${dev.other ? ' (with “Other”)' : ''} add up to the total deviation ${short(dev.sum)}. Click a bar to filter the page to that row.`)}</p>
             {dev.folded.length > 0 || expanded ? <button type="button" className="btn btn-sm btn-ghost" aria-expanded={!!expanded} onClick={onToggleExpanded}>{expanded ? L('عرض الأعلى فقط', 'Show the top only') : L(`عرض الكل (${dev.shown.length + dev.folded.length})`, `Show all (${dev.shown.length + dev.folded.length})`)}</button> : null}
           </>
         ) : <p className="pl-sub" role="status">{dev?.reason ? (lang === 'en' ? dev.reason.en : dev.reason.ar) : ''}</p>}
@@ -446,8 +448,8 @@ export function PlanBreakdownSection({ basis, dev, bd, view, onViewChange, onPic
       )}
       {isMuni && bd.reconcile && (
         <p className="pl-note pln-reconcile" id="plan-reconcile" role="note">
-          {L(`التسوية: مجموع البلديات + «غير موزع على البلديات» = الأمانة — المستهدف ${short(bd.reconcile.target.sum)} ${bd.reconcile.target.ok ? '=' : '≠'} ${fin(bd.reconcile.target.amanah) ? short(bd.reconcile.target.amanah) : '—'}${bd.reconcile.target.ok ? ' ✓' : ''}`, `Reconciliation: municipalities + “not distributed to municipalities” = the Amanah — target ${short(bd.reconcile.target.sum)} ${bd.reconcile.target.ok ? '=' : '≠'} ${fin(bd.reconcile.target.amanah) ? short(bd.reconcile.target.amanah) : '—'}${bd.reconcile.target.ok ? ' ✓' : ''}`)}
-          {' · '}{L(`المحصّل ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}${bd.reconcile.actual.ok ? ' ✓' : ''}`, `collected ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}${bd.reconcile.actual.ok ? ' ✓' : ''}`)}
+          {L(`التسوية: مجموع البلديات + «غير موزع على البلديات» = الأمانة — المستهدف ${short(bd.reconcile.target.sum)} ${bd.reconcile.target.ok ? '=' : '≠'} ${fin(bd.reconcile.target.amanah) ? short(bd.reconcile.target.amanah) : '—'}`, `Reconciliation: municipalities + “not distributed to municipalities” = the Amanah — target ${short(bd.reconcile.target.sum)} ${bd.reconcile.target.ok ? '=' : '≠'} ${fin(bd.reconcile.target.amanah) ? short(bd.reconcile.target.amanah) : '—'}`)}
+          {' · '}{L(`المحصّل ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}`, `collected ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}`)}
           {bd.reconcile.excess > 0 ? ` — ${L(`زيادة على مخصص الأمانة ${short(bd.reconcile.excess)}`, `exceeds the Amanah allocation by ${short(bd.reconcile.excess)}`)}` : ''}
         </p>
       )}

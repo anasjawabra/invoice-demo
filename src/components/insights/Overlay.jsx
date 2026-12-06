@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // The modal shell shared by the dashboard's ONE details panel (a side sheet; a full-screen sheet on phones) and the optional heatmap dialog:
 // role="dialog" aria-modal, focus moves in, Tab is trapped, Esc and the backdrop close it, focus returns to the opener, the page behind does not scroll.
 import React, { useEffect, useRef } from 'react';
@@ -28,7 +29,7 @@ export default function Overlay({ open, onClose, title, closeLabel, side = false
     <div className={`ins-ov${side ? ' ins-ov--side' : ''}`}>
       <div className="ins-ov__backdrop" onClick={onClose} aria-hidden="true" />
       <div ref={ref} id={id} className={`ins-ov__box ${className}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="ins-ov__head"><h2 className="ins-ov__title" tabIndex={-1} data-autofocus>{title}</h2><button type="button" className="ft-x ins-ov__x" aria-label={closeLabel} onClick={onClose}>×</button></div>
+        <div className="ins-ov__head"><h2 className="ins-ov__title" tabIndex={-1} data-autofocus>{title}</h2><button type="button" className="ft-x ins-ov__x" aria-label={closeLabel} onClick={onClose}><AppIcon name="close" size={16} /></button></div>
         <div className="ins-ov__body">{children}</div>
       </div>
     </div>

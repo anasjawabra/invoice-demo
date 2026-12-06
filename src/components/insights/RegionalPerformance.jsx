@@ -1,3 +1,5 @@
+import Select from '../ui/Select';
+import GlyphIcon from '../GlyphIcon';
 // «الأداء حسب المنطقة» — the ONE regional component of /insights: a compact «خريطة / جدول» toggle (ONLY the selected view is mounted), a compact metric selector, ONE legend, the «بدون إسناد جغرافي» card.
 // Both views read the SAME `regionalMetric` result (value · colour class · legend · card · table column), so switching the view or the metric can never make them disagree; the view and the metric survive each other.
 // A region (map) or a row (table) opens the page's ONE details panel through `onSelect`; the optional heatmap and the full comparison are opened from the «⋯» menu.
@@ -51,13 +53,13 @@ export default function RegionalPerformance({ dataset, initialView = 'map', init
             {[['map', L('خريطة', 'Map')], ['table', L('جدول', 'Table')]].map(([k, label]) => <button key={k} type="button" className={`ins-seg__b${st.view === k ? ' is-on' : ''}`} aria-pressed={st.view === k} onClick={() => dispatch({ type: 'view', view: k })}>{label}</button>)}
           </div>
           <label className="ins-metric"><span>{L('المقياس', 'Metric')}</span>
-            <select className="input" value={st.metric} onChange={(e) => dispatch({ type: 'metric', metric: e.target.value })} aria-label={L('المقياس المعروض', 'Metric shown')}>
+            <Select className="input" value={st.metric} onChange={(e) => dispatch({ type: 'metric', metric: e.target.value })} aria-label={L('المقياس المعروض', 'Metric shown')}>
               {REGIONAL_METRICS.map((id) => <option key={id} value={id}>{metricOptionText(id, lang)}</option>)}
-            </select>
+            </Select>
           </label>
           <InfoTip label={L('شرح المقياس', 'About this metric')}><b>{pick(res.metric.label, lang)}</b><br />{pick(res.legend.caption, lang)}<br />{pick(res.metric.basis, lang)}<br /><b>{L('نطاقات أداء التحصيل (ثابتة، وليست ترتيبًا بين المناطق)', 'Collection-performance bands (fixed, not a ranking of the regions)')}</b><ThresholdList rule={res.metric.rule} lang={lang} /></InfoTip>
           <span className="ins-menu" ref={wrap}>
-            <button type="button" ref={trig} className="btn btn-sm btn-ghost ins-menu__b" aria-haspopup="menu" aria-expanded={menu} aria-label={L('المزيد من الخيارات', 'More options')} onClick={() => setMenu((v) => !v)}>⋯</button>
+            <button type="button" ref={trig} className="btn btn-sm btn-ghost ins-menu__b" aria-haspopup="menu" aria-expanded={menu} aria-label={L('المزيد من الخيارات', 'More options')} onClick={() => setMenu((v) => !v)}><GlyphIcon glyph="⋯" /></button>
             {menu ? (
               <div className="ins-menu__list" role="menu">
                 <button type="button" role="menuitem" className="ins-menu__i" onClick={() => { setMenu(false); onOpenHeatmap(); }}>{L('مقارنة متقدمة: خريطة حرارية', 'Advanced comparison: heatmap')}</button>

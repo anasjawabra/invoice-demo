@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useI18n } from '../../context/I18nContext';
 import { useRevenue } from '../../context/RevenueContext';
 import HIcon from './HeaderIcons';
+import BrandMark from '../BrandMark';
 import LanguageSwitch from './LanguageSwitch';
 import ThemeToggle from './ThemeToggle';
 import { UserMenu, UserBlock } from './UserMenu';
@@ -53,7 +54,7 @@ export default function AppHeader({ drawerOpen, onToggleDrawer, menuBtnRef }) {
         )}
         {compact && (
           <NavLink to="/" className="hd-brand" aria-label={t('side_brand')}>
-            <span className="hd-brand__logo" aria-hidden="true">IB</span>
+            <BrandMark className="hd-brand__logo" />
             <span className="hd-brand__name">{t('side_brand')}</span>
           </NavLink>
         )}

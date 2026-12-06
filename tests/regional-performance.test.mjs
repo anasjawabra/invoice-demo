@@ -70,7 +70,7 @@ await ok('registry: EXACTLY four metrics, in the agreed order, with bilingual la
 
 await ok('the BANDS are ONE named constant = the documented PctScale: red < 40 · orange 40 to < 60 · yellow 60 to < 80 · green ≥ 80; boundaries 39.9 / 40 / 59.9 / 60 / 79.9 / 80; unavailable is never a band', () => {
   assert.deepEqual([...BANDS.COLLECTION_RATE_BANDS.cuts], [40, 60, 80]); assert.deepEqual(PCT_CUTS, [0.4, 0.6, 0.8], 'PctScale derives from the same constant');
-  assert.deepEqual(PCT_COLORS, ['#e53935', '#f4903b', '#fde85c', '#4caf2f'], 'the existing four colours, unchanged');
+  assert.deepEqual(PCT_COLORS, ['#FDA29B', '#FEC84B', '#FEF0C7', '#88D8AD'], 'DGA Error / Warning / Saudi Green map colours');
   assert.deepEqual(PCT_COLORS, [BANDS.CLASS_COLORS.critical, BANDS.CLASS_COLORS.attention, BANDS.CLASS_COLORS.slight, BANDS.CLASS_COLORS.ok]);
   const cls = (pct) => BANDS.classifyRate(pct / 100);
   assert.equal(cls(0), 'critical'); assert.equal(cls(39.9), 'critical'); assert.equal(cls(40), 'attention'); assert.equal(cls(59.9), 'attention'); assert.equal(cls(60), 'slight'); assert.equal(cls(79.9), 'slight'); assert.equal(cls(80), 'ok'); assert.equal(cls(100), 'ok'); assert.equal(cls(120), 'ok');
@@ -79,10 +79,10 @@ await ok('the BANDS are ONE named constant = the documented PctScale: red < 40 �
   // the same boundaries THROUGH the dataset (a region of net 1 000 and collected 399 / 400 / 599 / 600 / 799 / 800 — summed amounts) and a real legend
   const probe = (col) => { const ds = buildRegionalDataset({ snapshot: snapOfCells([cell('Riyadh Amanah', 'fines', { net: 1000, collected: col })]), prevSnapshot: null, comparison: { comparable: false } }); const r = rowOf(regionalMetric(ds, 'collectionRate'), 'SA-01'); return [r.status.cls, r.color.cls, r.color.fill]; };
   assert.deepEqual(probe(399).slice(0, 2), ['critical', 'critical']); assert.deepEqual(probe(400).slice(0, 2), ['attention', 'attention']); assert.deepEqual(probe(599)[0], 'attention'); assert.deepEqual(probe(600)[0], 'slight'); assert.deepEqual(probe(799)[0], 'slight'); assert.deepEqual(probe(800)[0], 'ok');
-  assert.equal(probe(399)[2], '#e53935'); assert.equal(probe(400)[2], '#f4903b'); assert.equal(probe(600)[2], '#fde85c'); assert.equal(probe(800)[2], '#4caf2f');
+  assert.equal(probe(399)[2], '#FDA29B'); assert.equal(probe(400)[2], '#FEC84B'); assert.equal(probe(600)[2], '#FEF0C7'); assert.equal(probe(800)[2], '#88D8AD');
   const L = buildLegend('collectionRate'); assert.deepEqual(L.buckets.map((b) => b.cls), ['critical', 'attention', 'slight', 'ok']); assert.deepEqual(L.buckets.map((b) => b.label.ar), ['أقل من 40%', '40% إلى أقل من 60%', '60% إلى أقل من 80%', '80% فأكثر']); assert.deepEqual(L.buckets.map((b) => b.label.en), ['Below 40%', '40% to under 60%', '60% to under 80%', '80% and above']);
   assert.deepEqual(L.buckets.map((b) => b.glyph), ['▼▼', '▼', '◐', '✓']); assert.equal(L.na.glyph, '○'); assert.ok(L.buckets.every((b) => b.name.ar && b.name.en));
-  assert.equal(colorOf(L, null).bucket, null); assert.equal(colorOf(L, null).fill, null); assert.equal(colorOf(L, 0.8).fill, '#4caf2f'); assert.equal(colorOf(L, 0.399).cls, 'critical');
+  assert.equal(colorOf(L, null).bucket, null); assert.equal(colorOf(L, null).fill, null); assert.equal(colorOf(L, 0.8).fill, '#88D8AD'); assert.equal(colorOf(L, 0.399).cls, 'critical');
   assert.equal(L.bandsTitle.ar, 'نطاقات أداء التحصيل'); assert.equal(L.bandsTitle.en, 'Collection-performance bands');
 });
 
@@ -100,7 +100,7 @@ await ok('«المحصّل»: the VALUE is the collected amount, the COLOUR is t
   const a = rowOf(res, 'SA-01'); const b = rowOf(res, 'SA-14'); const c = rowOf(res, 'SA-09');
   assert.equal(a.value, 2e9); assert.equal(b.value, 1e9); assert.equal(c.value, 1.2e9, 'the displayed value stays the collected amount');
   assert.deepEqual(res.rows.map((r) => r.key).slice(0, 3), ['SA-01', 'SA-09', 'SA-14'], 'listed by amount (display order only)');
-  assert.equal(a.status.cls, 'critical', 'Riyadh: 2.0bn but a 20 % rate ⇒ red'); assert.equal(a.color.fill, '#e53935');
+  assert.equal(a.status.cls, 'critical', 'Riyadh: 2.0bn but a 20 % rate ⇒ red'); assert.equal(a.color.fill, '#FDA29B');
   assert.equal(b.status.cls, 'ok', 'Asir: 1.0bn at a 90.9 % rate ⇒ green'); assert.equal(c.status.cls, 'slight', 'Jazan: exactly 60.0 % ⇒ yellow');
   assert.ok(a.facts.rate < b.facts.rate, 'the RATE order is the opposite of the amount order'); assert.ok(near(a.facts.rate, 0.2, 1e-12));
   assert.equal(res.legend.rule, 'rate'); assert.equal(res.legend.caption.ar, 'القيمة: المحصّل · اللون: نسبة التحصيل من صافي المفوتر');
@@ -261,6 +261,25 @@ await ok('reconciliation on NARROWER scopes — one Amanah · a source filter ·
   // loadRegionalDataset never trusts a STALE page snapshot: a snapshot of another scope is replaced by the page scope’s own
   const stale = { ...mu, snapshot: scopes[0][1].snapshot, prevSnapshot: scopes[0][1].prevSnapshot, comparison: scopes[0][1].comparison };
   const fixed = await loadRegionalDataset(stale); assert.ok(near(fixed.total.cur.collected, mu.snapshot.totals.collected), 'reloaded for rev.scopeEff, not the stale national snapshot');
+});
+
+await ok('collection shares reconcile to 100% using the filtered authorised total, including unattributed collections; zero total is unavailable', () => {
+  const restricted = buildRegionalDataset({ snapshot: snapOfCells(CUR), prevSnapshot: null, comparison: { comparable: false }, authorisedKeys: ['Riyadh Amanah', 'Asir Amanah'] });
+  for (const ds of [SYN, restricted, ...scopes.map((s) => s[2])]) {
+    for (const id of REGIONAL_METRICS) {
+      const res = regionalMetric(ds, id); const rows = [...res.rows, ...(res.unattributed ? [res.unattributed] : [])];
+      assert.ok(near(rows.reduce((s, r) => s + r.facts.collectionShare, 0), 1));
+      for (const r of rows) assert.ok(near(r.facts.collectionShare, r.facts.collected / ds.total.cur.collected));
+      assert.equal(res.total.facts.collectionShare, 1);
+    }
+  }
+  assert.ok(near(rowOf(regionalMetric(SYN, 'collected'), 'SA-01').facts.collectionShare, 2e9 / 4.7e9), 'unattributed stays in the denominator');
+  assert.ok(near(rowOf(regionalMetric(restricted, 'collected'), 'SA-01').facts.collectionShare, 2 / 3), 'unauthorised collections are outside the denominator');
+  const zero = buildRegionalDataset({ snapshot: snapOfCells([cell('Riyadh Amanah', 'fines', { net: 100, collected: 0 })]), prevSnapshot: null, comparison: { comparable: false } });
+  const z = regionalMetric(zero, 'collected');
+  assert.equal(z.rows[0].facts.collectionShare, null); assert.equal(z.total.facts.collectionShare, null);
+  const actualZero = buildRegionalDataset({ snapshot: snapOfCells([cell('Riyadh Amanah', 'fines', { net: 100, collected: 0 }), cell('Asir Amanah', 'fines', { net: 100, collected: 100 })]), prevSnapshot: null, comparison: { comparable: false } });
+  assert.equal(rowOf(regionalMetric(actualZero, 'collected'), 'SA-01').facts.collectionShare, 0, 'zero collected with a positive total is a real 0%');
 });
 
 await ok('authorisation — a restricted viewer’s dataset contains no unauthorised entity: names, keys, regions and raw rows (server narrowing AND the client cut)', async () => {

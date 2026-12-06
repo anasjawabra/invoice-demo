@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useAccess } from '../../../context/AuthContext';
 import { referenceViewFor } from '../../../data/plans/planStore';
 import { normalizeContent } from '../../../data/plans/planRules';
+import { hasPlanPreviewInputs } from '../planUi';
 import { viewScopeOf } from '../../../data/plans/planAccess';
 import { municipalitiesOf } from '../../../data/amanahHierarchy';
 import { Icon, Notice, Overlay, useTx } from './editorBits';
@@ -27,11 +28,12 @@ export default function PlanEditor(props) {
   return <EditorShell {...props} />;
 }
 
-export function EditorShell({ plan = null, content: contentProp, baseContent = null, onContentChange, viewScope, initialTab = 'basics', readOnlyReason = null, onClose, access: accessProp, referenceView: refProp, validation = null }) {
+export function EditorShell({ plan = null, creating = false, onPreview, content: contentProp, baseContent = null, onContentChange, viewScope, initialTab = 'basics', readOnlyReason = null, onClose, access: accessProp, referenceView: refProp, validation = null }) {
   const { tx, lang, ar } = useTx();
   const acc = useAccess();
   const access = useMemo(() => accessProp || { geoScope: acc.effectiveScope ? acc.effectiveScope('planning') : acc.geoScope, readOnly: !!acc.readOnly }, [accessProp, acc]);
   const content = useMemo(() => workingCopy(contentProp), [contentProp]);
+  const canPreview = hasPlanPreviewInputs(content);
   const ref = useRef(content); ref.current = content;
   const [tab, setTab] = useState(TAB_IDS.includes(initialTab) ? initialTab : 'basics');
   const [dialog, setDialog] = useState(null); // { kind, entityKey }
@@ -68,7 +70,7 @@ export function EditorShell({ plan = null, content: contentProp, baseContent = n
 
   return (
     <>
-      <Overlay variant="panel" size="xl" title={tx('editor.title')} subtitle={<bdi>{content.name || tx('editor.untitled')}</bdi>} onClose={onClose} className="pe-panel"
+      <Overlay variant="panel" size="xl" title={tx(creating ? 'editor.createTitle' : 'editor.title')} subtitle={<bdi>{content.name || tx('editor.untitled')}</bdi>} onClose={onClose} className="pe-panel"
         footer={(
           <>
             {canEdit && hard.errors.length > 0 && (
@@ -78,14 +80,14 @@ export function EditorShell({ plan = null, content: contentProp, baseContent = n
               </div>
             )}
             <div className="pe-foot">
-              <div className="pe-foot__status">{tx('foot.liveNote')}</div>
-              <div className="pe-foot__btns"><button type="button" className="btn btn-primary" onClick={onClose}>{tx('foot.close')}</button></div>
+              <div className="pe-foot__status">{tx(creating ? 'foot.createNote' : 'foot.liveNote')}</div>
+              <div className="pe-foot__btns">{creating ? <><button type="button" className="btn" onClick={onClose}>{tx('common.cancel')}</button><button type="button" className="btn btn-primary" disabled={!canPreview} onClick={onPreview}>{tx('foot.preview')}</button></> : <button type="button" className="btn btn-primary" onClick={onClose}>{tx('foot.close')}</button>}</div>
             </div>
           </>
         )}>
         {!canEdit && <Notice kind="warn" title={tx('editor.readOnlyTitle')} className="pe-banner"><Icon name="lock" size={14} /> {reason}</Notice>}
         {!vs.isDefault && <Notice kind="info" className="pe-banner">{tx('editor.viewScope', { amanah: entityName(vs.amanah, lang), muni: muniLabel })}</Notice>}
-        {(canEdit || validation) && <ValidationPanel checks={canEdit ? checks.checks : []} serverValidation={validation} tx={tx} lang={lang} canEdit={canEdit} onGoto={setTab} onAction={goAction} />}
+        {(!creating || canPreview) && (canEdit || validation) && <ValidationPanel checks={canEdit ? checks.checks : []} serverValidation={validation} tx={tx} lang={lang} canEdit={canEdit} onGoto={setTab} onAction={goAction} />}
         <div className="pe-tabs" role="tablist" aria-label={tx('editor.tabs')} onKeyDown={onTabKey}>
           {TAB_IDS.map((id) => (
             <button key={id} ref={(el) => { tabRefs.current[id] = el; }} type="button" role="tab" id={`pe-tab-${id}`} aria-selected={tab === id ? 'true' : 'false'} aria-controls={`pe-panel-${id}`} tabIndex={tab === id ? 0 : -1} data-autofocus={tab === id ? '' : undefined}

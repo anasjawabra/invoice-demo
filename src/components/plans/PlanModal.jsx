@@ -1,3 +1,4 @@
+import AppIcon from '../AppIcon';
 // A small modal dialog for the plans pages (create · copy · archive · restore · reference). role=dialog + aria-modal (Layout's global handler traps Tab), Escape closes, focus goes to the first control
 // ([data-autofocus] or the dialog) and returns to the opener on close. Logical CSS only (RTL / LTR); styled by src/styles/plans.css (.pln-*).
 import React, { useEffect, useId, useRef } from 'react';
@@ -19,7 +20,7 @@ export default function PlanModal({ title, subtitle, onClose, children, footer, 
       <div ref={ref} className={`pln-dialog pln-dialog--${size}`} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
         <header className="pln-dialog__head">
           <div><h2 id={id} className="pln-dialog__title">{title}</h2>{subtitle && <div className="pln-dialog__sub">{subtitle}</div>}</div>
-          {dismissible && <button type="button" className="pln-x" onClick={onClose} aria-label={L('إغلاق', 'Close')}>×</button>}
+          {dismissible && <button type="button" className="pln-x" onClick={onClose} aria-label={L('إغلاق', 'Close')}><AppIcon name="close" size={16} /></button>}
         </header>
         <div className="pln-dialog__body">{children}</div>
         {footer && <footer className="pln-dialog__foot">{footer}</footer>}

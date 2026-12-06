@@ -1,3 +1,4 @@
+import GlyphIcon from '../GlyphIcon';
 import React, { useMemo, useState } from 'react';
 import { useL } from '../../utils/bi';
 import { shownActor } from '../../utils/actor';
@@ -126,7 +127,7 @@ function FieldCard({ r, active, onJump, canReview, onReview }) {
         <details className="sd-history">
           <summary>{L(`History (${r.history.length})`, `السجل (${r.history.length})`)}</summary>
           <div>{L('Original extracted value (never changed)', 'القيمة الأصلية المستخرجة (لا تتغيّر)')}: <b dir={dirText}>{r.original?.value != null ? displayValue(r.def.kind, r.original.value) : B(MISSING_IN_DOC)}</b></div>
-          <ol>{r.history.map((h) => <li key={h.n}><span dir="ltr">{fmtRiyadh(h.at)}</span> — {shownActor(h.by)} — <b>{B(ACTION_TEXT[h.action])}</b>{h.value != null ? <> → <span dir={dirText}>{displayValue(r.def.kind, h.value)}</span></> : null}{h.note ? <> — {h.note}</> : null}</li>)}</ol>
+          <ol>{r.history.map((h) => <li key={h.n}><span dir="ltr">{fmtRiyadh(h.at)}</span> — {shownActor(h.by)} — <b>{B(ACTION_TEXT[h.action])}</b>{h.value != null ? <> <GlyphIcon glyph="→" /> <span dir={dirText}>{displayValue(r.def.kind, h.value)}</span></> : null}{h.note ? <> — {h.note}</> : null}</li>)}</ol>
         </details>
       )}
     </div>
