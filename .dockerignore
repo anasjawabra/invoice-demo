@@ -1,0 +1,25 @@
+# git
+.git
+.gitignore
+
+# docker自身
+Dockerfile
+.dockerignore
+
+# 编辑器/IDE
+.vscode
+.idea
+
+# Dependencies and bundles must be built inside the Linux build stage.
+node_modules
+dist
+dist-server
+api/_handler.mjs
+.test-build
+.audit-artifacts
+scratch
+
+# 其他
+*.md
+*.log
+tmp

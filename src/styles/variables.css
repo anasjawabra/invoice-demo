@@ -5,16 +5,21 @@
      ========================================================== */
 
   /* Brand */
-  --primary: #1B8354;    /* brand green */
+  --brand-green: #1B8354;
+  --brand-green-hover: #166A45;
+  --brand-green-deep: #074D31; /* Platforms Code: Background/background-SA-Flag → Colors/Green/900 */
+  --on-brand: #FFFFFF;
+  --primary: #1B8354; /* DGA Saudi Green 600 */    /* brand green */
   --primary-2: #166A45;  /* green hover (darker) */
-  --primary-light: #54C08A;
-  --on-primary: #FFFFFF;
-  --focus-ring: #175CD3;
-  --accent: #1B8354;
-  --secondary: #175CD3;  /* semantic information blue */
+  --primary-light: #25935F; /* lighter green, used for glow/hover accents */
+  --accent: #166A45;     /* mint accent, page-title color */
+  --secondary: #175CD3;  /* blue, desaturated to sit beside the green-dominant palette */
   --success: #067647;
   --warning: #B54708;
-  --danger: #B42318;
+  --danger: #D92D20;
+  --danger-text: #B42318; /* DGA Error 700 — AA on light grounds for small text */
+  --focus-ring: #166A45; /* DGA SA 700: 7:1 on white */
+  --ink-ok: #166A45; /* green TEXT on pale tints (the brand green fails AA there: 4.2:1) */
   --low: #6C737F;        /* 4th neutral "no/low data" status */
 
   /* Text */
@@ -24,62 +29,28 @@
   --txt-mute: #4D5761;
   --txt-mute-2: #6C737F;
 
-  /* Neutral and semantic surfaces. */
-  --neutral-25: #FCFCFD;
-  --neutral-50: #F9FAFB;
-  --neutral-100: #F3F4F6;
-  --neutral-200: #E5E7EB;
-  --neutral-300: #D2D6DB;
-  --neutral-400: #9DA4AE;
-  --neutral-500: #6C737F;
-  --neutral-600: #4D5761;
-  --neutral-700: #384250;
-  --neutral-800: #1F2A37;
-  --neutral-900: #111927;
-  --neutral-950: #0D121C;
-  --surface-subtle: var(--neutral-50);
-  --surface-muted: var(--neutral-100);
-  --surface-primary-subtle: #F3FCF6;
-  --surface-info-subtle: #F5FAFF;
-  --surface-success-subtle: #ECFDF3;
-  --surface-warning-subtle: #FFFAE8;
-  --surface-danger-subtle: #FEF3F2;
-  --surface-disabled: #F3F4F6;
-  --surface-overlay: rgba(17, 25, 39, 0.42);
-  --primary-soft: rgba(27, 131, 84, 0.08);
-  --primary-soft-hover: rgba(27, 131, 84, 0.12);
-  --primary-border: rgba(27, 131, 84, 0.30);
-  --info-soft: rgba(23, 92, 211, 0.08);
-  --warning-soft: rgba(181, 71, 8, 0.08);
-  --danger-soft: rgba(180, 35, 24, 0.08);
-  --text-warning: #B54708;
-  --text-danger: #B42318;
-  --chart-text: #4D5761;
-  --chart-grid: rgba(17, 25, 39, 0.08);
-  --skeleton-shimmer: rgba(255, 255, 255, 0.65);
-
   /* Surfaces / backgrounds */
-  --bg-0: #F9FAFB;    /* DGA neutral page background */
-  --bg-0-rgb: 249, 250, 251;
+  --bg-0: #F3F4F6;    /* page background base */
+  --bg-0-rgb: 243, 244, 246;
   --bg-1: #FFFFFF;
   --bg-2: #FFFFFF;
-  --panel: #FFFFFF;
+  --panel: #FFFFFF;   /* glassy card fill */
   --panel-solid: #FFFFFF;
-  --appbg: #F9FAFB;
+  --appbg: #F3F4F6; /* flat page ground (DGA Gray 100) */
 
   /* Aliases consumed by global.css (previously dark var names) */
-  --bg: #F9FAFB;
+  --bg: #F3F4F6;
   --surface: #FFFFFF;
   --card: #FFFFFF;
 
   /* Lines / borders — brand-tinted hairlines */
-  --line: var(--neutral-200);
-  --line-strong: var(--neutral-300);
+  --line: #E5E7EB;
+  --line-strong: #D2D6DB;
 
   /* Elevation — reference cards are flat/glassy, not elevated */
-  --shadow: 0 1px 2px rgba(16, 24, 20, 0.04);
-  --shadow-soft: 0 2px 8px rgba(16, 24, 20, 0.06);
-  --glow-primary: 0 8px 20px rgba(27, 131, 84, 0.20);
+  --shadow: none;
+  --shadow-soft: 0 1px 4px rgba(0, 0, 0, 0.05);
+  --glow-primary: 0 8px 24px -8px rgba(0, 0, 0, 0.5), 0 0 18px -6px rgba(94, 234, 212, 0.5);
 
   /* Legacy color aliases used across markup / inline styles / JS */
   --teal: var(--primary);
@@ -89,77 +60,33 @@
   --green: var(--success);
   --red: var(--danger);
   --orange: #B54708;
-  --purple: #6B57A6;
+  --purple: #384250;
   --blue: var(--secondary);
   --grey: var(--low);
 
+  /* Shared component geometry: project density on the PDF's 4px grid. */
+  --control-height: 36px;
+  --control-font-size: 13px;
+  --control-padding: 12px;
+  --control-arrow-size: 16px;
+  --action-height: var(--control-height);
+  --action-font-size: var(--control-font-size);
+  --action-padding: 16px;
+
   /* Geometry */
-  --radius: 8px;        /* cards / panels */
-  --radius-sm: 6px;     /* inputs */
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-featured: 24px;
+  --radius: 12px;       /* cards / panels */
+  --radius-sm: 8px;    /* inputs and small panels; audited controls override locally */
   --radius-pill: 999px; /* buttons / badges / tabs */
 
-  /* Platforms Code spacing scale (px-authoritative). */
-  --spacing-none: 0;
-  --spacing-xxs: 4px;
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 8px;
-  --spacing-lg: 12px;
-  --spacing-xl: 16px;
-  --spacing-2xl: 20px;
-  --spacing-3xl: 24px;
-  --spacing-4xl: 32px;
-  --spacing-5xl: 40px;
-  --spacing-6xl: 48px;
-  --spacing-7xl: 64px;
-  --spacing-8xl: 80px;
-  --spacing-9xl: 96px;
-  --spacing-10xl: 128px;
-  --spacing-11xl: 160px;
-
-  /* Compact aliases used by the existing application. */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-
-  /* Platforms Code responsive container guidance. */
-  --container-max: 1280px;
-  --container-padding-mobile: 16px;
-  --container-padding-desktop: 32px;
-  --paragraph-max: 720px;
-  --breakpoint-sm: 600px;
-  --breakpoint-md: 960px;
-  --breakpoint-lg: 1280px;
-
-  /* Typography scale. */
-  --text-2xs: 12px;
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-md: 16px;
-  --text-lg: 18px;
-  --text-xl: 20px;
-  --display-xs: 24px;
-  --display-sm: 30px;
-  --display-md: 36px;
-
-  /* Font stacks — IBM Plex Sans Arabic/Mono for the new look, falling back to the
-     existing system stack so Latin/Arabic pick up the new face while Chinese text
-     (which IBM Plex Sans Arabic has no glyphs for) silently falls through per-glyph
-     to the CJK system fonts already in the stack. */
+  /* English uses IBM Plex Sans; the Arabic language selector below switches families. */
   --font: 'IBM Plex Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
           'Helvetica Neue', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI Historic',
-          'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
           sans-serif;
-  --num: 'IBM Plex Mono', var(--font), ui-monospace, monospace;
+  --num: var(--font); /* one family; tabular figures come from font-variant-numeric */
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  :root { --control-height: 44px; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -167,49 +94,21 @@
     --primary: #2f9d67;
     --primary-2: #3fb47a;
     --primary-light: #4bcf8e;
-    --on-primary: #07130C;
-    --focus-ring: #73C7F0;
     --accent: #35c996;
     --secondary: #4FA3D1;
     --success: #5fb85f;
     --warning: #d1a53d;
     --danger: #e08a85;
+    --danger-text: #F97066; /* DGA Error 400 — AA on dark grounds */
+    --focus-ring: #88D8AD; /* DGA SA 300 on dark grounds */
+    --ink-ok: #88D8AD;
     --low: #6b7a72;
 
     --heading: #eaf6ef;
     --txt: #d7ece1;
     --txt-dim: #b7d6c6;
     --txt-mute: #8fac9c;
-    --txt-mute-2: #8FAC9C;
-
-    --neutral-25: #0F1913;
-    --neutral-50: #132019;
-    --neutral-100: #192820;
-    --neutral-200: #294236;
-    --neutral-300: #3B5A4A;
-    --neutral-500: #8FAC9C;
-    --neutral-700: #C0D8CC;
-    --neutral-900: #F0F7F3;
-    --surface-subtle: var(--neutral-50);
-    --surface-muted: var(--neutral-100);
-    --surface-primary-subtle: #123021;
-    --surface-info-subtle: #102B3A;
-    --surface-success-subtle: #183A24;
-    --surface-warning-subtle: #332A13;
-    --surface-danger-subtle: #351D1D;
-    --surface-disabled: #1B2921;
-    --surface-overlay: rgba(0, 0, 0, 0.62);
-    --primary-soft: rgba(47, 157, 103, 0.12);
-    --primary-soft-hover: rgba(47, 157, 103, 0.18);
-    --primary-border: rgba(47, 157, 103, 0.38);
-    --info-soft: rgba(79, 163, 209, 0.14);
-    --warning-soft: rgba(209, 165, 61, 0.14);
-    --danger-soft: rgba(224, 138, 133, 0.14);
-    --text-warning: #F4C46B;
-    --text-danger: #FDA29B;
-    --chart-text: #A7C1B4;
-    --chart-grid: rgba(215, 236, 225, 0.12);
-    --skeleton-shimmer: rgba(143, 172, 156, 0.20);
+    --txt-mute-2: #7a9689;
 
     --bg-0: #0d1712;
     --bg-0-rgb: 13, 23, 18;
@@ -226,9 +125,6 @@
     --line: rgba(95, 184, 140, 0.22);
     --line-strong: rgba(95, 184, 140, 0.38);
 
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-    --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.26);
-
     --orange: #c98a3d;
     --purple: #a396d6;
     --grey: var(--low);
@@ -239,49 +135,21 @@
   --primary: #2f9d67;
   --primary-2: #3fb47a;
   --primary-light: #4bcf8e;
-  --on-primary: #07130C;
-  --focus-ring: #73C7F0;
   --accent: #35c996;
   --secondary: #4FA3D1;
   --success: #5fb85f;
   --warning: #d1a53d;
   --danger: #e08a85;
+  --danger-text: #F97066; /* DGA Error 400 — AA on dark grounds */
+  --focus-ring: #88D8AD; /* DGA SA 300 on dark grounds */
+  --ink-ok: #88D8AD;
   --low: #6b7a72;
 
   --heading: #eaf6ef;
   --txt: #d7ece1;
   --txt-dim: #b7d6c6;
   --txt-mute: #8fac9c;
-  --txt-mute-2: #8FAC9C;
-
-  --neutral-25: #0F1913;
-  --neutral-50: #132019;
-  --neutral-100: #192820;
-  --neutral-200: #294236;
-  --neutral-300: #3B5A4A;
-  --neutral-500: #8FAC9C;
-  --neutral-700: #C0D8CC;
-  --neutral-900: #F0F7F3;
-  --surface-subtle: var(--neutral-50);
-  --surface-muted: var(--neutral-100);
-  --surface-primary-subtle: #123021;
-  --surface-info-subtle: #102B3A;
-  --surface-success-subtle: #183A24;
-  --surface-warning-subtle: #332A13;
-  --surface-danger-subtle: #351D1D;
-  --surface-disabled: #1B2921;
-  --surface-overlay: rgba(0, 0, 0, 0.62);
-  --primary-soft: rgba(47, 157, 103, 0.12);
-  --primary-soft-hover: rgba(47, 157, 103, 0.18);
-  --primary-border: rgba(47, 157, 103, 0.38);
-  --info-soft: rgba(79, 163, 209, 0.14);
-  --warning-soft: rgba(209, 165, 61, 0.14);
-  --danger-soft: rgba(224, 138, 133, 0.14);
-  --text-warning: #F4C46B;
-  --text-danger: #FDA29B;
-  --chart-text: #A7C1B4;
-  --chart-grid: rgba(215, 236, 225, 0.12);
-  --skeleton-shimmer: rgba(143, 172, 156, 0.20);
+  --txt-mute-2: #7a9689;
 
   --bg-0: #0d1712;
   --bg-0-rgb: 13, 23, 18;
@@ -298,10 +166,10 @@
   --line: rgba(95, 184, 140, 0.22);
   --line-strong: rgba(95, 184, 140, 0.38);
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.26);
-
   --orange: #c98a3d;
   --purple: #a396d6;
   --grey: var(--low);
 }
+
+:root:lang(ar) { --font: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif; }
+:root { --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --text-small: 12px; --text-body: 14px; --text-title: 20px; }

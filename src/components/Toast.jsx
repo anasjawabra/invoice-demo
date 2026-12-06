@@ -1,8 +1,6 @@
+import AppIcon from './AppIcon';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Alert02Icon, Cancel01Icon, CheckmarkCircle02Icon, InformationCircleIcon } from '@hugeicons/core-free-icons';
-import UIIcon from './UIIcon';
-import { useI18n } from '../context/I18nContext';
 
 const ToastContext = createContext(null);
 
@@ -13,31 +11,30 @@ function uid() {
 function iconFor(type) {
   switch (type) {
     case 'success':
-      return CheckmarkCircle02Icon;
+      return <AppIcon name="check" size={20} />;
     case 'error':
-      return Alert02Icon;
+      return <AppIcon name="risk" size={20} />;
     case 'warning':
-      return Alert02Icon;
+      return <AppIcon name="risk" size={20} />;
     default:
-      return InformationCircleIcon;
+      return <AppIcon name="info" size={20} />;
   }
 }
 
 function iconBg(type) {
   switch (type) {
     case 'success':
-      return { background: 'var(--surface-success-subtle)', color: 'var(--success)' };
+      return { background: 'rgba(71, 205, 137, 0.16)', color: 'var(--green)' };
     case 'error':
-      return { background: 'var(--surface-danger-subtle)', color: 'var(--danger)' };
+      return { background: 'rgba(249, 112, 102, 0.14)', color: 'var(--red)' };
     case 'warning':
-      return { background: 'var(--surface-warning-subtle)', color: 'var(--text-warning)' };
+      return { background: 'rgba(253, 176, 34, 0.14)', color: 'var(--orange)' };
     default:
-      return { background: 'var(--surface-info-subtle)', color: 'var(--secondary)' };
+      return { background: 'rgba(83, 177, 253, 0.12)', color: 'var(--blue)' };
   }
 }
 
 export function ToastProvider({ children }) {
-  const { t: translate } = useI18n();
   const [items, setItems] = useState([]);
   const timers = useRef(new Map());
 
@@ -57,7 +54,7 @@ export function ToastProvider({ children }) {
     const item = {
       id,
       type: toast?.type || 'info',
-      title: toast?.title || translate(`toast_${toast?.type === 'warning' ? 'warning' : toast?.type === 'success' ? 'success' : toast?.type === 'error' ? 'error' : 'notice'}`),
+      title: toast?.title || (toast?.type === 'success' ? 'Success' : toast?.type === 'error' ? 'Error' : 'Notice'),
       message: toast?.message || '',
       duration
     };
@@ -68,16 +65,16 @@ export function ToastProvider({ children }) {
     timers.current.set(id, tm);
 
     return id;
-  }, [remove, translate]);
+  }, [remove]);
 
   const api = useMemo(() => {
     return {
       push,
       remove,
-      success: (message, opts) => push({ type: 'success', title: opts?.title, message, duration: opts?.duration }),
-      error: (message, opts) => push({ type: 'error', title: opts?.title, message, duration: opts?.duration }),
-      info: (message, opts) => push({ type: 'info', title: opts?.title, message, duration: opts?.duration }),
-      warning: (message, opts) => push({ type: 'warning', title: opts?.title, message, duration: opts?.duration })
+      success: (message, opts) => push({ type: 'success', title: opts?.title || 'Success', message, duration: opts?.duration }),
+      error: (message, opts) => push({ type: 'error', title: opts?.title || 'Error', message, duration: opts?.duration }),
+      info: (message, opts) => push({ type: 'info', title: opts?.title || 'Notice', message, duration: opts?.duration }),
+      warning: (message, opts) => push({ type: 'warning', title: opts?.title || 'Warning', message, duration: opts?.duration })
     };
   }, [push]);
 
@@ -92,14 +89,14 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       {createPortal(
-        <div className="toast-stack" role="region" aria-label={translate('notif')}>
+        <div className="toast-stack" role="region" aria-label="Notifications">
           {items.map((t) => {
             const bg = iconBg(t.type);
             return (
               <div key={t.id} className="toast" role="status" onClick={() => remove(t.id)}>
                 <div className="toast__inner">
                   <div className="toast__icon" style={{ background: bg.background, color: bg.color }}>
-                    <UIIcon icon={iconFor(t.type)} size={20} />
+                    {iconFor(t.type)}
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <div className="toast__title">{t.title}</div>
@@ -112,10 +109,10 @@ export function ToastProvider({ children }) {
                       e.stopPropagation();
                       remove(t.id);
                     }}
-                    aria-label={translate('close')}
+                    aria-label="Close"
                     type="button"
                   >
-                    <UIIcon icon={Cancel01Icon} size={18} />
+                    <AppIcon name="close" size={16} />
                   </button>
                 </div>
                 <div className="toast__bar">

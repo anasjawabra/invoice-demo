@@ -1,247 +1,146 @@
-import React, { useMemo } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { trapTab } from '../utils/modalFocus';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useI18n } from '../context/I18nContext';
-import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
-import { ORGS } from '../data/mock';
-import { ToastProvider, useToast } from './Toast';
+import { useAccess } from '../context/AuthContext';
+import { filterNav, canOpenSettings } from '../data/accessModel';
+import { riyadhToday, DEMO_TODAY, IS_TIME_TRAVEL } from '../data/clock';
+import { ToastProvider } from './Toast';
+import AppHeader from './header/AppHeader';
+import AppIcon from './AppIcon';
 import FloatingAssistantButton from './FloatingAssistantButton';
-import UIIcon from './UIIcon';
-import {
-  Analytics01Icon,
-  ChartLineData01Icon,
-  Chatting01Icon,
-  DashboardSquare01Icon,
-  File02Icon,
-  Invoice01Icon,
-  Moon02Icon,
-  Notification03Icon,
-  SecurityCheckIcon,
-  Sun03Icon,
-  Target01Icon
-} from '@hugeicons/core-free-icons';
+import BrandMark from './BrandMark';
+import AnalysisHost from './analysis/AnalysisHost';
+import { FurasAvailabilityProvider, useFurasAvailability } from '../context/FurasAvailabilityContext';
+import { useFitTables } from '../utils/fitTables';
 
-const ICONS = {
-  dashboard: DashboardSquare01Icon,
-  invoices: Invoice01Icon,
-  risk: SecurityCheckIcon,
-  collection: ChartLineData01Icon,
-  assistant: Chatting01Icon,
-  'smart-reports': File02Icon,
-  'what-if': Analytics01Icon,
-  'decision-room': Target01Icon,
-  bell: Notification03Icon,
-  sun: Sun03Icon,
-  moon: Moon02Icon
-};
-
-function Icon({ name }) {
-  return <UIIcon icon={ICONS[name] || DashboardSquare01Icon} />;
-}
+function Icon({ name }) { return <AppIcon name={name} size={18} className={name === 'chevrons' ? 'sb-chev' : undefined} />; }
 
 function LayoutInner() {
-  const { t, lang, setLang, T, isRtl } = useI18n();
-  const { user, orgScoped, logout, switchOrg } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const toast = useToast();
-  const nav = useNavigate();
+  const furasAvailability = useFurasAvailability();
+  const { t, lang } = useI18n();
+  // D-12: «today» is read once when the page loads; a tab left open past midnight (Riyadh) says so instead of silently showing yesterday
+  const [dayChanged, setDayChanged] = useState(false);
+  useEffect(() => { const check = () => { if (!IS_TIME_TRAVEL && riyadhToday() !== DEMO_TODAY) setDayChanged(true); }; check(); const id = setInterval(check, 300000); document.addEventListener('visibilitychange', check); window.addEventListener('focus', check); return () => { clearInterval(id); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); }; }, []);
   const loc = useLocation();
+  // after a route change, keyboard / screen-reader focus moves to the new page's heading (not on the first load, and not when only the query changes)
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    if (firstRoute.current) { firstRoute.current = false; return undefined; }
+    let tries = 0; let t = null;
+    const move = () => { const h = document.querySelector('main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } else if (tries < 12) { tries += 1; t = window.setTimeout(move, 100); } }; // the heading may appear after the data loads
+    t = window.setTimeout(move, 30);
+    return () => window.clearTimeout(t);
+  }, [loc.pathname]);
+  useFitTables(); // a table that cannot fit the page becomes stacked cards instead of scrolling sideways
+  useEffect(() => { document.addEventListener('keydown', trapTab); return () => document.removeEventListener('keydown', trapTab); }, []);
 
-  const org = user?.org || ORGS[0];
+  // main navigation: «Daily operations» grouping — group labels are plain headings (not links, not collapsible); every page is its own row.
+  // Only the pages the person may open are listed (the module of each page: src/data/accessModel.js ROUTE_PERMISSIONS); a group with no page disappears.
+  const access = useAccess();
+  const groups = useMemo(() => {
+    const labels = {
+      '/insights': t('nav_insights'), '/decisions': lang === 'ar' ? 'غرفة القرارات' : 'Decision room',
+      '/collection': t('nav_collection_worklist'), '/invoices': t('invoices'), '/enforcement': lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement orders management',
+      '/exclusions': lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusions management', '/contracts': t('nav_contracts'),
+      '/planning': t('nav_planning'), '/smart-reports': lang === 'ar' ? 'التقارير الذكية' : 'Smart reports', '/products': lang === 'ar' ? 'مصادر البيانات' : 'Data Sources'
+    };
+    return filterNav(access.can).map((g) => ({ key: g.key, label: lang === 'ar' ? g.ar : g.en, items: g.items.map((it) => ({ to: it.to, icon: it.icon, label: labels[it.to] || it.to })) }));
+  }, [t, lang, access.can]);
+  // system configuration and administration (metric definitions, users, roles) is its own, rarely used area — not one of the daily operational pages
+  const settingsTab = { to: '/settings', icon: 'settings', label: t('nav_system_settings') };
+  const showSettings = canOpenSettings(access.can);
 
-  const tabs = useMemo(
-    () => [
-      { to: '/dashboard', icon: 'dashboard', label: t('dashboard'), end: true },
-      { to: '/invoices', icon: 'invoices', label: t('invoices') },
-      { to: '/risk', icon: 'risk', label: t('risk') },
-      { to: '/collection', icon: 'collection', label: t('collection') },
-      { to: '/decision-room', icon: 'decision-room', label: t('decision_room_nav') },
-      { to: '/assistant', icon: 'assistant', label: t('assistant') },
-      { to: '/smart-reports', icon: 'smart-reports', label: t('smart_reports_nav') },
-      { to: '/what-if', icon: 'what-if', label: t('what_if_nav') }
-    ],
-    [t]
+  // sidebar: collapsible on desktop (the choice is remembered), a drawer on phones (closes on navigation, Escape or a tap outside; focus goes in and back to the button)
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('ib_sidebar_collapsed') === '1'; } catch { return false; } });
+  const [drawer, setDrawer] = useState(false); const menuBtn = useRef(null); const sbRef = useRef(null);
+  const toggleCollapsed = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem('ib_sidebar_collapsed', n ? '1' : '0'); } catch { /* storage unavailable: the choice is just not remembered */ } return n; });
+  useEffect(() => { setDrawer(false); }, [loc.pathname]);
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const first = sbRef.current?.querySelector('a'); first?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') { setDrawer(false); menuBtn.current?.focus(); } };
+    document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
+  }, [drawer]);
+  // an invoice page keeps the menu item of the list it was opened from (the exclusion register, the uncollected list); opened any other way it stays under the collected list
+  const fromList = loc.pathname.startsWith('/invoices/') && ['/exclusions', '/collection'].includes(loc.state?.from?.path) ? loc.state.from.path : null;
+  const isActive = (tab, a) => fromList ? tab.to === fromList : a || (tab.to === '/enforcement' && loc.pathname.startsWith('/enforcement-orders')) || (tab.to === '/insights' && loc.pathname.startsWith('/decisions') && access.can('dashboard'));
+  const navItem = (tab) => (
+    <NavLink key={tab.to} to={tab.to} end={tab.end} title={collapsed ? tab.label : undefined} className={({ isActive: a }) => `sb-item${isActive(tab, a) ? ' active' : ''}`} aria-current={isActive(tab, loc.pathname === tab.to || loc.pathname.startsWith(`${tab.to}/`)) ? 'page' : undefined}>
+      <span className="sb-item__icon"><Icon name={tab.icon} /></span>
+      <span className="sb-item__text">{tab.label}</span>
+    </NavLink>
   );
 
   const pageTitle = useMemo(() => {
     const p = loc.pathname.replace(/\/+$/, '');
-    if (p === '' || p === '/' || p === '/dashboard') return t('dashboard');
+    if (p === '' || p === '/' || p.startsWith('/insights')) return t('nav_insights');
+    if (p.startsWith('/settings/metrics')) return t('nav_metrics');
+    if (p.startsWith('/settings/users')) return lang === 'ar' ? 'إدارة المستخدمين' : 'User management';
+    if (p.startsWith('/settings/roles')) return lang === 'ar' ? 'الأدوار والصلاحيات' : 'Roles and permissions';
+    if (p.startsWith('/settings')) return t('nav_system_settings');
+    if (p.startsWith('/contracts')) return t('nav_contracts');
     if (p.startsWith('/invoices')) return t('invoices');
-    if (p.startsWith('/risk')) return t('risk');
-    if (p.startsWith('/collection')) return t('collection');
-    if (p.startsWith('/decision-room')) return t('decision_room_nav');
-    if (p.startsWith('/assistant')) return t('assistant');
-    if (p.startsWith('/smart-reports')) return t('smart_reports_nav');
-    if (p.startsWith('/what-if')) return t('what_if_nav');
-    if (p.startsWith('/sanad-orders')) return t('sanad_orders_title');
+    if (p.startsWith('/collection')) return t('nav_collection_worklist');
+    if (p.startsWith('/exclusions')) return lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusions management';
+    if (p.startsWith('/products')) return lang === 'ar' ? 'مصادر البيانات' : 'Data Sources';
+    if (p.startsWith('/decisions')) return lang === 'ar' ? 'غرفة القرارات' : 'Decision room';
+    if (p.startsWith('/smart-reports')) return lang === 'ar' ? 'التقارير الذكية' : 'Smart reports';
+    if (p.startsWith('/planning')) return t('nav_planning');
+    if (p.startsWith('/enforcement')) return lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement orders management';
+    if (p.startsWith('/analysis')) return lang === 'ar' ? 'نتيجة التحليل' : 'Analysis result';
     return 'INTELLIBILL';
-  }, [loc.pathname, t]);
+  }, [loc.pathname, t, lang]);
+
+  // the browser tab names the page (history, bookmarks and screen readers announce it); the product name stays as set in index.html
+  const baseTitle = useMemo(() => document.title.split(' | ').pop(), []);
+  useEffect(() => { document.title = pageTitle && pageTitle !== 'INTELLIBILL' ? `${pageTitle} | ${baseTitle}` : baseTitle; }, [pageTitle, baseTitle]);
 
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
-        {t('skip_to_content')}
-      </a>
+    <div className="app-shell" data-collapsed={collapsed ? 'true' : undefined}>
+      <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); const el = document.getElementById('main-content'); el?.focus(); el?.scrollIntoView(); }}>{lang === 'ar' ? 'تخطَّ إلى المحتوى' : 'Skip to content'}</a>
+      {IS_TIME_TRAVEL && <div className="day-banner" role="status" data-testid="demo-date-banner">{lang === 'ar' ? `وضع العرض: التاريخ مثبّت على ${DEMO_TODAY} (عبر demoToday — للعرض والمراجعة فقط، وليس تاريخ اليوم الفعلي).` : `Demo mode: the date is pinned to ${DEMO_TODAY} (via demoToday — for demonstration and review only, not today's real date).`} <a href="?demoToday=reset">{lang === 'ar' ? 'إلغاء التثبيت' : 'Unpin'}</a></div>}
+      {dayChanged && <div className="day-banner" role="status">{lang === 'ar' ? 'تغيّر التاريخ منذ فتح الصفحة؛ الأرقام تخص اليوم السابق.' : 'The date has changed since this page was opened; figures belong to the previous day.'} <button type="button" className="btn btn-sm" onClick={() => window.location.reload()}>{lang === 'ar' ? 'تحديث الآن' : 'Refresh now'}</button></div>}
       <div className="bg-fx" />
       <div className="bg-grid" />
 
-      <main className="main">
-        <header className="topbar">
-          <div className="topbar-left">
-            <NavLink to="/dashboard" className="side-brand">
-              <div className="side-brand__logo">IB</div>
-              <div className="side-brand__text">
-                <b>{t('side_brand')}</b>
-                <span>{t('brand_tagline')}</span>
-              </div>
-            </NavLink>
-            <div className="topbar-title">{pageTitle}</div>
+      <aside id="app-sidebar" ref={sbRef} className="sidebar" data-open={drawer ? 'true' : undefined}>
+        <NavLink to="/" className="side-brand" title={collapsed ? t('side_brand') : undefined}>
+          <BrandMark className="side-brand__logo" />
+          <div className="side-brand__text">
+            <b>{t('side_brand')}</b>
+            <span>{t('brand_tagline')}</span>
           </div>
-
-          <div className="topbar-right">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm theme-toggle"
-              onClick={toggleTheme}
-              aria-pressed={theme === 'dark'}
-              aria-label={t('theme_toggle')}
-              data-tooltip={t('theme_toggle')}
-            >
-              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-            </button>
-
-            <select
-              className="select language-select"
-              value={lang}
-              aria-label={t('language_label')}
-              onChange={(event) => {
-                const nextLang = event.target.value;
-                setLang(nextLang);
-                toast.info(t(nextLang === 'ar' ? 'switched_ar' : nextLang === 'zh' ? 'switched_zh' : 'switched_en'));
-              }}
-            >
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-              <option value="ar">العربية</option>
-            </select>
-
-            {orgScoped ? (
-              <select
-                className="select"
-                style={{ width: 270 }}
-                value={org.id}
-                onChange={(e) => {
-                  switchOrg(e.target.value);
-                  toast.success(t('org_switched'));
-                }}
-                aria-label={t('org_label')}
-              >
-                {ORGS.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {T(o, 'name')} · {t(o.tier === 'central' ? 'tier_central' : 'tier_local')}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div
-                className="pill org-consolidated"
-                role="group"
-                tabIndex={0}
-                aria-label={t('data_scope_consolidated')}
-                data-tooltip={t('data_scope_consolidated')}
-                style={{ maxWidth: 340, gap: 'var(--spacing-md)' }}
-              >
-                <span className="badge badge--indigo">{org.code}</span>
-                <span
-                  style={{
-                    fontSize: 'var(--text-xs)',
-                    fontWeight: 700,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    maxWidth: 200
-                  }}
-                >
-                  {T(org, 'name')}
-                </span>
-                <span className="badge badge--teal" style={{ whiteSpace: 'nowrap' }}>
-                  {t('all_orgs')}
-                </span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="btn"
-              onClick={() => toast.info(t('notif_msg'))}
-              aria-label={t('notif')}
-              data-tooltip={t('notif')}
-            >
-              <Icon name="bell" />
-              <span style={{ fontSize: 'var(--text-xs)' }}>{t('notif')}</span>
-            </button>
-
-            <div className="pill" style={{ gap: 'var(--spacing-md)' }}>
-              <div
-                className="badge badge--teal"
-                style={{ width: 34, height: 34, borderRadius: 14, paddingInline: '0', display: 'grid', placeItems: 'center' }}
-                data-tooltip={T(user, 'name')}
-                aria-label={T(user, 'name')}
-                role="img"
-                tabIndex={0}
-              >
-                {user?.avatar || 'U'}
-              </div>
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontWeight: 700, fontSize: 'var(--text-xs)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180 }}>
-                  {T(user, 'name')}
-                </span>
-                <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--txt-mute)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180 }}>
-                  {T(user, 'role')}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  logout();
-                  nav('/login', { replace: true });
-                }}
-                data-tooltip={t('logout')}
-              >
-                {t('logout')}
-              </button>
+        </NavLink>
+        <nav className="sb-nav" aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
+          {groups.map((g) => (
+            <div key={g.key} className="sb-group" role="group" aria-labelledby={`sb-g-${g.key}`}>
+              <p className="sb-group__label" id={`sb-g-${g.key}`}>{g.label}</p>
+              {g.items.map(navItem)}
             </div>
-
-            {isRtl ? (
-              <span className="badge" aria-label={t('a11y_rtl_layout')}>RTL</span>
-            ) : null}
-          </div>
-        </header>
-
-        <nav className="tabbar" aria-label={t('a11y_main_navigation')}>
-          {tabs.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              aria-label={tab.label}
-              className={({ isActive }) => `tab${isActive ? ' active' : ''}`}
-            >
-              <span className="tab__icon">
-                <Icon name={tab.icon} />
-              </span>
-              <span className="tab__text">{tab.label}</span>
-            </NavLink>
           ))}
+          <div className="sb-spacer" />
+          {showSettings && navItem(settingsTab)}
         </nav>
+        <button type="button" className="sb-collapse" onClick={toggleCollapsed} aria-pressed={collapsed} title={collapsed ? (lang === 'ar' ? 'توسيع القائمة' : 'Expand menu') : (lang === 'ar' ? 'طيّ القائمة' : 'Collapse menu')}>
+          <span className="sb-item__icon"><Icon name="chevrons" /></span>
+          <span className="sb-item__text">{collapsed ? (lang === 'ar' ? 'توسيع القائمة' : 'Expand menu') : (lang === 'ar' ? 'طيّ القائمة' : 'Collapse menu')}</span>
+        </button>
+      </aside>
+      {drawer && <div className="sidebar-backdrop" onClick={() => setDrawer(false)} aria-hidden="true" />}
 
-        <section className="content" id="main-content" tabIndex={-1}>
+      <div className="main">
+        <AppHeader drawerOpen={drawer} onToggleDrawer={() => setDrawer((v) => !v)} menuBtnRef={menuBtn} />
+
+
+        <main className="content" id="main-content" tabIndex={-1}>
           <Outlet />
-        </section>
+        </main>
+        <footer className="app-footer">{lang === 'ar' ? `بيانات التحليل المالي تجريبية. ${furasAvailability.message.ar} · التواريخ والأوقات بتوقيت الرياض` : `Financial analysis uses demo data. ${furasAvailability.message.en} · dates and times are Asia/Riyadh`}</footer>
 
         <FloatingAssistantButton />
-      </main>
+        <AnalysisHost />
+      </div>
     </div>
   );
 }
@@ -249,7 +148,7 @@ function LayoutInner() {
 export default function Layout() {
   return (
     <ToastProvider>
-      <LayoutInner />
+      <FurasAvailabilityProvider><LayoutInner /></FurasAvailabilityProvider>
     </ToastProvider>
   );
 }
