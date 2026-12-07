@@ -1,0 +1,74 @@
+/* IIM bindings for the copied FBC components. Finance's tokens and component
+   CSS remain in src/finance; this file connects existing IIM class names. */
+:root, :root[data-theme] {
+  --bg-0: var(--bg); --bg-1: var(--panel); --bg-2: var(--surface-subtle);
+  --surface: var(--panel); --surface-2: var(--surface-subtle); --panel-solid: var(--panel);
+  --heading: var(--text); --txt: var(--text); --txt-dim: var(--text2);
+  --txt-mute: var(--muted); --txt-mute-2: var(--muted2); --line-strong: var(--line2);
+  --brand-green: var(--brand); --brand-green-hover: var(--brand-hover);
+  --brand-green-pressed: var(--brand-pressed); --brand-green-deep: #074d31;
+  --primary: var(--brand); --primary-2: var(--brandL); --accent: var(--mintT);
+  --ink-ok: var(--mintT); --brand-tint: var(--brand-subtle); --focus-ring: var(--focus);
+  --info-surface: var(--info-bg); --info-ink: var(--infoT);
+  --warning-surface: var(--warning-bg); --warning-ink: var(--warnT);
+  --error-surface: var(--error-bg); --error-ink: var(--badT);
+  --success-surface: var(--success-bg); --success-ink: var(--ok);
+  --shell-gutter: clamp(16px,2.5vw,32px);
+}
+.finance-app { display:flex; flex-direction:column; min-height:100vh; background:var(--bg); }
+.finance-app .portal-main.content { max-width:none; width:100%; margin:0; padding:0; animation:none; }
+.portal-main>.wrap { padding:0; max-width:none; min-width:0; }
+.portal-main>.wrap>* { min-width:0; }
+.portal-skip { position:fixed; top:-100px; inset-inline-start:16px; padding:14px; background:var(--panel2); color:var(--text); z-index:1000; }
+.portal-skip:focus { top:12px; }
+.system-brand-logo { width:104px; height:40px; flex:none; }
+.system-brand-title { white-space:normal; max-width:185px; }
+.system-header :is(a,button):focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
+.system-header .hd-user__btn { min-height:44px; height:auto; padding:8px; gap:6px; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--text); }
+.system-header .hd-user__btn:hover { background:var(--surface-subtle); }
+.system-header .hd-user__who { display:none; }
+.system-header .hd-avatar { width:28px; height:28px; border-radius:50%; background:var(--brand-subtle); color:var(--mintT); font-size:14px; }
+.system-header .hd-menu { min-width:240px; max-width:calc(100vw - 32px); top:calc(100% + 8px); padding:8px; border:1px solid var(--line2); border-radius:8px; background:var(--panel); box-shadow:var(--shadow-lg); }
+.system-header .hd-menu__head { padding:8px 12px; font-size:14px; border-bottom:1px solid var(--line); }
+.system-header .hd-menu__item { min-height:44px; border-radius:4px; font-size:14px; padding:8px 12px; }
+.iim-page-context { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; color:var(--muted); font-size:13px; }
+.iim-page-context .hd-demo { margin:0; }
+.iim-page-context .hd-demo__btn { border-radius:4px; border:1px solid var(--line2); background:var(--panel); color:var(--muted); min-height:32px!important; padding:4px 8px!important; font-size:12px!important; }
+.iim-page-context .hd-demo__pop { inset-inline-start:auto; inset-inline-end:0; border:1px solid var(--line2); background:var(--panel); color:var(--text); box-shadow:var(--shadow-lg); }
+.system-footer-identity img { width:104px; height:56px; object-fit:contain; object-position:0; }
+[dir=rtl] .system-footer-identity img { object-position:100%; }
+.system-footer a { text-decoration:none; }
+.system-footer a:hover { text-decoration:underline; }
+.system-footer-inner { padding-bottom:76px; }
+
+/* FBC working-screen card, heading and metric values, mapped to IIM's markup. */
+.portal-main :is(.page-head,.sr-top,.fu-head,.st-head) { padding:16px 0; margin:0 0 16px; border:0; gap:16px; }
+.portal-main :is(.page-title,.sr-top__titles .page-title,.fu-title) { font-size:24px; line-height:1.45; margin:0 0 6px; letter-spacing:normal; }
+.portal-main .page-sub { font-size:14px; line-height:1.65; margin:0; }
+.portal-main :is(.card,.ins-card,.ins-find,.ins-unattr,.pl-block,.gl-card,.ds-card,.rv-tile,.il-kpi) { border:1px solid var(--line2); border-radius:16px; background:var(--panel); box-shadow:none; }
+.portal-main :is(.ins-card,.ins-find,.pl-block,.gl-card,.ds-card,.rv-tile,.il-kpi,.card-pad,.card-body) { padding:16px; }
+.portal-main .card-head { padding:16px 16px 0; }
+.portal-main :is(.rv-page,.ins-page,.pln-page,.pl-page,.adm-page,.fu-page) { gap:16px; }
+.portal-main :is(.card-title,.ins-h,.gl-sec__h) { font-size:18px; line-height:1.5; }
+.portal-main :is(.btn,.btn.btn-primary) { font-size:14px; }
+.portal-main .btn.btn-primary { background:var(--brand); border-color:var(--brand); color:var(--onbrand); }
+.portal-main .btn.btn-primary:hover:not(:disabled) { background:var(--brand-hover); border-color:var(--brand-hover); }
+.portal-main .btn.btn-primary:disabled { background:var(--disabled-bg); border-color:var(--disabled-bg); color:var(--disabled-text); }
+.portal-main .btn.btn-danger { color:var(--badT); background:var(--error-bg); }
+.portal-main .btn.btn-danger:hover:not(:disabled) { border-color:var(--badT); }
+.portal-main .budget-view-links a { display:inline-flex; align-items:center; }
+.portal-main .pln-assume { color:var(--warnT); }
+
+@media(max-width:700px) {
+  .system-brand-logo { width:80px; height:36px; }
+  .portal-main :is(.page-title,.sr-top__titles .page-title,.fu-title) { font-size:22px; }
+  .system-footer nav ul { grid-template-columns:1fr; }
+}
+@media(max-width:380px) {
+  .system-brand-logo { width:64px; }
+  .system-header .hd-user__chev { display:none; }
+}
+@media print {
+  .system-header,.system-footer,.iim-page-context,.budget-navigation { display:none; }
+  .portal-layout.portal-top-layout.system-layout { width:100%; margin:0; max-width:none; }
+}

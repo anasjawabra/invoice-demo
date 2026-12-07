@@ -1,6 +1,9 @@
 import { SearchBox } from '../components/filters/FilterBar';
 import GlyphIcon from '../components/GlyphIcon';
 import AppIcon from '../components/AppIcon';
+import SystemIcon from '../finance/components/SystemIcon';
+import AssistantActivity from '../components/smart/AssistantActivity';
+import { DataDisclosure } from '../components/header/AppHeader';
 // «التقارير الذكية» — the ONE reporting experience (it replaces the former report centre and the former smart-reports page).
 // A conversation: the user asks for a report or asks a question, or attaches files; the assistant answers from the shared data layer and the files.
 // Follow-ups act on the latest result («change the chart», «show the tables only», «turn it into a presentation»); see src/data/chatIntents.js.
@@ -674,14 +677,19 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const pickVersion = (rootId) => { setSel((x) => ({ ...x, [conv.id]: rootId })); window.setTimeout(() => document.querySelector(`.sr-card.is-cur[data-root="${rootId}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); };
   const saveFail = conv && saveInfo[conv.id] && saveInfo[conv.id].ok === false;
   const prunedNow = versions.filter((r) => r.prune);
+  const activityOrder = busy?.step === 'think' ? ['think'] : ATT_ORDER.includes(busy?.step) ? ATT_ORDER : SYS_ORDER;
+  const activityIndex = Math.max(0, activityOrder.indexOf(busy?.step));
+  const analysisTask = busy?.step === 'read' && rev.tasks?.find(t => t.id === busy.token.taskId);
+  const activityStages = analysisTask?.stages?.length ? analysisTask.stages.map(s => ({ id: s.id, label: s.label?.[lang] || s.active?.[lang], status: s.status })) : activityOrder.map((id, i) => ({ id, label: id === 'think' ? L('تجهيز الرد', 'Preparing the response') : stepText(id), status: i < activityIndex ? 'completed' : i === activityIndex ? 'active' : 'upcoming' }));
 
   // the composer must never cover the result: the thread keeps room for the dock beneath it (its height is measured)
   useEffect(() => { const el = dockRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined; const ro = new ResizeObserver(() => setDockH(Math.round(el.getBoundingClientRect().height))); ro.observe(el); return () => ro.disconnect(); }, []);
 
   return (
-    <div className={`sr-page${drag ? ' is-drag' : ''}`} dir={ar ? 'rtl' : 'ltr'} onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDrag(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false); }} onDrop={onDrop}>
+    <div className={`sr-page${empty ? ' is-empty' : ' has-messages'}${drag ? ' is-drag' : ''}`} dir={ar ? 'rtl' : 'ltr'} onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDrag(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false); }} onDrop={onDrop}>
+      <AssistantActivity busy={busy} stages={activityStages} title={L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')} L={L} onStop={stop}/>
       <div className="sr-top">
-        {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('التقارير الذكية', 'Smart reports')}</h1><p className="sr-top__sub">{L('اطلب تقريراً أو اسأل عن الإيرادات والتحصيل بلغتك.', 'Ask for a report or a question about revenue and collection.')}</p></div>}
+        {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')}</h1><p className="sr-top__sub">{L('اسأل عن الفواتير والتحصيل، حلّل البيانات، أو أنشئ تقريرًا ضمن صلاحياتك.', 'Ask about invoices and collection, analyse data, or create a report within your access.')}</p></div>}
         <div className="sr-top__actions">
           <button type="button" className="btn btn-sm btn-primary" onClick={newConv} disabled={!!busy}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button>
           <button type="button" ref={histBtnRef} className="btn btn-sm" aria-haspopup="dialog" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>{L('سجل المحادثات', 'Conversation history')}{convs.length > 0 && <span className="sr-top__count" aria-label={L(`${convs.length} محادثة`, `${convs.length} conversations`)}>{convs.length}</span>}</button>
@@ -743,7 +751,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
             </button>); })}
         </nav>)}
 
-      <div className="sr-thread" aria-live="polite">
+      <div className="sr-thread" role="log" tabIndex={0} aria-label={L('المحادثة', 'Conversation')} aria-live="polite">
         {restricted && (
           <div className="sr-restricted" role="alert">
             <h2><AppIcon name="lock" size={16} /> {L(REOPEN_MSG.scope.ar.split('،')[0], REOPEN_MSG.scope.en.split(',')[0])}</h2>
@@ -753,6 +761,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
         )}
         {!restricted && empty && (
           <div className="sr-welcome">
+            <div className="iim-assistant-emblem"><SystemIcon name="assistant" size={28}/></div>
             <h2>{L('ماذا تريد أن تعرف؟', 'What would you like to see?')}</h2>
             <p className="muted sr-welcome__sub">{L('اسأل عن الإيرادات والتحصيل.', 'Ask about revenue and collection.')}</p>
             <div className="sr-suggest">{SUGGESTIONS.map((s) => <button key={s.ar} type="button" className="sr-suggest__btn" onClick={() => send(s[ar ? 'ar' : 'en'])}>{s[ar ? 'ar' : 'en']}</button>)}</div>
@@ -844,9 +853,9 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       </div>
 
       <div className="sr-dock" ref={dockRef}>
-        {!restricted && <section className="sr-request-scope" aria-label={L('نطاق الطلب قبل الإرسال', 'Scope before sending')}>
+        {!restricted && <details className="sr-request-scope" open={requestScopeOpen} onToggle={e => setRequestScopeOpen(e.currentTarget.open)} aria-label={L('نطاق الطلب قبل الإرسال', 'Scope before sending')}>
+          <summary><SystemIcon name="data" size={16}/><span>{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)} · {composeSpec.scope.amanah === 'all' ? (access.all ? L('كل الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}</span><span className="sr-link">{L('تعديل النطاق', 'Edit scope')}</span></summary>
           <div className="sr-request-scope__head"><strong>{L('نطاق الطلب التالي', 'Scope for your next request')}</strong>
-            <button type="button" className="sr-link" disabled={!!busy} aria-expanded={requestScopeOpen} onClick={() => setRequestScopeOpen((v) => !v)}>{L('تعديل النطاق', 'Edit scope')}</button>
             <button type="button" className="sr-link" disabled={!!busy} onClick={() => { setRequestScope({ ...composeSpec, scope: { ...composeSpec.scope, amanah: 'all', muni: 'all' } }); setRequestScopeOpen(false); }}>{L('كل الجهات ضمن صلاحياتي', 'All entities within my access')}</button>
           </div>
           <div className="sr-request-scope__values">
@@ -856,7 +865,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           </div>
           <div className="sr-request-scope__origin">{requestScope ? L('نطاق اخترته لهذا الطلب.', 'Scope selected for this request.') : spec ? L('موروث من المحادثة الحالية.', 'Inherited from the current conversation.') : L('موروث من تصفية لوحة المعلومات. يمكنك تعديله قبل الإرسال.', 'Inherited from dashboard filters. You can change it before sending.')}</div>
           {requestScopeOpen && <FilterPanel key={JSON.stringify(composeSpec)} spec={composeSpec} today={today} ar={ar} L={L} access={access} beforeRequest onCancel={() => setRequestScopeOpen(false)} onApply={(patch) => { setRequestScope({ ...composeSpec, ...patch, scope: { ...composeSpec.scope, ...patch.scope } }); setRequestScopeOpen(false); }} />}
-        </section>}
+        </details>}
         {!restricted && versions.length > 1 && curRec?.kind === 'report' && <div className="sr-buildson" role="note">{L('الطلب التالي يُبنى على', 'Your next request builds on')} <b>{L('الإصدار', 'version')} {curRec.version}</b> · <bdi dir="ltr">{when(curRec.generatedAt)}</bdi>{curRec.msgId !== versions[versions.length - 1].msgId ? <> · <button type="button" className="sr-link" onClick={() => pickVersion(versions[versions.length - 1].msgId)}>{L('الانتقال إلى الأحدث', 'Switch to the latest')}</button></> : null}</div>}
         {!restricted && !empty && followUps.length > 0 && <div className="sr-suggest sr-suggest--inline" aria-label={L('طلبات متابعة', 'Follow-ups')}>{followUps.map((s) => <button key={s.ar} type="button" className="sr-suggest__btn sr-suggest__btn--sm" disabled={!!busy} title={s.why ? s.why[ar ? 'ar' : 'en'] : undefined} onClick={() => send(s[ar ? 'ar' : 'en'])}>{s[ar ? 'ar' : 'en']}</button>)}</div>}
         {files.length > 0 && <div className="sr-files" role="list" aria-label={L('المرفقات', 'Attachments')}>{files.map((f) => <FileChip key={f.id} f={f} ar={ar} L={L} open={previewId === f.id} onToggle={() => setPreviewId((p) => (p === f.id ? null : f.id))} onRemove={() => removeFile(f.id)} />)}</div>}
@@ -869,9 +878,9 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           </button>
           <textarea ref={taRef} id="sr-input" rows={1} disabled={restricted} className="sr-composer__input" value={input} onChange={(e) => onInput(e.target.value)} onKeyDown={onKey} aria-label={L('طلب تقرير أو سؤال', 'Report request or question')} placeholder={files.length ? L('ماذا تريد من الملفات؟ أو أرسل للتحليل', 'What do you want from the files? Or just send') : L('اطلب تقريرًا أو اسأل، أو أرفق ملفات…', 'Ask for a report or a question, or attach files…')} />
           {busy ? <button type="button" className="sr-composer__btn sr-composer__btn--stop" onClick={stop} aria-label={L('إيقاف الإعداد', 'Stop generation')}><GlyphIcon glyph="■" /></button>
-            : <button type="button" className="sr-composer__btn" onClick={() => send(input)} disabled={!canSend} aria-label={L('إرسال', 'Send')}>{ar ? <GlyphIcon glyph="↰" /> : <GlyphIcon glyph="➤" />}</button>}
+            : <button type="button" className="sr-composer__btn" onClick={() => send(input)} disabled={!canSend} aria-label={L('إرسال', 'Send')}><SystemIcon name="up" size={22}/></button>}
         </div>
-        <div className="muted sr-hint">{L('Enter للإرسال · Shift+Enter لسطر جديد · اسحب الملفات إلى هنا لإرفاقها', 'Enter to send · Shift+Enter for a new line · drag files here to attach them')}</div>
+        <div className="muted sr-hint"><span>{L('Enter للإرسال · Shift+Enter لسطر جديد · اسحب الملفات إلى هنا لإرفاقها', 'Enter to send · Shift+Enter for a new line · drag files here to attach them')}</span><DataDisclosure/></div>
       </div>
     </div>
   );

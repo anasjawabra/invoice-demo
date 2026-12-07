@@ -43,7 +43,7 @@ export function LandingRedirect() {
 export function SettingsLanding() {
   const { can } = useAccess();
   const to = firstAllowedRoute(can, SETTINGS_LANDING_ORDER);
-  return to ? <Navigate to={to} replace /> : <NoPermission modules={['metrics']} />;
+  return to ? <Navigate to={to} replace /> : <NoPermission modules={['system_settings', 'users', 'roles']} />;
 }
 export function NotAuthorisedPage() {
   const loc = useLocation();

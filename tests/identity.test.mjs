@@ -1,3 +1,4 @@
+process.env.IIM_ADMINISTRATION_MODE = 'live'; // Isolated fixture: exercise staging administration.
 // Identity core (SIMPLIFIED MODEL): module catalog, geographic scope helpers, persistence + migration (incl. the schema-1 → 2 conversion), sessions, admin API guards, read-only role, no-secret scan. Run: npm run test:identity
 // Uses an ISOLATED temp identity file (never server/.data/identity.json) and synthetic accounts only.
 import assert from 'node:assert/strict';
@@ -21,15 +22,15 @@ const grant = (amanah, municipalities, direct = false, notSpecified = false) => 
 const scopeOf = (grants, nonMunicipal = false) => ({ all: false, grants, nonMunicipal });
 
 /* ------------------------------------------------------------------ 1. the module catalog */
-ok('the 13 module ids match docs/access-control.md S1 exactly; every module has AR + EN names, descriptions and routes; ids are unique', () => {
-  const doc = ['dashboard', 'invoices_collected', 'invoices_uncollected', 'enforcement', 'exclusions', 'contracts', 'planning', 'smart_reports', 'decisions', 'data_sources', 'metrics', 'users', 'roles'];
-  assert.deepEqual([...MODULE_IDS], doc, 'the catalog order is the page order'); assert.equal(new Set(MODULE_IDS).size, 13); assert.equal(MODULES.length, 13);
+ok('the 14 module ids match docs/access-control.md S1 exactly; every module has AR + EN names, descriptions and routes; ids are unique', () => {
+  const doc = ['dashboard', 'invoices_collected', 'invoices_uncollected', 'enforcement', 'exclusions', 'contracts', 'planning', 'smart_reports', 'decisions', 'data_sources', 'metrics', 'users', 'roles', 'system_settings'];
+  assert.deepEqual([...MODULE_IDS], doc, 'the catalog order is the page order'); assert.equal(new Set(MODULE_IDS).size, 14); assert.equal(MODULES.length, 14);
   for (const m of MODULES) { assert.ok(m.nameAr && m.nameEn && m.descriptionAr && m.descriptionEn && m.routes.length > 0, m.id); assert.equal(moduleTitle(m.id, 'en'), m.nameEn); assert.equal(moduleTitle(m.id, 'ar'), m.nameAr); assert.equal(moduleById(m.id).id, m.id); }
   assert.equal(moduleById('nope'), null); assert.equal(moduleTitle('nope'), 'nope');
   assert.deepEqual(moduleById('invoices_collected').routes, ['/invoices', '/invoices/:id']); assert.equal(moduleById('users').routes[0], '/settings/users');
-  assert.deepEqual(MODULES.filter((m) => !m.scoped).map((m) => m.id), ['metrics', 'users', 'roles']);
+  assert.deepEqual(MODULES.filter((m) => !m.scoped).map((m) => m.id), ['metrics', 'users', 'roles', 'system_settings']);
 });
-ok('starter roles: 5 editable roles with valid module ids; ONLY the Administrator is protected (all 13, keeps users + roles); only the Auditor is read-only; names per the spec', () => {
+ok('starter roles: 5 editable roles with valid module ids; ONLY the Administrator is protected (all 14, keeps users + roles); only the Auditor is read-only; names per the spec', () => {
   assert.equal(STARTER_ROLES.length, 5); assert.equal(ADMIN_ROLE_ID, 'role-system-admin'); assert.equal(AUDITOR_ROLE_ID, 'role-auditor');
   for (const r of STARTER_ROLES) { assert.ok(r.nameAr && r.nameEn && r.descriptionAr && r.descriptionEn && r.starter, r.id); assert.ok(r.modules.length > 0 && r.modules.every((m) => MODULE_IDS.includes(m)), r.id); assert.equal(typeof r.readOnly, 'boolean'); }
   const by = Object.fromEntries(STARTER_ROLES.map((r) => [r.id, r]));
@@ -200,7 +201,7 @@ let demo;
 
 ok('migration on a fresh store: starter roles + the three seeded accounts (names preserved, demo/admin = Administrator all scope, auditor = Auditor read-only), schema version stored, one migration audit entry, ONE role + ONE scope per user', async () => {
   const db = getDb();
-  assert.equal(db.schemaVersion, SCHEMA_VERSION); assert.equal(SCHEMA_VERSION, 2); assert.equal(db.roles.length, 5); assert.deepEqual(db.users.map((u) => u.username).sort(), ['admin', 'auditor', 'demo']);
+  assert.equal(db.schemaVersion, SCHEMA_VERSION); assert.equal(SCHEMA_VERSION, 3); assert.equal(db.roles.length, 5); assert.deepEqual(db.users.map((u) => u.username).sort(), ['admin', 'auditor', 'demo']);
   const byName = Object.fromEntries(db.users.map((u) => [u.username, u]));
   assert.equal(byName.demo.nameAr, 'Li Fangjun'); assert.equal(byName.demo.nameEn, 'Li Fangjun', 'ONE verified display name for the demo account, the same in both languages'); assert.equal(byName.demo.avatar, 'LF'); assert.equal(byName.auditor.nameAr, 'أحمد آل سعود'); assert.equal(byName.admin.titleEn, 'Platform Admin');
   assert.equal(byName.demo.roleId, ADMIN_ROLE_ID); assert.equal(byName.auditor.roleId, AUDITOR_ROLE_ID); assert.equal(byName.admin.roleId, ADMIN_ROLE_ID);
@@ -217,7 +218,7 @@ ok('login: seeded accounts with the demo passwords; wrong password / unknown use
   assert.deepEqual(me.scope, { all: true }); assert.deepEqual(me.scopes.invoices_collected, { all: true }); assert.deepEqual(Object.keys(me.scopes), MODULE_IDS); assert.equal(me.scopeSummary.ar, 'كل الأمانات والبلديات'); assert.equal(typeof me.accessVersion, 'number'); assert.equal(me.readOnly, false);
   assert.equal(me.summary.en, 'Administrator · All Amanahs and municipalities'); assert.equal(me.summary.ar, 'مدير النظام · كل الأمانات والبلديات'); assert.ok(!('roles' in me) && !('assignments' in me));
   assert.ok(!('orgOptions' in me), 'the account carries no organisation / persona options');
-  r = await login('auditor', 'demo123'); assert.equal(r.status, 200); assert.equal(r.json.me.readOnly, true); assert.equal(r.json.me.role.readOnly, true); assert.equal(r.json.me.role.nameEn, 'Auditor'); assert.equal(r.json.me.modules.length, 13);
+  r = await login('auditor', 'demo123'); assert.equal(r.status, 200); assert.equal(r.json.me.readOnly, true); assert.equal(r.json.me.role.readOnly, true); assert.equal(r.json.me.role.nameEn, 'Auditor'); assert.equal(r.json.me.modules.length, 14);
   r = await login('admin', 'admin'); assert.equal(r.status, 200);
   r = await login('demo', 'wrong'); assert.equal(r.status, 401); assert.equal(r.json.error, 'invalid_credentials');
   r = await login('nobody', 'demo123'); assert.equal(r.status, 401); assert.equal(r.json.error, 'invalid_credentials');
@@ -248,7 +249,7 @@ ok('token expiry: an expired token is refused (clock moved past the session leng
 ok('GET /auth/me re-evaluates live; no token → 401 unauthenticated; logout answers ok', async () => {
   let r = await call('GET', '/auth/me', null, demo); assert.equal(r.status, 200); assert.equal(r.json.me.id, 'usr-demo');
   r = await call('GET', '/auth/me'); assert.equal(r.status, 401); assert.equal(r.json.error, 'unauthenticated');
-  r = await call('POST', '/auth/logout', {}, demo); assert.equal(r.status, 200);
+  r = await call('POST', '/auth/logout', {}, demo); assert.equal(r.status, 200); assert.equal((await call('GET', '/auth/me', null, demo)).status, 401); demo = await tokenOf('demo', 'demo123');
   r = await call('GET', '/nothing-here'); assert.equal(r.handled, false); r = await call('POST', '/admin/preview', {}, demo); assert.equal(r.handled, false, '/admin/preview is answered by api.js');
 });
 ok('/admin routes need authentication and the matching module; the read-only Auditor can view users, roles and the audit but every write is 403 read_only_role; a role without the module is 403 forbidden', async () => {
@@ -269,10 +270,10 @@ ok('/admin routes need authentication and the matching module; the read-only Aud
   assert.equal((await call('GET', '/admin/users', null, co.token)).json.permission, 'users');
   assert.ok(getDb().audit.some((e) => e.action === 'access_denied' && e.actorId === co.id), 'a denied privilege attempt is audited');
 });
-ok('GET /admin/catalog: the 13 modules (with routes), the starter roles (modules + readOnly) and the hierarchy for the pickers (17 Amanahs with municipalities)', async () => {
+ok('GET /admin/catalog: the 14 modules (with routes), the starter roles (modules + readOnly) and the hierarchy for the pickers (17 Amanahs with municipalities)', async () => {
   const r = await call('GET', '/admin/catalog', null, demo); assert.equal(r.status, 200); const c = r.json;
   assert.deepEqual(c.modules.map((m) => m.id), MODULE_IDS); assert.ok(c.modules.every((m) => m.nameAr && m.nameEn && Array.isArray(m.routes) && m.descriptionAr && m.group)); assert.ok(!('permissions' in c));
-  assert.equal(c.starterRoles.length, 5); assert.ok(c.starterRoles.every((s) => Array.isArray(s.modules) && typeof s.readOnly === 'boolean')); assert.equal(c.adminRoleId, ADMIN_ROLE_ID); assert.deepEqual(c.adminKeepModules, ['users', 'roles']);
+  assert.equal(c.starterRoles.length, 5); assert.ok(c.starterRoles.every((s) => Array.isArray(s.modules) && typeof s.readOnly === 'boolean')); assert.equal(c.adminRoleId, ADMIN_ROLE_ID); assert.deepEqual(c.adminKeepModules, ['users', 'roles', 'system_settings']);
   assert.equal(c.hierarchy.amanahs.length, 17);
   const riy = c.hierarchy.amanahs.find((a) => a.key === RIY); assert.equal(riy.municipalities.length, riyRefs.length); assert.ok(riy.nameAr && riy.nameEn && riy.municipalities.every((m) => m.ref && m.nameAr && 'nameEn' in m));
   assert.ok(c.hierarchy.nonMunicipalEntities.some((e) => e.key === 'Housing Sector')); assert.ok(['file', 'tmp', 'memory'].includes(c.storage.mode) && typeof c.storage.durable === 'boolean');
@@ -346,11 +347,11 @@ ok('ONE role + ONE scope: every module the role holds carries the same scope; mo
   assert.deepEqual(effectiveScopeFor(access, 'users'), EMPTY_SCOPE, 'a module the role does not hold has no scope'); assert.deepEqual(effectiveScopeFor(access, 'nope'), EMPTY_SCOPE);
   assert.ok(!geoScopeAllowsRecord(effectiveScopeFor(access, 'invoices_collected'), REC(MAK, 'mapped', makRefs[0])));
   const none = computeAccess({ roleId: 'role-nope', scope }, roles); assert.equal(none.permissions.size, 0); assert.equal(none.role, null); assert.deepEqual(none.overallScope, EMPTY_SCOPE);
-  const adm = computeAccess({ roleId: ADMIN_ROLE_ID, scope }, roles); assert.equal(adm.permissions.size, 13);
+  const adm = computeAccess({ roleId: ADMIN_ROLE_ID, scope }, roles); assert.equal(adm.permissions.size, 14);
   assert.equal(describeAccess(access).scopes.invoices_collected.summary.en, '1 Amanah · all municipalities'); assert.deepEqual(describeAccess(access).modules, access.modules); assert.deepEqual(describeAccess(access).permissions, access.modules);
   assert.equal(describeAccess(access).role.id, 'role-collection');
-  assert.equal(resolveAccess({ roleId: AUDITOR_ROLE_ID, scope: ALL_SCOPE }).permissions.size, 13); assert.equal(resolveAccess({ roleId: AUDITOR_ROLE_ID, scope: ALL_SCOPE }).readOnly, true);
-  assert.equal(resolveAccess([{ roleId: AUDITOR_ROLE_ID, scope: ALL_SCOPE }]).permissions.size, 13, 'the earlier array shape still resolves (first element)');
+  assert.equal(resolveAccess({ roleId: AUDITOR_ROLE_ID, scope: ALL_SCOPE }).permissions.size, 14); assert.equal(resolveAccess({ roleId: AUDITOR_ROLE_ID, scope: ALL_SCOPE }).readOnly, true);
+  assert.equal(resolveAccess([{ roleId: AUDITOR_ROLE_ID, scope: ALL_SCOPE }]).permissions.size, 14, 'the earlier array shape still resolves (first element)');
   const u = await mkUser(demo, 'multi1', 'role-collection', scopeOf([grant(RIY, 'all')]));
   assert.deepEqual(geoScopeAmanahKeys(u.me.scopes.decisions), [RIY]); assert.equal(u.me.role.id, 'role-collection');
 });
@@ -493,22 +494,22 @@ const oldStore = () => ({
   audit: [{ id: 'aud-1', at: '2026-11-06T08:00:00.000Z', actorId: 'migration', actorName: 'ترحيل النظام', actorNameEn: 'System migration', action: 'migration', targetType: 'session', targetId: 'schema-v1', summary: 'ترحيل', summaryEn: 'migrated', after: { roles: [], users: [] } },
     { id: 'aud-2', at: '2026-11-06T09:00:00.000Z', actorId: 'usr-demo', actorName: 'طارق', actorNameEn: 'Li Fangjun', action: 'user_create', targetType: 'user', targetId: 'usr-multi', summary: 'إنشاء', summaryEn: 'created' }]
 });
-ok('migration 1 → 2 (S5): old roles → modules + readOnly; the old auditor becomes the read-only Auditor; the Administrator keeps all 13; a view-only module gain is recorded; names of unedited starter roles updated', () => {
+ok('migration 1 → 2 (S5): old roles → modules + readOnly; the old auditor becomes the read-only Auditor; the Administrator keeps all 14; a view-only module gain is recorded; names of unedited starter roles updated', () => {
   const m = mapOldRole(oldRole('x', 'a', 'b', OLD_COL)); assert.equal(m.readOnly, false); assert.deepEqual(m.modules, ['dashboard', 'invoices_collected', 'invoices_uncollected', 'enforcement', 'exclusions', 'contracts', 'smart_reports', 'decisions', 'data_sources', 'metrics']);
   assert.deepEqual(m.widened, ['enforcement', 'exclusions', 'data_sources'], 'modules whose pages the role could view but whose write actions it did not hold');
-  assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', OLD_VIEWS)).readOnly, true); assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', OLD_VIEWS)).modules, MODULE_IDS, 'users.view → users; roles.view / audit.view → roles');
+  assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', OLD_VIEWS)).readOnly, true); assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', OLD_VIEWS)).modules, MODULE_IDS.filter(id => id !== 'system_settings'), 'users.view → users; roles.view / audit.view → roles');
   assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', ['invoices.export'])).modules, ['invoices_collected', 'invoices_uncollected']); assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', ['collection.view'])).modules, ['invoices_uncollected']);
-  assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', ['reports.view', 'sources.view', 'data.upload'])).modules, ['smart_reports', 'data_sources']); assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', OLD_ALL)).modules, MODULE_IDS);
+  assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', ['reports.view', 'sources.view', 'data.upload'])).modules, ['smart_reports', 'data_sources']); assert.deepEqual(mapOldRole(oldRole('x', 'a', 'b', OLD_ALL)).modules, MODULE_IDS.filter(id => id !== 'system_settings'));
   assert.equal(mapOldRole(oldRole('x', 'a', 'b', ['decisions.view', 'decisions.followup'])).readOnly, false); assert.equal(mapOldRole(oldRole('x', 'a', 'b', ['audit.view'])).readOnly, true);
 });
 ok('migration 1 → 2 on a stored OLD document: users keep ONE role + ONE scope (the first assignment), the dropped assignments are listed in the audit trail, demo / admin stay Administrator all-scope, deactivated accounts and the audit history are preserved, idempotent', () => {
   const db = oldStore(); const hashes = Object.fromEntries(db.users.map((u) => [u.username, u.credential.hash]));
-  assert.equal(migrate(db, { now: '2026-11-07T10:00:00.000Z' }), true); assert.equal(db.schemaVersion, 2); assert.equal(db.accessVersion, 14);
+  assert.equal(migrate(db, { now: '2026-11-07T10:00:00.000Z' }), true); assert.equal(db.schemaVersion, 3); assert.equal(db.accessVersion, 14);
   const u = Object.fromEntries(db.users.map((x) => [x.username, x])); const r = Object.fromEntries(db.roles.map((x) => [x.id, x]));
   for (const x of db.users) { assert.ok(!('assignments' in x), x.username); assert.ok(typeof x.roleId === 'string' && x.scope && typeof x.scope === 'object'); assert.equal(x.credential.hash, hashes[x.username], 'credentials untouched'); }
   for (const x of db.roles) { assert.ok(!('permissions' in x) && Array.isArray(x.modules) && typeof x.readOnly === 'boolean', x.id); }
   assert.equal(u.demo.roleId, 'role-system-admin'); assert.deepEqual(u.demo.scope, { all: true }); assert.equal(u.admin.roleId, 'role-system-admin'); assert.deepEqual(u.admin.scope, { all: true }); assert.equal(u.demo.tokenVersion, 3, 'a user who lost nothing keeps the session');
-  assert.equal(u.auditor.roleId, 'role-auditor'); assert.equal(r['role-auditor'].readOnly, true); assert.equal(r['role-auditor'].nameEn, 'Auditor'); assert.equal(r['role-auditor'].nameAr, 'مدقق'); assert.deepEqual(r['role-auditor'].modules, MODULE_IDS);
+  assert.equal(u.auditor.roleId, 'role-auditor'); assert.equal(r['role-auditor'].readOnly, true); assert.equal(r['role-auditor'].nameEn, 'Auditor'); assert.equal(r['role-auditor'].nameAr, 'مدقق'); assert.deepEqual(r['role-auditor'].modules, MODULE_IDS.filter(id => id !== 'system_settings'));
   assert.equal(r['role-system-admin'].nameEn, 'Administrator'); assert.deepEqual(r['role-system-admin'].modules, MODULE_IDS); assert.equal(r['role-system-admin'].readOnly, false); assert.equal(r['role-system-admin'].protected, true);
   assert.equal(r['role-collection'].nameAr, 'موظف تحصيل'); assert.equal(r['role-collection'].readOnly, false); assert.equal(r['role-financial'].readOnly, false); assert.equal(r['role-enforcement'].readOnly, false);
   assert.equal(r['role-custom-x'].nameEn, 'Custom X', 'a custom role keeps its name'); assert.deepEqual(r['role-custom-x'].modules, ['invoices_collected', 'invoices_uncollected']); assert.equal(r['role-custom-x'].readOnly, true, 'no write permission → read-only');
@@ -529,7 +530,7 @@ ok('migration through the store: an old identity FILE is converted on open, pers
   // a real scrypt credential for the old demo account, produced by the current hasher
   const { hashPassword } = await import('../server/identity/crypto.js'); old.users[0].credential = hashPassword('demo123'); old.users[1].credential = hashPassword('demo123'); old.users[2].credential = hashPassword('admin');
   fs.writeFileSync(f, JSON.stringify(old)); resetForTests(f);
-  const db = getDb(); assert.equal(db.schemaVersion, 2); assert.ok(!db.users.some((u) => 'assignments' in u)); { const disk = JSON.parse(fs.readFileSync(f, 'utf8')); assert.equal(disk.schemaVersion, 2); assert.ok(disk.roles.every((x) => Array.isArray(x.modules) && !('permissions' in x)) && disk.users.every((x) => !('assignments' in x) && x.roleId), 'persisted in the new shape'); }
+  const db = getDb(); assert.equal(db.schemaVersion, 3); assert.ok(!db.users.some((u) => 'assignments' in u)); { const disk = JSON.parse(fs.readFileSync(f, 'utf8')); assert.equal(disk.schemaVersion, 3); assert.ok(disk.roles.every((x) => Array.isArray(x.modules) && !('permissions' in x)) && disk.users.every((x) => !('assignments' in x) && x.roleId), 'persisted in the new shape'); }
   let r = await login('demo', 'demo123'); assert.equal(r.status, 200); assert.equal(r.json.me.role.nameEn, 'Administrator'); assert.deepEqual(r.json.me.modules, MODULE_IDS); assert.deepEqual(r.json.me.scope, { all: true });
   r = await login('auditor', 'demo123'); assert.equal(r.json.me.readOnly, true); assert.equal(r.json.me.role.nameEn, 'Auditor');
   assert.equal((await login('gone1', 'whatever')).status, 401); assert.equal(db.users.find((u) => u.username === 'gone1').status, 'inactive');

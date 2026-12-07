@@ -3,7 +3,6 @@ import GlyphIcon from '../components/GlyphIcon';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useL } from '../utils/bi';
-import SettingsNav from '../components/settings/SettingsNav';
 import { DIRECTORY, SCHEMA_STATES, CATEGORIES, categoryEntries } from '../data/dictionaryDirectory';
 import '../components/settings/dictionaryTools.css';
 
@@ -24,7 +23,7 @@ function Card({ e }) {
       <p className="gl-card__src"><span className="gl-card__src-h">{L('Sources', 'المصادر')}</span>{e.sourceLabels.length ? e.sourceLabels.map((s) => B(s)).join(ar ? '، ' : ', ') : <span className="muted">{L('Defined in the application', 'معرَّف في التطبيق')}</span>}</p>
       <div className="gl-card__foot">
         <SchemaBadge state={e.schema.state} />
-        <Link className="gl-card__link" to={`/settings/metrics/${e.id}`} aria-label={`${L('View details', 'عرض التفاصيل')} — ${B(e.name)}`}>{L('View details', 'عرض التفاصيل')}<span aria-hidden="true" className="gl-card__arrow"><GlyphIcon glyph="→" /></span></Link>
+        <Link className="gl-card__link" to={`/reference/metrics/${e.id}`} aria-label={`${L('View details', 'عرض التفاصيل')} — ${B(e.name)}`}>{L('View details', 'عرض التفاصيل')}<span aria-hidden="true" className="gl-card__arrow"><GlyphIcon glyph="→" /></span></Link>
       </div>
     </li>
   );
@@ -51,7 +50,6 @@ export default function Metrics() {
   );
   return (
     <div className="rv-page">
-      <SettingsNav current="/settings/metrics" />
       <div className="page-head">
         <div>
           <h1 className="page-title">{L('Metrics and Glossary Dictionary', 'قاموس المقاييس والمصطلحات')}</h1>
@@ -60,9 +58,9 @@ export default function Metrics() {
       </div>
       <div className="gl-tools">
         <nav className="gl-cats" aria-label={L('Dictionary categories', 'تصنيفات القاموس')}>
-          <Link to="/settings/metrics" className={`gl-cat${cat ? '' : ' is-on'}`} aria-current={cat ? undefined : 'page'}>{L('All', 'الكل')} <span className="gl-cat__n">{all.length}</span></Link>
+          <Link to="/reference/metrics" className={`gl-cat${cat ? '' : ' is-on'}`} aria-current={cat ? undefined : 'page'}>{L('All', 'الكل')} <span className="gl-cat__n">{all.length}</span></Link>
           {Object.entries(CATEGORIES).map(([id, c]) => (
-            <Link key={id} to={`/settings/metrics?category=${id}`} className={`gl-cat${cat === id ? ' is-on' : ''}`} aria-current={cat === id ? 'page' : undefined}>{B(c)} <span className="gl-cat__n">{categoryEntries(id).length}</span></Link>
+            <Link key={id} to={`/reference/metrics?category=${id}`} className={`gl-cat${cat === id ? ' is-on' : ''}`} aria-current={cat === id ? 'page' : undefined}>{B(c)} <span className="gl-cat__n">{categoryEntries(id).length}</span></Link>
           ))}
         </nav>
         <div className="gl-search"><SearchBox id="dictionary-search" value={q} onChange={setQ} label={L('Search the dictionary', 'بحث في القاموس')} placeholder={L('Search a metric or a term', 'ابحث عن مقياس أو مصطلح')} lang={lang} /></div>

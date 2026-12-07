@@ -23,18 +23,20 @@ export const MODULES = [
     'بطاقات العقود وبيانات المستثمر والأقساط والفواتير المرتبطة.', 'Contract cards, investor details, instalments and the linked invoices.'),
   M('planning', 'revenue', 'تخطيط التحصيل', 'Collection Planning', ['/planning'],
     'المستهدفات السنوية والتوقعات وتعديلها.', 'The annual targets and the forecasts, and editing them.'),
-  M('smart_reports', 'revenue', 'التقارير الذكية', 'Smart Reports', ['/smart-reports'],
+  M('smart_reports', 'revenue', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant', ['/assistant', '/smart-reports'],
     'إنشاء التقارير وسجلها ونسخها المحفوظة وتصديرها.', 'Create reports, their history and saved versions, and export them.'),
   M('decisions', 'revenue', 'غرفة القرارات', 'Decision Room', ['/decisions'],
     'القرارات المنتظرة وبنودها، مع علامات المتابعة والملاحظات (بلا إسناد مهام).', 'The decisions awaiting action and their items, with follow-up flags and notes (no task assignment).'),
   M('data_sources', 'reference', 'مصادر البيانات', 'Data Sources', ['/products*'],
     'بطاقات المصادر وتقريرها، ورفع سجلات الفواتير.', 'The source cards and their report, and the invoice-records upload.'),
-  M('metrics', 'reference', 'قاموس المقاييس', 'Metrics Dictionary', ['/settings/metrics*'],
+  M('metrics', 'reference', 'قاموس المقاييس', 'Metrics Dictionary', ['/reference/metrics*'],
     'تعريفات المقاييس والمصطلحات (بلا أرقام).', 'The metric and term definitions (no figures).', false),
   M('users', 'administration', 'إدارة المستخدمين', 'User Management', ['/settings/users'],
     'إنشاء المستخدمين وتعديلهم وتعطيلهم وإسناد الدور والنطاق الجغرافي وإصدار رموز التفعيل.', 'Create, edit and deactivate users, set the role and geographic scope and issue activation codes.', false),
   M('roles', 'administration', 'الأدوار والصلاحيات', 'Roles and Permissions', ['/settings/roles'],
-    'إنشاء الأدوار وتعديلها وحذفها وسجل التدقيق.', 'Create, edit and delete roles, and the audit trail.', false)
+    'إنشاء الأدوار وتعديلها وحذفها وسجل التدقيق.', 'Create, edit and delete roles, and the audit trail.', false),
+  M('system_settings', 'administration', 'إعدادات الدخول والأمان', 'Sign-in and security settings', ['/settings/security'],
+    'مدة الجلسة والخمول واستعادة كلمة المرور والتحقق الإضافي والبريد.', 'Session lifetime, inactivity, password recovery, additional verification and email.', false)
 ];
 export const MODULE_IDS = MODULES.map((m) => m.id);
 const BY_ID = new Map(MODULES.map((m) => [m.id, m]));
@@ -56,7 +58,7 @@ export const hasModule = (set, id) => (!set ? false : set instanceof Set ? set.h
 export const ADMIN_ROLE_ID = 'role-system-admin'; // the id is kept from the earlier model so existing users and tokens keep resolving; the display name is «Administrator / مدير النظام»
 export const AUDITOR_ROLE_ID = 'role-auditor';
 /** the two modules the protected Administrator role can never lose (so someone can always manage users and roles) */
-export const ADMIN_KEEP_MODULES = ['users', 'roles'];
+export const ADMIN_KEEP_MODULES = ['users', 'roles', 'system_settings'];
 
 /* Starter roles are ordinary editable roles (nothing special except the protected Administrator). Module sets follow the REAL responsibilities and the least privilege: because module access carries the module's own
    write actions (uploads, confirmations, follow-up flags), a role is given a module only where its holder really does that work.

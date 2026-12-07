@@ -3,3 +3,12 @@ node_modules
 *.local
 .test-build
 server/.data/
+
+# Local environment credentials; keep the shareable configuration template.
+.env
+.env.*
+!.env.example
+
+# Internal source documents and temporary extraction artifacts.
+docs/project-reference-20261206/
+scratch/project_intake_20261206/

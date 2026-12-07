@@ -1,0 +1,36 @@
+/* Bind IIM's existing authentication controls to the copied Finance form.
+   These scoped rules clear legacy split-page styles; handlers stay in Login. */
+.public-system-shell .login-hero {
+  display:flex; padding:0; background:transparent; border:0!important;
+  justify-content:flex-start; overflow:visible;
+}
+.public-system-shell .login-hero::before,
+.public-system-shell .login-hero::after { content:none; }
+.public-system-shell .login-hero h1 { color:#fff; font-size:32px; line-height:1.6; margin:21px 0; }
+.public-system-shell .login-card.account-login { width:452px; max-width:100%; min-width:0; animation:none; }
+.public-system-shell .account-login>.row { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+.public-system-shell .account-login .field { display:grid; gap:8px; margin:0; min-width:0; }
+.public-system-shell .account-login .field>label { font-size:16px; color:var(--text); margin:0; font-weight:400; }
+.public-system-shell .lf-input { width:100%; min-width:0; }
+.public-system-shell .account-login .lf-input input.input { width:100%; min-width:0; height:50px; min-height:0; padding:8px 0; border:0; border-radius:0; background:transparent; color:var(--text); box-shadow:none; font-size:15px; }
+.public-system-shell .lf-input:focus-within { outline:2px solid var(--focus); outline-offset:3px; }
+.public-system-shell .lf-input .input:focus { outline:none; box-shadow:none; }
+.public-system-shell .lf-input:has([aria-invalid=true]) { border-color:var(--badT); }
+.public-system-shell .field-error { color:var(--badT); font-size:13px; }
+.public-system-shell .login-err:empty { display:none; }
+.public-system-shell .login-err:not(:empty) { background:var(--error-bg); color:var(--badT); border:1px solid var(--error-border); border-radius:8px; padding:12px; }
+.public-system-shell .login-note { font-size:14px; line-height:1.7; }
+.public-system-shell .login-link { justify-self:start; }
+.public-system-shell .login-btn { background:var(--brand); }
+.public-system-shell .login-btn:hover:not(:disabled) { background:var(--brand-hover); }
+.public-system-shell .system-footer-inner { padding-bottom:20px; }
+.public-system-shell :is(a,button):focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+.public-system-shell .system-footer a:focus-visible { outline-color:#fff; }
+@media(max-width:920px) {
+  .public-system-shell .login-hero { flex:none; align-items:center; text-align:center; }
+  .public-system-shell .login-card.account-login { width:100%; max-width:452px; }
+}
+@media(max-width:600px) {
+  .public-system-shell .login-hero h1 { font-size:24px; margin:0; }
+  .public-system-shell .login-content { gap:24px; }
+}

@@ -5,6 +5,9 @@ import { auditDenied } from './identity/index';
 import { MODULE_IDS } from '../src/data/permissions';
 import { effectiveScopeFor } from './identity/index';
 import { describeGeoScope } from '../src/data/geoScope';
+import { securityRoute, asSecurityError } from './security/service.js';
+import { administrationMode } from './identity/admin-mode.js';
+import { withIdentityResponse } from './identity/store.js';
 
 function send(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -29,20 +32,21 @@ export function describeAccess(access) {
 
 /** Handles /auth/* and /admin/* (except /admin/preview). `path` has no '/api' prefix. Returns true when it answered, false when the path is not an identity route. ctx.auth may carry an already-resolved authenticate() result. */
 export async function handleIdentityRoute(req, res, path, body, ctx = {}) {
+  return withIdentityResponse(res, response => handleIdentityRouteInner(req, response, path, body, ctx));
+}
+async function handleIdentityRouteInner(req, res, path, body, ctx = {}) {
   const isAuth = path === '/auth' || path.startsWith('/auth/'); const isAdmin = path === '/admin' || path.startsWith('/admin/');
   if (!isAuth && !isAdmin) return false;
   if (path === '/admin/preview') return false;
   const method = req.method || 'GET'; const b = body && typeof body === 'object' ? body : {};
   try {
+    try { const security = await securityRoute(req, path, b); if (security !== null) return send(res, 200, security), true; } catch (e) { throw asSecurityError(e); }
     if (isAuth) {
-      if (method === 'POST' && path === '/auth/login') return send(res, 200, login(b)), true;
-      if (method === 'POST' && path === '/auth/activate') return send(res, 200, activate(b)), true;
-      if (method === 'POST' && path === '/auth/logout') return send(res, 200, { ok: true }), true; // stateless tokens: the client drops its token; a password/status/role change is what ends other sessions
-      if (method === 'GET' && path === '/auth/me') { const a = ctx.auth || authenticate(req); if (!a) throw new ApiError(401, 'unauthenticated'); return send(res, 200, { me: meOf(a) }), true; }
       return send(res, 404, { error: 'not_found' }), true;
     }
     const auth = ctx.auth || authenticate(req); if (!auth) throw new ApiError(401, 'unauthenticated');
     const seg = path.split('/').filter(Boolean); // ['admin', 'users', ':id', 'activation']
+    if (['users', 'roles'].includes(seg[1]) && !['GET', 'HEAD'].includes(method) && administrationMode() !== 'live') throw new ApiError(403, 'demo_read_only');
     if (method === 'GET' && path === '/admin/catalog') return send(res, 200, adminCatalog(auth)), true;
     if (seg[1] === 'users') {
       if (seg.length === 2 && method === 'GET') return send(res, 200, listUsers(auth)), true;

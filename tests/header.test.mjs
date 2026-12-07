@@ -42,6 +42,9 @@ test('announcement of a switch is in the new language', () => {
   assert.equal(m.announce('en'), 'Switched to English'); assert.match(m.announce('ar'), /العربية/);
 });
 test('user menu: Log out lives in the menu (both languages), flagged as the destructive action', () => {
+  assert.deepEqual(userMenuItems('ar', true).map(i => i.label), ['إدارة النظام', 'تسجيل الخروج']);
+  assert.deepEqual(userMenuItems('en', true).map(i => i.id), ['settings', 'logout']);
+  assert.deepEqual(userMenuItems('en', false).map(i => i.id), ['logout']);
   assert.deepEqual(userMenuItems('en').map((i) => i.label), ['Log out']); assert.deepEqual(userMenuItems('ar').map((i) => i.label), ['تسجيل الخروج']);
   assert.equal(userMenuItems('zh')[0].label, 'تسجيل الخروج'); assert.ok(userMenuItems('en')[0].danger);
   assert.equal(userMenuItems('en')[0].id, 'logout');
@@ -58,10 +61,15 @@ test('source hygiene: the header and the login page carry no Chinese text or zh 
     assert.ok(!/lang\s*===\s*'zh'|switched_zh|zh-CN/.test(s), `${f} has a zh branch`);
   }
 });
-test('one header implementation: Layout renders AppHeader; no other file defines a topbar or a header language group', () => {
+test('each surface has one shared header and uses the application language state', () => {
   const layout = fs.readFileSync('src/components/Layout.jsx', 'utf8');
   assert.equal((layout.match(/<AppHeader/g) || []).length, 1); assert.ok(!/className="topbar/.test(layout));
   const login = fs.readFileSync('src/pages/Login.jsx', 'utf8');
-  assert.ok(/<LanguageSwitch/.test(login) && !/className="pill"/.test(login));
+  assert.equal((login.match(/<PublicLoginShell/g) || []).length, 1);
+  assert.ok(!/<header\b|<LanguageSwitch|className="pill"/.test(login));
+  const publicShell = fs.readFileSync('src/finance/components/PublicLoginShell.jsx', 'utf8');
+  assert.equal((publicShell.match(/<header\b/g) || []).length, 1);
+  assert.ok(publicShell.includes('useLang()') && publicShell.includes('setLang('), 'Finance public header uses the shared language adapter');
+  assert.ok(fs.readFileSync('src/finance/i18n.jsx', 'utf8').includes('useI18n()'), 'adapter retains IIM language state');
 });
 console.log(`header: ${passed} tests passed`);

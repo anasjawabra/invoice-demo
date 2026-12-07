@@ -17,7 +17,7 @@ import { dateBasisLabel, dateBasisLine, periodText, validateCustomRange, FIELD_L
 const Cal = () => <AppIcon name="calendar" size={16} />;
 const Chevron = () => <AppIcon name="chevron" size={16} className="ft-chev" />;
 
-export default function PeriodSelect({ preset, from, to, today, start = DATA_START, dateBasis = 'issue', lang = 'ar', onPreset, onRange, id: idProp, label, className = '' }) {
+export default function PeriodSelect({ preset, from, to, today, start = DATA_START, dateBasis = 'issue', compact = false, lang = 'ar', onPreset, onRange, id: idProp, label, className = '' }) {
   const ar = lang === 'ar'; const auto = useUid('ft-p'); const id = idProp || auto;
   const [open, setOpen] = useState(false); const [custom, setCustom] = useState(false); const [act, setAct] = useState(0);
   const [draft, setDraft] = useState({ from, to });
@@ -53,9 +53,10 @@ export default function PeriodSelect({ preset, from, to, today, start = DATA_STA
       <div className="ft-pop-wrap" ref={wrap}>
         <button ref={trigger} type="button" id={id} className={`ft-ctl ft-trigger${current !== 'ytd' ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={`${id}-pop`} aria-labelledby={`${id}-lbl ${id}`} title={text}
           onClick={() => (open ? close() : openIt())} onKeyDown={triggerKey}>
-          <Cal /><span className="ft-trigger__text">{text}</span><Chevron />
+          <Cal /><span className="ft-trigger__text">{compact && current && current !== 'custom' ? periodChoiceLabel(current,lang) : text}</span><Chevron />
         </button>
         <Popover open={open} onClose={close} wrapRef={wrap} triggerRef={trigger} id={`${id}-pop`} label={lbl} className="ft-period-pop">
+          {compact&&<p className="ft-notice">{text} · {basis}</p>}
           <ul ref={list} role="listbox" tabIndex={0} aria-label={lbl} aria-activedescendant={`${id}-o-${act}`} className="ft-period-list" onKeyDown={onListKey}>
             {PERIOD_CHOICES.map((k, i) => {
               const r = k === 'custom' ? null : presetRange(k, today); const na = k !== 'custom' && !presetAvailable(k, today, start);

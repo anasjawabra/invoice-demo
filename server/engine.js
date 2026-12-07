@@ -1,3 +1,4 @@
+import { selectedRevenueEntities } from '../src/data/revenueEntityScope.js';
 // ============================================================================
 // Columnar revenue engine. Computes the SAME metrics as the object engine in
 // src/data/revenueMetrics.js (tests assert parity on a scaled world), but as tight
@@ -256,7 +257,8 @@ export function resolveScope(ctx, scope = {}) {
   const out = { acc: ctx.acc, owner: ctx.owner, from: fromS, to: toS, fromN: dayNum(fromS), toN: Math.min(dayNum(toS), ctx.cutoffN), entOk: new Uint8Array(ENTITIES.length), srcOk: new Uint8Array(SOURCES.length), scopeType: scope.scopeType ?? 'all', muni: scope.muni ?? 'all', item: scope.item ?? 'all', issuedFromN: scope.issuedFrom ? dayNum(scope.issuedFrom) : null, issuedToN: scope.issuedTo ? dayNum(scope.issuedTo) : null };
   const orgKeys = scope.org?.amanahKeys || scope.orgKeys || null;
   const am = scope.amanah ?? 'all';
-  const amSet = am === 'all' ? null : new Set([].concat(am));
+  const pickedEntities=selectedRevenueEntities(am);
+  const amSet = pickedEntities ? new Set(pickedEntities) : null;
   for (let e = 0; e < ENTITIES.length; e += 1) {
     const en = ENTITIES[e].en;
     let ok = true;

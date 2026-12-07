@@ -1,3 +1,4 @@
+import { selectedRevenueEntities } from './revenueEntityScope';
 // ============================================================================
 // Shared revenue-metric calculation layer.
 //
@@ -328,7 +329,7 @@ export function scopeLedger(ledger, scope = {}, cfg = DEFAULT_CONFIG) {
   const sc = normalizeScope(scope, cfg);
   let list = accessibleLedger(ledger, sc.org);
   if (sc.amanah !== 'all') {
-    const set = new Set(Array.isArray(sc.amanah) ? sc.amanah : [sc.amanah]);
+    const set = new Set(selectedRevenueEntities(sc.amanah));
     list = list.filter((r) => set.has(r.amanahEn));
   }
   if (sc.source !== 'all') list = list.filter((r) => r.revenueSource === sc.source);

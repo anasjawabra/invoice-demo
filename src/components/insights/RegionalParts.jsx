@@ -144,7 +144,7 @@ export function UnattributedCard({ res, lang, entityNames = [], selected = false
       <div className="ins-unattr__v"><Swatch fill={fill} glyph={fill ? row.color.glyph : null} /><span className="ins-card__metric">{pick(res.metric.short, lang)}</span><Val text={row.text} lang={lang} reason={row.reasonLabel} strong noMark={!!fill} /><StatusChip status={row.status} lang={lang} size="sm" /></div>
       {entityNames.length ? <small className="muted">{entityNames.join(ar ? '، ' : ', ')}</small> : null}
       <small className="muted">{pick(row.note, lang)}</small>
-      <small className="ins-unattr__tot">{ar ? 'إجمالي النطاق' : 'Scope total'}: <Val text={res.total.text} lang={lang} reason={res.total.reasonLabel} /> <span className="muted">· {ar ? 'المناطق + بدون إسناد جغرافي = الإجمالي' : 'regions + no geographic attribution = total'}</span></small>
+      <small className="ins-unattr__tot">{ar ? 'إجمالي النطاق' : 'Scope total'}: <Val text={res.total.text} lang={lang} reason={res.total.reasonLabel} /> <span className="muted">· {ar ? `المناطق + ${pick(row.label,lang)} = الإجمالي` : `regions + ${pick(row.label,lang)} = total`}</span></small>
     </div>
   );
 }

@@ -1,14 +1,16 @@
 import React from 'react';
-import { Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { RequireRoute, LandingRedirect, SettingsLanding, NotAuthorisedPage } from './components/access/AccessGuards';
 import Login from './pages/Login';
 import Layout from './components/Layout';
 import InsightsHub from './pages/InsightsHub';
+import Dashboard2 from './pages/Dashboard2';
 import SmartReportsPage from './pages/SmartReportsPage';
 import DecisionRoom from './pages/DecisionRoom';
 import Plans from './pages/Plans';
 import PlanDetail from './pages/PlanDetail';
+import SystemSettings from './finance/security/SystemSettings';
 import Metrics from './pages/Metrics';
 import MetricDetail from './pages/MetricDetail';
 import Invoices from './pages/Invoices';
@@ -42,7 +44,7 @@ function ProtectedRoute({ children }) {
 // (Redirect routes are plain <Navigate>s: the guard of their destination applies.)
 const page = (pattern, element) => <Route key={pattern} path={pattern} element={<RequireRoute pattern={pattern}>{element}</RequireRoute>} />;
 
-function Redirect({ make }) { const p = useParams(); return <Navigate to={make(p)} replace />; }
+function Redirect({ make }) { const p = useParams(), location = useLocation(); return <Navigate to={make(p) + location.search + location.hash} replace />; }
 
 export default function App() {
   return (
@@ -51,28 +53,32 @@ export default function App() {
       <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<LandingRedirect />} />
         {page('insights', <InsightsHub />)}
+        {page('insights-2', <Dashboard2 />)}
         {page('planning', <Plans />)}
         {page('planning/:planId', <PlanDetail />)}
         <Route path="executive" element={<Navigate to="/insights?view=dashboard" replace />} />
         <Route path="dashboard" element={<Navigate to="/insights?view=dashboard" replace />} />
         <Route path="reports" element={<Navigate to="/insights" replace />} />
-        {page('smart-reports', <SmartReportsPage />)}
+        {page('assistant', <SmartReportsPage />)}
+        <Route path="smart-reports" element={<Redirect make={() => '/assistant'} />} />
         {page('decisions', <DecisionRoom />)}
-        <Route path="assistant" element={<Navigate to="/smart-reports" replace />} />
         <Route path="strategic" element={<Navigate to="/planning" replace />} />
         <Route path="decision-room" element={<Navigate to="/planning" replace />} />
         <Route path="what-if" element={<Navigate to="/planning" replace />} />
         <Route path="noncollection" element={<Navigate to="/collection" replace />} />
         <Route path="settings" element={<SettingsLanding />} />
-        <Route path="settings/data-sources" element={<Navigate to="/settings/metrics" replace />} />
-        <Route path="settings/data-quality" element={<Navigate to="/settings/metrics" replace />} />
-        {page('settings/metrics', <Metrics />)}
-        {page('settings/metrics/:id', <MetricDetail />)}
+        <Route path="settings/data-sources" element={<Navigate to="/reference/metrics" replace />} />
+        <Route path="settings/data-quality" element={<Navigate to="/reference/metrics" replace />} />
+        {page('reference/metrics', <Metrics />)}
+        {page('reference/metrics/:id', <MetricDetail />)}
+        {page('settings/security', <SystemSettings />)}
+        <Route path="settings/metrics" element={<Redirect make={() => '/reference/metrics'} />} />
+        <Route path="settings/metrics/:id" element={<Redirect make={(p) => `/reference/metrics/${encodeURIComponent(p.id)}`} />} />
         {page('settings/users', <UserManagement />)}
         {page('settings/roles', <RolesPermissions />)}
-        <Route path="data-sources" element={<Navigate to="/settings/metrics" replace />} />
+        <Route path="data-sources" element={<Navigate to="/reference/metrics" replace />} />
         {page('contracts', <FurasContracts />)}
-        <Route path="metrics" element={<Navigate to="/settings/metrics" replace />} />
+        <Route path="metrics" element={<Navigate to="/reference/metrics" replace />} />
         {page('invoices', <Invoices />)}
         <Route path="risk" element={<Navigate to="/insights" replace />} />
         {page('collection', <Collection />)}

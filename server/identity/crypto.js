@@ -26,14 +26,22 @@ export function verifyPassword(password, credential) {
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const fromB64u = (s) => Buffer.from(String(s), 'base64url');
 const sign = (secret, data) => createHmac('sha256', secret).update(data).digest();
-/** token = base64url(JSON{uid,tv,exp}) . base64url(HMAC-SHA256) — carries nothing else */
-export function signToken(secret, payload) { const body = b64u(JSON.stringify({ uid: payload.uid, tv: payload.tv, exp: payload.exp })); return `${body}.${b64u(sign(secret, body))}`; }
-/** → { uid, tv, exp } | null  (bad shape, bad signature or expired) */
-export function verifyToken(secret, token, nowMs = Date.now()) {
+/** Signed identity/version and optional server session id or legacy expiry. */
+export function signToken(secret, payload) { const body = b64u(JSON.stringify({ uid: payload.uid, tv: payload.tv, exp: payload.exp, ...(payload.sid ? { sid: payload.sid } : {}) })); return `${body}.${b64u(sign(secret, body))}`; }
+/** Verify signature and identity; expiry may only be delegated to a live server session. */
+export function verifyToken(secret, token, nowMs = Date.now(), { serverSession = false } = {}) {
   if (typeof token !== 'string' || token.length > 2048) return null; const i = token.indexOf('.'); if (i <= 0 || token.indexOf('.', i + 1) >= 0) return null;
   const body = token.slice(0, i); const sig = fromB64u(token.slice(i + 1)); const want = sign(secret, body);
   if (sig.length !== want.length || !timingSafeEqual(sig, want)) return null;
-  try { const p = JSON.parse(fromB64u(body).toString('utf8')); if (!p || typeof p.uid !== 'string' || !Number.isInteger(p.tv) || typeof p.exp !== 'number' || p.exp <= nowMs) return null; return { uid: p.uid, tv: p.tv, exp: p.exp }; } catch { return null; }
+  try {
+    const p = JSON.parse(fromB64u(body).toString('utf8'));
+    if (!p || typeof p.uid !== 'string' || !Number.isInteger(p.tv)) return null;
+    // Only callers that ALSO require a live persisted session may delegate expiry
+    // to that record. This also upgrades existing sid tokens without signing out.
+    const backed = serverSession && typeof p.sid === 'string' && p.sid.length > 0;
+    if (!backed && (!Number.isFinite(p.exp) || p.exp <= nowMs)) return null;
+    return { uid: p.uid, tv: p.tv, exp: p.exp, ...(typeof p.sid === 'string' ? { sid: p.sid } : {}) };
+  } catch { return null; }
 }
 
 export const randomId = (prefix) => `${prefix}-${randomBytes(6).toString('hex')}`;

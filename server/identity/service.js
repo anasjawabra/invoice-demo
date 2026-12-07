@@ -1,3 +1,5 @@
+import { identityContext, documentMap } from './shared-store.js';
+import { administrationMode } from './admin-mode.js';
 // Identity core (SIMPLIFIED MODEL, docs/access-control.md S1–S5): effective access = ONE role (a set of module ids + a read-only flag) + ONE geographic scope per user; sessions (login / activation / authenticate),
 // users, roles, audit — with every guard of the earlier model kept (hierarchy validation, delegation, no self-elevation, last full administrator, protected Administrator role, role in use).
 // Credentials (hash, salt, password, activation code, signing key) never leave this module: payload builders below pick fields explicitly, and audit entries are built from summaries only.
@@ -8,14 +10,16 @@ import { municipalitiesOf } from '../../src/data/amanahHierarchy';
 import { initialsOf, initialsFor } from '../../src/utils/identity';
 import { getDb, commit, persist, markDirty, signingSecret, storageInfo } from './store';
 import { hashPassword, verifyPassword, signToken, verifyToken, randomId, newActivationCode, hashCode } from './crypto';
+import { issueSession, sessionOf, sessionView } from '../security/sessions.js';
+import { securityOf } from '../security/login-security.js';
 
 export class ApiError extends Error {
   constructor(status, code, extra = {}) { super(code); this.status = status; this.code = code; this.extra = extra; }
 }
 let clock = () => Date.now();
 export const setClockForTests = (fn) => { clock = fn || (() => Date.now()); };
+export const identityNow = () => clock();
 const nowIso = () => new Date(clock()).toISOString();
-export const SESSION_MS = (Number(process.env.IIM_SESSION_HOURS) || 12) * 3600e3;
 export const ACTIVATION_MS = 72 * 3600e3;
 
 const VERR = (field, code, ar, en) => ({ field, code, ar, en });
@@ -69,8 +73,8 @@ export function publicUser(u) {
 export function buildMe(user, access) {
   const u = publicUser(user); const scope = u.scope; const role = getDb().roles.find((r) => r.id === u.roleId) || null;
   const scopes = {}; for (const m of access.modules) scopes[m] = effectiveScopeFor(access, m);
-  return { id: u.id, username: u.username, email: u.email, nameAr: u.nameAr, nameEn: u.nameEn, avatar: initialsFor(u, 'en'), titleAr: u.titleAr, titleEn: u.titleEn, status: u.status,
-    role: access.role, readOnly: access.readOnly, modules: [...access.modules], permissions: [...access.modules], scope, scopes, scopeSummary: summaryOf(scope), summary: userSummary(u, role), accessVersion: getDb().accessVersion };
+  return { administrationMode: administrationMode(), id: u.id, username: u.username, email: u.email, nameAr: u.nameAr, nameEn: u.nameEn, avatar: initialsFor(u, 'en'), titleAr: u.titleAr, titleEn: u.titleEn, status: u.status,
+    role: access.role, readOnly: access.readOnly, modules: [...access.modules], permissions: [...access.modules], scope, scopes, scopeSummary: summaryOf(scope), summary: userSummary(u, role), accessVersion: getDb().accessVersion, totpEnrolled: !!user.mfa?.secret };
 }
 const activationPending = (db, userId) => db.activations.some((a) => a.userId === userId && !a.usedAt && !a.revokedAt && Date.parse(a.expiresAt) > clock());
 export function userRow(u, db = getDb()) {
@@ -111,17 +115,22 @@ export function listAudit({ limit = 100, offset = 0, targetType, targetId, actor
 const auditUserState = (u) => ({ status: u.status, roleId: u.roleId || null, scope: describeGeoScope(u.scope, 'en') });
 
 /* ====================================================================== authentication */
-const failures = new Map(); // username → { n, until }
+const localFailures = new Map();
+const failures = () => identityContext.getStore()?.mode === 'redis' ? documentMap(getDb().securityRuntime ||= {}, 'loginFailures') : localFailures; // username → { n, until }
 const LOCK_AFTER = 8; const LOCK_MS = 60e3;
-function noteFailure(name) { const f = failures.get(name) || { n: 0, until: 0 }; f.n += 1; if (f.n >= LOCK_AFTER) { f.until = clock() + LOCK_MS; f.n = 0; } failures.set(name, f); if (failures.size > 2000) failures.delete(failures.keys().next().value); }
-const isLocked = (name) => (failures.get(name)?.until || 0) > clock();
+function noteFailure(name) { const f = failures().get(name) || { n: 0, until: 0 }; f.n += 1; if (f.n >= LOCK_AFTER) { f.until = clock() + LOCK_MS; f.n = 0; } failures().set(name, f); if (failures().size > 2000) failures().delete(failures().keys().next().value); }
+const isLocked = (name) => (failures().get(name)?.until || 0) > clock();
 let dummyCredential = null;
 const burnTime = (password) => { dummyCredential = dummyCredential || hashPassword('not-a-real-password'); verifyPassword(password, dummyCredential); };
 
-export function issueToken(user) { return signToken(signingSecret(), { uid: user.id, tv: user.tokenVersion, exp: clock() + SESSION_MS }); }
+export function issueToken(user, options) { return issueSession(user, clock(), options); }
+export function signedInState(user, options) {
+  const token = issueToken(user, options), payload = verifyToken(signingSecret(), token, clock(), { serverSession: true });
+  return { token, me: buildMe(user, accessOfUser(user)), session: sessionView(sessionOf(payload, clock()), clock()) };
+}
 const findByUsername = (name) => { const n = String(name || '').trim().toLowerCase(); return getDb().users.find((u) => u.username === n) || null; };
 /** POST /auth/login → { token, me } | throws ApiError(401 invalid_credentials | 403 account_inactive | 403 account_not_activated | 429 too_many_attempts). The session carries the ACCOUNT only: role, modules and geographic scope come from the stored user, never from a client choice. */
-export function login({ username, password } = {}) {
+export function verifyLoginCredentials({ username, password } = {}) {
   const name = String(username || '').trim().toLowerCase();
   if (!name || typeof password !== 'string' || !password) throw new ApiError(401, 'invalid_credentials');
   if (isLocked(name)) throw new ApiError(429, 'too_many_attempts');
@@ -131,25 +140,28 @@ export function login({ username, password } = {}) {
   if (!verifyPassword(password, user.credential)) { noteFailure(name); throw new ApiError(401, 'invalid_credentials'); }
   if (user.status === 'inactive') { auditLog(null, 'login_denied', 'user', user.id, { ar: `رُفض دخول حساب معطّل: ${user.username}`, en: `Login refused for a deactivated account: ${user.username}` }); throw new ApiError(403, 'account_inactive'); }
   if (user.status !== 'active') throw new ApiError(403, 'account_not_activated');
-  failures.delete(name);
-  const access = accessOfUser(user); const me = buildMe(user, access);
+  failures().delete(name);
   user.lastLoginAt = nowIso(); markDirty(); // in memory now, written with the next real change (a write on every login would reload the dev data service)
-  return { token: issueToken(user), me };
+  return user;
 }
+export function login(input) { return signedInState(verifyLoginCredentials(input)); }
 /** the signed-in user of a request → { user (public), access, accessVersion } | null. Re-reads the user and the roles on EVERY call, so a deactivation, role or scope change applies on the next request. */
 export function authenticate(req) {
   const h = req && req.headers ? req.headers.authorization || req.headers.Authorization : null; const v = Array.isArray(h) ? h[0] : h;
   const m = typeof v === 'string' ? /^Bearer\s+(\S+)\s*$/i.exec(v) : null; if (!m) return null;
-  const p = verifyToken(signingSecret(), m[1], clock()); if (!p) return null;
+  const p = verifyToken(signingSecret(), m[1], clock(), { serverSession: true }); if (!p) return null;
   const user = getDb().users.find((u) => u.id === p.uid);
   if (!user || user.status !== 'active' || !user.credential || user.tokenVersion !== p.tv) return null;
-  return { user: publicUser(user), access: accessOfUser(user), accessVersion: getDb().accessVersion };
+  const session = sessionOf(p, clock()); if (!session) return null;
+  const access = accessOfUser(user);
+  if (securityOf(getDb()).adminTotpRequired && !access.readOnly && access.permissions.has('system_settings') && !session.mfa) return null;
+  return { user: publicUser(user), access: accessOfUser(user), accessVersion: getDb().accessVersion, session, sid: p.sid };
 }
 export const currentAccessVersion = () => getDb().accessVersion;
 export function meOf(auth) { const u = getDb().users.find((x) => x.id === auth.user.id); return buildMe(u, auth.access); }
 
 const COMMON = new Set(['12345678', '123456789', 'password', 'password1', 'qwertyui', '11111111', 'abcd1234']);
-function checkPassword(password, username) {
+export function checkPassword(password, username) {
   const errs = [];
   if (typeof password !== 'string' || password.length < 8) errs.push(VERR('password', 'password_short', 'كلمة المرور يجب ألا تقل عن 8 أحرف.', 'The password must be at least 8 characters.'));
   else if (password.length > 128) errs.push(VERR('password', 'password_long', 'كلمة المرور طويلة جدًا.', 'The password is too long.'));
@@ -157,7 +169,7 @@ function checkPassword(password, username) {
   if (errs.length) throw validationError(errs);
 }
 /** POST /auth/activate {code, password}: one-time, hashed, expiring, single use → signs the user in like a login */
-export function activate({ code, password } = {}) {
+export function activate({ code, password } = {}, { signIn = true } = {}) {
   const db = getDb(); const h = typeof code === 'string' && code.trim() ? hashCode(code) : null;
   const act = h ? db.activations.find((a) => a.codeHash === h) : null;
   if (!act || act.usedAt || act.revokedAt) throw new ApiError(400, 'invalid_activation_code');
@@ -169,7 +181,7 @@ export function activate({ code, password } = {}) {
   user.credential = hashPassword(password); user.status = 'active'; user.tokenVersion += 1; user.updatedAt = nowIso(); act.usedAt = nowIso(); user.lastLoginAt = nowIso();
   commit();
   auditLog(null, wasInvited ? 'user_activated' : 'password_reset', 'user', user.id, { ar: wasInvited ? `تفعيل الحساب: ${user.username}` : `إعادة تعيين كلمة المرور: ${user.username}`, en: wasInvited ? `Account activated: ${user.username}` : `Password reset: ${user.username}` });
-  return { token: issueToken(user), me: buildMe(user, accessOfUser(user)) };
+  return signIn ? signedInState(user) : user;
 }
 
 /* ====================================================================== guards shared by the services */
@@ -266,7 +278,7 @@ export function updateUser(auth, id, patch = {}) {
     const email = str(patch.email) || null;
     if (email && !EMAIL_RE.test(email)) fields.push(VERR('email', 'email_invalid', 'البريد الإلكتروني غير صالح.', 'The email address is not valid.'));
     else if (email && db.users.some((u) => u.id !== user.id && (u.email || '').toLowerCase() === email.toLowerCase())) fields.push(VERR('email', 'email_taken', 'البريد الإلكتروني مستخدم من قبل.', 'This email is already used.'));
-    else next.email = email;
+    else { next.email = email; if ((email || '').toLowerCase() !== (user.email || '').toLowerCase()) next.verificationVersion = (user.verificationVersion || 0) + 1; }
   }
   if (patch.avatar !== undefined) next.avatar = str(patch.avatar).slice(0, 3) || user.avatar;
   if (patch.titleAr !== undefined) next.titleAr = str(patch.titleAr) || null; if (patch.titleEn !== undefined) next.titleEn = str(patch.titleEn) || null;
@@ -292,6 +304,7 @@ export function updateUser(auth, id, patch = {}) {
   const before = auditUserState(user); const statusChanged = next.status !== user.status;
   const changed = ['nameAr', 'nameEn', 'email', 'avatar', 'titleAr', 'titleEn'].filter((k) => next[k] !== user[k]);
   Object.assign(user, { nameAr: next.nameAr, nameEn: next.nameEn, email: next.email, avatar: next.avatar, titleAr: next.titleAr, titleEn: next.titleEn, status: next.status, roleId: next.roleId, scope: next.scope });
+  if (next.verificationVersion !== undefined) user.verificationVersion = next.verificationVersion;
   if (statusChanged || accessChanged) user.tokenVersion += 1; // the user's current sessions end at their next request
   user.updatedAt = nowIso(); commit();
   if (changed.length) auditLog(auth.user, 'user_update', 'user', user.id, { ar: `تعديل بيانات المستخدم ${user.username}`, en: `User details updated: ${user.username}` }, undefined, { fields: changed });

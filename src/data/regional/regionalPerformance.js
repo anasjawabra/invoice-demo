@@ -1,3 +1,5 @@
+import { CENTRAL_REVENUE_KEYS } from '../revenueEntityScope';
+import { HQ_LABEL } from '../appropriations';
 // REGIONAL PERFORMANCE — the ONE dataset behind the «الأداء حسب المنطقة» component (map AND table read the same object) and the metric engine on top of it.
 // docs/insights-redesign-spec.md «Implementation notes — S (decoupling)». Pure functions + one thin loader; no React; NO financial formula is changed and NO plan / target is read: every figure is a sum of the snapshot's
 // entity × source cells (collected, net, gross, exclusions, uncollected) the dashboard KPIs already come from, plus the existing comparison snapshot (comparison.js).
@@ -100,7 +102,8 @@ export function buildRegionalDataset({ snapshot, prevSnapshot = null, comparison
     return makeRow('region', p.iso, bi(p.nameAr, p.nameEn), ks, curCells.filter((r) => ks.includes(r.amanah)), comparable ? prevCells.filter((r) => ks.includes(r.amanah)) : null, { iso: p.iso });
   }).filter(Boolean);
   const unKeys = entityKeys.filter((k) => !REGION_OF[k]);
-  const unattributed = unKeys.length ? makeRow('unattributed', 'unattributed', UNATTRIBUTED_LABEL, unKeys, curCells.filter((r) => unKeys.includes(r.amanah)), comparable ? prevCells.filter((r) => unKeys.includes(r.amanah)) : null, { note: UNATTRIBUTED_NOTE }) : null;
+  const central = unKeys.length>0 && unKeys.every(k=>CENTRAL_REVENUE_KEYS.includes(k));
+  const unattributed = unKeys.length ? makeRow('unattributed', 'unattributed', central?HQ_LABEL:UNATTRIBUTED_LABEL, unKeys, curCells.filter((r) => unKeys.includes(r.amanah)), comparable ? prevCells.filter((r) => unKeys.includes(r.amanah)) : null, { central, note: central?bi('إيرادات الوزارة والجهات المركزية خارج نطاق الأمانات، ضمن الإجمالي دون تكرار.','Ministry and central-entity revenue outside Amanah geography, included once in the total.'):UNATTRIBUTED_NOTE }) : null;
   const total = makeRow('total', 'total', LEVEL_LABELS.total, entityKeys, curCells, comparable ? prevCells : null);
 
   // reconciliation with the KPI figures the page shows (the snapshot totals): regions + unattributed = the total = the KPI
@@ -299,5 +302,5 @@ export function regionDetail(dataset, { level, key }, { lang = 'ar' } = {}) {
   const cur = monthly(dataset.raw.curMonths, keys); const prv = comparable ? monthly(dataset.raw.prevMonths, keys) : [];
   const trend = cur.map(([month, v], i) => { const q = prv[i] ? prv[i][1] : null; return { month, collected: v.collected, net: v.net, rate: div(v.collected, v.net), prevMonth: prv[i] ? prv[i][0] : null, prevCollected: q ? q.collected : null, prevRate: q ? div(q.collected, q.net) : null }; });
   const municipalities = level === 'entity' ? row.municipalities : [];
-  return { level, key, label: row.label, levelLabel: LEVEL_LABELS[level], row: { ...row, facts: factsOf(row, dataset) }, entities, sources, municipalities, increases, decreases, trend, comparable, statuses: rowStatuses(dataset, row), lang };
+  return { level, key, label: row.label, levelLabel: row.central?HQ_LABEL:LEVEL_LABELS[level], row: { ...row, facts: factsOf(row, dataset) }, entities, sources, municipalities, increases, decreases, trend, comparable, statuses: rowStatuses(dataset, row), lang };
 }

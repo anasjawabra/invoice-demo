@@ -1,0 +1,31 @@
+{
+  "sourceRoot": "C:/Project/financial-imagination/src",
+  "copiedOn": "2026-12-07",
+  "note": "Base CSS extracted from index.css; public shell adapted to IIM identity with existing Login form as children. Authentication logic stays in IIM.",
+  "files": [
+    {
+      "source": "assets/login-bg.png",
+      "target": "src/finance/assets/login-bg.png",
+      "sourceSha256": "933ee828b181c55e6e2fdbff146fcf8587eed08e3e466f5e4bb417d3893d5ee4",
+      "copiedSha256": "933ee828b181c55e6e2fdbff146fcf8587eed08e3e466f5e4bb417d3893d5ee4"
+    },
+    {
+      "source": "pages/AccountLogin.css",
+      "target": "src/finance/AccountLogin.css",
+      "sourceSha256": "51d9fa75c0041adf11030f7b08a54eb6773e0b0eafaff770ee47fbf3b475ab0b",
+      "copiedSha256": "51d9fa75c0041adf11030f7b08a54eb6773e0b0eafaff770ee47fbf3b475ab0b"
+    },
+    {
+      "source": "index.css",
+      "target": "src/finance/login-base.css",
+      "sourceSha256": "866f403bc50c1b7b080a4701c6251e0bca81fc220a68825a6750d3214c4fc81a",
+      "copiedSha256": "059de250e3e094b313b466d0f91061b2c3f06316ebf7af93cd0df36304f2fdf5"
+    },
+    {
+      "source": "pages/AccountLogin.jsx",
+      "target": "src/finance/components/PublicLoginShell.jsx",
+      "sourceSha256": "9346277ac2746db06143ddc17e3850940e35f7ebaf6543b2a69f1b13f5a2182d",
+      "copiedSha256": "adba899389b706536d7e1226c0bb2e66ed1eff612843cc28b44cbbd0743daa4a"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+process.env.IIM_ADMINISTRATION_MODE = 'live'; // Isolated fixture: exercise staging administration.
 // Server-side authorization (docs/access-control.md §5 + SIMPLIFIED MODEL S4): authentication (401), the endpoint → MODULE map (403), the read-only role (403 read_only_role), the geographic scope applied at the COLUMN level to every data function,
 // 404-exactly-like-missing for unauthorized invoices, client narrowing that can never widen, cache isolation between users, identity changes taking effect on the next request.
 // Run: npm run test:authz — HTTP-level through handleApi with signed tokens of the real identity module in an IN-MEMORY identity store (the repository's identity file is never touched). Synthetic data only.

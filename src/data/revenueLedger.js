@@ -17,6 +17,7 @@
 import { INVOICES, RECON, SANAD_ENFORCEMENT } from './mock';
 import { DEMO_TODAY, addDaysIso } from './clock';
 import { SOURCES, ENTITIES, N_AMANAH } from './catalog';
+import { HQ_KEY, HQ_LABEL } from './appropriations';
 
 /* ---------- Data cutoff & provenance ---------- */
 
@@ -302,9 +303,11 @@ export function accessibleLedger(ledger, org) {
 }
 
 export function amanahOptionsOf() {
-  return ENTITIES.slice(0, N_AMANAH + 1).map((e) => ({ key: e.en, en: e.en, ar: e.ar })).sort((a, b) => a.en.localeCompare(b.en));
+  // Headquarters is selectable for the Finance view without adding synthetic
+  // invoices or changing the stable columnar entity codes.
+  return [{ key: HQ_KEY, ...HQ_LABEL }, ...ENTITIES.slice(0, N_AMANAH + 1).map((e) => ({ key: e.en, en: e.en, ar: e.ar })).sort((a, b) => a.en.localeCompare(b.en))];
 }
-// Every Amanah (and the Housing sector) — the choice for every Amanah filter, so the Amanah figures add up to the national figure.
+// Every Amanah, Housing and headquarters. A selection with no invoice records stays empty.
 export function amanahFilterOptions() {
   return amanahOptionsOf();
 }

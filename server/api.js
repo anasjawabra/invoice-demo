@@ -1,7 +1,9 @@
 // HTTP layer. One JSON endpoint per question the UI asks; every endpoint is answered from the columnar store.
 import { riyadhToday } from '../src/data/clock.js';
+import { withIdentityResponse } from './identity/store.js';
 import { ENTITIES } from '../src/data/catalog.js';
 import { ENTITY_INDEX, dayNum } from '../src/data/catalog.js';
+import { HQ_KEY } from '../src/data/appropriations.js';
 import { currentStore } from './store.js';
 import { snapshot, series, bridge, makeCtx, lookupId, lookupRef, lookupComposite } from './engine.js';
 import { list, exportChunks, worklist, anomalies, bumpEpoch, invoiceCandidates } from './lists.js';
@@ -24,6 +26,7 @@ import { handleIdentityRoute, resolveAccess, describeAccess } from './adminApi.j
 import { accessTable, accessKeyOf, isVisible, visibleCode, bumpAccessEpoch } from './accessMask.js';
 import { requiredPermissionFor, DATA_MODULES } from './endpointAccess.js';
 import { handlePlansRoute } from './plansApi.js';
+import { readFinancePerformance } from './financePerformance.js';
 import { contractVisible, requestVisible } from './contracts.js';
 
 const memo = new Map();
@@ -68,7 +71,7 @@ export function ownerForUser(userId) {
 /** the client's requested NARROWING (organisation, Amanah, municipality filter) as a GeoScope: it can only shrink the user's own access */
 export function narrowingOf(scope) {
   const sc = scope && typeof scope === 'object' && !Array.isArray(scope) ? scope : {};
-  const ofKeys = (keys) => normalizeGeoScope({ all: false, nonMunicipal: keys.includes('Housing Sector'), grants: keys.filter((k) => typeof k === 'string' && GEO_HIERARCHY.has(k)).map(entireAmanahGrant) });
+  const ofKeys = (keys) => normalizeGeoScope({ all: false, nonMunicipal: keys.some(k=>k==='Housing Sector'||k===HQ_KEY), grants: keys.filter((k) => typeof k === 'string' && GEO_HIERARCHY.has(k)).map(entireAmanahGrant) });
   let n = ALL_SCOPE;
   const org = sc.org && typeof sc.org === 'object' ? sc.org.amanahKeys : sc.orgKeys;
   if (Array.isArray(org)) n = intersectGeoScopes(n, ofKeys(org));
@@ -143,6 +146,9 @@ function previewResponse(st, today, principal, body) {
 }
 
 export async function handleApi(req, res) {
+  return withIdentityResponse(res, response => handleApiInner(req, response));
+}
+async function handleApiInner(req, res) {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname.replace(/^\/api/, '') || '/';
   const hdr = (k) => { const v = req.headers[k]; return Array.isArray(v) ? v[0] : v; };
@@ -187,6 +193,7 @@ export async function handleApi(req, res) {
     delete body.access; delete body.accessMask;
     const access = accessOfRequest(principal, granted, body.scope);
     body.access = access; body.owner = owner;
+    if (path === '/finance/performance') return send(res, 200, await readFinancePerformance({ scope: body.scope, access, today: riyadhToday() }));
     const aKey = `${accessKeyOf(access)}|${granted.join('+')}`;
     if (path.startsWith('/furas/')) return await furasRoute(req, res, path, body, effectiveScopeOfAll(principal, granted));
     const st = currentStore(hdr('x-demo-today') || url.searchParams.get('today'), hdr('x-demo-size') || url.searchParams.get('size'));
@@ -195,6 +202,7 @@ export async function handleApi(req, res) {
     if (method === 'GET' && path === '/sanad-cases') return send(res, 200, { cases: memoize(`cases|${today}|${epoch}|${aKey}`, () => sanadCases(st, { access, cfg: { cutoff: today } })) });
     if (method === 'GET' && path === '/export.csv') {
       body.cfg = { ...(body.cfg || {}), cutoff: today };
+      await res.startIdentityStream?.();
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="invoices-${today}.csv"`, 'Cache-Control': 'no-store' });
       const it = exportChunks(st, body);
       const pump = () => { for (;;) { const { value, done } = it.next(); if (done) { res.end(); return; } if (!res.write(value)) { res.once('drain', pump); return; } } };

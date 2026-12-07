@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { municipalitiesOf } from '../src/data/amanahHierarchy.js';
 import { ENTITIES, N_AMANAH } from '../src/data/catalog.js';
+import { HQ_KEY } from '../src/data/appropriations.js';
 import { ALL_SCOPE, EMPTY_SCOPE, normalizeGeoScope, entireAmanahGrant, geoScopeSubset, geoScopeKey } from '../src/data/geoScope.js';
 import { interpret, describeChange, defaultSpec } from '../src/data/reportIntents.js';
 import { resolveEntities } from '../src/data/requestEntities.js';
@@ -259,10 +260,11 @@ ok('picker options come ONLY from the access: Amanahs, municipalities ∩ grant,
   assert.deepEqual(authorizedMunicipalityOptions(S_MIX, JD).map((o) => o.kind).sort(), ['direct_amanah', 'mapped']); assert.deepEqual(authorizedMunicipalityOptions(S_MIX, MK).map((o) => o.kind).sort(), ['not_specified', 'unresolved']);
   assert.equal(authorizedMunicipalityOptions(S_ALL, RY).length, ent.length);
   // the filter-logic wrappers
-  assert.deepEqual(permittedAmanahOptions(S_SEL).map((a) => a.key).sort(), [JD, RY]); assert.equal(permittedAmanahOptions(null).length, N_AMANAH + 1);
+  assert.deepEqual(permittedAmanahOptions(S_SEL).map((a) => a.key).sort(), [JD, RY]); assert.equal(permittedAmanahOptions(null).length, N_AMANAH + 2, 'Amanahs, Housing and the headquarters parent filter');
   assert.deepEqual(municipalityOptions(JD, S_SEL).map((o) => o.value).sort(), [QOUZ.key, RABIGH.key].sort()); assert.equal(municipalityOptions(RY).length, 3 + ry.length, 'no access argument → unchanged');
   // the options come ONLY from the account's scope: an Amanah outside it is never offered
-  assert.ok(!permittedAmanahOptions(S_SEL).some((a) => a.key === MK), 'an Amanah outside the access is not offered'); assert.equal(permittedAmanahOptions(S_ALL).length, N_AMANAH + 1);
+  assert.ok(!permittedAmanahOptions(S_SEL).some((a) => a.key === MK), 'an Amanah outside the access is not offered'); assert.equal(permittedAmanahOptions(S_ALL).length, N_AMANAH + 2);
+  assert.ok(permittedAmanahOptions(S_ALL).some((a) => a.key === HQ_KEY)); assert.ok(!permittedAmanahOptions(S_SEL).some((a) => a.key === HQ_KEY), 'headquarters cannot widen municipal-only access');
   // the field definitions of the shared toolbar
   const defs = buildScopeDefs(['amanah', 'municipality'], { access: S_SEL }); const am = defs.find((d) => d.key === 'amanah'); const mu = defs.find((d) => d.key === 'municipality');
   assert.deepEqual(am.options({ amanah: 'all' }).map((o) => o.value).sort(), ['all', JD, RY].sort()); assert.equal(am.options({ amanah: 'all' })[0].label.ar, 'كل ما تتيحه صلاحيتك');
@@ -309,7 +311,7 @@ async function signInAs(me) {
   assert.equal(sessionViewer('invoices_uncollected').permitted, true, 'the non-collection analyses follow THEIR module, not smart_reports');
   await signInAs(meWith(['smart_reports'], S_ALL)); u = sessionViewer('invoices_uncollected'); assert.equal(u.permitted, false);
   await signInAs(meWith(['smart_reports'], S_RY)); assert.deepEqual(sessionViewer('smart_reports').geo, S_RY); assert.equal(sessionViewer('invoices_uncollected').geo.grants.length, 0, 'a module that is not held has the EMPTY scope');
-  session.signOut(null); assert.equal(sessionViewer('smart_reports'), null);
+  await session.signOut(null); assert.equal(sessionViewer('smart_reports'), null);
   n += 1;
 }
 // the pure viewer rules with the module vocabulary: a signature changes with the module, the scope, the read-only-independent export flag and the accessVersion

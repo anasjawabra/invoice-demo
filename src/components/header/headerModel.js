@@ -44,9 +44,9 @@ export function nextLangIndex(index, key, isRtl, count = LANG_OPTIONS.length) {
 }
 
 // The user menu (desktop and inside the phone sheet): who is signed in, then the account actions. Logout lives here only.
-export function userMenuItems(lang) {
+export function userMenuItems(lang, canSettings = false) {
   const ar = activeLang(lang) === 'ar';
-  return [{ id: 'logout', label: ar ? 'تسجيل الخروج' : 'Log out', danger: true }];
+  return [...(canSettings ? [{ id: 'settings', label: ar ? 'إدارة النظام' : 'System administration' }] : []), { id: 'logout', label: ar ? 'تسجيل الخروج' : 'Log out', danger: true }];
 }
 
 // The phone sheet: every secondary control of the desktop header, in order, behind one button.

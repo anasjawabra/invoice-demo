@@ -5,13 +5,13 @@ import { useAuth, useAccess } from '../../context/AuthContext';
 import HIcon from './HeaderIcons';
 import { headerText, userMenuItems } from './headerModel';
 import { useDismiss } from './useHeaderHooks';
-import { READ_ONLY_REASON } from '../../data/accessModel';
+import { READ_ONLY_REASON, canOpenSettings } from '../../data/accessModel';
 import { initialsOf } from '../../utils/identity';
 
 function useLogout() {
   const { logout } = useAuth();
   const nav = useNavigate();
-  return () => { logout(); nav('/login', { replace: true }); };
+  return async () => { if (await logout()) nav('/login', { replace: true }); };
 }
 
 function Identity({ user, T }) {
@@ -34,8 +34,9 @@ export function UserMenu() {
   const scopeText = access.scopeSummary(lang);
   const summaryText = access.summary(lang); // «Collection Officer · Jeddah Amanah · 3 municipalities» (the server's me.summary)
   const doLogout = useLogout();
+  const nav = useNavigate();
   const h = headerText(lang);
-  const items = userMenuItems(lang);
+  const items = userMenuItems(lang, canOpenSettings(access.can));
   const [open, setOpen] = useState(false);
   const root = useRef(null); const btn = useRef(null); const menu = useRef(null);
   const menuId = useId();
@@ -53,7 +54,7 @@ export function UserMenu() {
     else if (e.key === 'Tab') setOpen(false);
   };
   const onBtnKey = (e) => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true); } };
-  const run = (id) => { setOpen(false); if (id === 'logout') doLogout(); };
+  const run = (id) => { setOpen(false); if (id === 'logout') doLogout(); else if (id === 'settings') nav('/settings'); };
 
   return (
     <div className="hd-user" ref={root}>
@@ -86,13 +87,14 @@ export function UserBlock() {
   const { user } = useAuth();
   const access = useAccess();
   const doLogout = useLogout();
-  const items = userMenuItems(lang);
+  const nav = useNavigate();
+  const items = userMenuItems(lang, canOpenSettings(access.can));
   return (
     <div className="hd-sheet__user">
       <div className="hd-user__static"><Identity user={user} T={T} /></div>
       <div className="hd-menu__scope" style={{ paddingInline: 12, fontSize: 12 }}>{access.summary(lang)}{access.readOnly ? ` · ${READ_ONLY_REASON[lang === 'en' ? 'en' : 'ar']}` : ''}</div>
       {items.map((it) => (
-        <button key={it.id} type="button" className={`hd-row${it.danger ? ' hd-row--danger' : ''}`} onClick={() => it.id === 'logout' && doLogout()}>
+        <button key={it.id} type="button" className={`hd-row${it.danger ? ' hd-row--danger' : ''}`} onClick={() => it.id === 'logout' ? doLogout() : nav('/settings')}>
           <HIcon name={it.id} />
           <span className="hd-row__text">{it.label}</span>
         </button>

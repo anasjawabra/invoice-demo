@@ -72,7 +72,7 @@ export function DefinitionButton({ metric }) {
               <dt>{L('Rule version', 'إصدار القاعدة')}</dt><dd dir="ltr">{entry.ruleVersion}</dd>
             </dl>
           </details>
-          <small><Link to="/settings/metrics">{L('Open the metric dictionary', 'فتح قاموس المقاييس')}</Link></small>
+          <small><Link to="/reference/metrics">{L('Open the metric dictionary', 'فتح قاموس المقاييس')}</Link></small>
         </div>
       )}
     </span>

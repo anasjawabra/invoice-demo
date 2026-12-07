@@ -1,3 +1,4 @@
+import { HQ_LABEL } from '../src/data/appropriations.js';
 // /insights — the UI (docs/insights-redesign-spec.md; X2 + «Implementation notes — S (decoupling)»): ONE regional component (only the selected view mounted; the metric and the view survive each other), value ↔ colour ↔ legend ↔ units ↔ table column
 // for the FOUR metrics in BOTH views, the collection-performance bands (the SAME class on the map, table, tooltip card, details panel, summary and export), the unavailable states, the «بدون إسناد جغرافي» card, ≤ 3 summary findings and
 // ≤ 3 review cases (plan items excluded), the ONE details panel, the heatmap as an optional dialog, permissions, the removed UI, AR / EN parity and INDEPENDENCE from the collection plans (the page renders identically with no plans,
@@ -233,9 +234,9 @@ await ok('unavailable ≠ 0: no comparison ⇒ the change metrics show «غير 
 });
 
 await ok('«بدون إسناد جغرافي»: a compact card (map) / row (table) inside the component, counted in the total and never put in a region; the entities and the reconciliation are stated', () => {
-  const m = reg({ initialView: 'map' }); const t = text(m); assert.ok(/class="ins-unattr/.test(m) && t.includes('بدون إسناد جغرافي') && t.includes('قطاع الإسكان') && t.includes('محسوبة في الإجمالي ولا تُسنَد إلى منطقة') && t.includes('إجمالي النطاق'));
+  const m = reg({ initialView: 'map' }); const t = text(m); assert.ok(/class="ins-unattr/.test(m) && t.includes(HQ_LABEL.ar) && t.includes('قطاع الإسكان') && t.includes('إيرادات الوزارة والجهات المركزية خارج نطاق الأمانات، ضمن الإجمالي دون تكرار.') && t.includes('إجمالي النطاق'));
   assert.equal((m.match(/class="ins-unattr[ "]/g) || []).length, 1);
-  const tb = reg({ initialView: 'table' }); assert.ok(/ins-row--unattr/.test(tb) && text(tb).includes('بدون إسناد جغرافي') && /ins-row--total/.test(tb));
+  const tb = reg({ initialView: 'table' }); assert.ok(/ins-row--unattr/.test(tb) && text(tb).includes(HQ_LABEL.ar) && /ins-row--total/.test(tb));
   const res = regionalMetric(DS, 'collected'); const sum = res.rows.reduce((s, r) => s + r.value, 0) + res.unattributed.value; assert.ok(Math.abs(sum - res.total.value) <= 1, 'Σ regions + unattributed = total');
   assert.ok(Math.abs(res.total.value - page.snapshot.totals.collected) <= 1, 'the total is the KPI «المحصّل»');
   assert.ok(!DS.regions.some((r) => r.entityKeys.includes('Housing Sector')), 'the Housing Sector is in no region');
@@ -287,7 +288,7 @@ await ok('the panel opens for a region (from the map or a table row), an entity,
   assert.ok(/<details>/.test(h) && t.includes('الأمانات ومصادر إيراداتها') && t.includes('الزيادات والانخفاضات') && t.includes('الاتجاه الشهري') && t.includes('حصر اللوحة في هذه الأمانة'));
   const fullT = text(panel(TOTAL_SEL)); assert.ok(fullT.includes('المقارنة الكاملة') && fullT.includes('النطاق كله') && /disabled=""[^>]*>إزالة التحديد/.test(panel(TOTAL_SEL)), 'the full comparison: nothing to clear');
   const ent = panel({ level: 'entity', key: 'Riyadh Amanah' }); assert.ok(text(ent).includes('المستوى: الأمانة') && !/<details class/.test(ent) || true);
-  const un = panel({ level: 'unattributed', key: 'unattributed' }); assert.ok(text(un).includes('بدون إسناد جغرافي') && text(un).includes('قطاع الإسكان'));
+  const un = panel({ level: 'unattributed', key: 'unattributed' }); assert.ok(text(un).includes(HQ_LABEL.ar) && text(un).includes('قطاع الإسكان'));
   assert.equal(panel({ level: 'region', key: 'SA-99' }).includes('المقارنة الكاملة'), true, 'a selection that left the scope falls back to the whole-scope comparison');
   // the finding targets resolve to a panel selection
   const S = buildPerformanceSummary({ dataset: DS, items: ITEMS, canSeeDecisions: true }); for (const f of S.findings.filter((x) => x.action.kind === 'select')) assert.ok(regionDetail(DS, f.action.target), `finding ${f.id} opens a panel`);
@@ -376,7 +377,7 @@ await ok('AR / EN parity: the component, the summary, the panel and the legend r
 await ok('missing geography and empty results: only a «بدون إسناد جغرافي» entity → the map is drawn inert with the card (never an invented region); nothing authorised → an explicit empty state; an Amanah panel lists its municipalities', () => {
   const only = buildRegionalDataset({ snapshot: page.snapshot, prevSnapshot: page.prevSnapshot, comparison: page.comparison, authorisedKeys: ['Housing Sector'] });
   assert.equal(only.regions.length, 0); assert.ok(only.unattributed);
-  const m = render(E(RegionalPerformance, { dataset: only, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(/class="ins-unattr[ "]/.test(m) && !/role="button"/.test(m) && text(m).includes('بدون إسناد جغرافي'));
+  const m = render(E(RegionalPerformance, { dataset: only, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(/class="ins-unattr[ "]/.test(m) && !/role="button"/.test(m) && text(m).includes(HQ_LABEL.ar));
   const t = render(E(RegionalPerformance, { dataset: only, initialView: 'table', onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(/ins-row--unattr/.test(t) && !/data-key="SA-/.test(t));
   const none = buildRegionalDataset({ snapshot: page.snapshot, prevSnapshot: page.prevSnapshot, comparison: page.comparison, authorisedKeys: [] });
   const e = render(E(RegionalPerformance, { dataset: none, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(text(e).includes('لا بيانات لمناطق في هذا النطاق') && /rv-empty/.test(e) && !/class="ins-map"/.test(e));
@@ -391,9 +392,9 @@ await ok('the dashboard export reflects the page: the SAME filters and authorise
   const model = mk(page); const reg = tablesOf(model).find((b) => b.id === 'region'); assert.ok(reg, 'a regional table');
   const colI = reg.headers.findIndex((h) => h.label === 'المحصّل'); const netI = reg.headers.findIndex((h) => h.label === 'صافي المفوتر');
   assert.ok(Math.abs(reg.rows.reduce((t, r) => t + r[colI], 0) - page.snapshot.totals.collected) <= 1, 'Σ regions + unattributed = the KPI «المحصّل»'); assert.ok(Math.abs(reg.total[colI] - page.snapshot.totals.collected) <= 1 && Math.abs(reg.total[netI] - page.snapshot.totals.net) <= 1);
-  assert.ok(reg.rows.some((r) => r[0] === 'بدون إسناد جغرافي') && reg.note.includes('ليست أمانة واحدة'));
+  assert.ok(reg.rows.some((r) => r[0] === HQ_LABEL.ar) && reg.note.includes('ليست أمانة واحدة'));
   const ds = regionalMetric(DS, 'collected'); for (const r of ds.rows) assert.ok(Math.abs(reg.rows.find((x) => x[0] === r.label.ar)[colI] - r.value) <= 1, `${r.key}: the export value is the on-screen value`);
-  const en = tablesOf(mk(page, 'en')).find((b) => b.id === 'region'); assert.equal(en.title, 'By region'); assert.ok(en.rows.some((r) => r[0] === 'No geographic attribution'));
+  const en = tablesOf(mk(page, 'en')).find((b) => b.id === 'region'); assert.equal(en.title, 'By region'); assert.ok(en.rows.some((r) => r[0] === HQ_LABEL.en));
   // a restricted viewer: only the authorised regions, no other entity anywhere in the table
   const rr = tablesOf(mk(pageR)).find((b) => b.id === 'region'); const blob = JSON.stringify({ rows: rr.rows, total: rr.total }); for (const k of OTHERS) assert.ok(!blob.includes(k), `export: no «${k}»`); assert.equal(rr.rows.length, 2);
   // a filtered page (one Amanah) exports that Amanah's region only
@@ -481,7 +482,7 @@ await ok('export: the «حسب المنطقة» table has the band column from t
   const reg2 = regOf(mk2(page)); const last = reg2.headers.length - 1; assert.equal(reg2.headers[last].label, 'نطاق أداء التحصيل'); assert.equal(regOf(mk2(page, 'en')).headers.at(-1).label, 'Collection-performance band');
   const screen = regionalMetric(DS, 'collected'); const byName = new Map(reg2.rows.map((r) => [r[0], r[last]]));
   for (const r of screen.rows) { const cell = byName.get(r.label.ar); assert.ok(cell, `export row ${r.label.ar}`); assert.ok(cell.startsWith(`${r.status.glyph} ${r.status.label.ar}`), `${r.key}: export band = screen band (${cell} vs ${r.status.glyph} ${r.status.label.ar})`); }
-  const un = reg2.rows.find((r) => r[0] === 'بدون إسناد جغرافي'); assert.ok(un[last].startsWith(`${screen.unattributed.status.glyph} ${screen.unattributed.status.label.ar}`), 'unattributed row band');
+  const un = reg2.rows.find((r) => r[0] === HQ_LABEL.ar); assert.ok(un[last].startsWith(`${screen.unattributed.status.glyph} ${screen.unattributed.status.label.ar}`), 'unattributed row band');
   assert.ok(reg2.total[last].startsWith(`${screen.total.status.glyph} ${screen.total.status.label.ar}`), 'the total row band = the screen total band');
   assert.ok(/نطاق أداء التحصيل: نسبة التحصيل = المحصّل ÷ صافي المفوتر/.test(reg2.note) && !PLAN_WORDS.test(reg2.note.replace(/ليست أمانة واحدة/g, '')), 'the note states the bands, no plan wording');
   const en = regOf(mk2(page, 'en')); assert.ok(en.rows.every((r) => /^(▼▼|▼|◐|✓|○) /.test(r.at(-1))) && !PLAN_WORDS.test(en.note));

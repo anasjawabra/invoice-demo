@@ -4,6 +4,7 @@ import * as session from '../api/session';
 import { bumpEpoch } from '../api/client';
 import { plansApi } from '../api/plansClient';
 import { clearPlans, hydratePlans, refreshPlans } from '../data/plans/planStore';
+import SessionMonitor from '../finance/security/SessionMonitor';
 
 // Sign-in is SERVER-BACKED (POST /api/auth/login → token + `me`, docs/access-control.md §4). This context holds the session (api/session.js: token + me in sessionStorage, never a password), re-validates it with /api/auth/me on start, and exposes
 //   useAuth()   → { user, login, activate, logout, notice, clearNotice, checking }   (`user` = the authenticated account: name, role, avatar — derived from `me`, nothing else)
@@ -48,16 +49,16 @@ export function AuthProvider({ children }) {
     return () => { if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus); };
   }, [plansToken, plansAccessVersion, canPlans]);
 
-  const login = useCallback(async (username, password) => { bumpEpoch(); return session.login(username, password); }, []);
-  const activate = useCallback(async (code, password) => { bumpEpoch(); return session.activate(code, password); }, []);
-  const logout = useCallback(() => { session.signOut(null); bumpEpoch(); }, []);
+  const login = useCallback(async (username, password, extra) => { bumpEpoch(); return session.login(username, password, extra); }, []);
+  const activate = useCallback(async (code, password, extra) => { bumpEpoch(); return session.activate(code, password, extra); }, []);
+  const logout = useCallback(async () => { const done = await session.signOut(null); if (done) bumpEpoch(); return done; }, []);
   const refresh = useCallback(() => session.refreshMe(), []);
 
   const authValue = useMemo(() => ({ user, login, activate, logout, notice: s.notice, clearNotice: session.clearNotice, checking: !!(s.token && s.checking) }), [user, login, activate, logout, s.notice, s.token, s.checking]);
   const accessValue = useMemo(() => ({ ...access, ready: signedIn, accessVersion: me?.accessVersion ?? 0, refresh, gate: (key) => access.gates[key] || { allowed: false, permission: null, reason: null } }), [access, signedIn, me, refresh]);
   return (
     <AuthContext.Provider value={authValue}>
-      <AccessContext.Provider value={accessValue}>{children}</AccessContext.Provider>
+      <AccessContext.Provider value={accessValue}><SessionMonitor state={s}/>{children}</AccessContext.Provider>
     </AuthContext.Provider>
   );
 }

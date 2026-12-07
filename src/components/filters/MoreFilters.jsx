@@ -18,7 +18,7 @@ export function FieldControl({ def, values, onChange, lang, ctx = {}, id }) {
   const v = values[def.key];
   const opts = typeof def.options === 'function' ? def.options(values) : def.options;
   const disabled = typeof def.disabled === 'function' ? def.disabled(values) : !!def.disabled;
-  if (def.type === 'period') return <PeriodSelect id={id} preset={v?.preset} from={v?.from} to={v?.to} today={ctx.today} start={ctx.start} dateBasis={def.dateBasis || ctx.dateBasis} lang={lang} label={pick(def.label, lang)} onPreset={(key) => onChange({ [def.key]: { preset: key, ...(presetRange(key, ctx.today) || {}) } })} onRange={(f, t) => onChange({ [def.key]: { preset: 'custom', from: f, to: t } })} />;
+  if (def.type === 'period') return <PeriodSelect id={id} preset={v?.preset} from={v?.from} to={v?.to} today={ctx.today} start={ctx.start} dateBasis={def.dateBasis || ctx.dateBasis} compact={ctx.compact} lang={lang} label={pick(def.label, lang)} onPreset={(key) => onChange({ [def.key]: { preset: key, ...(presetRange(key, ctx.today) || {}) } })} onRange={(f, t) => onChange({ [def.key]: { preset: 'custom', from: f, to: t } })} />;
   if (def.type === 'text') return (
     <div className="ft-field"><label className="ft-label" htmlFor={id}>{pick(def.label, lang)}</label>
       <input id={id} className="ft-ctl ft-ctl--input" type={def.inputType || 'text'} inputMode={def.inputType === 'number' ? 'numeric' : undefined} value={v || ''} placeholder={pick(def.placeholder, lang)}
