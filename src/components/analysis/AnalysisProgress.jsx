@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import AppIcon from '../AppIcon';
+import AgentGlow from '../AgentGlow';
 import { useL } from '../../utils/bi';
 import { describeScope } from '../../data/revenueInsights';
 
@@ -72,6 +73,7 @@ export default function AnalysisProgress({ task, variant = 'modal', stale = fals
 
   return (
     <div className={`pg pg--${variant} pg--${task.status}`} role="group" aria-label={name} data-task-status={task.status}>
+      {!terminal && variant === 'modal' && <AgentGlow/>}
       <div className="pg__head">
         <div className="pg__titles"><div className="pg__title">{name}</div><div className="pg__ctx" dir="auto">{describeScope(task.scope, lang)}</div></div>
         <span className={`pg__chip pg__chip--${task.status}`} role="status">{B(CHIP_LABEL[task.status])}</span>

@@ -23,6 +23,100 @@ function override() {
 var DEMO_TODAY = override() || riyadhToday();
 var IS_TIME_TRAVEL = DEMO_TODAY !== riyadhToday();
 
+// server/identity/store.js
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// server/identity/shared-store.js
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
+var identityContext = new AsyncLocalStorage();
+var sharedIdentityEnabled = () => !!(process.env.IIM_REDIS_REST_URL || process.env.IIM_REDIS_REST_TOKEN || process.env.VERCEL);
+function sharedEncryptionKey() {
+  const raw = process.env.IIM_SECURITY_KEY || "";
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(raw)) throw Error("shared-identity-not-configured");
+  return Buffer.from(raw, "base64");
+}
+var encode = (db, key) => {
+  const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", key, iv);
+  const bytes = Buffer.concat([cipher.update(JSON.stringify(db), "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), bytes]).toString("base64");
+};
+var decode = (raw, key) => {
+  const bytes = Buffer.from(raw, "base64"), cipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12));
+  cipher.setAuthTag(bytes.subarray(12, 28));
+  return JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString("utf8"));
+};
+var COMMIT = "if redis.call('get',KEYS[1]) == ARGV[1] then redis.call('set',KEYS[2],ARGV[2]); redis.call('del',KEYS[1]); return 1 else return 0 end";
+var UNLOCK = "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end";
+async function runSharedIdentity(initialise, fn) {
+  const endpoint = process.env.IIM_REDIS_REST_URL, token = process.env.IIM_REDIS_REST_TOKEN;
+  if (!endpoint || !token) throw Error("shared-identity-not-configured");
+  const url = new URL(endpoint);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) throw Error("shared-identity-not-configured");
+  const key = sharedEncryptionKey();
+  const namespace = process.env.IIM_IDENTITY_NAMESPACE || "iim";
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(namespace)) throw Error("shared-identity-not-configured");
+  const documentKey = `{${namespace}}:identity`, lockKey = `{${namespace}}:identity-lock`;
+  async function command(...args) {
+    const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(args), signal: AbortSignal.timeout(1e4) });
+    if (!res.ok) throw Error("shared-identity-unavailable");
+    const result = await res.json();
+    if (result.error) throw Error("shared-identity-unavailable");
+    return result.result;
+  }
+  const owner = randomBytes(24).toString("hex"), deadline = Date.now() + 1e4;
+  while (await command("SET", lockKey, owner, "NX", "PX", 6e4) !== "OK") {
+    if (Date.now() >= deadline) throw Error("shared-identity-busy");
+    await new Promise((resolve3) => setTimeout(resolve3, 30 + Math.floor(Math.random() * 30)));
+  }
+  let closed = false;
+  try {
+    const raw = await command("GET", documentKey);
+    const db = initialise(raw === null ? null : decode(raw, key));
+    const context = { db, mode: "redis", file: null, dirty: false, closed: false };
+    context.finish = async () => {
+      if (closed) return;
+      if (await command("EVAL", COMMIT, 2, lockKey, documentKey, owner, encode(db, key)) !== 1) throw Error("shared-identity-lease-lost");
+      closed = true;
+      context.closed = true;
+    };
+    return await identityContext.run(context, async () => {
+      const result = await fn();
+      await context.finish();
+      return result;
+    });
+  } finally {
+    if (!closed) await command("EVAL", UNLOCK, 1, lockKey, owner).catch(() => {
+    });
+  }
+}
+function documentMap(object, name2) {
+  object[name2] ||= /* @__PURE__ */ Object.create(null);
+  const values = object[name2];
+  return {
+    get: (key) => Object.hasOwn(values, key) ? values[key] : void 0,
+    has: (key) => Object.hasOwn(values, key),
+    set(key, value) {
+      Object.defineProperty(values, key, { value, enumerable: true, configurable: true, writable: true });
+      return this;
+    },
+    delete: (key) => delete values[key],
+    clear() {
+      for (const key of Object.keys(values)) delete values[key];
+    },
+    keys: () => Object.keys(values).values(),
+    get size() {
+      return Object.keys(values).length;
+    },
+    [Symbol.iterator]: () => Object.entries(values).values()
+  };
+}
+
+// server/identity/admin-mode.js
+var administrationMode = () => process.env.IIM_ADMINISTRATION_MODE === "live" ? "live" : "demo";
+
 // src/data/amanahHierarchy.js
 var HIERARCHY = [
   { order: 1, ref: "MREF-000-000", amanahKey: null, kind: "ministry_hq", nameAr: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u0648\u0644\u0625\u0633\u0643\u0627\u0646", sourceNameAr: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u0648\u0644\u0625\u0633\u0643\u0627\u0646", parentSourceAr: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u0648\u0627\u0644\u0625\u0633\u0643\u0627\u0646", flags: ["ministry_hq", "spelling_variant"] },
@@ -333,8 +427,8 @@ var municipalityByKey = (key) => {
   return m && m.key === s ? m : null;
 };
 var amanahSelfOf = (amanahKey) => SELF.get(amanahKey) || null;
-function findMunicipality(amanahKey, name, norm2 = (x) => String(x ?? "").trim()) {
-  const k = norm2(name);
+function findMunicipality(amanahKey, name2, norm2 = (x) => String(x ?? "").trim()) {
+  const k = norm2(name2);
   if (!k) return null;
   return municipalitiesOf(amanahKey).find((m) => norm2(m.ar) === k || norm2(m.sourceNameAr) === k) || null;
 }
@@ -441,6 +535,856 @@ var isoOf = (day) => {
   }
   return s;
 };
+
+// src/data/geoScope.js
+var ALL_SCOPE = Object.freeze({ all: true });
+var EMPTY_SCOPE = Object.freeze({ all: false, grants: Object.freeze([]), nonMunicipal: false });
+var AMANAH_KEYS = Object.freeze(ENTITIES.slice(0, N_AMANAH).map((e) => e.en));
+var AMANAH_RANK = Object.fromEntries(AMANAH_KEYS.map((k, i) => [k, i]));
+var GEO_HIERARCHY = Object.freeze({
+  has: (amanah) => Object.prototype.hasOwnProperty.call(AMANAH_RANK, amanah),
+  refsOf: (amanah) => municipalitiesOf(amanah).map((m) => m.refId)
+});
+var isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+var byAmanah = (a, b) => (AMANAH_RANK[a.amanah] ?? 99) - (AMANAH_RANK[b.amanah] ?? 99) || (a.amanah < b.amanah ? -1 : a.amanah > b.amanah ? 1 : 0);
+var uniqSorted = (arr) => [...new Set(arr.filter((x) => typeof x === "string" && x))].sort();
+var emptyGrant = (g) => g.municipalities !== "all" && g.municipalities.length === 0 && !g.direct && !g.notSpecified;
+function normGrant(g) {
+  if (!isObj(g) || typeof g.amanah !== "string") return null;
+  const m = g.municipalities === "all" ? "all" : Array.isArray(g.municipalities) ? uniqSorted(g.municipalities) : [];
+  return { amanah: g.amanah, municipalities: m, direct: g.direct === true, notSpecified: g.notSpecified === true };
+}
+function mergeGrants(a, b) {
+  return { amanah: a.amanah, municipalities: a.municipalities === "all" || b.municipalities === "all" ? "all" : uniqSorted([...a.municipalities, ...b.municipalities]), direct: a.direct || b.direct, notSpecified: a.notSpecified || b.notSpecified };
+}
+var isFullGrant = (g) => g.municipalities === "all" && g.direct && g.notSpecified;
+function normalizeGeoScope(x) {
+  if (!isObj(x)) return EMPTY_SCOPE;
+  if (x.all === true) return ALL_SCOPE;
+  const grants = /* @__PURE__ */ new Map();
+  for (const raw of Array.isArray(x.grants) ? x.grants : []) {
+    const g = normGrant(raw);
+    if (!g) continue;
+    grants.set(g.amanah, grants.has(g.amanah) ? mergeGrants(grants.get(g.amanah), g) : g);
+  }
+  const list2 = [...grants.values()].filter((g) => !emptyGrant(g)).sort(byAmanah);
+  const nonMunicipal = x.nonMunicipal === true;
+  if (nonMunicipal && AMANAH_KEYS.every((k) => {
+    const g = grants.get(k);
+    return g && isFullGrant(g);
+  })) return ALL_SCOPE;
+  return { all: false, grants: list2, nonMunicipal };
+}
+var isAllGeoScope = (s) => normalizeGeoScope(s).all === true;
+var isEmptyGeoScope = (s) => {
+  const n = normalizeGeoScope(s);
+  return !n.all && n.grants.length === 0 && !n.nonMunicipal;
+};
+var E = (code, path6, ar, en, extra = {}) => ({ code, path: path6, ar, en, ...extra });
+function validateGeoScope(scope, hierarchy = GEO_HIERARCHY) {
+  const errors2 = [];
+  if (!isObj(scope)) return { ok: false, errors: [E("scope_invalid", "scope", "\u0627\u0644\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u063A\u0631\u0627\u0641\u064A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.", "The geographic scope is not valid.")] };
+  if (scope.all === true) return { ok: true, errors: errors2 };
+  if (scope.all !== false) errors2.push(E("scope_invalid", "scope.all", "\u064A\u062C\u0628 \u062A\u062D\u062F\u064A\u062F \xAB\u0627\u0644\u0643\u0644\xBB \u0623\u0648 \u0642\u0627\u0626\u0645\u0629 \u0645\u0646\u062D.", 'Choose "all" or a list of grants.'));
+  if (scope.nonMunicipal !== void 0 && typeof scope.nonMunicipal !== "boolean") errors2.push(E("scope_invalid", "scope.nonMunicipal", "\u0642\u064A\u0645\u0629 \xAB\u0627\u0644\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0628\u0644\u062F\u064A\u0629\xBB \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629.", "The non-municipal flag is not valid."));
+  if (!Array.isArray(scope.grants)) {
+    errors2.push(E("scope_invalid", "scope.grants", "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0623\u0645\u0627\u0646\u0627\u062A \u0645\u0637\u0644\u0648\u0628\u0629.", "The list of Amanahs is required."));
+    return { ok: false, errors: errors2 };
+  }
+  const seen = /* @__PURE__ */ new Set();
+  scope.grants.forEach((g, i) => {
+    const p = `scope.grants[${i}]`;
+    if (!isObj(g) || typeof g.amanah !== "string") {
+      errors2.push(E("grant_invalid", p, "\u0645\u0646\u062D\u0629 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629.", "The Amanah grant is not valid."));
+      return;
+    }
+    if (!hierarchy.has(g.amanah)) {
+      errors2.push(E("unknown_amanah", `${p}.amanah`, "\u0623\u0645\u0627\u0646\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629.", "Unknown Amanah.", { amanah: g.amanah }));
+      return;
+    }
+    if (seen.has(g.amanah)) errors2.push(E("duplicate_amanah", `${p}.amanah`, "\u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0645\u0643\u0631\u0631\u0629 \u0641\u064A \u0627\u0644\u0646\u0637\u0627\u0642.", "The Amanah appears twice in the scope.", { amanah: g.amanah }));
+    seen.add(g.amanah);
+    for (const f of ["direct", "notSpecified"]) if (g[f] !== void 0 && typeof g[f] !== "boolean") errors2.push(E("grant_invalid", `${p}.${f}`, "\u0642\u064A\u0645\u0629 \u0645\u0646\u0637\u0642\u064A\u0629 \u0645\u0637\u0644\u0648\u0628\u0629.", "A true/false value is required."));
+    const m = g.municipalities;
+    if (m !== "all" && !Array.isArray(m)) {
+      errors2.push(E("grant_invalid", `${p}.municipalities`, "\u0627\u062E\u062A\u0631 \xAB\u0643\u0644 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A\xBB \u0623\u0648 \u0642\u0627\u0626\u0645\u0629 \u0628\u0644\u062F\u064A\u0627\u062A.", 'Choose "all municipalities" or a list of municipalities.'));
+      return;
+    }
+    if (Array.isArray(m)) {
+      const refs = new Set(hierarchy.refsOf(g.amanah));
+      for (const r of m) if (typeof r !== "string" || !refs.has(r)) errors2.push(E("municipality_not_in_amanah", `${p}.municipalities`, "\u0628\u0644\u062F\u064A\u0629 \u0644\u0627 \u062A\u062A\u0628\u0639 \u0647\u0630\u0647 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0641\u064A \u0627\u0644\u0645\u0631\u062C\u0639 \u0627\u0644\u0645\u0639\u062A\u0645\u062F.", "A municipality that does not belong to this Amanah in the verified reference.", { amanah: g.amanah, ref: String(r) }));
+    }
+    const n = normGrant(g);
+    if (n && emptyGrant(n)) errors2.push(E("empty_grant", p, "\u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0628\u0644\u0627 \u0623\u064A \u0628\u0644\u062F\u064A\u0629 \u0623\u0648 \u062E\u064A\u0627\u0631 \u0645\u0628\u0627\u0634\u0631/\u063A\u064A\u0631 \u0645\u062D\u062F\u062F\u0629.", "The Amanah has no municipality and no direct / not-specified option.", { amanah: g.amanah }));
+  });
+  return { ok: errors2.length === 0, errors: errors2 };
+}
+function unionGeoScopes(a, b) {
+  const x = normalizeGeoScope(a);
+  const y = normalizeGeoScope(b);
+  if (x.all || y.all) return ALL_SCOPE;
+  const m = new Map(x.grants.map((g) => [g.amanah, g]));
+  for (const g of y.grants) m.set(g.amanah, m.has(g.amanah) ? mergeGrants(m.get(g.amanah), g) : g);
+  return normalizeGeoScope({ all: false, grants: [...m.values()], nonMunicipal: x.nonMunicipal || y.nonMunicipal });
+}
+function intersectGeoScopes(a, b) {
+  const x = normalizeGeoScope(a);
+  const y = normalizeGeoScope(b);
+  if (x.all) return y;
+  if (y.all) return x;
+  const ym = new Map(y.grants.map((g) => [g.amanah, g]));
+  const out = [];
+  for (const g of x.grants) {
+    const h = ym.get(g.amanah);
+    if (!h) continue;
+    const m = g.municipalities === "all" ? h.municipalities : h.municipalities === "all" ? g.municipalities : g.municipalities.filter((r) => h.municipalities.includes(r));
+    out.push({ amanah: g.amanah, municipalities: m, direct: g.direct && h.direct, notSpecified: g.notSpecified && h.notSpecified });
+  }
+  return normalizeGeoScope({ all: false, grants: out, nonMunicipal: x.nonMunicipal && y.nonMunicipal });
+}
+function geoScopeSubset(a, b, hierarchy = GEO_HIERARCHY) {
+  const x = normalizeGeoScope(a);
+  const y = normalizeGeoScope(b);
+  if (y.all) return true;
+  if (x.all) return false;
+  if (x.nonMunicipal && !y.nonMunicipal) return false;
+  const ym = new Map(y.grants.map((g) => [g.amanah, g]));
+  return x.grants.every((g) => {
+    const h = ym.get(g.amanah);
+    if (!h) return false;
+    if (g.direct && !h.direct) return false;
+    if (g.notSpecified && !h.notSpecified) return false;
+    if (h.municipalities === "all") return true;
+    if (g.municipalities === "all") {
+      const all = hierarchy.refsOf(g.amanah);
+      return all.length > 0 && all.every((r) => h.municipalities.includes(r));
+    }
+    return g.municipalities.every((r) => h.municipalities.includes(r));
+  });
+}
+var geoScopesEqual = (a, b) => geoScopeSubset(a, b) && geoScopeSubset(b, a);
+var NOT_SPECIFIED_LIKE = /* @__PURE__ */ new Set(["not_specified", "unmapped_source_value", "conflict"]);
+function geoScopeAllowsRecord(scope, rec) {
+  const s = scope && scope.all === true ? ALL_SCOPE : normalizeGeoScope(scope);
+  if (s.all) return true;
+  if (!rec) return false;
+  if (rec.nonMunicipal || rec.amanah && !GEO_HIERARCHY.has(rec.amanah)) return s.nonMunicipal === true;
+  const g = s.grants.find((x) => x.amanah === rec.amanah);
+  if (!g) return false;
+  return allowsInGrant(g, rec.municipalityStatus, rec.municipalityRefId);
+}
+function allowsInGrant(g, status, refId) {
+  const st = status || (refId ? "mapped" : "not_specified");
+  if (st === "mapped") return g.municipalities === "all" || !!refId && g.municipalities.includes(refId);
+  if (st === "direct_amanah") return g.direct;
+  if (NOT_SPECIFIED_LIKE.has(st)) return g.notSpecified;
+  return g.notSpecified;
+}
+var entireAmanahGrant = (amanah) => ({ amanah, municipalities: "all", direct: true, notSpecified: true });
+function geoScopeMunicipalityCount(scope, hierarchy = GEO_HIERARCHY) {
+  const n = normalizeGeoScope(scope);
+  if (n.all) return AMANAH_KEYS.reduce((t, k) => t + hierarchy.refsOf(k).length, 0);
+  return n.grants.reduce((t, g) => t + (g.municipalities === "all" ? hierarchy.refsOf(g.amanah).length : g.municipalities.length), 0);
+}
+var arCount = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+var amanahsText = (n, lang) => lang === "ar" ? arCount(n, "\u0623\u0645\u0627\u0646\u0629 \u0648\u0627\u062D\u062F\u0629", "\u0623\u0645\u0627\u0646\u062A\u0627\u0646", "\u0623\u0645\u0627\u0646\u0627\u062A", "\u0623\u0645\u0627\u0646\u0629") : `${n} ${n === 1 ? "Amanah" : "Amanahs"}`;
+var munisText = (n, lang) => lang === "ar" ? arCount(n, "\u0628\u0644\u062F\u064A\u0629 \u0648\u0627\u062D\u062F\u0629", "\u0628\u0644\u062F\u064A\u062A\u0627\u0646", "\u0628\u0644\u062F\u064A\u0627\u062A", "\u0628\u0644\u062F\u064A\u0629") : `${n} ${n === 1 ? "municipality" : "municipalities"}`;
+function describeGeoScope(scope, lang = "ar", hierarchy = GEO_HIERARCHY) {
+  const ar = lang !== "en";
+  const n = normalizeGeoScope(scope);
+  if (n.all) return ar ? "\u0643\u0644 \u0627\u0644\u0623\u0645\u0627\u0646\u0627\u062A \u0648\u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A" : "All Amanahs and municipalities";
+  const suffix = [];
+  if (n.grants.some((g) => g.direct)) suffix.push(ar ? "\u0645\u0628\u0627\u0634\u0631" : "direct");
+  if (n.grants.some((g) => g.notSpecified)) suffix.push(ar ? "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F\u0629" : "not specified");
+  if (n.nonMunicipal) suffix.push(ar ? "\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0628\u0644\u062F\u064A\u0629" : "non-municipal entities");
+  if (!n.grants.length) return n.nonMunicipal ? ar ? "\u0627\u0644\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0641\u0642\u0637" : "Non-municipal entities only" : ar ? "\u0628\u0644\u0627 \u0646\u0637\u0627\u0642 \u062C\u063A\u0631\u0627\u0641\u064A" : "No geographic access";
+  let base2 = amanahsText(n.grants.length, lang);
+  const withMunis = n.grants.filter((g) => g.municipalities === "all" || g.municipalities.length > 0);
+  if (withMunis.length) base2 += ` \xB7 ${n.grants.every((g) => g.municipalities === "all") ? ar ? "\u0643\u0644 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A" : "all municipalities" : munisText(geoScopeMunicipalityCount(n, hierarchy), lang)}`;
+  return suffix.length ? `${base2} ${suffix.map((s) => `+ ${s}`).join(" ")}` : base2;
+}
+var fnv = (s, seed) => {
+  let h = seed >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(36);
+};
+function geoScopeKey(scope) {
+  const n = normalizeGeoScope(scope);
+  if (n.all) return "ALL";
+  const body = n.grants.map((g) => `${g.amanah}:${g.municipalities === "all" ? "*" : g.municipalities.join(",")}:${g.direct ? 1 : 0}${g.notSpecified ? 1 : 0}`).join(";") + (n.nonMunicipal ? "|N" : "");
+  return body.length <= 120 ? `G(${body})` : `G#${fnv(body, 2166136261)}${fnv(body, 5381)}.${body.length}`;
+}
+
+// src/data/permissions.js
+var M = (id, group2, nameAr, nameEn, routes, descriptionAr, descriptionEn, scoped = true) => ({ id, group: group2, nameAr, nameEn, ar: nameAr, en: nameEn, routes, descriptionAr, descriptionEn, scoped });
+var MODULES = [
+  M(
+    "dashboard",
+    "revenue",
+    "\u0644\u0648\u062D\u0629 \u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0627\u062A \u0648\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631",
+    "Dashboard",
+    ["/insights"],
+    "\u0627\u0644\u0645\u0624\u0634\u0631\u0627\u062A \u0648\u0627\u0644\u0631\u0633\u0648\u0645 \u0648\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A\u0629 \u0648\u062A\u0635\u062F\u064A\u0631 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0644\u0648\u062D\u0629.",
+    "The indicators, charts and totals, and the dashboard report export."
+  ),
+  M(
+    "invoices_collected",
+    "revenue",
+    "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629",
+    "Collected Invoices",
+    ["/invoices", "/invoices/:id"],
+    "\u0633\u062C\u0644 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629 \u0648\u0635\u0641\u062D\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0645\u0633\u062A\u0646\u062F\u0627\u062A\u0647\u0627 \u0648\u062A\u0635\u062F\u064A\u0631 \u0627\u0644\u0642\u0648\u0627\u0626\u0645.",
+    "The collected-invoice register, the invoice page and its documents, and the list export."
+  ),
+  M(
+    "invoices_uncollected",
+    "revenue",
+    "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629",
+    "Uncollected Invoices",
+    ["/collection", "/analysis/:taskId"],
+    "\u0642\u0627\u0626\u0645\u0629 \u0639\u0645\u0644 \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0648\u062A\u062D\u0644\u064A\u0644 \u0623\u0633\u0628\u0627\u0628 \u0639\u062F\u0645 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u0648\u062A\u0635\u062F\u064A\u0631\u0647\u0645\u0627.",
+    "The uncollected worklist and the non-collection analysis, and their export."
+  ),
+  M(
+    "enforcement",
+    "revenue",
+    "\u0625\u062F\u0627\u0631\u0629 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630",
+    "Enforcement Management",
+    ["/enforcement", "/enforcement-orders/*"],
+    "\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0648\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u062A\u062D\u0635\u064A\u0644\u0627\u062A \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629\u060C \u0648\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0631\u0648\u0627\u0628\u0637.",
+    "Enforcement orders, violations and linked collections, with file and document upload and link review."
+  ),
+  M(
+    "exclusions",
+    "revenue",
+    "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A",
+    "Exclusions Management",
+    ["/exclusions"],
+    "\u0633\u062C\u0644 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u0623\u0633\u0628\u0627\u0628\u0647\u0627\u060C \u0648\u0631\u0641\u0639 \u0642\u0627\u0644\u0628 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u062A\u0637\u0628\u064A\u0642\u0647\u0627 \u0648\u0625\u0632\u0627\u0644\u062A\u0647\u0627.",
+    "The exclusions register and its reasons, with the exclusions upload, apply and removal."
+  ),
+  M(
+    "contracts",
+    "revenue",
+    "\u0627\u0644\u0639\u0642\u0648\u062F \u0627\u0644\u0627\u0633\u062A\u062B\u0645\u0627\u0631\u064A\u0629",
+    "Investment Contracts",
+    ["/contracts", "/contracts/:no"],
+    "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0639\u0642\u0648\u062F \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062B\u0645\u0631 \u0648\u0627\u0644\u0623\u0642\u0633\u0627\u0637 \u0648\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629.",
+    "Contract cards, investor details, instalments and the linked invoices."
+  ),
+  M(
+    "planning",
+    "revenue",
+    "\u062A\u062E\u0637\u064A\u0637 \u0627\u0644\u062A\u062D\u0635\u064A\u0644",
+    "Collection Planning",
+    ["/planning"],
+    "\u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641\u0627\u062A \u0627\u0644\u0633\u0646\u0648\u064A\u0629 \u0648\u0627\u0644\u062A\u0648\u0642\u0639\u0627\u062A \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0627.",
+    "The annual targets and the forecasts, and editing them."
+  ),
+  M(
+    "smart_reports",
+    "revenue",
+    "\u0645\u0633\u0627\u0639\u062F \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062A\u062D\u0635\u064A\u0644",
+    "Invoice and Collection Management Assistant",
+    ["/assistant", "/smart-reports"],
+    "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631 \u0648\u0633\u062C\u0644\u0647\u0627 \u0648\u0646\u0633\u062E\u0647\u0627 \u0627\u0644\u0645\u062D\u0641\u0648\u0638\u0629 \u0648\u062A\u0635\u062F\u064A\u0631\u0647\u0627.",
+    "Create reports, their history and saved versions, and export them."
+  ),
+  M(
+    "decisions",
+    "revenue",
+    "\u063A\u0631\u0641\u0629 \u0627\u0644\u0642\u0631\u0627\u0631\u0627\u062A",
+    "Decision Room",
+    ["/decisions"],
+    "\u0627\u0644\u0642\u0631\u0627\u0631\u0627\u062A \u0627\u0644\u0645\u0646\u062A\u0638\u0631\u0629 \u0648\u0628\u0646\u0648\u062F\u0647\u0627\u060C \u0645\u0639 \u0639\u0644\u0627\u0645\u0627\u062A \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0648\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A (\u0628\u0644\u0627 \u0625\u0633\u0646\u0627\u062F \u0645\u0647\u0627\u0645).",
+    "The decisions awaiting action and their items, with follow-up flags and notes (no task assignment)."
+  ),
+  M(
+    "data_sources",
+    "reference",
+    "\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A",
+    "Data Sources",
+    ["/products*"],
+    "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0648\u062A\u0642\u0631\u064A\u0631\u0647\u0627\u060C \u0648\u0631\u0641\u0639 \u0633\u062C\u0644\u0627\u062A \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631.",
+    "The source cards and their report, and the invoice-records upload."
+  ),
+  M(
+    "metrics",
+    "reference",
+    "\u0642\u0627\u0645\u0648\u0633 \u0627\u0644\u0645\u0642\u0627\u064A\u064A\u0633",
+    "Metrics Dictionary",
+    ["/reference/metrics*"],
+    "\u062A\u0639\u0631\u064A\u0641\u0627\u062A \u0627\u0644\u0645\u0642\u0627\u064A\u064A\u0633 \u0648\u0627\u0644\u0645\u0635\u0637\u0644\u062D\u0627\u062A (\u0628\u0644\u0627 \u0623\u0631\u0642\u0627\u0645).",
+    "The metric and term definitions (no figures).",
+    false
+  ),
+  M(
+    "users",
+    "administration",
+    "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646",
+    "User Management",
+    ["/settings/users"],
+    "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0645 \u0648\u062A\u0639\u0637\u064A\u0644\u0647\u0645 \u0648\u0625\u0633\u0646\u0627\u062F \u0627\u0644\u062F\u0648\u0631 \u0648\u0627\u0644\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u063A\u0631\u0627\u0641\u064A \u0648\u0625\u0635\u062F\u0627\u0631 \u0631\u0645\u0648\u0632 \u0627\u0644\u062A\u0641\u0639\u064A\u0644.",
+    "Create, edit and deactivate users, set the role and geographic scope and issue activation codes.",
+    false
+  ),
+  M(
+    "roles",
+    "administration",
+    "\u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A",
+    "Roles and Permissions",
+    ["/settings/roles"],
+    "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0627 \u0648\u062D\u0630\u0641\u0647\u0627 \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u062F\u0642\u064A\u0642.",
+    "Create, edit and delete roles, and the audit trail.",
+    false
+  ),
+  M(
+    "system_settings",
+    "administration",
+    "\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u0648\u0627\u0644\u0623\u0645\u0627\u0646",
+    "Sign-in and security settings",
+    ["/settings/security"],
+    "\u0645\u062F\u0629 \u0627\u0644\u062C\u0644\u0633\u0629 \u0648\u0627\u0644\u062E\u0645\u0648\u0644 \u0648\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0648\u0627\u0644\u062A\u062D\u0642\u0642 \u0627\u0644\u0625\u0636\u0627\u0641\u064A \u0648\u0627\u0644\u0628\u0631\u064A\u062F.",
+    "Session lifetime, inactivity, password recovery, additional verification and email.",
+    false
+  )
+];
+var MODULE_IDS = MODULES.map((m) => m.id);
+var BY_ID = new Map(MODULES.map((m) => [m.id, m]));
+var RANK = new Map(MODULE_IDS.map((id, i) => [id, i]));
+var unknownModules = (ids) => (ids || []).filter((i) => !BY_ID.has(i));
+var isScopedModule = (id) => BY_ID.get(id)?.scoped === true;
+var normalizeModules = (ids) => {
+  const have = new Set(ids || []);
+  return MODULE_IDS.filter((id) => have.has(id));
+};
+var ADMIN_ROLE_ID = "role-system-admin";
+var AUDITOR_ROLE_ID = "role-auditor";
+var ADMIN_KEEP_MODULES = ["users", "roles", "system_settings"];
+var BUSINESS = ["dashboard", "invoices_collected", "invoices_uncollected", "enforcement", "exclusions", "contracts", "planning", "smart_reports", "decisions", "data_sources", "metrics"];
+var STARTER_ROLES = [
+  { id: ADMIN_ROLE_ID, nameAr: "\u0645\u062F\u064A\u0631 \u0627\u0644\u0646\u0638\u0627\u0645", nameEn: "Administrator", descriptionAr: "\u0643\u0644 \u0627\u0644\u0648\u062D\u062F\u0627\u062A\u060C \u0648\u064A\u062D\u062A\u0641\u0638 \u062F\u0627\u0626\u0645\u064B\u0627 \u0628\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u0627\u0644\u0623\u062F\u0648\u0627\u0631. \u062F\u0648\u0631 \u0645\u062D\u0645\u064A \u0644\u0627 \u064A\u064F\u062D\u0630\u0641.", descriptionEn: "Every module, and always keeps user and role management. A protected role that cannot be deleted.", modules: [...MODULE_IDS], readOnly: false, starter: true, protected: true },
+  { id: "role-financial", nameAr: "\u0645\u062F\u064A\u0631 \u0645\u0627\u0644\u064A / \u0645\u062D\u0644\u0644", nameEn: "Financial Manager / Analyst", descriptionAr: "\u0643\u0644 \u0648\u062D\u062F\u0627\u062A \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A \u0648\u0627\u0644\u0645\u0631\u062C\u0639: \u064A\u0637\u0651\u0644\u0639 \u0648\u064A\u0635\u062F\u0651\u0631 \u0648\u064A\u0631\u0641\u0639 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u0627\u0644\u0633\u062C\u0644\u0627\u062A \u0648\u064A\u062D\u062F\u0651\u062B \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641\u0627\u062A\u060C \u062F\u0648\u0646 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u0627\u0644\u0623\u062F\u0648\u0627\u0631.", descriptionEn: "Every revenue and reference module: sees, exports, uploads exclusions and records and updates targets, without user and role management.", modules: BUSINESS, readOnly: false, starter: true, protected: false },
+  { id: "role-collection", nameAr: "\u0645\u0648\u0638\u0641 \u062A\u062D\u0635\u064A\u0644", nameEn: "Collection Officer", descriptionAr: "\u064A\u062A\u0627\u0628\u0639 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629 \u0648\u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629 \u0648\u0642\u0648\u0627\u0626\u0645 \u0627\u0644\u0639\u0645\u0644 \u0648\u064A\u0636\u0639 \u0639\u0644\u0627\u0645\u0627\u062A \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0648\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A\u060C \u062F\u0648\u0646 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0623\u0648 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0623\u0648 \u0627\u0644\u062A\u062E\u0637\u064A\u0637 \u0623\u0648 \u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A.", descriptionEn: "Works the collected and uncollected invoices and worklists and records follow-up flags and notes, without exclusions, enforcement, planning or file uploads.", modules: ["dashboard", "invoices_collected", "invoices_uncollected", "contracts", "decisions", "smart_reports", "metrics"], readOnly: false, starter: true, protected: false },
+  { id: "role-enforcement", nameAr: "\u0645\u0631\u0627\u062C\u0639 \u0627\u0644\u062A\u0646\u0641\u064A\u0630", nameEn: "Enforcement Reviewer", descriptionAr: "\u064A\u062F\u064A\u0631 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630: \u064A\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u064A\u0631\u0627\u062C\u0639 \u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0628\u064A\u0646 \u0627\u0644\u0623\u0645\u0631 \u0648\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u064A\u0624\u0643\u062F\u0647\u0627 \u0623\u0648 \u064A\u0631\u0641\u0636\u0647\u0627.", descriptionEn: "Manages enforcement orders: uploads files and documents and reviews, confirms or rejects the links between an order and invoices.", modules: ["invoices_collected", "invoices_uncollected", "enforcement", "contracts", "decisions", "smart_reports", "metrics"], readOnly: false, starter: true, protected: false },
+  { id: AUDITOR_ROLE_ID, nameAr: "\u0645\u062F\u0642\u0642", nameEn: "Auditor", descriptionAr: "\u064A\u0637\u0651\u0644\u0639 \u0639\u0644\u0649 \u0643\u0644 \u0627\u0644\u0648\u062D\u062F\u0627\u062A \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u062F\u0642\u064A\u0642 \u0648\u064A\u0635\u062F\u0651\u0631\u060C \u062F\u0648\u0646 \u0623\u064A \u062A\u063A\u064A\u064A\u0631 \u0623\u0648 \u0631\u0641\u0639 \u0623\u0648 \u0645\u0631\u0627\u062C\u0639\u0629 (\u062F\u0648\u0631 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637).", descriptionEn: "Sees every module and the audit trail and may export, but changes nothing: no uploads, confirmations or edits (a read-only role).", modules: [...MODULE_IDS], readOnly: true, starter: true, protected: false }
+].map((r) => ({ ...r, modules: normalizeModules(r.modules) }));
+function permissionsOf(role) {
+  const ids = Array.isArray(role) ? role : role && Array.isArray(role.modules) ? role.modules : [];
+  return new Set(normalizeModules(ids));
+}
+var AMANAH_NAME = new Map(ENTITIES.map((e) => [e.en, e]));
+function describeUserSummary(user, role, lang = "ar") {
+  const ar = lang !== "en";
+  const scope = normalizeGeoScope(user && user.scope);
+  let geo = describeGeoScope(scope, lang);
+  if (!scope.all && scope.grants.length === 1) {
+    const e = AMANAH_NAME.get(scope.grants[0].amanah);
+    const lead = ar ? "\u0623\u0645\u0627\u0646\u0629 \u0648\u0627\u062D\u062F\u0629" : "1 Amanah";
+    if (e && geo.startsWith(lead)) geo = (ar ? e.ar : e.en) + geo.slice(lead.length);
+  }
+  const roleName = role ? (ar ? role.nameAr : role.nameEn) || role.nameAr || role.nameEn || "" : "";
+  return roleName ? `${roleName} \xB7 ${geo}` : geo;
+}
+var PERMISSIONS = MODULES.map((m) => ({ id: m.id, module: m.id, action: "access", ar: m.nameAr, en: m.nameEn, descAr: m.descriptionAr, descEn: m.descriptionEn, dependsOn: [], scoped: m.scoped }));
+var PERMISSIONS_BY_MODULE = Object.fromEntries(PERMISSIONS.map((p) => [p.id, [p]]));
+
+// server/identity/crypto.js
+import { scryptSync, randomBytes as randomBytes2, createHmac, createHash, timingSafeEqual } from "node:crypto";
+var COST = { N: 16384, r: 8, p: 1, keylen: 64 };
+var ALGO = `scrypt:N${COST.N}r${COST.r}p${COST.p}`;
+var costOverride = null;
+var parseAlgo = (algo) => {
+  const m = /^scrypt:N(\d+)r(\d+)p(\d+)$/.exec(String(algo || ""));
+  return m ? { N: +m[1], r: +m[2], p: +m[3], keylen: COST.keylen } : null;
+};
+var algoOf = (c) => `scrypt:N${c.N}r${c.r}p${c.p}`;
+function hashPassword(password) {
+  const c = costOverride || COST;
+  const salt = randomBytes2(16);
+  const hash4 = scryptSync(String(password), salt, c.keylen, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r * 2 });
+  return { hash: hash4.toString("hex"), salt: salt.toString("hex"), algo: algoOf(c) };
+}
+function verifyPassword(password, credential) {
+  const c = credential && parseAlgo(credential.algo);
+  if (!c || !credential.hash || !credential.salt) return false;
+  try {
+    const got = scryptSync(String(password), Buffer.from(credential.salt, "hex"), c.keylen, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r * 2 });
+    const want = Buffer.from(credential.hash, "hex");
+    return want.length === got.length && timingSafeEqual(want, got);
+  } catch {
+    return false;
+  }
+}
+var b64u = (buf) => Buffer.from(buf).toString("base64url");
+var fromB64u = (s) => Buffer.from(String(s), "base64url");
+var sign = (secret, data) => createHmac("sha256", secret).update(data).digest();
+function signToken(secret, payload) {
+  const body = b64u(JSON.stringify({ uid: payload.uid, tv: payload.tv, exp: payload.exp, ...payload.sid ? { sid: payload.sid } : {} }));
+  return `${body}.${b64u(sign(secret, body))}`;
+}
+function verifyToken(secret, token, nowMs = Date.now(), { serverSession = false } = {}) {
+  if (typeof token !== "string" || token.length > 2048) return null;
+  const i = token.indexOf(".");
+  if (i <= 0 || token.indexOf(".", i + 1) >= 0) return null;
+  const body = token.slice(0, i);
+  const sig = fromB64u(token.slice(i + 1));
+  const want = sign(secret, body);
+  if (sig.length !== want.length || !timingSafeEqual(sig, want)) return null;
+  try {
+    const p = JSON.parse(fromB64u(body).toString("utf8"));
+    if (!p || typeof p.uid !== "string" || !Number.isInteger(p.tv)) return null;
+    const backed = serverSession && typeof p.sid === "string" && p.sid.length > 0;
+    if (!backed && (!Number.isFinite(p.exp) || p.exp <= nowMs)) return null;
+    return { uid: p.uid, tv: p.tv, exp: p.exp, ...typeof p.sid === "string" ? { sid: p.sid } : {} };
+  } catch {
+    return null;
+  }
+}
+var randomId = (prefix) => `${prefix}-${randomBytes2(6).toString("hex")}`;
+var randomSecret = () => randomBytes2(32).toString("hex");
+var sha256 = (s) => createHash("sha256").update(String(s)).digest("hex");
+function newActivationCode() {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const b = randomBytes2(12);
+  let s = "";
+  for (let i = 0; i < 12; i++) {
+    s += A[b[i] % A.length];
+    if (i % 4 === 3 && i < 11) s += "-";
+  }
+  return s;
+}
+var normalizeCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var hashCode = (c) => sha256(`activation|${normalizeCode(c)}`);
+
+// server/identity/store.js
+var SCHEMA_VERSION = 3;
+var AUDIT_CAP = 5e3;
+var SEED_ACCOUNTS = [
+  { id: "usr-demo", username: "demo", password: "demo123", nameAr: "Li Fangjun", nameEn: "Li Fangjun", avatar: "LF", titleAr: "\u0645\u0631\u0643\u0632 \u0627\u0644\u062E\u062F\u0645\u0627\u062A \u0627\u0644\u0645\u0634\u062A\u0631\u0643\u0629 \xB7 \u0645\u062F\u064A\u0631", titleEn: "Shared Service Center \xB7 Manager", roleId: ADMIN_ROLE_ID },
+  { id: "usr-auditor", username: "auditor", password: "demo123", nameAr: "\u0623\u062D\u0645\u062F \u0622\u0644 \u0633\u0639\u0648\u062F", nameEn: "Ahmad Al-Saud", avatar: "AS", titleAr: "\u0645\u062F\u0642\u0642", titleEn: "Auditor", roleId: AUDITOR_ROLE_ID },
+  { id: "usr-admin", username: "admin", password: "admin", nameAr: "\u0645\u062F\u064A\u0631 \u0627\u0644\u0646\u0638\u0627\u0645", nameEn: "System Admin", avatar: "AD", titleAr: "\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0646\u0635\u0629", titleEn: "Platform Admin", roleId: ADMIN_ROLE_ID }
+];
+var defaultFile = () => path.join(process.cwd(), "server", ".data", "identity.json");
+var state = null;
+function canWrite(file) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const probe = `${file}.probe-${process.pid}`;
+    fs.writeFileSync(probe, "1");
+    fs.unlinkSync(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function chooseLocation(requested) {
+  const want = requested || process.env.IIM_IDENTITY_FILE || defaultFile();
+  if (want === ":memory:") return { file: null, mode: "memory" };
+  if (canWrite(want)) return { file: want, mode: "file" };
+  const tmp = path.join(os.tmpdir(), "iim-identity.json");
+  if (canWrite(tmp)) return { file: tmp, mode: "tmp" };
+  return { file: null, mode: "memory" };
+}
+function readFile(file) {
+  if (!file || !fs.existsSync(file)) return null;
+  try {
+    const j = JSON.parse(fs.readFileSync(file, "utf8"));
+    return j && typeof j === "object" ? j : null;
+  } catch {
+    return null;
+  }
+}
+function writeAtomic(file, db) {
+  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+  fs.writeFileSync(tmp, JSON.stringify(db), { mode: 384 });
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.renameSync(tmp, file);
+        break;
+      } catch (e) {
+        if (process.platform !== "win32" || !["EPERM", "EACCES", "EBUSY"].includes(e.code) || attempt >= 5) throw e;
+        globalThis.Atomics.wait(new Int32Array(new globalThis.SharedArrayBuffer(4)), 0, 0, 10 * (attempt + 1));
+      }
+    }
+  } finally {
+    if (fs.existsSync(tmp)) {
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+      }
+    }
+  }
+}
+var emptyDb = () => ({ schemaVersion: 0, accessVersion: 1, secret: null, users: [], roles: [], audit: [], activations: [] });
+var nowIso = () => (/* @__PURE__ */ new Date()).toISOString();
+var OLD_MODULE_OF = (id) => {
+  const [pre, action] = String(id).split(".");
+  if (pre === "invoices") return ["invoices_collected", "invoices_uncollected"];
+  if (pre === "collection") return ["invoices_uncollected"];
+  if (pre === "reports") return ["smart_reports"];
+  if (pre === "sources" || pre === "data" && action === "upload") return ["data_sources"];
+  if (pre === "roles" || pre === "audit") return ["roles"];
+  if (["dashboard", "exclusions", "contracts", "enforcement", "planning", "decisions", "metrics", "users"].includes(pre)) return [pre];
+  return [];
+};
+var OLD_WRITE_ACTIONS = /* @__PURE__ */ new Set(["upload", "manage", "review", "followup", "update"]);
+var OLD_WRITE_PERMS = { exclusions: ["exclusions.upload", "exclusions.manage"], enforcement: ["enforcement.upload", "enforcement.review"], planning: ["planning.update"], decisions: ["decisions.followup"], data_sources: ["data.upload"], users: ["users.manage"], roles: ["roles.manage"] };
+var OLD_STARTER_NAMES = { "role-system-admin": "System Administrator", "role-collection": "Collection Officer", "role-auditor": "Read-only Auditor", "role-financial": "Financial Manager / Analyst", "role-enforcement": "Enforcement Reviewer" };
+function mapOldRole(role) {
+  const perms = Array.isArray(role.permissions) ? role.permissions : [];
+  const mods = /* @__PURE__ */ new Set();
+  for (const p of perms) for (const m of OLD_MODULE_OF(p)) mods.add(m);
+  const readOnly = !perms.some((p) => OLD_WRITE_ACTIONS.has(String(p).split(".")[1]));
+  const widened = readOnly ? [] : [...mods].filter((m) => OLD_WRITE_PERMS[m] && !OLD_WRITE_PERMS[m].some((p) => perms.includes(p)));
+  return { modules: normalizeModules([...mods]), readOnly, widened: normalizeModules(widened) };
+}
+var SCOPE_TEXT = (s) => {
+  const n = normalizeGeoScope(s);
+  return n.all ? "all" : `${n.grants.length} Amanah grant(s)${n.nonMunicipal ? " + non-municipal" : ""}`;
+};
+function migrateToSimplified(db, now) {
+  let changed = false;
+  const summary3 = { roles: [], users: [], dropped: [], widened: {} };
+  for (const r of db.roles) {
+    if (Array.isArray(r.modules) && !Array.isArray(r.permissions)) {
+      if (typeof r.readOnly !== "boolean") {
+        r.readOnly = false;
+        changed = true;
+      }
+      continue;
+    }
+    const m = mapOldRole(r);
+    const starter = STARTER_ROLES.find((s) => s.id === r.id);
+    r.modules = m.modules;
+    r.readOnly = r.protected ? false : m.readOnly;
+    delete r.permissions;
+    if (starter && r.starter && r.nameEn === OLD_STARTER_NAMES[r.id]) {
+      r.nameAr = starter.nameAr;
+      r.nameEn = starter.nameEn;
+      r.descriptionAr = starter.descriptionAr;
+      r.descriptionEn = starter.descriptionEn;
+    }
+    r.updatedAt = now;
+    changed = true;
+    summary3.roles.push({ id: r.id, modules: r.modules.length, readOnly: r.readOnly });
+    if (m.widened.length && !r.readOnly) summary3.widened[r.id] = m.widened;
+  }
+  for (const u of db.users) {
+    if (!Array.isArray(u.assignments)) {
+      if (u.roleId === void 0) {
+        u.roleId = null;
+        u.scope = EMPTY_SCOPE;
+        changed = true;
+      }
+      continue;
+    }
+    const first = u.assignments[0];
+    const dropped = u.assignments.slice(1);
+    u.roleId = first ? first.roleId : null;
+    u.scope = first ? normalizeGeoScope(first.scope) : EMPTY_SCOPE;
+    delete u.assignments;
+    if (dropped.length) {
+      u.tokenVersion = (u.tokenVersion || 1) + 1;
+      db.audit.push({
+        id: randomId("aud"),
+        at: now,
+        actorId: "migration",
+        actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
+        actorNameEn: "System migration",
+        action: "migration",
+        targetType: "user",
+        targetId: u.id,
+        summary: `\u062A\u0631\u062D\u064A\u0644 ${u.username} \u0625\u0644\u0649 \u062F\u0648\u0631 \u0648\u0627\u062D\u062F \u0648\u0646\u0637\u0627\u0642 \u0648\u0627\u062D\u062F: \u0627\u062D\u062A\u064F\u0641\u0638 \u0628\u0627\u0644\u0623\u0648\u0644 \u0648\u0623\u064F\u0633\u0642\u0637 ${dropped.length}`,
+        summaryEn: `${u.username} migrated to ONE role and ONE scope: the first assignment kept, ${dropped.length} dropped`,
+        before: { assignments: [first, ...dropped].map((a) => ({ roleId: a.roleId, scope: SCOPE_TEXT(a.scope) })) },
+        after: { roleId: u.roleId, scope: SCOPE_TEXT(u.scope), dropped: dropped.map((a) => ({ roleId: a.roleId, scope: SCOPE_TEXT(a.scope) })) }
+      });
+      summary3.dropped.push(u.username);
+    }
+    u.updatedAt = now;
+    summary3.users.push(u.username);
+    changed = true;
+  }
+  if (changed) db.audit.push({
+    id: randomId("aud"),
+    at: now,
+    actorId: "migration",
+    actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
+    actorNameEn: "System migration",
+    action: "migration",
+    targetType: "session",
+    targetId: "schema-v2",
+    summary: `\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0647\u0648\u064A\u0629 \u0625\u0644\u0649 \u0627\u0644\u0646\u0645\u0648\u0630\u062C \u0627\u0644\u0645\u0628\u0633\u0651\u0637 (\u0627\u0644\u0625\u0635\u062F\u0627\u0631 2): ${summary3.roles.length} \u0623\u062F\u0648\u0627\u0631\u060C ${summary3.users.length} \u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646\u060C ${summary3.dropped.length} \u0641\u0642\u062F\u0648\u0627 \u0625\u0633\u0646\u0627\u062F\u064B\u0627 \u0625\u0636\u0627\u0641\u064A\u064B\u0627`,
+    summaryEn: `Identity migrated to the simplified model (schema 2): ${summary3.roles.length} roles, ${summary3.users.length} users, ${summary3.dropped.length} lost extra assignments`,
+    after: { roles: summary3.roles, users: summary3.users, usersWithDroppedAssignments: summary3.dropped, rolesWithNewWritePower: summary3.widened }
+  });
+  return changed;
+}
+var OLD_DEMO_NAMES = { id: "usr-demo", nameAr: "\u0637\u0627\u0631\u0642", nameEn: "Li Fangjun" };
+var hasOldDemoName = (u) => u && u.id === OLD_DEMO_NAMES.id && u.nameAr === OLD_DEMO_NAMES.nameAr && u.nameEn === OLD_DEMO_NAMES.nameEn;
+var needsIdentityNameFix = (db) => Array.isArray(db && db.users) && db.users.some(hasOldDemoName);
+function fixIdentityNames(db, now) {
+  const fixed = db.users.filter(hasOldDemoName);
+  if (!fixed.length) return false;
+  for (const u of fixed) {
+    u.nameAr = u.nameEn;
+    u.avatar = "LF";
+    u.updatedAt = now;
+  }
+  db.audit.push({
+    id: randomId("aud"),
+    at: now,
+    actorId: "migration",
+    actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
+    actorNameEn: "System migration",
+    action: "migration",
+    targetType: "user",
+    targetId: fixed[0].id,
+    summary: "\u062A\u0648\u062D\u064A\u062F \u0627\u0633\u0645 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u062C\u0631\u064A\u0628\u064A: \u0627\u0633\u0645 \u0645\u0639\u062A\u0645\u062F \u0648\u0627\u062D\u062F (Li Fangjun) \u064A\u0638\u0647\u0631 \u0628\u0627\u0644\u0639\u0631\u0628\u064A\u0629 \u0648\u0627\u0644\u0625\u0646\u062C\u0644\u064A\u0632\u064A\u0629 \u0628\u062F\u0644 \u0627\u0633\u0645\u064A\u0646 \u0645\u062E\u062A\u0644\u0641\u064A\u0646",
+    summaryEn: "Demo account name unified: ONE verified display name (Li Fangjun) is shown in Arabic and English instead of two different names",
+    before: { nameAr: OLD_DEMO_NAMES.nameAr, nameEn: OLD_DEMO_NAMES.nameEn },
+    after: { nameAr: "Li Fangjun", nameEn: "Li Fangjun" }
+  });
+  return true;
+}
+function migrate(db, { now = nowIso() } = {}) {
+  let changed = false;
+  if (!Array.isArray(db.users)) {
+    db.users = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.roles)) {
+    db.roles = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.audit)) {
+    db.audit = [];
+    changed = true;
+  }
+  if (!Array.isArray(db.activations)) {
+    db.activations = [];
+    changed = true;
+  }
+  if (!Number.isInteger(db.accessVersion)) {
+    db.accessVersion = 1;
+    changed = true;
+  }
+  const from = Number.isInteger(db.schemaVersion) ? db.schemaVersion : 0;
+  if (from < 1) {
+    const added = { roles: [], users: [] };
+    for (const r of STARTER_ROLES) if (!db.roles.some((x) => x.id === r.id)) {
+      db.roles.push({ ...r, modules: [...r.modules], createdAt: now, updatedAt: now });
+      added.roles.push(r.id);
+    }
+    for (const a of SEED_ACCOUNTS) {
+      if (db.users.some((u) => u.id === a.id || u.username === a.username)) continue;
+      db.users.push({
+        id: a.id,
+        username: a.username,
+        email: null,
+        nameAr: a.nameAr,
+        nameEn: a.nameEn,
+        avatar: a.avatar,
+        titleAr: a.titleAr,
+        titleEn: a.titleEn,
+        status: "active",
+        roleId: a.roleId,
+        scope: ALL_SCOPE,
+        tokenVersion: 1,
+        createdAt: now,
+        createdBy: "migration",
+        updatedAt: now,
+        lastLoginAt: null,
+        credential: hashPassword(a.password)
+      });
+      added.users.push(a.username);
+    }
+    db.audit.push({
+      id: randomId("aud"),
+      at: now,
+      actorId: "migration",
+      actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
+      actorNameEn: "System migration",
+      action: "migration",
+      targetType: "session",
+      targetId: `schema-v${SCHEMA_VERSION}`,
+      summary: `\u062A\u0647\u064A\u0626\u0629 \u0627\u0644\u0647\u0648\u064A\u0629 (\u0627\u0644\u0625\u0635\u062F\u0627\u0631 ${SCHEMA_VERSION}): ${added.roles.length} \u0623\u062F\u0648\u0627\u0631\u060C ${added.users.length} \u062D\u0633\u0627\u0628\u0627\u062A`,
+      summaryEn: `Identity initialised (schema ${SCHEMA_VERSION}): ${added.roles.length} roles, ${added.users.length} accounts`,
+      after: { roles: added.roles, users: added.users }
+    });
+    changed = true;
+  }
+  if (from < 2 || db.roles.some((r) => Array.isArray(r.permissions)) || db.users.some((u) => Array.isArray(u.assignments))) {
+    if (migrateToSimplified(db, now)) changed = true;
+  }
+  const admin = db.roles.find((r) => r.id === ADMIN_ROLE_ID);
+  if (admin) {
+    const missing = ADMIN_KEEP_MODULES.filter((m) => !admin.modules.includes(m));
+    if (missing.length || !admin.protected || admin.readOnly) {
+      admin.modules = normalizeModules([...admin.modules, ...ADMIN_KEEP_MODULES]);
+      admin.protected = true;
+      admin.readOnly = false;
+      admin.updatedAt = now;
+      changed = true;
+    }
+  }
+  if (fixIdentityNames(db, now)) {
+    changed = true;
+  }
+  if (from < SCHEMA_VERSION) {
+    db.schemaVersion = SCHEMA_VERSION;
+    db.accessVersion += 1;
+    changed = true;
+  }
+  if (db.audit.length > AUDIT_CAP) {
+    db.audit.splice(0, db.audit.length - AUDIT_CAP);
+    changed = true;
+  }
+  return changed;
+}
+function backupOnce(file, db) {
+  if (!file || !needsIdentityNameFix(db)) return;
+  try {
+    const bak = `${file}.pre-names.bak`;
+    if (fs.existsSync(file) && !fs.existsSync(bak)) fs.copyFileSync(file, bak, fs.constants.COPYFILE_EXCL);
+  } catch {
+  }
+}
+function ensure() {
+  const request = identityContext.getStore();
+  if (request) return request;
+  if (sharedIdentityEnabled()) throw Error("shared-identity-request-required");
+  if (state) return state;
+  const loc = chooseLocation(null);
+  const db = readFile(loc.file) || emptyDb();
+  state = { ...loc, db, dirty: false };
+  backupOnce(loc.file, db);
+  if (migrate(db)) persist();
+  return state;
+}
+var getDb = () => ensure().db;
+var storageInfo = () => {
+  const s = ensure();
+  return { mode: s.mode, durable: ["file", "redis"].includes(s.mode) };
+};
+var dbFile = () => ensure().file;
+function persist() {
+  const s = ensure();
+  s.dirty = false;
+  if (s.mode === "redis") {
+    if (s.closed) throw Error("identity-transaction-closed");
+    s.dirty = true;
+    return;
+  }
+  if (!s.file) return;
+  try {
+    writeAtomic(s.file, s.db);
+  } catch {
+    s.mode = "memory";
+    s.file = null;
+  }
+}
+function commit() {
+  const s = ensure();
+  s.db.accessVersion += 1;
+  persist();
+  return s.db.accessVersion;
+}
+function markDirty() {
+  ensure().dirty = true;
+}
+if (typeof process !== "undefined" && process.on) process.on("beforeExit", () => {
+  if (state && state.dirty) persist();
+});
+function signingSecret() {
+  if (process.env.IIM_AUTH_SECRET) return process.env.IIM_AUTH_SECRET;
+  const s = ensure();
+  if (!s.db.secret) {
+    s.db.secret = randomSecret();
+    persist();
+  }
+  return s.db.secret;
+}
+async function withIdentityResponse(res, handler) {
+  if (!sharedIdentityEnabled() || identityContext.getStore()) return handler(res);
+  const pending = [], overrides = {};
+  let direct = false;
+  const methods = Object.fromEntries(["writeHead", "setHeader", "end", "write"].filter((name2) => typeof res[name2] === "function").map((name2) => [name2, res[name2].bind(res)]));
+  const delayed = new Proxy(res, { get(target, property) {
+    if (Object.hasOwn(overrides, property)) return overrides[property];
+    if (property === "startIdentityStream") return async () => {
+      await identityContext.getStore().finish();
+      direct = true;
+      for (const send4 of pending.splice(0)) send4();
+    };
+    if (["writeHead", "setHeader", "end"].includes(property)) return (...args) => {
+      if (direct) return methods[property](...args);
+      pending.push(() => methods[property](...args));
+      return delayed;
+    };
+    if (property === "write") return (...args) => {
+      if (!direct) throw Error("identity-stream-not-committed");
+      return methods.write(...args);
+    };
+    const value = target[property];
+    return typeof value === "function" ? value.bind(target) : value;
+  }, set(target, property, value) {
+    overrides[property] = value;
+    return true;
+  } });
+  try {
+    const result = await runSharedIdentity((db) => {
+      if (!db && administrationMode() === "live") throw Error("shared-identity-not-initialised");
+      const document = db || emptyDb();
+      migrate(document);
+      return document;
+    }, () => handler(delayed));
+    for (const send4 of pending) send4();
+    return result;
+  } catch {
+    if (!res.headersSent) {
+      res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": "2" });
+      res.end(JSON.stringify({ error: "identity_store_unavailable" }));
+    } else res.destroy?.();
+    return true;
+  }
+}
+
+// src/data/appropriations.js
+var APPROPRIATION_YEAR = 2026;
+var HQ_KEY = "__HQ__";
+var M2 = 1e6;
+var TABLE = {
+  "Riyadh Amanah": { revOriginal: 2065, revAdjusted: 2150, expOriginal: 4290, expAdjusted: 5010 },
+  "Jeddah Amanah": { revOriginal: 2480, revAdjusted: 2480, expOriginal: 5065, expAdjusted: 5240 },
+  "Eastern Province Amanah": { revOriginal: 500, revAdjusted: 540, expOriginal: 1100, expAdjusted: 1280 },
+  "Makkah Amanah": { revOriginal: 1295, revAdjusted: 1310, expOriginal: 3025, expAdjusted: 3760 },
+  "Al Madinah Amanah": { revOriginal: 715, revAdjusted: 760, expOriginal: 1910, expAdjusted: 2125 },
+  "Asir Amanah": { revOriginal: 750, revAdjusted: 835, expOriginal: 1810, expAdjusted: 2190 },
+  "Taif Amanah": { revOriginal: 280, revAdjusted: 295, expOriginal: 710, expAdjusted: 735 },
+  "Al-Qassim Amanah": { revOriginal: 240, revAdjusted: 245, expOriginal: 535, expAdjusted: 615 },
+  "Al-Ahsa Amanah": { revOriginal: 105, revAdjusted: 105, expOriginal: 210, expAdjusted: 225 },
+  "Jazan Amanah": { revOriginal: 370, revAdjusted: 385, expOriginal: 695, expAdjusted: 815 },
+  "Tabuk Amanah": { revOriginal: 315, revAdjusted: 330, expOriginal: 650, expAdjusted: 810 },
+  "Ha'il Amanah": { revOriginal: 55, revAdjusted: 60, expOriginal: 130, expAdjusted: 150 },
+  "Northern Borders Amanah": { revOriginal: 435, revAdjusted: 475, expOriginal: 850, expAdjusted: 1005 },
+  "Najran Amanah": { revOriginal: 65, revAdjusted: 70, expOriginal: 165, expAdjusted: 185 },
+  "Al Bahah Amanah": { revOriginal: 80, revAdjusted: 85, expOriginal: 160, expAdjusted: 200 },
+  "Al Jawf Amanah": { revOriginal: 150, revAdjusted: 160, expOriginal: 435, expAdjusted: 490 },
+  "Housing Sector": { revOriginal: 1075, revAdjusted: 1120, expOriginal: 2515, expAdjusted: 2820 },
+  "Hafr Al-Batin Amanah": { revOriginal: 90, revAdjusted: 90, expOriginal: 160, expAdjusted: 190 },
+  "__HQ__": { revOriginal: 0, revAdjusted: 0, expOriginal: 4420, expAdjusted: 4860 }
+};
+var appropriationOf = (key, year = APPROPRIATION_YEAR) => {
+  const t = year === APPROPRIATION_YEAR ? TABLE[key] : null;
+  return t ? { revOriginal: t.revOriginal * M2, revAdjusted: t.revAdjusted * M2, expOriginal: t.expOriginal * M2, expAdjusted: t.expAdjusted * M2 } : null;
+};
+var appropriationKeys = () => Object.keys(TABLE);
 
 // src/data/mock.js
 var INVOICES = [
@@ -2074,15 +3018,15 @@ var idKeyOf = (x) => (2020 + Math.floor(x / 1e7)) * 1e8 + x % 1e7;
 var sadadOf = (idKey) => String((BigInt(keyOf(idKey)) * A12 + B12) % M12).padStart(12, "0");
 var subscriptionOf = (idKey) => String((BigInt(keyOf(idKey)) * A10 + B10) % M10).padStart(10, "0");
 var violationOf = (idKey) => String((BigInt(keyOf(idKey)) * A14 + B14) % M14).padStart(14, "0");
-function decode(num2, I, B, M4) {
+function decode2(num2, I, B, M4) {
   if (!/^\d+$/.test(num2)) return null;
   const x = Number(((BigInt(num2) - B) % M4 + M4) % M4 * I % M4);
   return x < 3e8 ? idKeyOf(x) : null;
 }
 var invoiceIdFor = (ent, scope, idKey) => `${billerOf(ent, scope).id}-${sadadOf(idKey)}`;
-var idKeyFromSadad = (s) => decode(s, I12, B12, M12);
-var idKeyFromSubscription = (s) => decode(s, I10, B10, M10);
-var idKeyFromViolation = (s) => decode(s, I14, B14, M14);
+var idKeyFromSadad = (s) => decode2(s, I12, B12, M12);
+var idKeyFromSubscription = (s) => decode2(s, I10, B10, M10);
+var idKeyFromViolation = (s) => decode2(s, I14, B14, M14);
 var NAME_A = [["\u0634\u0631\u0643\u0629", "Co."], ["\u0645\u0624\u0633\u0633\u0629", "Est."], ["\u0645\u062C\u0645\u0648\u0639\u0629", "Group"]];
 var NAME_B = [["\u0627\u0644\u0623\u0641\u0642", "Al-Ofuq"], ["\u0627\u0644\u0646\u062E\u0628\u0629", "Al-Nukhba"], ["\u0627\u0644\u0645\u062F\u0627\u0631", "Al-Madar"], ["\u0627\u0644\u0631\u064A\u0627\u062F\u0629", "Al-Riyada"], ["\u0648\u0627\u062D\u0629", "Waha"], ["\u0628\u0646\u064A\u0627\u0646", "Bunyan"], ["\u0627\u0644\u0631\u0624\u064A\u0629", "Al-Ruaya"], ["\u0627\u0644\u0633\u0644\u0627\u0645", "Al-Salam"], ["\u0622\u0641\u0627\u0642", "Afaq"], ["\u0627\u0644\u062C\u0632\u064A\u0631\u0629", "Al-Jazira"], ["\u0646\u0645\u0627\u0621", "Namaa"], ["\u0627\u0644\u0648\u0627\u062D\u0629", "Al-Waha"], ["\u0627\u0644\u0633\u062D\u0627\u0628", "Al-Sahab"], ["\u0627\u0644\u0631\u0645\u0627\u0644", "Al-Rimal"], ["\u0627\u0644\u062E\u0644\u064A\u062C", "Al-Khaleej"], ["\u0627\u0644\u0635\u0642\u0631", "Al-Saqr"], ["\u0627\u0644\u0645\u0646\u0627\u0631\u0629", "Al-Manara"], ["\u0627\u0644\u062F\u0631\u0629", "Al-Durra"], ["\u062A\u0644\u0627\u0644", "Tilal"], ["\u0628\u0648\u0627\u0628\u0629", "Bawwaba"], ["\u0627\u0644\u0646\u062F\u0649", "Al-Nada"], ["\u0627\u0644\u0642\u0645\u0629", "Al-Qimma"], ["\u0627\u0644\u0634\u0631\u0648\u0642", "Al-Shurooq"], ["\u0627\u0644\u0641\u062C\u0631", "Al-Fajr"]];
 var NAME_C = [["\u0644\u0644\u062A\u0637\u0648\u064A\u0631", "Development"], ["\u0644\u0644\u0645\u0642\u0627\u0648\u0644\u0627\u062A", "Contracting"], ["\u0627\u0644\u062A\u062C\u0627\u0631\u064A\u0629", "Trading"], ["\u0644\u0644\u0627\u0633\u062A\u062B\u0645\u0627\u0631", "Investment"], ["\u0627\u0644\u0639\u0642\u0627\u0631\u064A\u0629", "Real Estate"], ["\u0644\u0644\u062E\u062F\u0645\u0627\u062A", "Services"], ["\u0644\u0644\u0625\u0639\u0644\u0627\u0646", "Advertising"], ["\u0644\u0644\u062A\u0634\u063A\u064A\u0644", "Operations"], ["\u0644\u0644\u062A\u0645\u0648\u064A\u0646", "Catering"], ["\u0644\u0644\u0646\u0642\u0644", "Transport"]];
@@ -2274,8 +3218,8 @@ function municipalityFields({ ent, code, sourceKey, sourceValue = null, syntheti
   const status = statusOfCode(ent, code);
   const a = ENTITIES[ent];
   const m = status === "mapped" ? municipalityOfCode(ent, code) : null;
-  const map = SOURCE_MUNICIPALITY_FIELDS[sourceKey] || null;
-  const fieldList = map && map.municipalityFields.length ? map.municipalityFields.slice(0, 2).join(" / ") : null;
+  const map2 = SOURCE_MUNICIPALITY_FIELDS[sourceKey] || null;
+  const fieldList = map2 && map2.municipalityFields.length ? map2.municipalityFields.slice(0, 2).join(" / ") : null;
   const self = isAmanah(ent) ? amanahSelfOf(a.en) : null;
   let value = sourceValue != null && String(sourceValue).trim() !== "" ? String(sourceValue).trim() : null;
   if (value == null && synthetic) value = status === "mapped" ? m.sourceNameAr : status === "direct_amanah" ? self ? self.sourceNameAr : a.ar : null;
@@ -2289,9 +3233,9 @@ function municipalityFields({ ent, code, sourceKey, sourceValue = null, syntheti
     municipalityStatus: status,
     municipalityNote: note,
     municipalityFlags: m ? m.flags : [],
-    municipalitySource: { value, system: map ? map.system : null, field: fieldList, simulated: !!synthetic, mapping: map ? map.note : null },
+    municipalitySource: { value, system: map2 ? map2.system : null, field: fieldList, simulated: !!synthetic, mapping: map2 ? map2.note : null },
     municipalitySourceValue: value,
-    municipalitySourceSystem: map ? map.system : null
+    municipalitySourceSystem: map2 ? map2.system : null
   };
 }
 
@@ -3636,8 +4580,8 @@ function loadStore(today, { scale, size, withFixtures = true } = {}) {
   if (scale == null) scale = DEMO_SIZES[sz];
   const key = `${today}|${scale}|${withFixtures}`;
   if (stores.has(key)) return stores.get(key);
-  const base = generateWorld(today, { scale });
-  const st = base;
+  const base2 = generateWorld(today, { scale });
+  const st = base2;
   if (withFixtures && !st.fixtureLoaded) {
     st.reserve(RESERVE);
     const anchors = buildLedger({ today, enforcement: ANCHOR_ENFORCEMENT_SEED });
@@ -3654,41 +4598,17 @@ function currentStore(override2, size) {
   return loadStore(today, { size });
 }
 
+// src/data/revenueEntityScope.js
+var CENTRAL_REVENUE_KEYS = Object.freeze([HQ_KEY, ...ENTITIES.slice(N_AMANAH).map((e) => e.en)]);
+function selectedRevenueEntities(selection) {
+  if (!selection || selection === "all") return null;
+  return [...new Set([].concat(selection).flatMap((key) => key === HQ_KEY ? CENTRAL_REVENUE_KEYS : [key]))];
+}
+
 // src/data/lateness.js
 var overdueDays = (refN, dueN, grace = 0) => Math.max(0, refN - (dueN + (grace || 0)));
 var paymentLateness = (payN, dueN, grace = 0) => ({ offset: payN - dueN, lateBy: Math.max(0, payN - (dueN + (grace || 0))) });
 var openOverdueDays = (D) => D.outstanding > 0 && !D.excluded && !D.cancelled ? D.daysOverdue : null;
-
-// src/data/appropriations.js
-var APPROPRIATION_YEAR = 2026;
-var HQ_KEY = "__HQ__";
-var M = 1e6;
-var TABLE = {
-  "Riyadh Amanah": { revOriginal: 2065, revAdjusted: 2150, expOriginal: 4290, expAdjusted: 5010 },
-  "Jeddah Amanah": { revOriginal: 2480, revAdjusted: 2480, expOriginal: 5065, expAdjusted: 5240 },
-  "Eastern Province Amanah": { revOriginal: 500, revAdjusted: 540, expOriginal: 1100, expAdjusted: 1280 },
-  "Makkah Amanah": { revOriginal: 1295, revAdjusted: 1310, expOriginal: 3025, expAdjusted: 3760 },
-  "Al Madinah Amanah": { revOriginal: 715, revAdjusted: 760, expOriginal: 1910, expAdjusted: 2125 },
-  "Asir Amanah": { revOriginal: 750, revAdjusted: 835, expOriginal: 1810, expAdjusted: 2190 },
-  "Taif Amanah": { revOriginal: 280, revAdjusted: 295, expOriginal: 710, expAdjusted: 735 },
-  "Al-Qassim Amanah": { revOriginal: 240, revAdjusted: 245, expOriginal: 535, expAdjusted: 615 },
-  "Al-Ahsa Amanah": { revOriginal: 105, revAdjusted: 105, expOriginal: 210, expAdjusted: 225 },
-  "Jazan Amanah": { revOriginal: 370, revAdjusted: 385, expOriginal: 695, expAdjusted: 815 },
-  "Tabuk Amanah": { revOriginal: 315, revAdjusted: 330, expOriginal: 650, expAdjusted: 810 },
-  "Ha'il Amanah": { revOriginal: 55, revAdjusted: 60, expOriginal: 130, expAdjusted: 150 },
-  "Northern Borders Amanah": { revOriginal: 435, revAdjusted: 475, expOriginal: 850, expAdjusted: 1005 },
-  "Najran Amanah": { revOriginal: 65, revAdjusted: 70, expOriginal: 165, expAdjusted: 185 },
-  "Al Bahah Amanah": { revOriginal: 80, revAdjusted: 85, expOriginal: 160, expAdjusted: 200 },
-  "Al Jawf Amanah": { revOriginal: 150, revAdjusted: 160, expOriginal: 435, expAdjusted: 490 },
-  "Housing Sector": { revOriginal: 1075, revAdjusted: 1120, expOriginal: 2515, expAdjusted: 2820 },
-  "Hafr Al-Batin Amanah": { revOriginal: 90, revAdjusted: 90, expOriginal: 160, expAdjusted: 190 },
-  "__HQ__": { revOriginal: 0, revAdjusted: 0, expOriginal: 4420, expAdjusted: 4860 }
-};
-var appropriationOf = (key, year = APPROPRIATION_YEAR) => {
-  const t = year === APPROPRIATION_YEAR ? TABLE[key] : null;
-  return t ? { revOriginal: t.revOriginal * M, revAdjusted: t.revAdjusted * M, expOriginal: t.expOriginal * M, expAdjusted: t.expAdjusted * M } : null;
-};
-var appropriationKeys = () => Object.keys(TABLE);
 
 // src/data/plans/planMath.js
 var pad2 = (n) => String(n).padStart(2, "0");
@@ -3733,17 +4653,17 @@ function apportion(total, weights) {
   const sum2 = w.reduce((a, b) => a + b, 0);
   if (!n || !(sum2 > 0) || !(tot >= 0)) return { amounts: new Array(n).fill(0), remainder: { units: 0, rows: [] }, ok: false };
   const exact = w.map((x) => tot * x / sum2);
-  const base = exact.map(Math.floor);
-  let left = tot - base.reduce((a, b) => a + b, 0);
+  const base2 = exact.map(Math.floor);
+  let left = tot - base2.reduce((a, b) => a + b, 0);
   const order = exact.map((x, i) => ({ i, f: x - Math.floor(x) })).sort((a, b) => b.f - a.f || a.i - b.i);
   const rows = [];
   for (let k = 0; k < order.length && left > 0; k += 1) {
     if (order[k].f <= 1e-12 && left === 0) break;
-    base[order[k].i] += 1;
+    base2[order[k].i] += 1;
     rows.push(order[k].i);
     left -= 1;
   }
-  return { amounts: base, remainder: { units: rows.length, rows: rows.sort((a, b) => a - b) }, ok: true };
+  return { amounts: base2, remainder: { units: rows.length, rows: rows.sort((a, b) => a - b) }, ok: true };
 }
 var BP_TOTAL = 1e4;
 function distributionWeights(distribution, rows) {
@@ -3803,188 +4723,6 @@ function plannedTo(amounts, rows, cutoff) {
     else if (cutoff >= r.start) sum2 += amounts[i] * (daysInclusive(r.start, cutoff) / r.days);
   });
   return sum2;
-}
-
-// src/data/geoScope.js
-var ALL_SCOPE = Object.freeze({ all: true });
-var EMPTY_SCOPE = Object.freeze({ all: false, grants: Object.freeze([]), nonMunicipal: false });
-var AMANAH_KEYS = Object.freeze(ENTITIES.slice(0, N_AMANAH).map((e) => e.en));
-var AMANAH_RANK = Object.fromEntries(AMANAH_KEYS.map((k, i) => [k, i]));
-var GEO_HIERARCHY = Object.freeze({
-  has: (amanah) => Object.prototype.hasOwnProperty.call(AMANAH_RANK, amanah),
-  refsOf: (amanah) => municipalitiesOf(amanah).map((m) => m.refId)
-});
-var isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
-var byAmanah = (a, b) => (AMANAH_RANK[a.amanah] ?? 99) - (AMANAH_RANK[b.amanah] ?? 99) || (a.amanah < b.amanah ? -1 : a.amanah > b.amanah ? 1 : 0);
-var uniqSorted = (arr) => [...new Set(arr.filter((x) => typeof x === "string" && x))].sort();
-var emptyGrant = (g) => g.municipalities !== "all" && g.municipalities.length === 0 && !g.direct && !g.notSpecified;
-function normGrant(g) {
-  if (!isObj(g) || typeof g.amanah !== "string") return null;
-  const m = g.municipalities === "all" ? "all" : Array.isArray(g.municipalities) ? uniqSorted(g.municipalities) : [];
-  return { amanah: g.amanah, municipalities: m, direct: g.direct === true, notSpecified: g.notSpecified === true };
-}
-function mergeGrants(a, b) {
-  return { amanah: a.amanah, municipalities: a.municipalities === "all" || b.municipalities === "all" ? "all" : uniqSorted([...a.municipalities, ...b.municipalities]), direct: a.direct || b.direct, notSpecified: a.notSpecified || b.notSpecified };
-}
-var isFullGrant = (g) => g.municipalities === "all" && g.direct && g.notSpecified;
-function normalizeGeoScope(x) {
-  if (!isObj(x)) return EMPTY_SCOPE;
-  if (x.all === true) return ALL_SCOPE;
-  const grants = /* @__PURE__ */ new Map();
-  for (const raw of Array.isArray(x.grants) ? x.grants : []) {
-    const g = normGrant(raw);
-    if (!g) continue;
-    grants.set(g.amanah, grants.has(g.amanah) ? mergeGrants(grants.get(g.amanah), g) : g);
-  }
-  const list2 = [...grants.values()].filter((g) => !emptyGrant(g)).sort(byAmanah);
-  const nonMunicipal = x.nonMunicipal === true;
-  if (nonMunicipal && AMANAH_KEYS.every((k) => {
-    const g = grants.get(k);
-    return g && isFullGrant(g);
-  })) return ALL_SCOPE;
-  return { all: false, grants: list2, nonMunicipal };
-}
-var isAllGeoScope = (s) => normalizeGeoScope(s).all === true;
-var isEmptyGeoScope = (s) => {
-  const n = normalizeGeoScope(s);
-  return !n.all && n.grants.length === 0 && !n.nonMunicipal;
-};
-var E = (code, path4, ar, en, extra = {}) => ({ code, path: path4, ar, en, ...extra });
-function validateGeoScope(scope, hierarchy = GEO_HIERARCHY) {
-  const errors = [];
-  if (!isObj(scope)) return { ok: false, errors: [E("scope_invalid", "scope", "\u0627\u0644\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u063A\u0631\u0627\u0641\u064A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.", "The geographic scope is not valid.")] };
-  if (scope.all === true) return { ok: true, errors };
-  if (scope.all !== false) errors.push(E("scope_invalid", "scope.all", "\u064A\u062C\u0628 \u062A\u062D\u062F\u064A\u062F \xAB\u0627\u0644\u0643\u0644\xBB \u0623\u0648 \u0642\u0627\u0626\u0645\u0629 \u0645\u0646\u062D.", 'Choose "all" or a list of grants.'));
-  if (scope.nonMunicipal !== void 0 && typeof scope.nonMunicipal !== "boolean") errors.push(E("scope_invalid", "scope.nonMunicipal", "\u0642\u064A\u0645\u0629 \xAB\u0627\u0644\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0628\u0644\u062F\u064A\u0629\xBB \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629.", "The non-municipal flag is not valid."));
-  if (!Array.isArray(scope.grants)) {
-    errors.push(E("scope_invalid", "scope.grants", "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0623\u0645\u0627\u0646\u0627\u062A \u0645\u0637\u0644\u0648\u0628\u0629.", "The list of Amanahs is required."));
-    return { ok: false, errors };
-  }
-  const seen = /* @__PURE__ */ new Set();
-  scope.grants.forEach((g, i) => {
-    const p = `scope.grants[${i}]`;
-    if (!isObj(g) || typeof g.amanah !== "string") {
-      errors.push(E("grant_invalid", p, "\u0645\u0646\u062D\u0629 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629.", "The Amanah grant is not valid."));
-      return;
-    }
-    if (!hierarchy.has(g.amanah)) {
-      errors.push(E("unknown_amanah", `${p}.amanah`, "\u0623\u0645\u0627\u0646\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629.", "Unknown Amanah.", { amanah: g.amanah }));
-      return;
-    }
-    if (seen.has(g.amanah)) errors.push(E("duplicate_amanah", `${p}.amanah`, "\u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0645\u0643\u0631\u0631\u0629 \u0641\u064A \u0627\u0644\u0646\u0637\u0627\u0642.", "The Amanah appears twice in the scope.", { amanah: g.amanah }));
-    seen.add(g.amanah);
-    for (const f of ["direct", "notSpecified"]) if (g[f] !== void 0 && typeof g[f] !== "boolean") errors.push(E("grant_invalid", `${p}.${f}`, "\u0642\u064A\u0645\u0629 \u0645\u0646\u0637\u0642\u064A\u0629 \u0645\u0637\u0644\u0648\u0628\u0629.", "A true/false value is required."));
-    const m = g.municipalities;
-    if (m !== "all" && !Array.isArray(m)) {
-      errors.push(E("grant_invalid", `${p}.municipalities`, "\u0627\u062E\u062A\u0631 \xAB\u0643\u0644 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A\xBB \u0623\u0648 \u0642\u0627\u0626\u0645\u0629 \u0628\u0644\u062F\u064A\u0627\u062A.", 'Choose "all municipalities" or a list of municipalities.'));
-      return;
-    }
-    if (Array.isArray(m)) {
-      const refs = new Set(hierarchy.refsOf(g.amanah));
-      for (const r of m) if (typeof r !== "string" || !refs.has(r)) errors.push(E("municipality_not_in_amanah", `${p}.municipalities`, "\u0628\u0644\u062F\u064A\u0629 \u0644\u0627 \u062A\u062A\u0628\u0639 \u0647\u0630\u0647 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0641\u064A \u0627\u0644\u0645\u0631\u062C\u0639 \u0627\u0644\u0645\u0639\u062A\u0645\u062F.", "A municipality that does not belong to this Amanah in the verified reference.", { amanah: g.amanah, ref: String(r) }));
-    }
-    const n = normGrant(g);
-    if (n && emptyGrant(n)) errors.push(E("empty_grant", p, "\u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0628\u0644\u0627 \u0623\u064A \u0628\u0644\u062F\u064A\u0629 \u0623\u0648 \u062E\u064A\u0627\u0631 \u0645\u0628\u0627\u0634\u0631/\u063A\u064A\u0631 \u0645\u062D\u062F\u062F\u0629.", "The Amanah has no municipality and no direct / not-specified option.", { amanah: g.amanah }));
-  });
-  return { ok: errors.length === 0, errors };
-}
-function unionGeoScopes(a, b) {
-  const x = normalizeGeoScope(a);
-  const y = normalizeGeoScope(b);
-  if (x.all || y.all) return ALL_SCOPE;
-  const m = new Map(x.grants.map((g) => [g.amanah, g]));
-  for (const g of y.grants) m.set(g.amanah, m.has(g.amanah) ? mergeGrants(m.get(g.amanah), g) : g);
-  return normalizeGeoScope({ all: false, grants: [...m.values()], nonMunicipal: x.nonMunicipal || y.nonMunicipal });
-}
-function intersectGeoScopes(a, b) {
-  const x = normalizeGeoScope(a);
-  const y = normalizeGeoScope(b);
-  if (x.all) return y;
-  if (y.all) return x;
-  const ym = new Map(y.grants.map((g) => [g.amanah, g]));
-  const out = [];
-  for (const g of x.grants) {
-    const h = ym.get(g.amanah);
-    if (!h) continue;
-    const m = g.municipalities === "all" ? h.municipalities : h.municipalities === "all" ? g.municipalities : g.municipalities.filter((r) => h.municipalities.includes(r));
-    out.push({ amanah: g.amanah, municipalities: m, direct: g.direct && h.direct, notSpecified: g.notSpecified && h.notSpecified });
-  }
-  return normalizeGeoScope({ all: false, grants: out, nonMunicipal: x.nonMunicipal && y.nonMunicipal });
-}
-function geoScopeSubset(a, b, hierarchy = GEO_HIERARCHY) {
-  const x = normalizeGeoScope(a);
-  const y = normalizeGeoScope(b);
-  if (y.all) return true;
-  if (x.all) return false;
-  if (x.nonMunicipal && !y.nonMunicipal) return false;
-  const ym = new Map(y.grants.map((g) => [g.amanah, g]));
-  return x.grants.every((g) => {
-    const h = ym.get(g.amanah);
-    if (!h) return false;
-    if (g.direct && !h.direct) return false;
-    if (g.notSpecified && !h.notSpecified) return false;
-    if (h.municipalities === "all") return true;
-    if (g.municipalities === "all") {
-      const all = hierarchy.refsOf(g.amanah);
-      return all.length > 0 && all.every((r) => h.municipalities.includes(r));
-    }
-    return g.municipalities.every((r) => h.municipalities.includes(r));
-  });
-}
-var geoScopesEqual = (a, b) => geoScopeSubset(a, b) && geoScopeSubset(b, a);
-var NOT_SPECIFIED_LIKE = /* @__PURE__ */ new Set(["not_specified", "unmapped_source_value", "conflict"]);
-function geoScopeAllowsRecord(scope, rec) {
-  const s = scope && scope.all === true ? ALL_SCOPE : normalizeGeoScope(scope);
-  if (s.all) return true;
-  if (!rec) return false;
-  if (rec.nonMunicipal || rec.amanah && !GEO_HIERARCHY.has(rec.amanah)) return s.nonMunicipal === true;
-  const g = s.grants.find((x) => x.amanah === rec.amanah);
-  if (!g) return false;
-  return allowsInGrant(g, rec.municipalityStatus, rec.municipalityRefId);
-}
-function allowsInGrant(g, status, refId) {
-  const st = status || (refId ? "mapped" : "not_specified");
-  if (st === "mapped") return g.municipalities === "all" || !!refId && g.municipalities.includes(refId);
-  if (st === "direct_amanah") return g.direct;
-  if (NOT_SPECIFIED_LIKE.has(st)) return g.notSpecified;
-  return g.notSpecified;
-}
-var entireAmanahGrant = (amanah) => ({ amanah, municipalities: "all", direct: true, notSpecified: true });
-function geoScopeMunicipalityCount(scope, hierarchy = GEO_HIERARCHY) {
-  const n = normalizeGeoScope(scope);
-  if (n.all) return AMANAH_KEYS.reduce((t, k) => t + hierarchy.refsOf(k).length, 0);
-  return n.grants.reduce((t, g) => t + (g.municipalities === "all" ? hierarchy.refsOf(g.amanah).length : g.municipalities.length), 0);
-}
-var arCount = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
-var amanahsText = (n, lang) => lang === "ar" ? arCount(n, "\u0623\u0645\u0627\u0646\u0629 \u0648\u0627\u062D\u062F\u0629", "\u0623\u0645\u0627\u0646\u062A\u0627\u0646", "\u0623\u0645\u0627\u0646\u0627\u062A", "\u0623\u0645\u0627\u0646\u0629") : `${n} ${n === 1 ? "Amanah" : "Amanahs"}`;
-var munisText = (n, lang) => lang === "ar" ? arCount(n, "\u0628\u0644\u062F\u064A\u0629 \u0648\u0627\u062D\u062F\u0629", "\u0628\u0644\u062F\u064A\u062A\u0627\u0646", "\u0628\u0644\u062F\u064A\u0627\u062A", "\u0628\u0644\u062F\u064A\u0629") : `${n} ${n === 1 ? "municipality" : "municipalities"}`;
-function describeGeoScope(scope, lang = "ar", hierarchy = GEO_HIERARCHY) {
-  const ar = lang !== "en";
-  const n = normalizeGeoScope(scope);
-  if (n.all) return ar ? "\u0643\u0644 \u0627\u0644\u0623\u0645\u0627\u0646\u0627\u062A \u0648\u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A" : "All Amanahs and municipalities";
-  const suffix = [];
-  if (n.grants.some((g) => g.direct)) suffix.push(ar ? "\u0645\u0628\u0627\u0634\u0631" : "direct");
-  if (n.grants.some((g) => g.notSpecified)) suffix.push(ar ? "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F\u0629" : "not specified");
-  if (n.nonMunicipal) suffix.push(ar ? "\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0628\u0644\u062F\u064A\u0629" : "non-municipal entities");
-  if (!n.grants.length) return n.nonMunicipal ? ar ? "\u0627\u0644\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0641\u0642\u0637" : "Non-municipal entities only" : ar ? "\u0628\u0644\u0627 \u0646\u0637\u0627\u0642 \u062C\u063A\u0631\u0627\u0641\u064A" : "No geographic access";
-  let base = amanahsText(n.grants.length, lang);
-  const withMunis = n.grants.filter((g) => g.municipalities === "all" || g.municipalities.length > 0);
-  if (withMunis.length) base += ` \xB7 ${n.grants.every((g) => g.municipalities === "all") ? ar ? "\u0643\u0644 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A" : "all municipalities" : munisText(geoScopeMunicipalityCount(n, hierarchy), lang)}`;
-  return suffix.length ? `${base} ${suffix.map((s) => `+ ${s}`).join(" ")}` : base;
-}
-var fnv = (s, seed) => {
-  let h = seed >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h.toString(36);
-};
-function geoScopeKey(scope) {
-  const n = normalizeGeoScope(scope);
-  if (n.all) return "ALL";
-  const body = n.grants.map((g) => `${g.amanah}:${g.municipalities === "all" ? "*" : g.municipalities.join(",")}:${g.direct ? 1 : 0}${g.notSpecified ? 1 : 0}`).join(";") + (n.nonMunicipal ? "|N" : "");
-  return body.length <= 120 ? `G(${body})` : `G#${fnv(body, 2166136261)}${fnv(body, 5381)}.${body.length}`;
 }
 
 // src/data/plans/planAccess.js
@@ -4067,8 +4805,8 @@ var numOrNull = (v) => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : NaN;
 };
-function emptyContent({ name = "", scope = { kind: "ministry" }, period = null, year = APPROPRIATION_YEAR } = {}) {
-  return normalizeContent({ name, scope, period: period || fiscalYearPeriod(year), target: { amount: null }, allocations: [], distribution: { profile: null }, advanced: {} });
+function emptyContent({ name: name2 = "", scope = { kind: "ministry" }, period = null, year = APPROPRIATION_YEAR } = {}) {
+  return normalizeContent({ name: name2, scope, period: period || fiscalYearPeriod(year), target: { amount: null }, allocations: [], distribution: { profile: null }, advanced: {} });
 }
 function normDistribution(d) {
   const profile = d?.profile === "equal" || d?.profile === "manual" ? d.profile : null;
@@ -4171,88 +4909,88 @@ function planView(plan2, which = "inForce") {
   const c = clone(content);
   return { planId: plan2.id, versionId, versionNumber, name: c.name, ...plan2.nameEn ? { nameEn: plan2.nameEn } : {}, state: "active", origin: plan2.origin, period: c.period, scope: c.scope, content: c, isHistorical, isSystem: !!plan2.isSystem, labelSource: T2(c.name, c.name) };
 }
-var err = (code, path4, params, ar, en) => ({ code, path: path4, params: params || {}, ar, en });
+var err = (code, path6, params, ar, en) => ({ code, path: path6, params: params || {}, ar, en });
 function validateDraft(content, ctx = {}) {
-  const errors = [];
+  const errors2 = [];
   const universe = ctx.universe || entityUniverse();
   const c = isObj2(content) ? content : {};
   const p = isObj2(c.period) ? c.period : {};
-  if (!isISODate(p.start)) errors.push(err("period_invalid_start", "period.start", {}, "\u062A\u0627\u0631\u064A\u062E \u0628\u062F\u0627\u064A\u0629 \u0627\u0644\u0641\u062A\u0631\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The period start date is not valid"));
-  if (!isISODate(p.end)) errors.push(err("period_invalid_end", "period.end", {}, "\u062A\u0627\u0631\u064A\u062E \u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u0641\u062A\u0631\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The period end date is not valid"));
+  if (!isISODate(p.start)) errors2.push(err("period_invalid_start", "period.start", {}, "\u062A\u0627\u0631\u064A\u062E \u0628\u062F\u0627\u064A\u0629 \u0627\u0644\u0641\u062A\u0631\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The period start date is not valid"));
+  if (!isISODate(p.end)) errors2.push(err("period_invalid_end", "period.end", {}, "\u062A\u0627\u0631\u064A\u062E \u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u0641\u062A\u0631\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The period end date is not valid"));
   const periodOk = isISODate(p.start) && isISODate(p.end);
-  if (periodOk && p.end < p.start) errors.push(err("period_end_before_start", "period.end", { start: p.start, end: p.end }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0646\u0647\u0627\u064A\u0629 \u0642\u0628\u0644 \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0628\u062F\u0627\u064A\u0629", "The end date is before the start date"));
+  if (periodOk && p.end < p.start) errors2.push(err("period_end_before_start", "period.end", { start: p.start, end: p.end }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0646\u0647\u0627\u064A\u0629 \u0642\u0628\u0644 \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0628\u062F\u0627\u064A\u0629", "The end date is before the start date"));
   const rows = periodValid({ start: p.start, end: p.end }) ? monthRows({ start: p.start, end: p.end }) : [];
   const sc = isObj2(c.scope) ? c.scope : {};
   let keys = [];
   if (sc.kind === "entities") {
     keys = Array.isArray(sc.entityKeys) ? sc.entityKeys : [];
     keys.forEach((k, i) => {
-      if (typeof k !== "string" || !universe.includes(k.trim())) errors.push(err("unknown_entity", `scope.entityKeys.${i}`, { entityKey: k }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629", "Unknown entity in the plan scope"));
+      if (typeof k !== "string" || !universe.includes(k.trim())) errors2.push(err("unknown_entity", `scope.entityKeys.${i}`, { entityKey: k }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629", "Unknown entity in the plan scope"));
     });
-  } else if (sc.kind !== "ministry") errors.push(err("scope_invalid", "scope", {}, "\u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The plan scope is not valid"));
+  } else if (sc.kind !== "ministry") errors2.push(err("scope_invalid", "scope", {}, "\u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The plan scope is not valid"));
   if (ctx.actorScope !== void 0 || ctx.readOnly) {
     const d = mutateDecision(ctx.actorScope, sc, { readOnly: !!ctx.readOnly });
-    if (!d.ok && d.reason !== "unknown_scope") errors.push(err(d.reason === "read_only_role" ? "read_only_role" : "scope_forbidden", "scope", { reason: d.reason }, "\u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629 \u062E\u0627\u0631\u062C \u0635\u0644\u0627\u062D\u064A\u0627\u062A\u0643", "The plan scope is outside your authority"));
+    if (!d.ok && d.reason !== "unknown_scope") errors2.push(err(d.reason === "read_only_role" ? "read_only_role" : "scope_forbidden", "scope", { reason: d.reason }, "\u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629 \u062E\u0627\u0631\u062C \u0635\u0644\u0627\u062D\u064A\u0627\u062A\u0643", "The plan scope is outside your authority"));
   }
   const bad = (v) => {
     const n = numOrNull(v);
     return n !== null && (!Number.isFinite(n) || n < 0);
   };
-  if (bad(c.target?.amount)) errors.push(err("invalid_amount", "target.amount", {}, "\u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The target must be a non-negative number"));
+  if (bad(c.target?.amount)) errors2.push(err("invalid_amount", "target.amount", {}, "\u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The target must be a non-negative number"));
   const seen = /* @__PURE__ */ new Set();
   (Array.isArray(c.allocations) ? c.allocations : []).forEach((a, i) => {
     const key = str(a?.entityKey);
-    if (!universe.includes(key)) errors.push(err("unknown_entity", `allocations.${i}.entityKey`, { entityKey: a?.entityKey }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u0627\u0644\u062A\u062E\u0635\u064A\u0635", "Unknown entity in the allocation"));
-    else if (seen.has(key)) errors.push(err("duplicate_allocation", `allocations.${i}.entityKey`, { entityKey: key }, "\u0627\u0644\u062C\u0647\u0629 \u0645\u0643\u0631\u0631\u0629 \u0641\u064A \u0627\u0644\u062A\u062E\u0635\u064A\u0635", "The entity appears twice in the allocation"));
+    if (!universe.includes(key)) errors2.push(err("unknown_entity", `allocations.${i}.entityKey`, { entityKey: a?.entityKey }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u0627\u0644\u062A\u062E\u0635\u064A\u0635", "Unknown entity in the allocation"));
+    else if (seen.has(key)) errors2.push(err("duplicate_allocation", `allocations.${i}.entityKey`, { entityKey: key }, "\u0627\u0644\u062C\u0647\u0629 \u0645\u0643\u0631\u0631\u0629 \u0641\u064A \u0627\u0644\u062A\u062E\u0635\u064A\u0635", "The entity appears twice in the allocation"));
     seen.add(key);
     const n = numOrNull(a?.amount);
-    if (n === null || !Number.isFinite(n) || n < 0) errors.push(err("invalid_amount", `allocations.${i}.amount`, { entityKey: key }, "\u0645\u0628\u0644\u063A \u0627\u0644\u062A\u062E\u0635\u064A\u0635 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The allocation amount must be a non-negative number"));
+    if (n === null || !Number.isFinite(n) || n < 0) errors2.push(err("invalid_amount", `allocations.${i}.amount`, { entityKey: key }, "\u0645\u0628\u0644\u063A \u0627\u0644\u062A\u062E\u0635\u064A\u0635 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The allocation amount must be a non-negative number"));
   });
-  if (c.municipalAllocations != null && !Array.isArray(c.municipalAllocations)) errors.push(err("municipal_invalid", "municipalAllocations", {}, "\u062A\u062E\u0635\u064A\u0635 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The municipal allocations are not valid"));
+  if (c.municipalAllocations != null && !Array.isArray(c.municipalAllocations)) errors2.push(err("municipal_invalid", "municipalAllocations", {}, "\u062A\u062E\u0635\u064A\u0635 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The municipal allocations are not valid"));
   const scopeSet = new Set(sc.kind === "ministry" ? universe : keys.filter((k) => typeof k === "string").map((k) => k.trim()));
   const seenM = /* @__PURE__ */ new Set();
   (Array.isArray(c.municipalAllocations) ? c.municipalAllocations : []).forEach((m, i) => {
-    const path4 = `municipalAllocations.${i}`;
+    const path6 = `municipalAllocations.${i}`;
     if (!isObj2(m)) {
-      errors.push(err("municipal_invalid", path4, {}, "\u0635\u0641 \u062A\u062E\u0635\u064A\u0635 \u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "Invalid municipal allocation row"));
+      errors2.push(err("municipal_invalid", path6, {}, "\u0635\u0641 \u062A\u062E\u0635\u064A\u0635 \u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "Invalid municipal allocation row"));
       return;
     }
     const ek = str(m.entityKey);
     const mid = str(m.muniId);
-    if (!universe.includes(ek)) errors.push(err("unknown_entity", `${path4}.entityKey`, { entityKey: m.entityKey }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u062A\u062E\u0635\u064A\u0635 \u0627\u0644\u0628\u0644\u062F\u064A\u0629", "Unknown entity in the municipal allocation"));
-    else if (!scopeSet.has(ek)) errors.push(err("municipal_entity_not_in_scope", `${path4}.entityKey`, { entityKey: ek }, "\u0627\u0644\u062C\u0647\u0629 \u062E\u0627\u0631\u062C \u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629", "The entity is outside the plan scope"));
+    if (!universe.includes(ek)) errors2.push(err("unknown_entity", `${path6}.entityKey`, { entityKey: m.entityKey }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u062A\u062E\u0635\u064A\u0635 \u0627\u0644\u0628\u0644\u062F\u064A\u0629", "Unknown entity in the municipal allocation"));
+    else if (!scopeSet.has(ek)) errors2.push(err("municipal_entity_not_in_scope", `${path6}.entityKey`, { entityKey: ek }, "\u0627\u0644\u062C\u0647\u0629 \u062E\u0627\u0631\u062C \u0646\u0637\u0627\u0642 \u0627\u0644\u062E\u0637\u0629", "The entity is outside the plan scope"));
     const known = mid ? municipalityByRef(mid) : null;
-    if (!known) errors.push(err("unknown_municipality", `${path4}.muniId`, { muniId: m.muniId }, "\u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629", "Unknown municipality"));
-    else if (universe.includes(ek) && !municipalitiesOf(ek).some((x) => x.refId === mid)) errors.push(err("municipality_not_in_entity", `${path4}.muniId`, { entityKey: ek, muniId: mid }, "\u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0644\u0627 \u062A\u062A\u0628\u0639 \u0647\u0630\u0647 \u0627\u0644\u0623\u0645\u0627\u0646\u0629", "The municipality does not belong to this Amanah"));
+    if (!known) errors2.push(err("unknown_municipality", `${path6}.muniId`, { muniId: m.muniId }, "\u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629", "Unknown municipality"));
+    else if (universe.includes(ek) && !municipalitiesOf(ek).some((x) => x.refId === mid)) errors2.push(err("municipality_not_in_entity", `${path6}.muniId`, { entityKey: ek, muniId: mid }, "\u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0644\u0627 \u062A\u062A\u0628\u0639 \u0647\u0630\u0647 \u0627\u0644\u0623\u0645\u0627\u0646\u0629", "The municipality does not belong to this Amanah"));
     const dk = `${ek}\0${mid}`;
-    if (seenM.has(dk)) errors.push(err("duplicate_municipal_allocation", `${path4}.muniId`, { entityKey: ek, muniId: mid }, "\u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0645\u0643\u0631\u0631\u0629 \u0641\u064A \u062A\u062E\u0635\u064A\u0635 \u0627\u0644\u0623\u0645\u0627\u0646\u0629", "The municipality appears twice in the Amanah allocation"));
+    if (seenM.has(dk)) errors2.push(err("duplicate_municipal_allocation", `${path6}.muniId`, { entityKey: ek, muniId: mid }, "\u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0645\u0643\u0631\u0631\u0629 \u0641\u064A \u062A\u062E\u0635\u064A\u0635 \u0627\u0644\u0623\u0645\u0627\u0646\u0629", "The municipality appears twice in the Amanah allocation"));
     seenM.add(dk);
     const n = numOrNull(m.amount);
-    if (n === null || !Number.isFinite(n) || n < 0) errors.push(err("invalid_amount", `${path4}.amount`, { entityKey: ek, muniId: mid }, "\u0645\u0628\u0644\u063A \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The municipal amount must be a non-negative number"));
-    else if (!Number.isInteger(n)) errors.push(err("amount_not_integer", `${path4}.amount`, { entityKey: ek, muniId: mid }, "\u0645\u0628\u0644\u063A \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0639\u062F\u062F\u064B\u0627 \u0635\u062D\u064A\u062D\u064B\u0627 \u0628\u0627\u0644\u0631\u064A\u0627\u0644", "The municipal amount must be a whole number of riyals"));
+    if (n === null || !Number.isFinite(n) || n < 0) errors2.push(err("invalid_amount", `${path6}.amount`, { entityKey: ek, muniId: mid }, "\u0645\u0628\u0644\u063A \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The municipal amount must be a non-negative number"));
+    else if (!Number.isInteger(n)) errors2.push(err("amount_not_integer", `${path6}.amount`, { entityKey: ek, muniId: mid }, "\u0645\u0628\u0644\u063A \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0639\u062F\u062F\u064B\u0627 \u0635\u062D\u064A\u062D\u064B\u0627 \u0628\u0627\u0644\u0631\u064A\u0627\u0644", "The municipal amount must be a whole number of riyals"));
   });
-  const checkDist = (d, path4) => {
+  const checkDist = (d, path6) => {
     if (!isObj2(d)) return;
-    if (d.profile != null && d.profile !== "equal" && d.profile !== "manual") errors.push(err("invalid_profile", `${path4}.profile`, {}, "\u0646\u0645\u0637 \u0627\u0644\u062A\u0648\u0632\u064A\u0639 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The distribution profile is not valid"));
+    if (d.profile != null && d.profile !== "equal" && d.profile !== "manual") errors2.push(err("invalid_profile", `${path6}.profile`, {}, "\u0646\u0645\u0637 \u0627\u0644\u062A\u0648\u0632\u064A\u0639 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The distribution profile is not valid"));
     if (d.profile === "manual" && isObj2(d.weights)) for (const ym of Object.keys(d.weights)) {
       const n = numOrNull(d.weights[ym]);
       if (!YM.test(ym)) {
-        errors.push(err("month_outside_period", `${path4}.weights.${ym}`, { ym }, "\u0634\u0647\u0631 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D \u0641\u064A \u0627\u0644\u062A\u0648\u0632\u064A\u0639", "Invalid month in the distribution"));
+        errors2.push(err("month_outside_period", `${path6}.weights.${ym}`, { ym }, "\u0634\u0647\u0631 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D \u0641\u064A \u0627\u0644\u062A\u0648\u0632\u064A\u0639", "Invalid month in the distribution"));
         continue;
       }
-      if (n === null || !Number.isFinite(n) || n < 0) errors.push(err("invalid_weight", `${path4}.weights.${ym}`, { ym }, "\u0648\u0632\u0646 \u0627\u0644\u0634\u0647\u0631 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The month weight must be a non-negative number"));
-      if (rows.length && !rows.some((r) => r.ym === ym)) errors.push(err("month_outside_period", `${path4}.weights.${ym}`, { ym }, "\u0634\u0647\u0631 \u062E\u0627\u0631\u062C \u0641\u062A\u0631\u0629 \u0627\u0644\u062E\u0637\u0629", "Month outside the plan period"));
+      if (n === null || !Number.isFinite(n) || n < 0) errors2.push(err("invalid_weight", `${path6}.weights.${ym}`, { ym }, "\u0648\u0632\u0646 \u0627\u0644\u0634\u0647\u0631 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The month weight must be a non-negative number"));
+      if (rows.length && !rows.some((r) => r.ym === ym)) errors2.push(err("month_outside_period", `${path6}.weights.${ym}`, { ym }, "\u0634\u0647\u0631 \u062E\u0627\u0631\u062C \u0641\u062A\u0631\u0629 \u0627\u0644\u062E\u0637\u0629", "Month outside the plan period"));
     }
   };
   checkDist(c.distribution, "distribution");
   if (isObj2(c.entityDistributions)) for (const k of Object.keys(c.entityDistributions)) {
-    if (!universe.includes(k)) errors.push(err("unknown_entity", `entityDistributions.${k}`, { entityKey: k }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u0627\u0644\u062A\u0648\u0632\u064A\u0639 \u0627\u0644\u0634\u0647\u0631\u064A", "Unknown entity in the monthly distribution"));
+    if (!universe.includes(k)) errors2.push(err("unknown_entity", `entityDistributions.${k}`, { entityKey: k }, "\u062C\u0647\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629 \u0641\u064A \u0627\u0644\u062A\u0648\u0632\u064A\u0639 \u0627\u0644\u0634\u0647\u0631\u064A", "Unknown entity in the monthly distribution"));
     checkDist(c.entityDistributions[k], `entityDistributions.${k}`);
   }
   const cr = numOrNull(c.advanced?.collectionRate);
-  if (cr !== null && !(Number.isFinite(cr) && cr > 0 && cr <= 1)) errors.push(err("invalid_collection_rate", "advanced.collectionRate", {}, "\u0646\u0633\u0628\u0629 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u064A\u062C\u0628 \u0623\u0646 \u062A\u0643\u0648\u0646 \u0628\u064A\u0646 0 \u0648100%", "The collection rate must be above 0 and at most 100%"));
-  if (bad(c.advanced?.billingTarget)) errors.push(err("invalid_amount", "advanced.billingTarget", {}, "\u0645\u0633\u062A\u0647\u062F\u0641 \u0627\u0644\u0641\u0648\u062A\u0631\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The billing target must be a non-negative number"));
-  return { ok: errors.length === 0, errors };
+  if (cr !== null && !(Number.isFinite(cr) && cr > 0 && cr <= 1)) errors2.push(err("invalid_collection_rate", "advanced.collectionRate", {}, "\u0646\u0633\u0628\u0629 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u064A\u062C\u0628 \u0623\u0646 \u062A\u0643\u0648\u0646 \u0628\u064A\u0646 0 \u0648100%", "The collection rate must be above 0 and at most 100%"));
+  if (bad(c.advanced?.billingTarget)) errors2.push(err("invalid_amount", "advanced.billingTarget", {}, "\u0645\u0633\u062A\u0647\u062F\u0641 \u0627\u0644\u0641\u0648\u062A\u0631\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645\u064B\u0627 \u063A\u064A\u0631 \u0633\u0627\u0644\u0628", "The billing target must be a non-negative number"));
+  return { ok: errors2.length === 0, errors: errors2 };
 }
 function allocationSummary(content) {
   const c = content || {};
@@ -4371,16 +5109,16 @@ function saveChecks(content, ctx = {}) {
 }
 var PLAN_NAME_MAX = 80;
 var nameKey = (s) => String(s).trim().normalize("NFC").toLowerCase();
-function validatePlanName(name, visibleNames2 = []) {
-  const s = typeof name === "string" ? name.trim() : "";
-  const errors = [];
-  if (!s) errors.push(err("name_required", "name", {}, "\u0627\u0633\u0645 \u0627\u0644\u062E\u0637\u0629 \u0645\u0637\u0644\u0648\u0628", "The plan name is required"));
-  else if (Array.from(s).length > PLAN_NAME_MAX) errors.push(err("name_too_long", "name", { max: PLAN_NAME_MAX }, `\u0627\u0633\u0645 \u0627\u0644\u062E\u0637\u0629 \u064A\u062C\u0628 \u0623\u0644\u0627 \u064A\u062A\u062C\u0627\u0648\u0632 ${PLAN_NAME_MAX} \u062D\u0631\u0641\u064B\u0627`, `The plan name must not exceed ${PLAN_NAME_MAX} characters`));
+function validatePlanName(name2, visibleNames2 = []) {
+  const s = typeof name2 === "string" ? name2.trim() : "";
+  const errors2 = [];
+  if (!s) errors2.push(err("name_required", "name", {}, "\u0627\u0633\u0645 \u0627\u0644\u062E\u0637\u0629 \u0645\u0637\u0644\u0648\u0628", "The plan name is required"));
+  else if (Array.from(s).length > PLAN_NAME_MAX) errors2.push(err("name_too_long", "name", { max: PLAN_NAME_MAX }, `\u0627\u0633\u0645 \u0627\u0644\u062E\u0637\u0629 \u064A\u062C\u0628 \u0623\u0644\u0627 \u064A\u062A\u062C\u0627\u0648\u0632 ${PLAN_NAME_MAX} \u062D\u0631\u0641\u064B\u0627`, `The plan name must not exceed ${PLAN_NAME_MAX} characters`));
   else {
     const k = nameKey(s);
-    if ((Array.isArray(visibleNames2) ? visibleNames2 : []).some((n) => (typeof n === "string" ? n : n && n.name) != null && nameKey(typeof n === "string" ? n : n.name) === k)) errors.push(err("name_taken", "name", {}, "\u064A\u0648\u062C\u062F \u0644\u062F\u064A\u0643 \u062E\u0637\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645\u061B \u0627\u062E\u062A\u0631 \u0627\u0633\u0645\u064B\u0627 \u0622\u062E\u0631", "A plan with this name already exists; choose another name"));
+    if ((Array.isArray(visibleNames2) ? visibleNames2 : []).some((n) => (typeof n === "string" ? n : n && n.name) != null && nameKey(typeof n === "string" ? n : n.name) === k)) errors2.push(err("name_taken", "name", {}, "\u064A\u0648\u062C\u062F \u0644\u062F\u064A\u0643 \u062E\u0637\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645\u061B \u0627\u062E\u062A\u0631 \u0627\u0633\u0645\u064B\u0627 \u0622\u062E\u0631", "A plan with this name already exists; choose another name"));
   }
-  return { ok: errors.length === 0, name: s, errors };
+  return { ok: errors2.length === 0, name: s, errors: errors2 };
 }
 var SYSTEM_PLAN_LABEL = Object.freeze({ ar: "\u0627\u0644\u062E\u0637\u0629 \u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A\u0629 \u0644\u0644\u0646\u0638\u0627\u0645 \xB7 \u0628\u064A\u0627\u0646\u0627\u062A \u062A\u0648\u0636\u064A\u062D\u064A\u0629", en: "System default plan \xB7 illustrative data" });
 var planNameOf = (p) => String(p?.name ?? p?.content?.name ?? "");
@@ -4507,20 +5245,20 @@ function resolveReferencePlan({ year, plans = [], references = {} } = {}) {
 // src/data/plans/planStore.js
 var emptyDefaults = () => ({ userDefaultPlanId: null, globalDefaultPlanId: null, systemDefaultPlanId: null, effectiveDefaultPlanId: null, source: "none" });
 var emptyState = () => ({ status: "idle", plans: [], references: {}, defaults: emptyDefaults(), capabilities: null, storage: null, error: null, loadedAt: null, version: 0 });
-var state = emptyState();
+var state2 = emptyState();
 var snapshot = null;
 var memo = /* @__PURE__ */ new Map();
 var freeze = () => {
-  snapshot = Object.freeze({ ...state });
+  snapshot = Object.freeze({ ...state2 });
 };
 freeze();
 var getSnapshot = () => snapshot;
-var getPlans = () => state.plans;
-var plansStatus = () => state.status;
+var getPlans = () => state2.plans;
+var plansStatus = () => state2.status;
 function referenceFor(year) {
   const y = Number(year);
   if (memo.has(y)) return memo.get(y);
-  const r = resolveReferencePlan({ year: y, plans: state.plans, references: state.references });
+  const r = resolveReferencePlan({ year: y, plans: state2.plans, references: state2.references });
   memo.set(y, r);
   return r;
 }
@@ -4553,19 +5291,19 @@ function scaled(amountSar, unit = "auto", mode = "card") {
   if (!Number.isFinite(a)) return "\u2014";
   if (a === 0) return "0";
   const u = unit === "auto" ? pickUnit(a) : unit;
-  const sign2 = a < 0 ? "-" : "";
+  const sign3 = a < 0 ? "-" : "";
   const x = Math.abs(a) / u.div;
   if (u.key === "S") {
     const [i2, d2] = trim(mode === "card" ? x.toFixed(x < 1 ? 2 : 0) : x.toFixed(2)).split(".");
-    return `${sign2}${group(i2)}${d2 ? `.${d2}` : ""}`;
+    return `${sign3}${group(i2)}${d2 ? `.${d2}` : ""}`;
   }
   if (mode === "card") {
-    if (x < 5e-3) return `${sign2 ? ">-" : "<"}0.01`;
+    if (x < 5e-3) return `${sign3 ? ">-" : "<"}0.01`;
     const [i2, d2] = trim(x.toFixed(2)).split(".");
-    return `${sign2}${group(i2)}${d2 ? `.${d2}` : ""}`;
+    return `${sign3}${group(i2)}${d2 ? `.${d2}` : ""}`;
   }
   const [i, d] = trim(x.toFixed(9)).split(".");
-  return `${sign2}${group(i)}${d ? `.${d}` : ""}`;
+  return `${sign3}${group(i)}${d ? `.${d}` : ""}`;
 }
 function fmtParts(amountSar, { lang = "ar", unit = "auto", mode = "card" } = {}) {
   const u = unit === "auto" || Number(amountSar) === 0 ? pickUnit(amountSar) : unit;
@@ -4696,7 +5434,7 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
   const viewMode = rv.mode;
   const restrictedLike = viewMode === "none" ? sc.restricted : true;
   const latest = latestDataDate || today || null;
-  const base = {
+  const base2 = {
     planId: v.planId ?? null,
     versionId: v.versionId ?? null,
     versionNumber: v.versionNumber ?? null,
@@ -4718,11 +5456,11 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
     municipal: null
   };
   const bare = (state4, reason2 = null, extra = {}) => ({
-    ...base,
+    ...base2,
     state: state4,
     reason: reason2,
     message: PLAN_STATE_TEXT[state4] || null,
-    flags: flagsOf({ isHistorical: base.isHistorical }),
+    flags: flagsOf({ isHistorical: base2.isHistorical }),
     reportingCutoff: null,
     latestActualDataDate: latest,
     lastCompleteMonth: null,
@@ -4754,7 +5492,7 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
   if (viewMode === "invalid") return bare("invalid_view_scope", rv.invalid, { periodInfo });
   const meta2 = actual?.meta || null;
   if (meta2) {
-    if (meta2.planId !== base.planId || meta2.versionId !== base.versionId || meta2.scopeKey !== rv.scopeKey || !sameRange(meta2.period, period)) return bare("incompatible_input", "input_mismatch", { periodInfo });
+    if (meta2.planId !== base2.planId || meta2.versionId !== base2.versionId || meta2.scopeKey !== rv.scopeKey || !sameRange(meta2.period, period)) return bare("incompatible_input", "input_mismatch", { periodInfo });
   }
   const masked = content.target?.masked === true || v.masked === true || content.masked === true;
   let mp = null;
@@ -4925,7 +5663,7 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
     remainder = byEntity && !restrictedLike && actualToDate != null ? actualToDate - sum(entities, (e) => e.actual || 0) : null;
   }
   const notices = [];
-  if (base.isHistorical) notices.push(notice("historical", "info", bi("\u0625\u0635\u062F\u0627\u0631 \u0633\u0627\u0628\u0642 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637", "An earlier version, read-only")));
+  if (base2.isHistorical) notices.push(notice("historical", "info", bi("\u0625\u0635\u062F\u0627\u0631 \u0633\u0627\u0628\u0642 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637", "An earlier version, read-only")));
   if (v.origin === "seed") notices.push(notice("illustrative_plan", "warn", bi("\u062E\u0637\u0629 \u062A\u0648\u0636\u064A\u062D\u064A\u0629 (\u0628\u064A\u0627\u0646\u0627\u062A \u062A\u0648\u0636\u064A\u062D\u064A\u0629) \u2014 \u0644\u064A\u0633\u062A \u0645\u0633\u062A\u0647\u062F\u0641\u064B\u0627 \u0631\u0633\u0645\u064A\u064B\u0627", "An illustrative plan (illustrative data) \u2014 not an official target")));
   if (T4 > 0 && profile.assumption) notices.push(notice("equal_distribution", "warn", EQUAL_ASSUMPTION));
   if (periodInfo.isCalendarYear && period.preset === "fiscal-year") notices.push(notice("calendar_assumption", "info", CALENDAR_YEAR_ASSUMPTION));
@@ -4939,11 +5677,11 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
   const outcome = state3 === "completed" && T4 > 0 ? { achieved: actualToDate >= T4, amount: actualToDate - T4, pct: actualToDate / T4, label: actualToDate >= T4 ? bi(`\u0627\u0646\u062A\u0647\u062A \u0627\u0644\u0641\u062A\u0631\u0629: \u062A\u062D\u0642\u0642 \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641 \u0628\u062A\u062C\u0627\u0648\u0632 ${fmtMoney(actualToDate - T4, { lang: "ar" })}`, `The period has ended: the target was reached, exceeded by ${fmtMoney(actualToDate - T4, { lang: "en" })}`) : bi(`\u0627\u0646\u062A\u0647\u062A \u0627\u0644\u0641\u062A\u0631\u0629: \u0644\u0645 \u064A\u062A\u062D\u0642\u0642 \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641 \u2014 \u0627\u0644\u0641\u0631\u0642 ${fmtMoney(T4 - actualToDate, { lang: "ar" })}`, `The period has ended: the target was not reached \u2014 short by ${fmtMoney(T4 - actualToDate, { lang: "en" })}`) } : null;
   if (outcome) notices.push(notice("period_end", outcome.achieved ? "good" : "warn", outcome.label));
   return {
-    ...base,
+    ...base2,
     state: state3,
     reason,
     message: PLAN_STATE_TEXT[state3] || null,
-    flags: flagsOf({ isHistorical: base.isHistorical, zeroTarget: !(T4 > 0) && !noMuniTarget, noMunicipalTarget: noMuniTarget, assumedDistribution: T4 > 0 && profile.assumption, partialMonth, aboveTarget, staleData: stale.is, periodEnded: state3 === "completed", incompleteActual: hasActual && missingMonths.length > 0, allocationIncomplete: viewMode === "none" && T4 > 0 && !allocation.complete }),
+    flags: flagsOf({ isHistorical: base2.isHistorical, zeroTarget: !(T4 > 0) && !noMuniTarget, noMunicipalTarget: noMuniTarget, assumedDistribution: T4 > 0 && profile.assumption, partialMonth, aboveTarget, staleData: stale.is, periodEnded: state3 === "completed", incompleteActual: hasActual && missingMonths.length > 0, allocationIncomplete: viewMode === "none" && T4 > 0 && !allocation.complete }),
     periodInfo,
     profile,
     reportingCutoff: cutoff,
@@ -4984,11 +5722,11 @@ function flagsOf(o) {
 // src/utils/planDisplayName.js
 function displayPlanName(plan2, lang = "ar") {
   if (!plan2) return "";
-  const name = plan2.name || plan2.content?.name || "";
-  if (lang !== "en") return name;
+  const name2 = plan2.name || plan2.content?.name || "";
+  if (lang !== "en") return name2;
   if (plan2.nameEn) return plan2.nameEn;
-  if (plan2.isSystem && plan2.id === "plan-5eed2026" && /^خطة تحصيل \d{4} — توضيحية \(بيانات توضيحية\)$/.test(name)) return `${name.match(/\d{4}/)[0]} Collection Plan \u2014 illustrative (demo data)`;
-  return name;
+  if (plan2.isSystem && plan2.id === "plan-5eed2026" && /^خطة تحصيل \d{4} — توضيحية \(بيانات توضيحية\)$/.test(name2)) return `${name2.match(/\d{4}/)[0]} Collection Plan \u2014 illustrative (demo data)`;
+  return name2;
 }
 
 // src/data/referenceTarget.js
@@ -5058,11 +5796,11 @@ function compute(year, entityKeys, viewScope, { muniGroup: muniGroup2 = false } 
   const vs = normalizeViewScope(viewScope);
   const bound = vs.amanah !== "all";
   const keys = Array.isArray(entityKeys) && entityKeys.length ? entityKeys : null;
-  const base = { state: "ok", ok: true, year, planId: view2.planId, versionId: view2.versionId, versionNumber: view2.versionNumber, name: view2.name, ...view2.nameEn ? { nameEn: view2.nameEn } : {}, origin: view2.origin ?? null, illustrative: view2.origin === "seed" || view2.isSystem === true, source: view2.source, sourceLabel: view2.sourceLabel, period: view2.period, planScopeKind: view2.scope?.kind ?? null, link: REFERENCE_LINK };
+  const base2 = { state: "ok", ok: true, year, planId: view2.planId, versionId: view2.versionId, versionNumber: view2.versionNumber, name: view2.name, ...view2.nameEn ? { nameEn: view2.nameEn } : {}, origin: view2.origin ?? null, illustrative: view2.origin === "seed" || view2.isSystem === true, source: view2.source, sourceLabel: view2.sourceLabel, period: view2.period, planScopeKind: view2.scope?.kind ?? null, link: REFERENCE_LINK };
   const masked = content.target?.masked === true || view2.masked === true;
   const b = planningBasisFromPlan({ view: view2, entityKeys: keys, viewScope: bound ? vs : null });
   if (b.state === "invalid_view_scope" || b.state === "invalid_period") {
-    const reference2 = { ...base, targetState: b.state, reason: b.reason, viewScope: vs, viewLabel: null, municipalState: null, masked: restrictedOf(b, masked), label: null };
+    const reference2 = { ...base2, targetState: b.state, reason: b.reason, viewScope: vs, viewLabel: null, municipalState: null, masked: restrictedOf(b, masked), label: null };
     reference2.label = referenceLine(reference2, null);
     return { ok: true, reference: reference2, T: null, weights: Array(MONTHS).fill(0), scopeKind: "ministry", scopeLabel: MINISTRY_LABEL, profile: profileOf(view2), entityKeys: null, period: view2.period };
   }
@@ -5118,7 +5856,7 @@ function compute(year, entityKeys, viewScope, { muniGroup: muniGroup2 = false } 
   const weights = T4 > 0 ? planned.map((x) => (x || 0) / T4) : Array(MONTHS).fill(0);
   const sc = planScope(view2.scope, keys);
   const planEntityKeys = view2.scope?.kind === "entities" && !bound ? sc.visible.slice() : null;
-  const reference = { ...base, targetState, viewScope: vs, viewLabel: bound ? scopeLabel : null, municipalState: mp, masked: restricted, label: null };
+  const reference = { ...base2, targetState, viewScope: vs, viewLabel: bound ? scopeLabel : null, municipalState: mp, masked: restricted, label: null };
   reference.label = referenceLine(reference, null);
   return { ok: true, reference, T: targetState === "ok" ? T4 : T4 === 0 && targetState === "no_target" ? 0 : null, weights, scopeKind, scopeLabel, profile: profileOf(view2), entityKeys: planEntityKeys, period: view2.period };
 }
@@ -5134,7 +5872,7 @@ function cached(year, entityKeys, viewScope, flags) {
   if (!memo2.has(k)) memo2.set(k, compute(year, entityKeys, viewScope, flags));
   return memo2.get(k);
 }
-function referenceTargets(entityKeys = null, { year = APPROPRIATION_YEAR, base = {}, viewScope = null, muniGroup: muniGroup2 = false } = {}) {
+function referenceTargets(entityKeys = null, { year = APPROPRIATION_YEAR, base: base2 = {}, viewScope = null, muniGroup: muniGroup2 = false } = {}) {
   const keys = Array.isArray(entityKeys) && entityKeys.length ? entityKeys.slice() : null;
   const vs = viewScope ? normalizeViewScope(viewScope) : null;
   const read = () => cached(year, keys, vs && (vs.amanah !== "all" || vs.muni !== "all") ? vs : null, { muniGroup: muniGroup2 });
@@ -5158,7 +5896,7 @@ function referenceTargets(entityKeys = null, { year = APPROPRIATION_YEAR, base =
       provenance: ref.state === "ok" ? bi2(`${referenceLine(ref, null).ar}${ref.illustrative ? " \u2014 \u0628\u064A\u0627\u0646\u0627\u062A \u062A\u0648\u0636\u064A\u062D\u064A\u0629" : ""}.`, `${referenceLine(ref, null).en}${ref.illustrative ? " \u2014 illustrative data" : ""}.`) : bi2(referenceNotice(ref, "ar"), referenceNotice(ref, "en"))
     };
   };
-  const o = { fiscalYear: base.fiscalYear ?? year, collectionRate: base.collectionRate ?? { value: 0.6, status: "demo", version: 1 } };
+  const o = { fiscalYear: base2.fiscalYear ?? year, collectionRate: base2.collectionRate ?? { value: 0.6, status: "demo", version: 1 } };
   if (keys) o.scopeEntityKeys = keys.slice();
   const defs = {
     collectionAmountAnnual: { enumerable: true, get: amountOf },
@@ -5596,7 +6334,7 @@ var STY_BIT = RULE_BIT["STY-1"];
 var BY_PRIORITY = [...RULES].sort((a, b) => a.priority - b.priority);
 var NBITS = RULES.length;
 var K = 23;
-var M2 = { exclusionsRules: 21, count: 0, gross: 1, adjustments: 2, exclusions: 3, net: 4, collected: 5, outstanding: 6, overpayment: 7, receiptsOnExcluded: 8, excludedCount: 9, cancelled: 10, cancelledCount: 11, overlapCount: 12, overlapAmount: 13, multiReasonCount: 14, exclusionsApproved: 15, exclusionsUnapproved: 16, overdueOutstanding: 17, notDueOutstanding: 18, violationCount: 19, enforcementCount: 20, ignoredExclusions: 22 };
+var M3 = { exclusionsRules: 21, count: 0, gross: 1, adjustments: 2, exclusions: 3, net: 4, collected: 5, outstanding: 6, overpayment: 7, receiptsOnExcluded: 8, excludedCount: 9, cancelled: 10, cancelledCount: 11, overlapCount: 12, overlapAmount: 13, multiReasonCount: 14, exclusionsApproved: 15, exclusionsUnapproved: 16, overdueOutstanding: 17, notDueOutstanding: 18, violationCount: 19, enforcementCount: 20, ignoredExclusions: 22 };
 var Acc = class {
   constructor(groups) {
     this.a = new Float64Array(groups * K);
@@ -5605,46 +6343,46 @@ var Acc = class {
   add(g, D) {
     const a = this.a;
     const o = g * K;
-    a[o + M2.count] += 1;
-    a[o + M2.gross] += D.gross;
-    a[o + M2.adjustments] += D.adj;
-    a[o + M2.exclusions] += D.exclTotal;
-    a[o + M2.exclusionsRules] += D.exclusionAmount;
-    a[o + M2.net] += D.net;
-    a[o + M2.collected] += D.collected;
-    a[o + M2.outstanding] += D.outstanding;
-    a[o + M2.overpayment] += D.overpayment;
+    a[o + M3.count] += 1;
+    a[o + M3.gross] += D.gross;
+    a[o + M3.adjustments] += D.adj;
+    a[o + M3.exclusions] += D.exclTotal;
+    a[o + M3.exclusionsRules] += D.exclusionAmount;
+    a[o + M3.net] += D.net;
+    a[o + M3.collected] += D.collected;
+    a[o + M3.outstanding] += D.outstanding;
+    a[o + M3.overpayment] += D.overpayment;
     if (D.excluded) {
-      a[o + M2.excludedCount] += 1;
-      if (D.nReasons > 1) a[o + M2.multiReasonCount] += 1;
-      if (D.primaryApproved) a[o + M2.exclusionsApproved] += D.exclusionAmount;
-      else a[o + M2.exclusionsUnapproved] += D.exclusionAmount;
+      a[o + M3.excludedCount] += 1;
+      if (D.nReasons > 1) a[o + M3.multiReasonCount] += 1;
+      if (D.primaryApproved) a[o + M3.exclusionsApproved] += D.exclusionAmount;
+      else a[o + M3.exclusionsUnapproved] += D.exclusionAmount;
     }
-    if (D.ignoredExclusion) a[o + M2.ignoredExclusions] += 1;
+    if (D.ignoredExclusion) a[o + M3.ignoredExclusions] += 1;
     if (D.cancelled) {
-      a[o + M2.cancelled] += D.cancelledAmount;
-      a[o + M2.cancelledCount] += 1;
+      a[o + M3.cancelled] += D.cancelledAmount;
+      a[o + M3.cancelledCount] += 1;
     }
     if (D.overlaps) {
-      a[o + M2.overlapCount] += 1;
-      a[o + M2.overlapAmount] += D.cancelledAmount;
-      if (D.nReasons > 1) a[o + M2.multiReasonCount] += 1;
+      a[o + M3.overlapCount] += 1;
+      a[o + M3.overlapAmount] += D.cancelledAmount;
+      if (D.nReasons > 1) a[o + M3.multiReasonCount] += 1;
     }
     if (D.outstanding > 0) {
-      if (D.daysOverdue > 0) a[o + M2.overdueOutstanding] += D.outstanding;
-      else a[o + M2.notDueOutstanding] += D.outstanding;
+      if (D.daysOverdue > 0) a[o + M3.overdueOutstanding] += D.outstanding;
+      else a[o + M3.notDueOutstanding] += D.outstanding;
     }
   }
   addMeta(g, viol, enf) {
     const o = g * K;
-    if (viol) this.a[o + M2.violationCount] += 1;
-    if (enf) this.a[o + M2.enforcementCount] += 1;
+    if (viol) this.a[o + M3.violationCount] += 1;
+    if (enf) this.a[o + M3.enforcementCount] += 1;
   }
   toAgg(g) {
     const a = this.a;
     const o = g * K;
     const r = {};
-    for (const [k, i] of Object.entries(M2)) r[k] = a[o + i];
+    for (const [k, i] of Object.entries(M3)) r[k] = a[o + i];
     r.billedAfterAdj = r.gross;
     r.grossBeforeAdjustments = r.gross - r.adjustments;
     r.collectedOverNet = ratio(r.collected, r.net);
@@ -5904,9 +6642,9 @@ function derive(ctx, i, asOfN) {
   const excluded = !cancelled && m !== 0;
   const overlaps = cancelled && m !== 0;
   const cancelledAmount = cancelled ? Math.max(0, billed - received) : 0;
-  const base = Math.max(billed - cancelledAmount, 0);
-  const collected = Math.min(received, base);
-  const overpayment = Math.max(0, received - base);
+  const base2 = Math.max(billed - cancelledAmount, 0);
+  const collected = Math.min(received, base2);
+  const overpayment = Math.max(0, received - base2);
   const outstanding = excluded || cancelled ? 0 : Math.max(0, billed - received);
   const exclAmt = excluded ? Math.max(0, billed - received) : 0;
   const daysOverdue = overdueDays(ctx.cutoffN, st.due[i], ctx.graceDays);
@@ -5963,7 +6701,8 @@ function resolveScope(ctx, scope = {}) {
   const out = { acc: ctx.acc, owner: ctx.owner, from: fromS, to: toS, fromN: dayNum(fromS), toN: Math.min(dayNum(toS), ctx.cutoffN), entOk: new Uint8Array(ENTITIES.length), srcOk: new Uint8Array(SOURCES.length), scopeType: scope.scopeType ?? "all", muni: scope.muni ?? "all", item: scope.item ?? "all", issuedFromN: scope.issuedFrom ? dayNum(scope.issuedFrom) : null, issuedToN: scope.issuedTo ? dayNum(scope.issuedTo) : null };
   const orgKeys = scope.org?.amanahKeys || scope.orgKeys || null;
   const am = scope.amanah ?? "all";
-  const amSet = am === "all" ? null : new Set([].concat(am));
+  const pickedEntities = selectedRevenueEntities(am);
+  const amSet = pickedEntities ? new Set(pickedEntities) : null;
   for (let e = 0; e < ENTITIES.length; e += 1) {
     const en = ENTITIES[e].en;
     let ok = true;
@@ -6249,7 +6988,7 @@ function snapshot2(st, req) {
   const groupOut = (acc, count, labelFn, keyFn) => {
     const out = [];
     for (let g = 0; g < count; g += 1) {
-      if (acc.a[g * K + M2.count] === 0) continue;
+      if (acc.a[g * K + M3.count] === 0) continue;
       out.push({ key: keyFn(g), label: labelFn(g), ...acc.toAgg(g) });
     }
     return out.sort((a, b) => b.outstanding - a.outstanding || b.gross - a.gross);
@@ -6278,7 +7017,7 @@ function snapshot2(st, req) {
   const byMonth = [...accMonth.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([month, acc]) => ({ month, ...acc.toAgg(0) }));
   const byMunicipality = [];
   for (let g = 0; g < NE2 * MUNI_SLOTS; g += 1) {
-    if (accMuni.a[g * K + M2.count] === 0) continue;
+    if (accMuni.a[g * K + M3.count] === 0) continue;
     const e = Math.floor(g / MUNI_SLOTS);
     const slot = g % MUNI_SLOTS;
     const en = ENTITIES[e].en;
@@ -6295,7 +7034,7 @@ function snapshot2(st, req) {
   const byDue = ["collected", "overdue", "not_due", "excluded", "cancelled"].map((key, k) => ({ key, ...accDue.toAgg(k) }));
   const byStatus = [];
   for (let k = 0; k < CLASSES.length; k += 1) {
-    if (accStatus.a[k * K + M2.count] === 0) continue;
+    if (accStatus.a[k * K + M3.count] === 0) continue;
     byStatus.push({ key: CLASSES[k], ...accStatus.toAgg(k) });
   }
   const bySource = groupOut(per.src, NS, () => null, (g) => SOURCES[g].key);
@@ -6609,7 +7348,7 @@ function bridge(st, req) {
     unmatchedCount += 1;
     naive += u.amount * u.lines;
   }
-  const net = netFromReport + newInv + internal + missed;
+  const net8 = netFromReport + newInv + internal + missed;
   const steps = [
     { key: "report", amount: reportMatched, count: invReport, kind: "start" },
     { key: "reconciliation", amount: -(paidAfter + creditAfter), kind: "minus", detail: { payments: paidAfter, creditNotes: creditAfter } },
@@ -6631,8 +7370,8 @@ function bridge(st, req) {
     inflation,
     conflicts: [],
     steps,
-    net,
-    check: Math.round((stepsSum - net) * 100) / 100,
+    net: net8,
+    check: Math.round((stepsSum - net8) * 100) / 100,
     unmatched: { scopedOut: !nat, nationalCount: ctx.acc.all ? UNMATCHED_REPORT_ROWS.length : 0, nationalAmount: ctx.acc.all ? UNMATCHED_REPORT_ROWS.reduce((s, u) => s + u.amount, 0) : 0, count: nat ? unmatchedCount : 0, amount: nat ? unmatchedAmt : 0, rows: nat ? UNMATCHED_REPORT_ROWS.map((u) => ({ invoiceNo: u.invoiceNo, invoiceValue: u.amount, lines: u.lines, hint: u.hint })) : [] },
     ruleSetApproval: { unapprovedAmount: exclUnapproved, approvedAmount: exclApproved }
   };
@@ -6727,7 +7466,7 @@ function sourceRecord(st, i, rec, D, cutoff) {
     const pct = A.feePercents[hash(idKey % 1e6, 1) % A.feePercents.length];
     const tax = rec.vatAmount;
     const fee = gross - tax;
-    const base = Math.round(fee / (pct / 100) * 100) / 100;
+    const base2 = Math.round(fee / (pct / 100) * 100) / 100;
     const [dy, dm] = monthBefore(rec.issueDate);
     const grp = grpOf(flags);
     const dscKey = Number(DISCLOSURE.num(idKey));
@@ -6763,14 +7502,14 @@ function sourceRecord(st, i, rec, D, cutoff) {
       fld("SADAD_REQUEST_ID", "\u0631\u0642\u0645 \u0637\u0644\u0628 \u0627\u0644\u0633\u062F\u0627\u062F", "SADAD request id", reqId)
     );
     out.views.push(view("INVOICES", tob ? "TB_ENT_INVOICES" : "TB_ENT_INVOICES", BI2("\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0641\u064A \u0645\u0646\u0635\u0629 \u0627\u0644\u0645\u0635\u062F\u0631", "Invoice in the source platform"), invoiceFields));
-    const days = tob ? null : Math.max(1, Math.min(31 * 150, Math.round(base / (150 + hash(idKey % 1e6, 3) % 450))));
+    const days = tob ? null : Math.max(1, Math.min(31 * 150, Math.round(base2 / (150 + hash(idKey % 1e6, 3) % 450))));
     const discFields = [
       fld("DISCLOSURE_KEY", "\u0643\u0648\u062F \u0627\u0644\u0625\u0641\u0635\u0627\u062D", "Disclosure key", dscKey),
       fld("DISCLOSURE_YEAR", "\u0633\u0646\u0629 \u0627\u0644\u0625\u0641\u0635\u0627\u062D", "Disclosure year", dy),
       fld("DISCLOSURE_MONTH", "\u0634\u0647\u0631 \u0627\u0644\u0625\u0641\u0635\u0627\u062D", "Disclosure month", dm),
       fld("CREATED_DATE", "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0628\u062F\u0627\u064A\u0629", "Period start", `${dy}-${pad3(dm, 2)}-01`),
       fld(tob ? "DISCLOSURE_DATE" : "MODIFIED_DATE", "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062A\u0642\u062F\u064A\u0645", "Submission date", addDays3(rec.issueDate, -(hash(idKey % 1e6, 4) % 3))),
-      fld(tob ? "TOTAL_AMOUNT" : "TOTAL_OCCUPANCY", tob ? "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0625\u0641\u0635\u0627\u062D (\u0623\u0633\u0627\u0633 \u0627\u0644\u0627\u062D\u062A\u0633\u0627\u0628)" : "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0625\u0641\u0635\u0627\u062D\u0627\u062A (\u0623\u0633\u0627\u0633 \u0627\u0644\u0627\u062D\u062A\u0633\u0627\u0628)", "Disclosed base", base),
+      fld(tob ? "TOTAL_AMOUNT" : "TOTAL_OCCUPANCY", tob ? "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0625\u0641\u0635\u0627\u062D (\u0623\u0633\u0627\u0633 \u0627\u0644\u0627\u062D\u062A\u0633\u0627\u0628)" : "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0625\u0641\u0635\u0627\u062D\u0627\u062A (\u0623\u0633\u0627\u0633 \u0627\u0644\u0627\u062D\u062A\u0633\u0627\u0628)", "Disclosed base", base2),
       fld("TOTAL_PERCENTAGE", "\u0646\u0633\u0628\u0629 \u0627\u0644\u0627\u062D\u062A\u0633\u0627\u0628", "Calculation percentage", pct)
     ];
     if (tob) discFields.push(fld("TAX", "\u0627\u0644\u0636\u0631\u064A\u0628\u0629", "VAT", tax), fld("DISCLOSED_BY_NAME", "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u0635\u062D", "Disclosed by", personName(st.payer[i] + 7).ar), fld("SALES_TYPE_KEY", "\u0646\u0648\u0639 \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A", "Sales type key", 1), fld("ARABIC_SALES_TYPE_NAME", "\u0646\u0648\u0639 \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A", "Sales type", "\u0645\u0628\u064A\u0639\u0627\u062A \u0645\u0646\u062A\u062C\u0627\u062A \u0627\u0644\u062A\u0628\u063A"));
@@ -6805,7 +7544,7 @@ function sourceRecord(st, i, rec, D, cutoff) {
     ]));
     if (replacedBy) out.related.push({ kind: "replaced_by", label: BI2("\u0627\u0633\u062A\u064F\u0628\u062F\u0644\u062A \u0628\u0641\u0627\u062A\u0648\u0631\u0629 \u0625\u0641\u0635\u0627\u062D \u0645\u0639\u062F\u0651\u0644", "Replaced by an amended-disclosure invoice"), invoiceId: invoiceIdFor(st.ent[i], st.scope[i], replacedBy), note: BI2("\u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u0644\u063A\u0627\u0629\u061B \u062A\u064F\u062E\u0635\u0645 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629 \u0648\u062A\u064F\u062D\u062A\u0633\u0628 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0645\u0639\u062F\u0651\u0644\u0629 \u0641\u0642\u0637.", "This invoice is cancelled and deducted once; only the amended invoice is counted.") });
     if (replaces) out.related.push({ kind: "replaces", label: BI2("\u062A\u062D\u0644 \u0645\u062D\u0644 \u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0625\u0641\u0635\u0627\u062D \u0627\u0644\u0623\u0635\u0644\u064A", "Replaces the original-disclosure invoice"), invoiceId: invoiceIdFor(st.ent[i], st.scope[i], replaces) });
-    out.checks = { disclosureBase: base, feePercent: pct, fee, vat: tax, amountEqualsFeePlusVat: Math.abs(fee + tax - gross) < 0.5, walletPaid: pf.wallet, sadadPaid: pf.other };
+    out.checks = { disclosureBase: base2, feePercent: pct, fee, vat: tax, amountEqualsFeePlusVat: Math.abs(fee + tax - gross) < 0.5, walletPaid: pf.wallet, sadadPaid: pf.other };
     out.facility = { key: facilityKey, name: facName };
   } else if (src.key === "white_lands") {
     const A = PARAMS.white_lands;
@@ -7572,8 +8311,8 @@ function ncMatches(st, i, D, nc, o) {
 }
 function ncRow(st, ctx, i, D) {
   const o = ncClassify(st, i, D, newNc());
-  const net = D.outstanding > 0;
-  const g = net ? GROUPS[o.group] : null;
+  const net8 = D.outstanding > 0;
+  const g = net8 ? GROUPS[o.group] : null;
   const process2 = [];
   if (o.conf) process2.push("confirmed");
   if (o.proposed) process2.push("proposed");
@@ -7587,7 +8326,7 @@ function ncRow(st, ctx, i, D) {
   if (o.dueMissing) quality2.push("due_unavailable");
   const x = o.objection ? OBJECTION_STATUS_OF[o.objKey] : null;
   return {
-    population: net ? "netUnpaid" : o.excluded ? "excludedUnpaid" : null,
+    population: net8 ? "netUnpaid" : o.excluded ? "excludedUnpaid" : null,
     payment: o.payment,
     due: o.due,
     excluded: o.excluded,
@@ -7596,9 +8335,9 @@ function ncRow(st, ctx, i, D) {
     enforcementState: o.confState,
     objectionStatus: x ? { key: x.key, ar: x.ar, en: x.en } : null,
     quality: quality2,
-    reason: net ? { key: reasonKeyOf(o), documented: o.objection, evidenceStatus: o.objection ? "source_record" : "none", source: o.objection ? "Mumtathil" : null, labelAr: o.objection ? `${DOCUMENTED_AR}: ${x.ar}` : "\u0633\u0628\u0628 \u0639\u062F\u0645 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u063A\u064A\u0631 \u0645\u0648\u062B\u0642", labelEn: o.objection ? `${DOCUMENTED_EN}: ${x.en}` : "Non-collection reason not documented" } : null,
+    reason: net8 ? { key: reasonKeyOf(o), documented: o.objection, evidenceStatus: o.objection ? "source_record" : "none", source: o.objection ? "Mumtathil" : null, labelAr: o.objection ? `${DOCUMENTED_AR}: ${x.ar}` : "\u0633\u0628\u0628 \u0639\u062F\u0645 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u063A\u064A\u0631 \u0645\u0648\u062B\u0642", labelEn: o.objection ? `${DOCUMENTED_EN}: ${x.en}` : "Non-collection reason not documented" } : null,
     group: g ? g.key : null,
-    tags: net ? tagKeys(o.tags) : [],
+    tags: net8 ? tagKeys(o.tags) : [],
     nextStepAr: g ? g.nextStepAr : null,
     nextStepEn: g ? g.nextStepEn : null
   };
@@ -7914,15 +8653,15 @@ function cardOf(st, ctx, ct) {
   const dataStart = st.dataStartN || 0;
   const schedule = ct.sched.map((d) => {
     const yearOf = Number(isoOf(d.due).slice(0, 4));
-    const base = { no: d.no, year: yearOf, dueDate: isoOf(d.due), amount: d.amount };
+    const base2 = { no: d.no, year: yearOf, dueDate: isoOf(d.due), amount: d.amount };
     if (d.inv >= 0) {
       derive(ctx, d.inv, today);
       const events = paymentEvents(st, d.inv, st.due[d.inv], today, ctx.graceDays);
-      const net2 = D.net;
+      const net9 = D.net;
       const full = D.outstanding <= 0 && !D.excluded && !D.cancelled && D.billed > 0 && D.received >= D.billed;
       const paidInFull = full ? events.find((e) => e.cumulative >= D.billed - 0.5) : null;
       return {
-        ...base,
+        ...base2,
         dueDate: isoOf(st.due[d.inv]),
         issueDate: isoOf(st.issue[d.inv]),
         invoiced: true,
@@ -7932,7 +8671,7 @@ function cardOf(st, ctx, ct) {
         dataState: "known",
         gross: D.billed,
         exclusion: D.exclTotal,
-        net: net2,
+        net: net9,
         collected: D.collected,
         outstanding: D.outstanding,
         daysOverdue: openOverdueDays(D),
@@ -7946,7 +8685,7 @@ function cardOf(st, ctx, ct) {
     const hist = d.hist || d.due < dataStart;
     const state3 = hist ? "history" : d.due > today ? "future" : "unlinked";
     return {
-      ...base,
+      ...base2,
       issueDate: null,
       invoiced: false,
       invoiceNo: null,
@@ -7976,7 +8715,7 @@ function cardOf(st, ctx, ct) {
   const notDue = sum2((x) => x.state === "not_due" ? x.outstanding : 0);
   const gross = sum2((x) => x.gross);
   const exclusions = sum2((x) => x.exclusion);
-  const net = sum2((x) => x.net);
+  const net8 = sum2((x) => x.net);
   const collected = sum2((x) => x.collected);
   const uncollected = sum2((x) => x.outstanding);
   const dueRows = (x) => x.invoiced && x.dueDate <= ctx.cfg.cutoff;
@@ -8015,10 +8754,10 @@ function cardOf(st, ctx, ct) {
       invoiced: gross,
       gross,
       exclusions,
-      net,
+      net: net8,
       collected,
       uncollected,
-      collectionRateOnNet: ratio(collected, net),
+      collectionRateOnNet: ratio(collected, net8),
       // net invoiced = gross − exclusions; uncollected = net − collected; rate = collected ÷ net (zero or unknown denominator → not calculable)
       arrears,
       notDue,
@@ -8098,7 +8837,7 @@ function contractRollup(cards) {
   const add = (f) => cards.reduce((s, c) => s + f(c.totals), 0);
   const gross = add((t) => t.gross);
   const exclusions = add((t) => t.exclusions);
-  const net = add((t) => t.net);
+  const net8 = add((t) => t.net);
   const collected = add((t) => t.collected);
   return {
     contracts: cards.length,
@@ -8108,10 +8847,10 @@ function contractRollup(cards) {
     futureNotInvoiced: add((t) => t.futureNotInvoiced),
     gross,
     exclusions,
-    net,
+    net: net8,
     collected,
     uncollected: add((t) => t.uncollected),
-    collectionRateOnNet: ratio(collected, net),
+    collectionRateOnNet: ratio(collected, net8),
     unlinkedInstallments: add((t) => t.unlinkedInstallments),
     unlinkedAmount: add((t) => t.unlinkedAmount),
     historyInstallments: add((t) => t.historyInstallments),
@@ -8230,8 +8969,8 @@ function muniGroup(e, code) {
   return { key: `${en}|NOT_SPECIFIED`, ar: MUNICIPALITY_NOT_SPECIFIED.ar, en: MUNICIPALITY_NOT_SPECIFIED.en, status: "not_specified" };
 }
 var DRILL_DROP = /* @__PURE__ */ new Set(["org", "orgKeys", "amanah", "source", "muni", "from", "to"]);
-function drillOf(base, cutoff, entityKey, sourceKey, muniKey, planLine) {
-  const scope = { ...base, from: "2000-01-01", to: cutoff, amanah: entityKey, source: sourceKey ?? "all", ...muniKey ? { muni: muniKey } : {} };
+function drillOf(base2, cutoff, entityKey, sourceKey, muniKey, planLine) {
+  const scope = { ...base2, from: "2000-01-01", to: cutoff, amanah: entityKey, source: sourceKey ?? "all", ...muniKey ? { muni: muniKey } : {} };
   return { route: "/collection", scope, filters: { state: "open", allPeriods: true, planLine } };
 }
 function actionOf(cls, acc) {
@@ -9425,7 +10164,7 @@ function resolveReferences(st, req) {
     const kind = ref.kind;
     let idx = [];
     let weak = false;
-    let normalized = null;
+    let normalized2 = null;
     if (kind === "invoice_corrupted") {
       out.push({ ref, status: "corrupted", weak: false, normalized: null, candidates: [] });
       continue;
@@ -9460,7 +10199,7 @@ function resolveReferences(st, req) {
       continue;
     }
     idx = idx.filter((i) => i >= 0 && st.issue[i] <= ctx.cutoffN && isVisible(st, i, ctx.acc) && (st.owner[i] === 0 || st.owner[i] === ctx.owner));
-    out.push({ ref, status: idx.length === 0 ? "unmatched" : idx.length === 1 ? "matched" : "ambiguous", weak, normalized, candidates: idx.map((i) => summary2(st, ctx, i)) });
+    out.push({ ref, status: idx.length === 0 ? "unmatched" : idx.length === 1 ? "matched" : "ambiguous", weak, normalized: normalized2, candidates: idx.map((i) => summary2(st, ctx, i)) });
   }
   return { results: out, cutoff: ctx.cfg.cutoff };
 }
@@ -9908,8 +10647,8 @@ function chartDistributions(st, req) {
 }
 
 // server/furasData.js
-import fs from "node:fs";
-import path from "node:path";
+import fs2 from "node:fs";
+import path2 from "node:path";
 
 // server/furasCsv.js
 function parseCsv(text, wanted) {
@@ -10067,22 +10806,22 @@ function furasDir() {
   let d = process.env.FURAS_EXPORT_DIR || null;
   if (!d) {
     try {
-      d = fs.readFileSync(path.join(process.cwd(), "furas-exports.local"), "utf8").trim() || null;
+      d = fs2.readFileSync(path2.join(process.cwd(), "furas-exports.local"), "utf8").trim() || null;
     } catch {
       d = null;
     }
   }
   try {
-    return d && fs.statSync(d).isDirectory() ? d : null;
+    return d && fs2.statSync(d).isDirectory() ? d : null;
   } catch {
     return null;
   }
 }
 function findFiles(dir) {
   const out = {};
-  for (const f of fs.readdirSync(dir).sort()) {
+  for (const f of fs2.readdirSync(dir).sort()) {
     const m = /^ads_furas_schema_(contract|payment|contractmanagement|entitymanagement|imsfw_work|investor)_df_(\d+)\.csv$/.exec(f);
-    if (m) out[m[1]] = path.join(dir, f);
+    if (m) out[m[1]] = path2.join(dir, f);
   }
   return out;
 }
@@ -10137,12 +10876,12 @@ function loadFuras() {
     const files = findFiles(dir);
     const D = { loadedAt: (/* @__PURE__ */ new Date()).toISOString(), views: {}, subset: null };
     try {
-      const m = JSON.parse(fs.readFileSync(path.join(dir, "subset.json"), "utf8"));
+      const m = JSON.parse(fs2.readFileSync(path2.join(dir, "subset.json"), "utf8"));
       if (m && m.kind === "subset") D.subset = { contracts: m.contracts, scenarios: m.scenarios || null };
     } catch {
     }
     for (const k of Object.keys(KEEP)) {
-      const text = await fs.promises.readFile(files[k], "utf8");
+      const text = await fs2.promises.readFile(files[k], "utf8");
       const p = parseCsv(text, KEEP[k]);
       D.views[k] = { name: VIEW_NAME[k], rows: p.n, columns: p.header.length, schemaColumns: SCHEMA_COLS[k], capped: p.n === CAP, cols: p.cols };
     }
@@ -10293,7 +11032,7 @@ function municipalityTable(C2, n) {
   const out = /* @__PURE__ */ new Map();
   for (const [code, m] of names) {
     const s = top(m);
-    out.set(code, { code, sourceName: s[0][0], variants: s.slice(1).map(([name, records]) => ({ name, records })), flag: FLAGGED_MUNICIPALITIES.has(code) ? "confirm_entity_scope" : null });
+    out.set(code, { code, sourceName: s[0][0], variants: s.slice(1).map(([name2, records]) => ({ name: name2, records })), flag: FLAGGED_MUNICIPALITIES.has(code) ? "confirm_entity_scope" : null });
   }
   return out;
 }
@@ -10706,170 +11445,6 @@ async function furasDecisionInput() {
   };
 }
 
-// src/data/permissions.js
-var M3 = (id, group2, nameAr, nameEn, routes, descriptionAr, descriptionEn, scoped = true) => ({ id, group: group2, nameAr, nameEn, ar: nameAr, en: nameEn, routes, descriptionAr, descriptionEn, scoped });
-var MODULES = [
-  M3(
-    "dashboard",
-    "revenue",
-    "\u0644\u0648\u062D\u0629 \u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0627\u062A \u0648\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631",
-    "Dashboard",
-    ["/insights"],
-    "\u0627\u0644\u0645\u0624\u0634\u0631\u0627\u062A \u0648\u0627\u0644\u0631\u0633\u0648\u0645 \u0648\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A\u0629 \u0648\u062A\u0635\u062F\u064A\u0631 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0644\u0648\u062D\u0629.",
-    "The indicators, charts and totals, and the dashboard report export."
-  ),
-  M3(
-    "invoices_collected",
-    "revenue",
-    "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629",
-    "Collected Invoices",
-    ["/invoices", "/invoices/:id"],
-    "\u0633\u062C\u0644 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629 \u0648\u0635\u0641\u062D\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0645\u0633\u062A\u0646\u062F\u0627\u062A\u0647\u0627 \u0648\u062A\u0635\u062F\u064A\u0631 \u0627\u0644\u0642\u0648\u0627\u0626\u0645.",
-    "The collected-invoice register, the invoice page and its documents, and the list export."
-  ),
-  M3(
-    "invoices_uncollected",
-    "revenue",
-    "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629",
-    "Uncollected Invoices",
-    ["/collection", "/analysis/:taskId"],
-    "\u0642\u0627\u0626\u0645\u0629 \u0639\u0645\u0644 \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0648\u062A\u062D\u0644\u064A\u0644 \u0623\u0633\u0628\u0627\u0628 \u0639\u062F\u0645 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u0648\u062A\u0635\u062F\u064A\u0631\u0647\u0645\u0627.",
-    "The uncollected worklist and the non-collection analysis, and their export."
-  ),
-  M3(
-    "enforcement",
-    "revenue",
-    "\u0625\u062F\u0627\u0631\u0629 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630",
-    "Enforcement Management",
-    ["/enforcement", "/enforcement-orders/*"],
-    "\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0648\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u062A\u062D\u0635\u064A\u0644\u0627\u062A \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629\u060C \u0648\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0631\u0648\u0627\u0628\u0637.",
-    "Enforcement orders, violations and linked collections, with file and document upload and link review."
-  ),
-  M3(
-    "exclusions",
-    "revenue",
-    "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A",
-    "Exclusions Management",
-    ["/exclusions"],
-    "\u0633\u062C\u0644 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u0623\u0633\u0628\u0627\u0628\u0647\u0627\u060C \u0648\u0631\u0641\u0639 \u0642\u0627\u0644\u0628 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u062A\u0637\u0628\u064A\u0642\u0647\u0627 \u0648\u0625\u0632\u0627\u0644\u062A\u0647\u0627.",
-    "The exclusions register and its reasons, with the exclusions upload, apply and removal."
-  ),
-  M3(
-    "contracts",
-    "revenue",
-    "\u0627\u0644\u0639\u0642\u0648\u062F \u0627\u0644\u0627\u0633\u062A\u062B\u0645\u0627\u0631\u064A\u0629",
-    "Investment Contracts",
-    ["/contracts", "/contracts/:no"],
-    "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0639\u0642\u0648\u062F \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062B\u0645\u0631 \u0648\u0627\u0644\u0623\u0642\u0633\u0627\u0637 \u0648\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629.",
-    "Contract cards, investor details, instalments and the linked invoices."
-  ),
-  M3(
-    "planning",
-    "revenue",
-    "\u062A\u062E\u0637\u064A\u0637 \u0627\u0644\u062A\u062D\u0635\u064A\u0644",
-    "Collection Planning",
-    ["/planning"],
-    "\u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641\u0627\u062A \u0627\u0644\u0633\u0646\u0648\u064A\u0629 \u0648\u0627\u0644\u062A\u0648\u0642\u0639\u0627\u062A \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0627.",
-    "The annual targets and the forecasts, and editing them."
-  ),
-  M3(
-    "smart_reports",
-    "revenue",
-    "\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631 \u0627\u0644\u0630\u0643\u064A\u0629",
-    "Smart Reports",
-    ["/smart-reports"],
-    "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631 \u0648\u0633\u062C\u0644\u0647\u0627 \u0648\u0646\u0633\u062E\u0647\u0627 \u0627\u0644\u0645\u062D\u0641\u0648\u0638\u0629 \u0648\u062A\u0635\u062F\u064A\u0631\u0647\u0627.",
-    "Create reports, their history and saved versions, and export them."
-  ),
-  M3(
-    "decisions",
-    "revenue",
-    "\u063A\u0631\u0641\u0629 \u0627\u0644\u0642\u0631\u0627\u0631\u0627\u062A",
-    "Decision Room",
-    ["/decisions"],
-    "\u0627\u0644\u0642\u0631\u0627\u0631\u0627\u062A \u0627\u0644\u0645\u0646\u062A\u0638\u0631\u0629 \u0648\u0628\u0646\u0648\u062F\u0647\u0627\u060C \u0645\u0639 \u0639\u0644\u0627\u0645\u0627\u062A \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0648\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A (\u0628\u0644\u0627 \u0625\u0633\u0646\u0627\u062F \u0645\u0647\u0627\u0645).",
-    "The decisions awaiting action and their items, with follow-up flags and notes (no task assignment)."
-  ),
-  M3(
-    "data_sources",
-    "reference",
-    "\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A",
-    "Data Sources",
-    ["/products*"],
-    "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0648\u062A\u0642\u0631\u064A\u0631\u0647\u0627\u060C \u0648\u0631\u0641\u0639 \u0633\u062C\u0644\u0627\u062A \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631.",
-    "The source cards and their report, and the invoice-records upload."
-  ),
-  M3(
-    "metrics",
-    "reference",
-    "\u0642\u0627\u0645\u0648\u0633 \u0627\u0644\u0645\u0642\u0627\u064A\u064A\u0633",
-    "Metrics Dictionary",
-    ["/settings/metrics*"],
-    "\u062A\u0639\u0631\u064A\u0641\u0627\u062A \u0627\u0644\u0645\u0642\u0627\u064A\u064A\u0633 \u0648\u0627\u0644\u0645\u0635\u0637\u0644\u062D\u0627\u062A (\u0628\u0644\u0627 \u0623\u0631\u0642\u0627\u0645).",
-    "The metric and term definitions (no figures).",
-    false
-  ),
-  M3(
-    "users",
-    "administration",
-    "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646",
-    "User Management",
-    ["/settings/users"],
-    "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0645 \u0648\u062A\u0639\u0637\u064A\u0644\u0647\u0645 \u0648\u0625\u0633\u0646\u0627\u062F \u0627\u0644\u062F\u0648\u0631 \u0648\u0627\u0644\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u063A\u0631\u0627\u0641\u064A \u0648\u0625\u0635\u062F\u0627\u0631 \u0631\u0645\u0648\u0632 \u0627\u0644\u062A\u0641\u0639\u064A\u0644.",
-    "Create, edit and deactivate users, set the role and geographic scope and issue activation codes.",
-    false
-  ),
-  M3(
-    "roles",
-    "administration",
-    "\u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A",
-    "Roles and Permissions",
-    ["/settings/roles"],
-    "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0627 \u0648\u062D\u0630\u0641\u0647\u0627 \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u062F\u0642\u064A\u0642.",
-    "Create, edit and delete roles, and the audit trail.",
-    false
-  )
-];
-var MODULE_IDS = MODULES.map((m) => m.id);
-var BY_ID = new Map(MODULES.map((m) => [m.id, m]));
-var RANK = new Map(MODULE_IDS.map((id, i) => [id, i]));
-var unknownModules = (ids) => (ids || []).filter((i) => !BY_ID.has(i));
-var isScopedModule = (id) => BY_ID.get(id)?.scoped === true;
-var normalizeModules = (ids) => {
-  const have = new Set(ids || []);
-  return MODULE_IDS.filter((id) => have.has(id));
-};
-var ADMIN_ROLE_ID = "role-system-admin";
-var AUDITOR_ROLE_ID = "role-auditor";
-var ADMIN_KEEP_MODULES = ["users", "roles"];
-var BUSINESS = ["dashboard", "invoices_collected", "invoices_uncollected", "enforcement", "exclusions", "contracts", "planning", "smart_reports", "decisions", "data_sources", "metrics"];
-var STARTER_ROLES = [
-  { id: ADMIN_ROLE_ID, nameAr: "\u0645\u062F\u064A\u0631 \u0627\u0644\u0646\u0638\u0627\u0645", nameEn: "Administrator", descriptionAr: "\u0643\u0644 \u0627\u0644\u0648\u062D\u062F\u0627\u062A\u060C \u0648\u064A\u062D\u062A\u0641\u0638 \u062F\u0627\u0626\u0645\u064B\u0627 \u0628\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u0627\u0644\u0623\u062F\u0648\u0627\u0631. \u062F\u0648\u0631 \u0645\u062D\u0645\u064A \u0644\u0627 \u064A\u064F\u062D\u0630\u0641.", descriptionEn: "Every module, and always keeps user and role management. A protected role that cannot be deleted.", modules: [...MODULE_IDS], readOnly: false, starter: true, protected: true },
-  { id: "role-financial", nameAr: "\u0645\u062F\u064A\u0631 \u0645\u0627\u0644\u064A / \u0645\u062D\u0644\u0644", nameEn: "Financial Manager / Analyst", descriptionAr: "\u0643\u0644 \u0648\u062D\u062F\u0627\u062A \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A \u0648\u0627\u0644\u0645\u0631\u062C\u0639: \u064A\u0637\u0651\u0644\u0639 \u0648\u064A\u0635\u062F\u0651\u0631 \u0648\u064A\u0631\u0641\u0639 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u0627\u0644\u0633\u062C\u0644\u0627\u062A \u0648\u064A\u062D\u062F\u0651\u062B \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641\u0627\u062A\u060C \u062F\u0648\u0646 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u0627\u0644\u0623\u062F\u0648\u0627\u0631.", descriptionEn: "Every revenue and reference module: sees, exports, uploads exclusions and records and updates targets, without user and role management.", modules: BUSINESS, readOnly: false, starter: true, protected: false },
-  { id: "role-collection", nameAr: "\u0645\u0648\u0638\u0641 \u062A\u062D\u0635\u064A\u0644", nameEn: "Collection Officer", descriptionAr: "\u064A\u062A\u0627\u0628\u0639 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629 \u0648\u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0651\u0644\u0629 \u0648\u0642\u0648\u0627\u0626\u0645 \u0627\u0644\u0639\u0645\u0644 \u0648\u064A\u0636\u0639 \u0639\u0644\u0627\u0645\u0627\u062A \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0648\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A\u060C \u062F\u0648\u0646 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0623\u0648 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0623\u0648 \u0627\u0644\u062A\u062E\u0637\u064A\u0637 \u0623\u0648 \u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A.", descriptionEn: "Works the collected and uncollected invoices and worklists and records follow-up flags and notes, without exclusions, enforcement, planning or file uploads.", modules: ["dashboard", "invoices_collected", "invoices_uncollected", "contracts", "decisions", "smart_reports", "metrics"], readOnly: false, starter: true, protected: false },
-  { id: "role-enforcement", nameAr: "\u0645\u0631\u0627\u062C\u0639 \u0627\u0644\u062A\u0646\u0641\u064A\u0630", nameEn: "Enforcement Reviewer", descriptionAr: "\u064A\u062F\u064A\u0631 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630: \u064A\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u064A\u0631\u0627\u062C\u0639 \u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0628\u064A\u0646 \u0627\u0644\u0623\u0645\u0631 \u0648\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u064A\u0624\u0643\u062F\u0647\u0627 \u0623\u0648 \u064A\u0631\u0641\u0636\u0647\u0627.", descriptionEn: "Manages enforcement orders: uploads files and documents and reviews, confirms or rejects the links between an order and invoices.", modules: ["invoices_collected", "invoices_uncollected", "enforcement", "contracts", "decisions", "smart_reports", "metrics"], readOnly: false, starter: true, protected: false },
-  { id: AUDITOR_ROLE_ID, nameAr: "\u0645\u062F\u0642\u0642", nameEn: "Auditor", descriptionAr: "\u064A\u0637\u0651\u0644\u0639 \u0639\u0644\u0649 \u0643\u0644 \u0627\u0644\u0648\u062D\u062F\u0627\u062A \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u062F\u0642\u064A\u0642 \u0648\u064A\u0635\u062F\u0651\u0631\u060C \u062F\u0648\u0646 \u0623\u064A \u062A\u063A\u064A\u064A\u0631 \u0623\u0648 \u0631\u0641\u0639 \u0623\u0648 \u0645\u0631\u0627\u062C\u0639\u0629 (\u062F\u0648\u0631 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637).", descriptionEn: "Sees every module and the audit trail and may export, but changes nothing: no uploads, confirmations or edits (a read-only role).", modules: [...MODULE_IDS], readOnly: true, starter: true, protected: false }
-].map((r) => ({ ...r, modules: normalizeModules(r.modules) }));
-function permissionsOf(role) {
-  const ids = Array.isArray(role) ? role : role && Array.isArray(role.modules) ? role.modules : [];
-  return new Set(normalizeModules(ids));
-}
-var AMANAH_NAME = new Map(ENTITIES.map((e) => [e.en, e]));
-function describeUserSummary(user, role, lang = "ar") {
-  const ar = lang !== "en";
-  const scope = normalizeGeoScope(user && user.scope);
-  let geo = describeGeoScope(scope, lang);
-  if (!scope.all && scope.grants.length === 1) {
-    const e = AMANAH_NAME.get(scope.grants[0].amanah);
-    const lead = ar ? "\u0623\u0645\u0627\u0646\u0629 \u0648\u0627\u062D\u062F\u0629" : "1 Amanah";
-    if (e && geo.startsWith(lead)) geo = (ar ? e.ar : e.en) + geo.slice(lead.length);
-  }
-  const roleName = role ? (ar ? role.nameAr : role.nameEn) || role.nameAr || role.nameEn || "" : "";
-  return roleName ? `${roleName} \xB7 ${geo}` : geo;
-}
-var PERMISSIONS = MODULES.map((m) => ({ id: m.id, module: m.id, action: "access", ar: m.nameAr, en: m.nameEn, descAr: m.descriptionAr, descEn: m.descriptionEn, dependsOn: [], scoped: m.scoped }));
-var PERMISSIONS_BY_MODULE = Object.fromEntries(PERMISSIONS.map((p) => [p.id, [p]]));
-
 // src/utils/identity.js
 var clean2 = (v) => typeof v === "string" ? v.trim() : "";
 function displayName(user, lang = "ar") {
@@ -10884,8 +11459,8 @@ var ARABIC = /[؀-ۿ]/;
 var DIACRITICS = /[ؐ-ًؚ-ٰٟـ]/g;
 var letterOf = (w) => Array.from(w)[0] || "";
 var stripArticle = (w) => w.length > 3 && w.startsWith("\u0627\u0644") ? w.slice(2) : w;
-function initialsOf(name) {
-  const s = clean2(name).replace(DIACRITICS, "");
+function initialsOf(name2) {
+  const s = clean2(name2).replace(DIACRITICS, "");
   if (!s) return "";
   const arabic = ARABIC.test(s);
   let words = s.split(/[\s\-·._,]+/).filter(Boolean);
@@ -10895,401 +11470,13226 @@ function initialsOf(name) {
 }
 var initialsFor = (user, lang = "ar") => initialsOf(displayName(user, lang));
 
-// server/identity/store.js
-import fs2 from "node:fs";
-import os from "node:os";
-import path2 from "node:path";
+// server/security/login-security.js
+import { randomBytes as randomBytes4, randomInt, createHash as createHash2, timingSafeEqual as timingSafeEqual2, createCipheriv as createCipheriv2, createDecipheriv as createDecipheriv2 } from "node:crypto";
 
-// server/identity/crypto.js
-import { scryptSync, randomBytes, createHmac, createHash, timingSafeEqual } from "node:crypto";
-var COST = { N: 16384, r: 8, p: 1, keylen: 64 };
-var ALGO = `scrypt:N${COST.N}r${COST.r}p${COST.p}`;
-var costOverride = null;
-var parseAlgo = (algo) => {
-  const m = /^scrypt:N(\d+)r(\d+)p(\d+)$/.exec(String(algo || ""));
-  return m ? { N: +m[1], r: +m[2], p: +m[3], keylen: COST.keylen } : null;
+// node_modules/nodemailer/dist/esm/mailer/index.js
+import { EventEmitter } from "node:events";
+
+// node_modules/nodemailer/dist/esm/shared/url.js
+import net from "node:net";
+import urllib from "node:url";
+
+// node_modules/nodemailer/dist/esm/punycode/index.js
+var maxInt = 2147483647;
+var base = 36;
+var tMin = 1;
+var tMax = 26;
+var skew = 38;
+var damp = 700;
+var initialBias = 72;
+var initialN = 128;
+var delimiter = "-";
+var regexPunycode = /^xn--/;
+var regexNonASCII = /[^\0-\x7F]/;
+var regexSeparators = /[\x2E\u3002\uFF0E\uFF61]/g;
+var errors = {
+  overflow: "Overflow: input needs wider integers to process",
+  "not-basic": "Illegal input >= 0x80 (not a basic code point)",
+  "invalid-input": "Invalid input"
 };
-var algoOf = (c) => `scrypt:N${c.N}r${c.r}p${c.p}`;
-function hashPassword(password) {
-  const c = costOverride || COST;
-  const salt = randomBytes(16);
-  const hash3 = scryptSync(String(password), salt, c.keylen, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r * 2 });
-  return { hash: hash3.toString("hex"), salt: salt.toString("hex"), algo: algoOf(c) };
+var baseMinusTMin = base - tMin;
+var floor = Math.floor;
+var stringFromCharCode = String.fromCharCode;
+function error(type) {
+  throw new RangeError(errors[type]);
 }
-function verifyPassword(password, credential) {
-  const c = credential && parseAlgo(credential.algo);
-  if (!c || !credential.hash || !credential.salt) return false;
-  try {
-    const got = scryptSync(String(password), Buffer.from(credential.salt, "hex"), c.keylen, { N: c.N, r: c.r, p: c.p, maxmem: 128 * c.N * c.r * 2 });
-    const want = Buffer.from(credential.hash, "hex");
-    return want.length === got.length && timingSafeEqual(want, got);
-  } catch {
-    return false;
+function map(array, callback) {
+  const result = [];
+  let length = array.length;
+  while (length--) {
+    result[length] = callback(array[length]);
   }
+  return result;
 }
-var b64u = (buf) => Buffer.from(buf).toString("base64url");
-var fromB64u = (s) => Buffer.from(String(s), "base64url");
-var sign = (secret, data) => createHmac("sha256", secret).update(data).digest();
-function signToken(secret, payload) {
-  const body = b64u(JSON.stringify({ uid: payload.uid, tv: payload.tv, exp: payload.exp }));
-  return `${body}.${b64u(sign(secret, body))}`;
-}
-function verifyToken(secret, token, nowMs = Date.now()) {
-  if (typeof token !== "string" || token.length > 2048) return null;
-  const i = token.indexOf(".");
-  if (i <= 0 || token.indexOf(".", i + 1) >= 0) return null;
-  const body = token.slice(0, i);
-  const sig = fromB64u(token.slice(i + 1));
-  const want = sign(secret, body);
-  if (sig.length !== want.length || !timingSafeEqual(sig, want)) return null;
-  try {
-    const p = JSON.parse(fromB64u(body).toString("utf8"));
-    if (!p || typeof p.uid !== "string" || !Number.isInteger(p.tv) || typeof p.exp !== "number" || p.exp <= nowMs) return null;
-    return { uid: p.uid, tv: p.tv, exp: p.exp };
-  } catch {
-    return null;
+function mapDomain(domain, callback) {
+  const parts = domain.split("@");
+  let result = "";
+  if (parts.length > 1) {
+    result = parts[0] + "@";
+    domain = parts[1];
   }
+  domain = domain.replace(regexSeparators, ".");
+  const labels = domain.split(".");
+  const encoded = map(labels, callback).join(".");
+  return result + encoded;
 }
-var randomId = (prefix) => `${prefix}-${randomBytes(6).toString("hex")}`;
-var randomSecret = () => randomBytes(32).toString("hex");
-var sha256 = (s) => createHash("sha256").update(String(s)).digest("hex");
-function newActivationCode() {
-  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const b = randomBytes(12);
-  let s = "";
-  for (let i = 0; i < 12; i++) {
-    s += A[b[i] % A.length];
-    if (i % 4 === 3 && i < 11) s += "-";
+function ucs2decode(string) {
+  const output = [];
+  let counter = 0;
+  const length = string.length;
+  while (counter < length) {
+    const value = string.charCodeAt(counter++);
+    if (value >= 55296 && value <= 56319 && counter < length) {
+      const extra = string.charCodeAt(counter++);
+      if ((extra & 64512) == 56320) {
+        output.push(((value & 1023) << 10) + (extra & 1023) + 65536);
+      } else {
+        output.push(value);
+        counter--;
+      }
+    } else {
+      output.push(value);
+    }
   }
-  return s;
+  return output;
 }
-var normalizeCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-var hashCode = (c) => sha256(`activation|${normalizeCode(c)}`);
+var basicToDigit = function(codePoint) {
+  if (codePoint >= 48 && codePoint < 58) {
+    return 26 + (codePoint - 48);
+  }
+  if (codePoint >= 65 && codePoint < 91) {
+    return codePoint - 65;
+  }
+  if (codePoint >= 97 && codePoint < 123) {
+    return codePoint - 97;
+  }
+  return base;
+};
+var digitToBasic = function(digit, flag) {
+  return digit + 22 + 75 * Number(digit < 26) - (Number(flag != 0) << 5);
+};
+var adapt = function(delta, numPoints, firstTime) {
+  let k = 0;
+  delta = firstTime ? floor(delta / damp) : delta >> 1;
+  delta += floor(delta / numPoints);
+  for (
+    ;
+    /* no initialization */
+    delta > baseMinusTMin * tMax >> 1;
+    k += base
+  ) {
+    delta = floor(delta / baseMinusTMin);
+  }
+  return floor(k + (baseMinusTMin + 1) * delta / (delta + skew));
+};
+var decode3 = function(input) {
+  const output = [];
+  const inputLength = input.length;
+  let i = 0;
+  let n = initialN;
+  let bias = initialBias;
+  let basic = input.lastIndexOf(delimiter);
+  if (basic < 0) {
+    basic = 0;
+  }
+  for (let j = 0; j < basic; ++j) {
+    if (input.charCodeAt(j) >= 128) {
+      error("not-basic");
+    }
+    output.push(input.charCodeAt(j));
+  }
+  for (let index2 = basic > 0 ? basic + 1 : 0; index2 < inputLength; ) {
+    const oldi = i;
+    for (let w = 1, k = base; ; k += base) {
+      if (index2 >= inputLength) {
+        error("invalid-input");
+      }
+      const digit = basicToDigit(input.charCodeAt(index2++));
+      if (digit >= base) {
+        error("invalid-input");
+      }
+      if (digit > floor((maxInt - i) / w)) {
+        error("overflow");
+      }
+      i += digit * w;
+      const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+      if (digit < t) {
+        break;
+      }
+      const baseMinusT = base - t;
+      if (w > floor(maxInt / baseMinusT)) {
+        error("overflow");
+      }
+      w *= baseMinusT;
+    }
+    const out = output.length + 1;
+    bias = adapt(i - oldi, out, oldi == 0);
+    if (floor(i / out) > maxInt - n) {
+      error("overflow");
+    }
+    n += floor(i / out);
+    i %= out;
+    output.splice(i++, 0, n);
+  }
+  return String.fromCodePoint(...output);
+};
+var encode2 = function(input) {
+  const output = [];
+  const codePoints = ucs2decode(input);
+  const inputLength = codePoints.length;
+  let n = initialN;
+  let delta = 0;
+  let bias = initialBias;
+  for (const currentValue of codePoints) {
+    if (currentValue < 128) {
+      output.push(stringFromCharCode(currentValue));
+    }
+  }
+  const basicLength = output.length;
+  let handledCPCount = basicLength;
+  if (basicLength) {
+    output.push(delimiter);
+  }
+  while (handledCPCount < inputLength) {
+    let m = maxInt;
+    for (const currentValue of codePoints) {
+      if (currentValue >= n && currentValue < m) {
+        m = currentValue;
+      }
+    }
+    const handledCPCountPlusOne = handledCPCount + 1;
+    if (m - n > floor((maxInt - delta) / handledCPCountPlusOne)) {
+      error("overflow");
+    }
+    delta += (m - n) * handledCPCountPlusOne;
+    n = m;
+    for (const currentValue of codePoints) {
+      if (currentValue < n && ++delta > maxInt) {
+        error("overflow");
+      }
+      if (currentValue === n) {
+        let q3 = delta;
+        for (let k = base; ; k += base) {
+          const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+          if (q3 < t) {
+            break;
+          }
+          const qMinusT = q3 - t;
+          const baseMinusT = base - t;
+          output.push(stringFromCharCode(digitToBasic(t + qMinusT % baseMinusT, 0)));
+          q3 = floor(qMinusT / baseMinusT);
+        }
+        output.push(stringFromCharCode(digitToBasic(q3, 0)));
+        bias = adapt(delta, handledCPCountPlusOne, handledCPCount === basicLength);
+        delta = 0;
+        ++handledCPCount;
+      }
+    }
+    ++delta;
+    ++n;
+  }
+  return output.join("");
+};
+var toUnicode = function(input) {
+  return mapDomain(input, function(string) {
+    return regexPunycode.test(string) ? decode3(string.slice(4).toLowerCase()) : string;
+  });
+};
+var toASCII = function(input) {
+  return mapDomain(input, function(string) {
+    return regexNonASCII.test(string) ? "xn--" + encode2(string) : string;
+  });
+};
 
-// server/identity/store.js
-var SCHEMA_VERSION = 2;
-var AUDIT_CAP = 5e3;
-var SEED_ACCOUNTS = [
-  { id: "usr-demo", username: "demo", password: "demo123", nameAr: "Li Fangjun", nameEn: "Li Fangjun", avatar: "LF", titleAr: "\u0645\u0631\u0643\u0632 \u0627\u0644\u062E\u062F\u0645\u0627\u062A \u0627\u0644\u0645\u0634\u062A\u0631\u0643\u0629 \xB7 \u0645\u062F\u064A\u0631", titleEn: "Shared Service Center \xB7 Manager", roleId: ADMIN_ROLE_ID },
-  { id: "usr-auditor", username: "auditor", password: "demo123", nameAr: "\u0623\u062D\u0645\u062F \u0622\u0644 \u0633\u0639\u0648\u062F", nameEn: "Ahmad Al-Saud", avatar: "AS", titleAr: "\u0645\u062F\u0642\u0642", titleEn: "Auditor", roleId: AUDITOR_ROLE_ID },
-  { id: "usr-admin", username: "admin", password: "admin", nameAr: "\u0645\u062F\u064A\u0631 \u0627\u0644\u0646\u0638\u0627\u0645", nameEn: "System Admin", avatar: "AD", titleAr: "\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0646\u0635\u0629", titleEn: "Platform Admin", roleId: ADMIN_ROLE_ID }
-];
-var defaultFile = () => path2.join(process.cwd(), "server", ".data", "identity.json");
-var state2 = null;
-function canWrite(file) {
+// node_modules/nodemailer/dist/esm/shared/url.js
+var SLASHLESS_AUTHORITY = /^([a-zA-Z][a-zA-Z0-9+.-]*:)(?!\/\/)([\s\S]+)$/;
+function stripSurroundingWhitespace(input) {
+  let start = 0;
+  let end = input.length;
+  while (start < end && input.charCodeAt(start) <= 32) {
+    start++;
+  }
+  while (end > start && input.charCodeAt(end - 1) <= 32) {
+    end--;
+  }
+  return input.slice(start, end);
+}
+var LEGACY_TRIM = /^[\x00-\x20\u00a0\ufeff]+/;
+var AUTHORITY = /^([a-zA-Z0-9+.-]+:)?[\\/]{2}([^\\/?#]*)/;
+var FORBIDDEN_HOST_CHARS = /[\x00-\x20#/:<>?@[\\\]^|\x7f]/;
+var CONTROL_CHARS = /[\x00-\x1f\x7f]/;
+function invalidUrl(input) {
+  const err2 = new TypeError("Invalid URL");
+  err2.code = "ERR_INVALID_URL";
+  err2.input = input;
+  return err2;
+}
+function legacyParse(input, parseQueryString, whatwgError, slashesDenoteHost) {
+  const parsed = urllib.parse(input, parseQueryString, slashesDenoteHost);
+  const authority = AUTHORITY.exec(input.replace(LEGACY_TRIM, ""));
+  if (authority && (authority[1] || parsed.hostname !== null)) {
+    const written = authority[2].slice(authority[2].lastIndexOf("@") + 1);
+    if (!written || CONTROL_CHARS.test(written) || (parsed.host || "").toLowerCase() !== toASCII(written.toLowerCase())) {
+      throw whatwgError;
+    }
+    if (written.charAt(0) === "[" && !net.isIPv6(written.slice(1, written.indexOf("]")))) {
+      throw whatwgError;
+    }
+  } else if (parsed.hostname !== null) {
+    throw whatwgError;
+  }
+  const legacyAuth = parsed.auth === null || parsed.auth === void 0 ? null : parsed.auth.split(":");
+  const result = parsed;
+  result.username = legacyAuth ? legacyAuth.shift() : null;
+  result.password = legacyAuth && legacyAuth.length ? legacyAuth.join(":") : null;
+  return result;
+}
+function safeDecode(str3) {
   try {
-    fs2.mkdirSync(path2.dirname(file), { recursive: true });
-    const probe = `${file}.probe-${process.pid}`;
-    fs2.writeFileSync(probe, "1");
-    fs2.unlinkSync(probe);
+    return decodeURIComponent(str3);
+  } catch (_err) {
+    return str3;
+  }
+}
+function normalizeHostname(raw, href) {
+  const hostname = raw || "";
+  if (!hostname) {
+    return "";
+  }
+  if (hostname.charAt(0) === "[" && hostname.charAt(hostname.length - 1) === "]") {
+    return hostname.slice(1, -1);
+  }
+  const decoded = safeDecode(hostname);
+  const mapped = FORBIDDEN_HOST_CHARS.test(decoded) ? "" : urllib.domainToASCII(decoded);
+  if (!mapped) {
+    throw invalidUrl(href);
+  }
+  return mapped;
+}
+var parse = (input, parseQueryString) => {
+  input = stripSurroundingWhitespace(input || "");
+  const slashless = SLASHLESS_AUTHORITY.exec(input);
+  const normalized2 = slashless ? slashless[1] + "//" + slashless[2] : input;
+  let u;
+  try {
+    u = new URL(normalized2);
+  } catch (err2) {
+    return legacyParse(normalized2, parseQueryString, err2);
+  }
+  const hostname = normalizeHostname(u.hostname, u.href);
+  const port = u.port || null;
+  const pathname = u.pathname || null;
+  const search = u.search || null;
+  let auth = null;
+  let username = null;
+  let password = null;
+  if (u.username || u.password) {
+    username = safeDecode(u.username);
+    password = u.password ? safeDecode(u.password) : null;
+    auth = username + (password !== null ? ":" + password : "");
+  }
+  let query;
+  if (parseQueryString) {
+    const parsed = /* @__PURE__ */ Object.create(null);
+    u.searchParams.forEach((value, key) => {
+      if (Object.prototype.hasOwnProperty.call(parsed, key)) {
+        const existing = parsed[key];
+        if (Array.isArray(existing)) {
+          existing.push(value);
+        } else {
+          parsed[key] = [existing, value];
+        }
+      } else {
+        parsed[key] = value;
+      }
+    });
+    query = parsed;
+  } else {
+    query = search ? search.slice(1) : null;
+  }
+  return {
+    protocol: u.protocol || null,
+    host: u.host || null,
+    hostname,
+    port,
+    pathname,
+    search,
+    path: (pathname || "") + (search || "") || null,
+    href: u.href,
+    auth,
+    username,
+    password,
+    query
+  };
+};
+var resolve = (from, to) => {
+  try {
+    return new URL(to, from).href;
+  } catch (err2) {
+    legacyParse(from, false, err2, true);
+    legacyParse(to, false, err2, true);
+    return urllib.resolve(from, to);
+  }
+};
+
+// node_modules/nodemailer/dist/esm/shared/index.js
+import util from "node:util";
+import fs3 from "node:fs";
+
+// node_modules/nodemailer/dist/esm/fetch/index.js
+import http from "node:http";
+import https from "node:https";
+import zlib from "node:zlib";
+import { PassThrough } from "node:stream";
+
+// node_modules/nodemailer/dist/esm/fetch/cookies.js
+import net2 from "node:net";
+var SESSION_TIMEOUT = 1800;
+var Cookies = class {
+  constructor(options) {
+    this.options = options || {};
+    this.cookies = [];
+  }
+  /**
+   * Stores a cookie string to the cookie storage
+   *
+   * @param cookieStr Value from the 'Set-Cookie:' header
+   * @param url Current URL
+   */
+  set(cookieStr, url) {
+    const urlparts = parse(url || "");
+    const cookie = this.parse(cookieStr);
+    let domain;
+    if (cookie.domain) {
+      domain = cookie.domain.replace(/^\./, "");
+      if (
+        // can't be valid if the requested domain is shorter than current hostname
+        urlparts.hostname.length < domain.length || // a top level domain is not a valid scope, 'Domain=com' would otherwise be
+        // sent to every .com host. A trailing dot does not make 'com.' any better
+        domain.indexOf(".") < 0 || domain.endsWith(".") || // an IP address has no subdomains, so cookies set on it stay host-only
+        net2.isIP(urlparts.hostname) || // prefix domains with dot to be sure that partial matches are not used
+        !("." + urlparts.hostname).endsWith("." + domain)
+      ) {
+        cookie.domain = urlparts.hostname;
+      }
+    } else {
+      cookie.domain = urlparts.hostname;
+    }
+    if (!cookie.path) {
+      cookie.path = this.getPath(urlparts.pathname);
+    }
+    if (!cookie.expires) {
+      cookie.expires = new Date(Date.now() + (Number(this.options.sessionTimeout || SESSION_TIMEOUT) || SESSION_TIMEOUT) * 1e3);
+    }
+    return this.add(cookie);
+  }
+  /**
+   * Returns cookie string for the 'Cookie:' header.
+   *
+   * @param url URL to check for
+   * @returns Cookie header or empty string if no matches were found
+   */
+  get(url) {
+    return this.list(url).map((cookie) => cookie.name + "=" + cookie.value).join("; ");
+  }
+  /**
+   * Lists all valied cookie objects for the specified URL
+   *
+   * @param url URL to check for
+   * @returns An array of cookie objects
+   */
+  list(url) {
+    const result = [];
+    for (let i = this.cookies.length - 1; i >= 0; i--) {
+      const cookie = this.cookies[i];
+      if (this.isExpired(cookie)) {
+        this.cookies.splice(i, 1);
+        continue;
+      }
+      if (this.match(cookie, url)) {
+        result.unshift(cookie);
+      }
+    }
+    return result;
+  }
+  /**
+   * Parses cookie string from the 'Set-Cookie:' header
+   *
+   * @param cookieStr String from the 'Set-Cookie:' header
+   * @returns Cookie object
+   */
+  parse(cookieStr) {
+    const cookie = {};
+    let hasNameValue = false;
+    (cookieStr || "").toString().split(";").forEach((cookiePart) => {
+      if (!cookiePart.trim()) {
+        return;
+      }
+      const valueParts = cookiePart.split("=");
+      const name2 = valueParts.shift().trim();
+      let value = valueParts.join("=").trim();
+      let domain;
+      if (!hasNameValue) {
+        hasNameValue = true;
+        if (name2) {
+          cookie.name = name2;
+          cookie.value = value;
+        }
+        return;
+      }
+      switch (name2.toLowerCase()) {
+        case "expires": {
+          const expires = new Date(value);
+          if (expires.toString() !== "Invalid Date") {
+            cookie.expires = expires;
+          }
+          break;
+        }
+        case "path":
+          cookie.path = value;
+          break;
+        case "domain":
+          domain = value.toLowerCase();
+          if (domain.length && domain.charAt(0) !== ".") {
+            domain = "." + domain;
+          }
+          cookie.domain = domain;
+          break;
+        case "max-age":
+          cookie.expires = new Date(Date.now() + (Number(value) || 0) * 1e3);
+          break;
+        case "secure":
+          cookie.secure = true;
+          break;
+        case "httponly":
+          cookie.httponly = true;
+          break;
+      }
+    });
+    return cookie;
+  }
+  /**
+   * Checks if a cookie object is valid for a specified URL
+   *
+   * @param cookie Cookie object
+   * @param url URL to check for
+   * @returns true if cookie is valid for specifiec URL
+   */
+  match(cookie, url) {
+    const urlparts = parse(url || "");
+    if (urlparts.hostname !== cookie.domain && (cookie.domain.charAt(0) !== "." || ("." + urlparts.hostname).substr(-cookie.domain.length) !== cookie.domain)) {
+      return false;
+    }
+    const pathname = urlparts.pathname || "/";
+    const cookiePath = cookie.path;
+    const pathMatches = pathname === cookiePath || pathname.startsWith(cookiePath) && (cookiePath.endsWith("/") || pathname.charAt(cookiePath.length) === "/");
+    if (!pathMatches) {
+      return false;
+    }
+    if (cookie.secure && urlparts.protocol !== "https:") {
+      return false;
+    }
     return true;
-  } catch {
+  }
+  /**
+   * Adds (or updates/removes if needed) a cookie object to the cookie storage
+   *
+   * @param cookie Cookie value to be stored
+   */
+  add(cookie) {
+    if (!cookie || !cookie.name) {
+      return false;
+    }
+    for (let i = 0, len = this.cookies.length; i < len; i++) {
+      if (this.compare(this.cookies[i], cookie)) {
+        if (this.isExpired(cookie)) {
+          this.cookies.splice(i, 1);
+          return false;
+        }
+        this.cookies[i] = cookie;
+        return true;
+      }
+    }
+    if (!this.isExpired(cookie)) {
+      this.cookies.push(cookie);
+    }
+    return true;
+  }
+  /**
+   * Checks if two cookie objects are the same
+   *
+   * @param a Cookie to check against
+   * @param b Cookie to check against
+   * @returns True, if the cookies are the same
+   */
+  compare(a, b) {
+    return a.name === b.name && a.path === b.path && a.domain === b.domain && a.secure === b.secure && a.httponly === b.httponly;
+  }
+  /**
+   * Checks if a cookie is expired
+   *
+   * @param cookie Cookie object to check against
+   * @returns True, if the cookie is expired
+   */
+  isExpired(cookie) {
+    return cookie.expires && cookie.expires < /* @__PURE__ */ new Date() || !cookie.value;
+  }
+  /**
+   * Returns the default path for an URL path argument, the default-path of
+   * RFC 6265 section 5.1.4. A cookie that carries no Path attribute is scoped
+   * to the directory of the URL it was set from
+   *
+   * @param pathname
+   * @returns Default path
+   */
+  getPath(pathname) {
+    const pathParts = (pathname || "/").split("/");
+    pathParts.pop();
+    const path6 = pathParts.join("/").trim();
+    if (path6.charAt(0) !== "/") {
+      return "/";
+    }
+    return path6;
+  }
+};
+var cookies_default = Cookies;
+
+// node_modules/nodemailer/dist/esm/package-info.js
+var name = "nodemailer";
+var version = "10.4.0";
+var homepage = "https://nodemailer.com/";
+
+// node_modules/nodemailer/dist/esm/fetch/index.js
+import net3 from "node:net";
+
+// node_modules/nodemailer/dist/esm/errors.js
+var ECONNECTION = "ECONNECTION";
+var ETIMEDOUT = "ETIMEDOUT";
+var ESOCKET = "ESOCKET";
+var EENVELOPE = "EENVELOPE";
+var EMESSAGE = "EMESSAGE";
+var EOTP = "EOTP";
+var ESTREAM = "ESTREAM";
+var ENOAUTH = "ENOAUTH";
+var EOAUTH2 = "EOAUTH2";
+var EMAXLIMIT = "EMAXLIMIT";
+var EMAXRECIPIENTS = "EMAXRECIPIENTS";
+var ESENDMAIL = "ESENDMAIL";
+var ESES = "ESES";
+var ECONFIG = "ECONFIG";
+var EPROXY = "EPROXY";
+var EFILEACCESS = "EFILEACCESS";
+var EURLACCESS = "EURLACCESS";
+var EFETCH = "EFETCH";
+var isTransientError = (err2) => err2.responseCode === 421 || err2.code === ECONNECTION || err2.code === ESOCKET || err2.code === ETIMEDOUT;
+var isPermanentResponseCode = (responseCode) => responseCode >= 500 && responseCode < 600 && responseCode !== 503;
+var ERR_ACCESS_DENIED = "ERR_ACCESS_DENIED";
+
+// node_modules/nodemailer/dist/esm/shared/objects.js
+var isProtoKey = (key) => key === "__proto__";
+var copyOwnKeys = (target, source, skip) => {
+  Object.keys(source || {}).forEach((key) => {
+    if (isProtoKey(key) || skip && skip(key)) {
+      return;
+    }
+    target[key] = source[key];
+  });
+  return target;
+};
+
+// node_modules/nodemailer/dist/esm/fetch/index.js
+var MAX_REDIRECTS = 5;
+var DEFAULT_TIMEOUT = 60 * 1e3;
+var DEFAULT_MAX_TIME = 2 * 60 * 1e3;
+var DEFAULT_MAX_BYTES = 64 * 1024 * 1024;
+var TLS_OPTION_KEYS = [
+  "ALPNProtocols",
+  "ca",
+  "cert",
+  "checkServerIdentity",
+  "ciphers",
+  "crl",
+  "dhparam",
+  "ecdhCurve",
+  "honorCipherOrder",
+  "key",
+  "maxVersion",
+  "minVersion",
+  "passphrase",
+  "pfx",
+  "rejectUnauthorized",
+  "secureContext",
+  "secureOptions",
+  "secureProtocol",
+  "servername",
+  "sessionIdContext",
+  "sigalgs"
+];
+function setFetchCode(err2) {
+  if (err2.code !== ERR_ACCESS_DENIED) {
+    err2.code = EFETCH;
+  }
+}
+function parseFetchUrl(url) {
+  let parsed;
+  try {
+    parsed = parse(url);
+  } catch (_err) {
     return false;
   }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return false;
+  }
+  return parsed;
 }
-function chooseLocation(requested) {
-  const want = requested || process.env.IIM_IDENTITY_FILE || defaultFile();
-  if (want === ":memory:") return { file: null, mode: "memory" };
-  if (canWrite(want)) return { file: want, mode: "file" };
-  const tmp = path2.join(os.tmpdir(), "iim-identity.json");
-  if (canWrite(tmp)) return { file: tmp, mode: "tmp" };
-  return { file: null, mode: "memory" };
+function fetchPort(parsed) {
+  return parsed.port ? Number(parsed.port) : parsed.protocol === "https:" ? 443 : 80;
 }
-function readFile(file) {
-  if (!file || !fs2.existsSync(file)) return null;
+function nmfetch(url, options) {
+  options = options || {};
+  options.fetchRes = options.fetchRes || new PassThrough();
+  options.cookies = options.cookies || new cookies_default();
+  options.redirects = options.redirects || 0;
+  options.maxRedirects = isNaN(options.maxRedirects) ? MAX_REDIRECTS : options.maxRedirects;
+  if (!options.deadline) {
+    options.maxTime = typeof options.maxTime === "number" && options.maxTime >= 0 ? options.maxTime : DEFAULT_MAX_TIME;
+    options.deadline = options.maxTime ? Date.now() + options.maxTime : 0;
+  }
+  const fetchRes = options.fetchRes;
+  const parsed = parseFetchUrl(url);
+  if (!parsed) {
+    if (options.body && typeof options.body.destroy === "function") {
+      options.body.on("error", () => false);
+      options.body.destroy();
+    }
+    setImmediate(() => {
+      const err2 = new Error("Unsupported protocol for URL " + url);
+      err2.code = EFETCH;
+      err2.sourceUrl = url;
+      fetchRes.emit("error", err2);
+    });
+    return fetchRes;
+  }
+  if (options.cookie) {
+    [].concat(options.cookie || []).forEach((cookie) => {
+      options.cookies.set(cookie, url);
+    });
+    options.cookie = false;
+  }
+  let method = (options.method || "").toString().trim().toUpperCase() || "GET";
+  let finished3 = false;
+  let cookies;
+  let body;
+  const handler = parsed.protocol === "https:" ? https : http;
+  const headers = {
+    "accept-encoding": "gzip,deflate",
+    "user-agent": "nodemailer/" + version
+  };
+  Object.keys(options.headers || {}).forEach((key) => {
+    if (isProtoKey(key.toLowerCase().trim())) {
+      return;
+    }
+    headers[key.toLowerCase().trim()] = options.headers[key];
+  });
+  if (options.userAgent) {
+    headers["user-agent"] = options.userAgent;
+  }
+  if (parsed.auth) {
+    headers.Authorization = "Basic " + Buffer.from(parsed.auth).toString("base64");
+  }
+  if (cookies = options.cookies.get(url)) {
+    headers.cookie = cookies;
+  }
+  if (options.body) {
+    if (options.contentType !== false) {
+      headers["Content-Type"] = options.contentType || "application/x-www-form-urlencoded";
+    }
+    if (typeof options.body.pipe === "function") {
+      headers["Transfer-Encoding"] = "chunked";
+      body = options.body;
+      body.on("error", (err2) => {
+        if (finished3) {
+          return;
+        }
+        finished3 = true;
+        setFetchCode(err2);
+        err2.sourceUrl = url;
+        fetchRes.emit("error", err2);
+      });
+    } else {
+      if (options.body instanceof Buffer) {
+        body = options.body;
+      } else if (typeof options.body === "object") {
+        try {
+          body = Buffer.from(Object.keys(options.body).map((key) => {
+            const value = options.body[key].toString().trim();
+            return encodeURIComponent(key) + "=" + encodeURIComponent(value);
+          }).join("&"));
+        } catch (E2) {
+          finished3 = true;
+          E2.code = EFETCH;
+          E2.sourceUrl = url;
+          setImmediate(() => fetchRes.emit("error", E2));
+          return fetchRes;
+        }
+      } else {
+        body = Buffer.from(options.body.toString().trim());
+      }
+      headers["Content-Type"] = options.contentType || "application/x-www-form-urlencoded";
+      headers["Content-Length"] = body.length;
+    }
+    method = (options.method || "").toString().trim().toUpperCase() || "POST";
+  }
+  let req;
+  const reqOptions = {
+    method,
+    host: parsed.hostname,
+    path: parsed.path,
+    port: fetchPort(parsed),
+    headers,
+    // Validate TLS certificates by default. Callers that genuinely need to
+    // reach a self-signed/internal host opt out explicitly with
+    // options.tls = { rejectUnauthorized: false }.
+    rejectUnauthorized: true,
+    agent: false
+  };
+  if (options.tls) {
+    Object.keys(options.tls).forEach((key) => {
+      if (TLS_OPTION_KEYS.includes(key)) {
+        reqOptions[key] = options.tls[key];
+      }
+    });
+  }
+  if (parsed.protocol === "https:" && parsed.hostname && parsed.hostname !== reqOptions.host && !net3.isIP(parsed.hostname) && !reqOptions.servername) {
+    reqOptions.servername = parsed.hostname;
+  }
   try {
-    const j = JSON.parse(fs2.readFileSync(file, "utf8"));
-    return j && typeof j === "object" ? j : null;
-  } catch {
+    req = handler.request(reqOptions);
+  } catch (E2) {
+    finished3 = true;
+    setImmediate(() => {
+      setFetchCode(E2);
+      E2.sourceUrl = url;
+      fetchRes.emit("error", E2);
+    });
+    return fetchRes;
+  }
+  let deadlineTimer;
+  const clearDeadline = () => {
+    if (deadlineTimer) {
+      clearTimeout(deadlineTimer);
+      deadlineTimer = void 0;
+    }
+  };
+  const fail = (err2, sourceUrl = url) => {
+    if (finished3) {
+      return;
+    }
+    finished3 = true;
+    clearDeadline();
+    setFetchCode(err2);
+    err2.sourceUrl = sourceUrl;
+    fetchRes.emit("error", err2);
+    req.abort();
+  };
+  const timeout = typeof options.timeout === "number" && options.timeout >= 0 ? options.timeout : DEFAULT_TIMEOUT;
+  if (timeout) {
+    req.setTimeout(timeout, () => fail(new Error("Request Timeout")));
+  }
+  if (options.deadline) {
+    deadlineTimer = setTimeout(() => fail(new Error("Request exceeded the allowed " + options.maxTime + " ms")), Math.max(options.deadline - Date.now(), 1));
+    deadlineTimer.unref();
+  }
+  req.on("error", (err2) => fail(err2));
+  fetchRes.once("close", () => {
+    clearDeadline();
+    if (finished3 || fetchRes.readableEnded) {
+      return;
+    }
+    finished3 = true;
+    req.destroy();
+  });
+  req.on("response", (res) => {
+    let inflate;
+    if (finished3) {
+      return;
+    }
+    switch (res.headers["content-encoding"]) {
+      case "gzip":
+      case "deflate":
+        inflate = zlib.createUnzip();
+        break;
+    }
+    if (res.headers["set-cookie"]) {
+      [].concat(res.headers["set-cookie"] || []).forEach((cookie) => {
+        options.cookies.set(cookie, url);
+      });
+    }
+    if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+      options.redirects++;
+      if (options.redirects > options.maxRedirects) {
+        return fail(new Error("Maximum redirect count exceeded"));
+      }
+      options.method = "GET";
+      options.body = false;
+      let redirectUrl;
+      try {
+        redirectUrl = resolve(url, res.headers.location);
+      } catch (_err) {
+        redirectUrl = res.headers.location;
+      }
+      const redirectParsed = parseFetchUrl(redirectUrl);
+      if (!redirectParsed) {
+        return fail(new Error("Unsupported protocol for URL " + redirectUrl), redirectUrl);
+      }
+      const crossOrigin = redirectParsed.protocol !== parsed.protocol || redirectParsed.hostname !== parsed.hostname || fetchPort(redirectParsed) !== fetchPort(parsed);
+      if (options.headers && crossOrigin) {
+        const sensitive = ["authorization", "cookie", "proxy-authorization"];
+        Object.keys(options.headers).forEach((key) => {
+          if (sensitive.includes(key.toLowerCase().trim())) {
+            delete options.headers[key];
+          }
+        });
+      }
+      finished3 = true;
+      clearDeadline();
+      res.resume();
+      req.abort();
+      return nmfetch(redirectUrl, options);
+    }
+    fetchRes.statusCode = res.statusCode;
+    fetchRes.headers = res.headers;
+    if (res.statusCode >= 300 && !options.allowErrorResponse) {
+      return fail(new Error("Invalid status code " + res.statusCode));
+    }
+    res.on("error", (err2) => fail(err2));
+    res.once("end", () => clearDeadline());
+    const maxBytes = typeof options.maxBytes === "number" && options.maxBytes > 0 ? options.maxBytes : DEFAULT_MAX_BYTES;
+    const source = inflate || res;
+    let received = 0;
+    source.on("data", (chunk) => {
+      received += chunk.length;
+      if (received <= maxBytes || finished3) {
+        return;
+      }
+      source.unpipe(fetchRes);
+      fail(new Error("Response size exceeds the allowed " + maxBytes + " bytes"));
+    });
+    if (inflate) {
+      res.pipe(inflate).pipe(fetchRes);
+      inflate.on("error", (err2) => fail(err2));
+    } else {
+      res.pipe(fetchRes);
+    }
+  });
+  setImmediate(() => {
+    if (body) {
+      try {
+        if (typeof body.pipe === "function") {
+          return body.pipe(req);
+        }
+        req.write(body);
+      } catch (err2) {
+        return fail(err2);
+      }
+    }
+    req.end();
+  });
+  return fetchRes;
+}
+nmfetch.Cookies = cookies_default;
+nmfetch.DEFAULT_TIMEOUT = DEFAULT_TIMEOUT;
+nmfetch.DEFAULT_MAX_TIME = DEFAULT_MAX_TIME;
+var fetch_default = nmfetch;
+
+// node_modules/nodemailer/dist/esm/shared/index.js
+import dns from "node:dns";
+import net4 from "node:net";
+import os2 from "node:os";
+import { finished } from "node:stream";
+var DNS_TTL = 5 * 60 * 1e3;
+var CACHE_CLEANUP_INTERVAL = 30 * 1e3;
+var MAX_CACHE_SIZE = 1e3;
+var lastCacheCleanup = 0;
+var networkInterfaces;
+var networkInterfacesRead = false;
+var _readNetworkInterfaces = () => {
+  if (!networkInterfacesRead) {
+    networkInterfacesRead = true;
+    try {
+      networkInterfaces = os2.networkInterfaces();
+    } catch (_err) {
+    }
+  }
+  return networkInterfaces;
+};
+var isFamilySupported = (family, allowInternal) => {
+  const addresses = Object.values(_readNetworkInterfaces() || {}).flat();
+  if (!addresses.length) {
+    return true;
+  }
+  return addresses.filter((i) => !i.internal || allowInternal).some((i) => i.family === "IPv" + family || i.family === family);
+};
+var resolve2 = (family, hostname, options, callback) => {
+  options = options || {};
+  if (!isFamilySupported(family, options.allowInternalNetworkInterfaces)) {
+    callback(null, []);
     return null;
   }
-}
-function writeAtomic(file, db) {
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs2.writeFileSync(tmp, JSON.stringify(db), { mode: 384 });
-  fs2.renameSync(tmp, file);
-}
-var emptyDb = () => ({ schemaVersion: 0, accessVersion: 1, secret: null, users: [], roles: [], audit: [], activations: [] });
-var nowIso = () => (/* @__PURE__ */ new Date()).toISOString();
-var OLD_MODULE_OF = (id) => {
-  const [pre, action] = String(id).split(".");
-  if (pre === "invoices") return ["invoices_collected", "invoices_uncollected"];
-  if (pre === "collection") return ["invoices_uncollected"];
-  if (pre === "reports") return ["smart_reports"];
-  if (pre === "sources" || pre === "data" && action === "upload") return ["data_sources"];
-  if (pre === "roles" || pre === "audit") return ["roles"];
-  if (["dashboard", "exclusions", "contracts", "enforcement", "planning", "decisions", "metrics", "users"].includes(pre)) return [pre];
-  return [];
-};
-var OLD_WRITE_ACTIONS = /* @__PURE__ */ new Set(["upload", "manage", "review", "followup", "update"]);
-var OLD_WRITE_PERMS = { exclusions: ["exclusions.upload", "exclusions.manage"], enforcement: ["enforcement.upload", "enforcement.review"], planning: ["planning.update"], decisions: ["decisions.followup"], data_sources: ["data.upload"], users: ["users.manage"], roles: ["roles.manage"] };
-var OLD_STARTER_NAMES = { "role-system-admin": "System Administrator", "role-collection": "Collection Officer", "role-auditor": "Read-only Auditor", "role-financial": "Financial Manager / Analyst", "role-enforcement": "Enforcement Reviewer" };
-function mapOldRole(role) {
-  const perms = Array.isArray(role.permissions) ? role.permissions : [];
-  const mods = /* @__PURE__ */ new Set();
-  for (const p of perms) for (const m of OLD_MODULE_OF(p)) mods.add(m);
-  const readOnly = !perms.some((p) => OLD_WRITE_ACTIONS.has(String(p).split(".")[1]));
-  const widened = readOnly ? [] : [...mods].filter((m) => OLD_WRITE_PERMS[m] && !OLD_WRITE_PERMS[m].some((p) => perms.includes(p)));
-  return { modules: normalizeModules([...mods]), readOnly, widened: normalizeModules(widened) };
-}
-var SCOPE_TEXT = (s) => {
-  const n = normalizeGeoScope(s);
-  return n.all ? "all" : `${n.grants.length} Amanah grant(s)${n.nonMunicipal ? " + non-municipal" : ""}`;
-};
-function migrateToSimplified(db, now) {
-  let changed = false;
-  const summary3 = { roles: [], users: [], dropped: [], widened: {} };
-  for (const r of db.roles) {
-    if (Array.isArray(r.modules) && !Array.isArray(r.permissions)) {
-      if (typeof r.readOnly !== "boolean") {
-        r.readOnly = false;
-        changed = true;
+  const dnsResolver = dns.Resolver ? new dns.Resolver(options) : dns;
+  dnsResolver["resolve" + family](hostname, (err2, addresses) => {
+    if (err2) {
+      switch (err2.code) {
+        case dns.NODATA:
+        case dns.NOTFOUND:
+        case dns.NOTIMP:
+        case dns.SERVFAIL:
+        case dns.CONNREFUSED:
+        case dns.REFUSED:
+        case "EAI_AGAIN":
+          return callback(null, []);
       }
-      continue;
+      return callback(err2);
     }
-    const m = mapOldRole(r);
-    const starter = STARTER_ROLES.find((s) => s.id === r.id);
-    r.modules = m.modules;
-    r.readOnly = r.protected ? false : m.readOnly;
-    delete r.permissions;
-    if (starter && r.starter && r.nameEn === OLD_STARTER_NAMES[r.id]) {
-      r.nameAr = starter.nameAr;
-      r.nameEn = starter.nameEn;
-      r.descriptionAr = starter.descriptionAr;
-      r.descriptionEn = starter.descriptionEn;
-    }
-    r.updatedAt = now;
-    changed = true;
-    summary3.roles.push({ id: r.id, modules: r.modules.length, readOnly: r.readOnly });
-    if (m.widened.length && !r.readOnly) summary3.widened[r.id] = m.widened;
+    return callback(null, Array.isArray(addresses) ? addresses : [].concat(addresses || []));
+  });
+  return dns.Resolver ? dnsResolver : null;
+};
+var dnsCache = /* @__PURE__ */ new Map();
+var formatDNSValue = (value, extra) => {
+  if (!value) {
+    return Object.assign({}, extra || {});
   }
-  for (const u of db.users) {
-    if (!Array.isArray(u.assignments)) {
-      if (u.roleId === void 0) {
-        u.roleId = null;
-        u.scope = EMPTY_SCOPE;
-        changed = true;
+  const addresses = value.addresses || [];
+  const host = addresses.length > 0 ? addresses[Math.floor(Math.random() * addresses.length)] : null;
+  return Object.assign({
+    host,
+    // Include all addresses for connection fallback support
+    _addresses: addresses
+  }, extra || {});
+};
+var resolveHostname = (options, callback) => {
+  options = options || {};
+  if (!options.host && options.servername) {
+    options.host = options.servername;
+  }
+  if (!options.host || net4.isIP(options.host)) {
+    const value = {
+      addresses: [options.host]
+    };
+    return callback(null, formatDNSValue(value, {
+      servername: options.servername || false,
+      cached: false
+    }));
+  }
+  const host = options.host;
+  const servername = options.servername || host;
+  let cached2;
+  if (dnsCache.has(options.host)) {
+    cached2 = dnsCache.get(options.host);
+    const now = Date.now();
+    if (now - lastCacheCleanup > CACHE_CLEANUP_INTERVAL) {
+      lastCacheCleanup = now;
+      for (const [host2, entry] of dnsCache.entries()) {
+        if (entry.expires && entry.expires < now) {
+          dnsCache.delete(host2);
+        }
       }
-      continue;
+      if (dnsCache.size > MAX_CACHE_SIZE) {
+        const toDelete = Math.floor(MAX_CACHE_SIZE * 0.1);
+        const keys = Array.from(dnsCache.keys()).slice(0, toDelete);
+        keys.forEach((key) => dnsCache.delete(key));
+      }
     }
-    const first = u.assignments[0];
-    const dropped = u.assignments.slice(1);
-    u.roleId = first ? first.roleId : null;
-    u.scope = first ? normalizeGeoScope(first.scope) : EMPTY_SCOPE;
-    delete u.assignments;
-    if (dropped.length) {
-      u.tokenVersion = (u.tokenVersion || 1) + 1;
-      db.audit.push({
-        id: randomId("aud"),
-        at: now,
-        actorId: "migration",
-        actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
-        actorNameEn: "System migration",
-        action: "migration",
-        targetType: "user",
-        targetId: u.id,
-        summary: `\u062A\u0631\u062D\u064A\u0644 ${u.username} \u0625\u0644\u0649 \u062F\u0648\u0631 \u0648\u0627\u062D\u062F \u0648\u0646\u0637\u0627\u0642 \u0648\u0627\u062D\u062F: \u0627\u062D\u062A\u064F\u0641\u0638 \u0628\u0627\u0644\u0623\u0648\u0644 \u0648\u0623\u064F\u0633\u0642\u0637 ${dropped.length}`,
-        summaryEn: `${u.username} migrated to ONE role and ONE scope: the first assignment kept, ${dropped.length} dropped`,
-        before: { assignments: [first, ...dropped].map((a) => ({ roleId: a.roleId, scope: SCOPE_TEXT(a.scope) })) },
-        after: { roleId: u.roleId, scope: SCOPE_TEXT(u.scope), dropped: dropped.map((a) => ({ roleId: a.roleId, scope: SCOPE_TEXT(a.scope) })) }
+    if (!cached2.expires || cached2.expires >= now) {
+      return callback(null, formatDNSValue(cached2.value, {
+        servername,
+        cached: true
+      }));
+    }
+  }
+  let responded = false;
+  let deadline;
+  const respond = (err2, result) => {
+    if (responded) {
+      return;
+    }
+    responded = true;
+    clearTimeout(deadline);
+    callback(err2, result);
+  };
+  const respondCached = (error2) => {
+    if (!cached2) {
+      return false;
+    }
+    dnsCache.set(host, {
+      value: cached2.value,
+      expires: Date.now() + (options.dnsTtl || DNS_TTL)
+    });
+    respond(null, formatDNSValue(cached2.value, {
+      servername,
+      cached: true,
+      error: error2
+    }));
+    return true;
+  };
+  const resolvers = [];
+  const timeout = Number(options.timeout) || 0;
+  if (timeout > 0) {
+    deadline = setTimeout(() => {
+      for (const resolver of resolvers) {
+        if (typeof resolver.cancel === "function") {
+          resolver.cancel();
+        }
+      }
+      const err2 = new Error("DNS lookup for " + host + " timed out");
+      err2.code = dns.TIMEOUT;
+      if (!respondCached(err2)) {
+        respond(err2);
+      }
+    }, timeout);
+  }
+  let ipv4Addresses = [];
+  let ipv6Addresses = [];
+  let ipv4Error = null;
+  let ipv6Error = null;
+  let pending = 2;
+  const onResolved = () => {
+    if (--pending || responded) {
+      return;
+    }
+    const allAddresses = ipv4Addresses.concat(ipv6Addresses);
+    if (allAddresses.length) {
+      const value = {
+        addresses: allAddresses
+      };
+      dnsCache.set(host, {
+        value,
+        expires: Date.now() + (options.dnsTtl || DNS_TTL)
       });
-      summary3.dropped.push(u.username);
+      return respond(null, formatDNSValue(value, {
+        servername,
+        cached: false
+      }));
     }
-    u.updatedAt = now;
-    summary3.users.push(u.username);
-    changed = true;
+    if (ipv4Error && ipv6Error && respondCached(ipv4Error)) {
+      return;
+    }
+    try {
+      dns.lookup(host, { all: true }, (err2, addresses) => {
+        if (err2) {
+          if (respondCached(err2)) {
+            return;
+          }
+          return respond(err2);
+        }
+        const supportedAddresses = addresses ? addresses.filter((addr) => isFamilySupported(addr.family)).map((addr) => addr.address) : [];
+        if (addresses && addresses.length && !supportedAddresses.length) {
+          console.warn(`Failed to resolve IPv${addresses[0].family} addresses with current network`);
+        }
+        if (!supportedAddresses.length && cached2) {
+          return respond(null, formatDNSValue(cached2.value, {
+            servername,
+            cached: true
+          }));
+        }
+        const value = {
+          addresses: supportedAddresses.length ? supportedAddresses : [host]
+        };
+        dnsCache.set(host, {
+          value,
+          expires: Date.now() + (options.dnsTtl || DNS_TTL)
+        });
+        return respond(null, formatDNSValue(value, {
+          servername,
+          cached: false
+        }));
+      });
+    } catch (lookupErr) {
+      if (respondCached(lookupErr)) {
+        return;
+      }
+      return respond(ipv4Error || ipv6Error || lookupErr);
+    }
+  };
+  for (const family of [4, 6]) {
+    const resolver = resolve2(family, host, options, (err2, addresses) => {
+      if (family === 4) {
+        ipv4Error = err2;
+        ipv4Addresses = addresses || [];
+      } else {
+        ipv6Error = err2;
+        ipv6Addresses = addresses || [];
+      }
+      onResolved();
+    });
+    if (resolver) {
+      resolvers.push(resolver);
+    }
   }
-  if (changed) db.audit.push({
-    id: randomId("aud"),
-    at: now,
-    actorId: "migration",
-    actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
-    actorNameEn: "System migration",
-    action: "migration",
-    targetType: "session",
-    targetId: "schema-v2",
-    summary: `\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0647\u0648\u064A\u0629 \u0625\u0644\u0649 \u0627\u0644\u0646\u0645\u0648\u0630\u062C \u0627\u0644\u0645\u0628\u0633\u0651\u0637 (\u0627\u0644\u0625\u0635\u062F\u0627\u0631 2): ${summary3.roles.length} \u0623\u062F\u0648\u0627\u0631\u060C ${summary3.users.length} \u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646\u060C ${summary3.dropped.length} \u0641\u0642\u062F\u0648\u0627 \u0625\u0633\u0646\u0627\u062F\u064B\u0627 \u0625\u0636\u0627\u0641\u064A\u064B\u0627`,
-    summaryEn: `Identity migrated to the simplified model (schema 2): ${summary3.roles.length} roles, ${summary3.users.length} users, ${summary3.dropped.length} lost extra assignments`,
-    after: { roles: summary3.roles, users: summary3.users, usersWithDroppedAssignments: summary3.dropped, rolesWithNewWritePower: summary3.widened }
+};
+var parseConnectionUrl = (str3) => {
+  str3 = str3 || "";
+  const options = {};
+  const url = parse(str3, true);
+  switch (url.protocol) {
+    case "smtp:":
+      options.secure = false;
+      break;
+    case "smtps:":
+      options.secure = true;
+      break;
+    case "direct:":
+      options.direct = true;
+      break;
+  }
+  if (!isNaN(url.port) && Number(url.port)) {
+    options.port = Number(url.port);
+  }
+  if (url.hostname) {
+    options.host = url.hostname;
+  }
+  if (url.username || url.password) {
+    options.auth = {
+      user: url.username || "",
+      pass: url.password || ""
+    };
+  }
+  Object.keys(url.query || {}).forEach((key) => {
+    let obj = options;
+    let lKey = key;
+    let value = url.query[key];
+    if (!isNaN(value)) {
+      value = Number(value);
+    }
+    switch (value) {
+      case "true":
+        value = true;
+        break;
+      case "false":
+        value = false;
+        break;
+    }
+    if (key.indexOf("tls.") === 0) {
+      lKey = key.substr(4);
+      if (!options.tls) {
+        options.tls = {};
+      }
+      obj = options.tls;
+    } else if (key.indexOf(".") >= 0) {
+      return;
+    }
+    if (!isProtoKey(lKey) && !(lKey in obj)) {
+      obj[lKey] = value;
+    }
   });
-  return changed;
+  return options;
+};
+var _logFunc = (logger, level, defaults, data, message, ...args) => {
+  const entry = Object.assign({}, defaults || {}, data || {});
+  delete entry.level;
+  let logLevel = level;
+  if (typeof logger[logLevel] !== "function") {
+    logLevel = ["info", "debug", "log", "trace", "warn", "error"].find((name2) => typeof logger[name2] === "function");
+  }
+  if (logLevel) {
+    logger[logLevel](entry, message, ...args);
+  }
+};
+var getLogger = (options, defaults) => {
+  options = options || {};
+  const response = {};
+  const levels = ["trace", "debug", "info", "warn", "error", "fatal"];
+  if (!options.logger) {
+    levels.forEach((level) => {
+      response[level] = () => false;
+    });
+    return response;
+  }
+  const logger = options.logger === true ? createDefaultLogger(levels) : options.logger;
+  levels.forEach((level) => {
+    response[level] = (...args) => {
+      const data = typeof args[0] === "string" ? void 0 : args.shift();
+      _logFunc(logger, level, defaults, data, ...args);
+    };
+  });
+  return response;
+};
+var callbackPromise = (resolve3, reject) => function(...args) {
+  const err2 = args.shift();
+  if (err2) {
+    reject(err2);
+  } else {
+    resolve3(...args);
+  }
+};
+var parseDataURI = (uri) => {
+  if (typeof uri !== "string") {
+    return null;
+  }
+  if (!uri.startsWith("data:")) {
+    return null;
+  }
+  const commaPos = uri.indexOf(",");
+  if (commaPos === -1) {
+    return null;
+  }
+  const data = uri.substring(commaPos + 1);
+  const metaStr = uri.substring("data:".length, commaPos);
+  let encoding;
+  const metaEntries = metaStr.split(";");
+  if (metaEntries.length > 0) {
+    const lastEntry = metaEntries[metaEntries.length - 1].toLowerCase().trim();
+    if (["base64", "utf8", "utf-8"].includes(lastEntry) && lastEntry.indexOf("=") === -1) {
+      encoding = lastEntry;
+      metaEntries.pop();
+    }
+  }
+  const contentType = metaEntries.length > 0 ? metaEntries.shift() : "application/octet-stream";
+  const params = {};
+  for (let i = 0; i < metaEntries.length; i++) {
+    const entry = metaEntries[i];
+    const sepPos = entry.indexOf("=");
+    if (sepPos > 0) {
+      const key = entry.substring(0, sepPos).trim();
+      const value = entry.substring(sepPos + 1).trim();
+      if (key && !isProtoKey(key)) {
+        params[key] = value;
+      }
+    }
+  }
+  let bufferData;
+  try {
+    if (encoding === "base64") {
+      bufferData = Buffer.from(data, "base64");
+    } else {
+      try {
+        bufferData = Buffer.from(decodeURIComponent(data));
+      } catch (_decodeError) {
+        bufferData = Buffer.from(data);
+      }
+    }
+  } catch (_bufferError) {
+    bufferData = Buffer.alloc(0);
+  }
+  return {
+    data: bufferData,
+    encoding: encoding || null,
+    contentType: contentType || "application/octet-stream",
+    params
+  };
+};
+function resolveContent(data, key, options, callback) {
+  if (!callback && typeof options === "function") {
+    callback = options;
+    options = false;
+  }
+  options = options || {};
+  let promise;
+  if (!callback) {
+    promise = new Promise((resolve3, reject) => {
+      callback = callbackPromise(resolve3, reject);
+    });
+  }
+  resolveContentValue(data, key, options, callback);
+  return promise;
 }
-var OLD_DEMO_NAMES = { id: "usr-demo", nameAr: "\u0637\u0627\u0631\u0642", nameEn: "Li Fangjun" };
-var hasOldDemoName = (u) => u && u.id === OLD_DEMO_NAMES.id && u.nameAr === OLD_DEMO_NAMES.nameAr && u.nameEn === OLD_DEMO_NAMES.nameEn;
-var needsIdentityNameFix = (db) => Array.isArray(db && db.users) && db.users.some(hasOldDemoName);
-function fixIdentityNames(db, now) {
-  const fixed = db.users.filter(hasOldDemoName);
-  if (!fixed.length) return false;
-  for (const u of fixed) {
-    u.nameAr = u.nameEn;
-    u.avatar = "LF";
-    u.updatedAt = now;
+function resolveContentValue(data, key, options, callback) {
+  let content = data && data[key] && data[key].content || data[key];
+  const encoding = (typeof data[key] === "object" && data[key].encoding || "utf8").toString().toLowerCase().replace(/[-_\s]/g, "");
+  if (!content) {
+    return callback(null, content);
   }
-  db.audit.push({
-    id: randomId("aud"),
-    at: now,
-    actorId: "migration",
-    actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
-    actorNameEn: "System migration",
-    action: "migration",
-    targetType: "user",
-    targetId: fixed[0].id,
-    summary: "\u062A\u0648\u062D\u064A\u062F \u0627\u0633\u0645 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u062C\u0631\u064A\u0628\u064A: \u0627\u0633\u0645 \u0645\u0639\u062A\u0645\u062F \u0648\u0627\u062D\u062F (Li Fangjun) \u064A\u0638\u0647\u0631 \u0628\u0627\u0644\u0639\u0631\u0628\u064A\u0629 \u0648\u0627\u0644\u0625\u0646\u062C\u0644\u064A\u0632\u064A\u0629 \u0628\u062F\u0644 \u0627\u0633\u0645\u064A\u0646 \u0645\u062E\u062A\u0644\u0641\u064A\u0646",
-    summaryEn: "Demo account name unified: ONE verified display name (Li Fangjun) is shown in Arabic and English instead of two different names",
-    before: { nameAr: OLD_DEMO_NAMES.nameAr, nameEn: OLD_DEMO_NAMES.nameEn },
-    after: { nameAr: "Li Fangjun", nameEn: "Li Fangjun" }
+  if (typeof content === "object") {
+    if (typeof content.pipe === "function") {
+      return resolveStream(content, (err2, value) => {
+        if (err2) {
+          return callback(err2);
+        }
+        if (data[key].content) {
+          data[key].content = value;
+        } else {
+          data[key] = value;
+        }
+        callback(null, value);
+      });
+    } else if (/^data:/i.test(content.path || content.href)) {
+      const parsedDataUri = parseDataURI(content.path || content.href);
+      return callback(null, parsedDataUri && parsedDataUri.data ? parsedDataUri.data : Buffer.alloc(0));
+    } else if (content.href || /^https?:\/\//i.test(content.path)) {
+      const url = content.href || content.path;
+      if (options.disableUrlAccess) {
+        setImmediate(() => {
+          const err2 = new Error("Url access rejected for " + url);
+          err2.code = EURLACCESS;
+          callback(err2);
+        });
+        return;
+      }
+      return resolveStream(fetch_default(url, { headers: content.httpHeaders, tls: content.tls }), callback);
+    } else if (content.path) {
+      if (options.disableFileAccess) {
+        setImmediate(() => {
+          const err2 = new Error("File access rejected for " + content.path);
+          err2.code = EFILEACCESS;
+          callback(err2);
+        });
+        return;
+      }
+      return resolveStream(fs3.createReadStream(content.path), callback);
+    }
+  }
+  if (typeof data[key].content === "string" && !["utf8", "usascii", "ascii"].includes(encoding)) {
+    content = Buffer.from(data[key].content, encoding);
+  }
+  setImmediate(() => callback(null, content));
+}
+var assign = function(...args) {
+  const target = args.shift() || {};
+  args.forEach((source) => {
+    Object.keys(source || {}).forEach((key) => {
+      if (isProtoKey(key)) {
+        return;
+      }
+      if (["tls", "auth"].includes(key) && source[key] && typeof source[key] === "object") {
+        target[key] = copyOwnKeys(target[key] || {}, source[key]);
+      } else {
+        target[key] = source[key];
+      }
+    });
   });
+  return target;
+};
+var encodeXText = (str3) => {
+  if (!/[^\x21-\x2A\x2C-\x3C\x3E-\x7E]/.test(str3)) {
+    return str3;
+  }
+  const buf = Buffer.from(str3);
+  let result = "";
+  for (let i = 0, len = buf.length; i < len; i++) {
+    const c = buf[i];
+    if (c < 33 || c > 126 || c === 43 || c === 61) {
+      result += "+" + (c < 16 ? "0" : "") + c.toString(16).toUpperCase();
+    } else {
+      result += String.fromCharCode(c);
+    }
+  }
+  return result;
+};
+var streamErrors = /* @__PURE__ */ new WeakMap();
+function recordStreamErrors(stream) {
+  stream.on("error", (err2) => {
+    if (!streamErrors.has(stream)) {
+      streamErrors.set(stream, err2);
+    }
+  });
+}
+function destroyStream(value) {
+  const stream = value;
+  if (stream && typeof stream.pipe === "function" && typeof stream.destroy === "function" && !stream.destroyed) {
+    stream.destroy();
+  }
+}
+function unreadableStreamError(stream) {
+  const err2 = streamErrors.get(stream) || stream.errored;
+  if (err2) {
+    return err2;
+  }
+  if (stream.readableEnded || stream.destroyed) {
+    const unreadable = new Error("Content stream was already read or destroyed");
+    unreadable.code = ESTREAM;
+    return unreadable;
+  }
+  return null;
+}
+function resolveStream(stream, callback) {
+  let responded = false;
+  const respond = (err2, value) => {
+    if (responded) {
+      return;
+    }
+    responded = true;
+    callback(err2, value);
+  };
+  const unreadable = unreadableStreamError(stream);
+  if (unreadable) {
+    stream.on("error", () => false);
+    setImmediate(() => respond(unreadable));
+    return;
+  }
+  const chunks = [];
+  let chunklen = 0;
+  stream.on("data", (chunk) => {
+    if (typeof chunk === "string") {
+      chunk = Buffer.from(chunk);
+    }
+    chunks.push(chunk);
+    chunklen += chunk.length;
+  });
+  finished(stream, { writable: false }, (err2) => {
+    if (err2) {
+      return respond(err2);
+    }
+    let value;
+    try {
+      value = Buffer.concat(chunks, chunklen);
+    } catch (E2) {
+      return respond(E2);
+    }
+    respond(null, value);
+  });
+}
+function createDefaultLogger(levels) {
+  const levelMaxLen = levels.reduce((max, level) => Math.max(max, level.length), 0);
+  const levelNames = /* @__PURE__ */ new Map();
+  levels.forEach((level) => {
+    let levelName = level.toUpperCase();
+    if (levelName.length < levelMaxLen) {
+      levelName += " ".repeat(levelMaxLen - levelName.length);
+    }
+    levelNames.set(level, levelName);
+  });
+  const print = (level, entry, message, ...args) => {
+    let prefix = "";
+    if (entry) {
+      if (entry.tnx === "server") {
+        prefix = "S: ";
+      } else if (entry.tnx === "client") {
+        prefix = "C: ";
+      }
+      if (entry.sid) {
+        prefix = "[" + entry.sid + "] " + prefix;
+      }
+      if (entry.cid) {
+        prefix = "[#" + entry.cid + "] " + prefix;
+      }
+    }
+    message = util.format(message, ...args);
+    message.split(/\r?\n/).forEach((line) => {
+      console.log("[%s] %s %s", (/* @__PURE__ */ new Date()).toISOString().substr(0, 19).replace(/T/, " "), levelNames.get(level), prefix + line);
+    });
+  };
+  const logger = {};
+  levels.forEach((level) => {
+    logger[level] = print.bind(null, level);
+  });
+  return logger;
+}
+
+// node_modules/nodemailer/dist/esm/mime-funcs/mime-types.js
+import path3 from "node:path";
+var defaultMimeType = "application/octet-stream";
+var defaultExtension = "bin";
+var mimeTypes = /* @__PURE__ */ new Map([
+  ["application/acad", "dwg"],
+  ["application/applixware", "aw"],
+  ["application/arj", "arj"],
+  ["application/atom+xml", "xml"],
+  ["application/atomcat+xml", "atomcat"],
+  ["application/atomsvc+xml", "atomsvc"],
+  ["application/base64", ["mm", "mme"]],
+  ["application/binhex", "hqx"],
+  ["application/binhex4", "hqx"],
+  ["application/book", ["book", "boo"]],
+  ["application/ccxml+xml,", "ccxml"],
+  ["application/cdf", "cdf"],
+  ["application/cdmi-capability", "cdmia"],
+  ["application/cdmi-container", "cdmic"],
+  ["application/cdmi-domain", "cdmid"],
+  ["application/cdmi-object", "cdmio"],
+  ["application/cdmi-queue", "cdmiq"],
+  ["application/clariscad", "ccad"],
+  ["application/commonground", "dp"],
+  ["application/cu-seeme", "cu"],
+  ["application/davmount+xml", "davmount"],
+  ["application/drafting", "drw"],
+  ["application/dsptype", "tsp"],
+  ["application/dssc+der", "dssc"],
+  ["application/dssc+xml", "xdssc"],
+  ["application/dxf", "dxf"],
+  ["application/ecmascript", ["js", "es"]],
+  ["application/emma+xml", "emma"],
+  ["application/envoy", "evy"],
+  ["application/epub+zip", "epub"],
+  ["application/excel", ["xls", "xl", "xla", "xlb", "xlc", "xld", "xlk", "xll", "xlm", "xlt", "xlv", "xlw"]],
+  ["application/exi", "exi"],
+  ["application/font-tdpfr", "pfr"],
+  ["application/fractals", "fif"],
+  ["application/freeloader", "frl"],
+  ["application/futuresplash", "spl"],
+  ["application/geo+json", "geojson"],
+  ["application/gnutar", "tgz"],
+  ["application/groupwise", "vew"],
+  ["application/hlp", "hlp"],
+  ["application/hta", "hta"],
+  ["application/hyperstudio", "stk"],
+  ["application/i-deas", "unv"],
+  ["application/iges", ["iges", "igs"]],
+  ["application/inf", "inf"],
+  ["application/internet-property-stream", "acx"],
+  ["application/ipfix", "ipfix"],
+  ["application/java", "class"],
+  ["application/java-archive", "jar"],
+  ["application/java-byte-code", "class"],
+  ["application/java-serialized-object", "ser"],
+  ["application/java-vm", "class"],
+  ["application/javascript", "js"],
+  ["application/json", "json"],
+  ["application/lha", "lha"],
+  ["application/lzx", "lzx"],
+  ["application/mac-binary", "bin"],
+  ["application/mac-binhex", "hqx"],
+  ["application/mac-binhex40", "hqx"],
+  ["application/mac-compactpro", "cpt"],
+  ["application/macbinary", "bin"],
+  ["application/mads+xml", "mads"],
+  ["application/marc", "mrc"],
+  ["application/marcxml+xml", "mrcx"],
+  ["application/mathematica", "ma"],
+  ["application/mathml+xml", "mathml"],
+  ["application/mbedlet", "mbd"],
+  ["application/mbox", "mbox"],
+  ["application/mcad", "mcd"],
+  ["application/mediaservercontrol+xml", "mscml"],
+  ["application/metalink4+xml", "meta4"],
+  ["application/mets+xml", "mets"],
+  ["application/mime", "aps"],
+  ["application/mods+xml", "mods"],
+  ["application/mp21", "m21"],
+  ["application/mp4", "mp4"],
+  ["application/mspowerpoint", ["ppt", "pot", "pps", "ppz"]],
+  ["application/msword", ["doc", "dot", "w6w", "wiz", "word"]],
+  ["application/mswrite", "wri"],
+  ["application/mxf", "mxf"],
+  ["application/netmc", "mcp"],
+  ["application/octet-stream", ["*"]],
+  ["application/oda", "oda"],
+  ["application/oebps-package+xml", "opf"],
+  ["application/ogg", "ogx"],
+  ["application/olescript", "axs"],
+  ["application/onenote", "onetoc"],
+  ["application/patch-ops-error+xml", "xer"],
+  ["application/pdf", "pdf"],
+  ["application/pgp-encrypted", "asc"],
+  ["application/pgp-signature", "pgp"],
+  ["application/pics-rules", "prf"],
+  ["application/pkcs-12", "p12"],
+  ["application/pkcs-crl", "crl"],
+  ["application/pkcs10", "p10"],
+  ["application/pkcs7-mime", ["p7c", "p7m"]],
+  ["application/pkcs7-signature", "p7s"],
+  ["application/pkcs8", "p8"],
+  ["application/pkix-attr-cert", "ac"],
+  ["application/pkix-cert", ["cer", "crt"]],
+  ["application/pkix-crl", "crl"],
+  ["application/pkix-pkipath", "pkipath"],
+  ["application/pkixcmp", "pki"],
+  ["application/plain", "text"],
+  ["application/pls+xml", "pls"],
+  ["application/postscript", ["ps", "ai", "eps"]],
+  ["application/powerpoint", "ppt"],
+  ["application/pro_eng", ["part", "prt"]],
+  ["application/prs.cww", "cww"],
+  ["application/pskc+xml", "pskcxml"],
+  ["application/rdf+xml", "rdf"],
+  ["application/reginfo+xml", "rif"],
+  ["application/relax-ng-compact-syntax", "rnc"],
+  ["application/resource-lists+xml", "rl"],
+  ["application/resource-lists-diff+xml", "rld"],
+  ["application/ringing-tones", "rng"],
+  ["application/rls-services+xml", "rs"],
+  ["application/rsd+xml", "rsd"],
+  ["application/rss+xml", "xml"],
+  ["application/rtf", ["rtf", "rtx"]],
+  ["application/sbml+xml", "sbml"],
+  ["application/scvp-cv-request", "scq"],
+  ["application/scvp-cv-response", "scs"],
+  ["application/scvp-vp-request", "spq"],
+  ["application/scvp-vp-response", "spp"],
+  ["application/sdp", "sdp"],
+  ["application/sea", "sea"],
+  ["application/set", "set"],
+  ["application/set-payment-initiation", "setpay"],
+  ["application/set-registration-initiation", "setreg"],
+  ["application/shf+xml", "shf"],
+  ["application/sla", "stl"],
+  ["application/smil", ["smi", "smil"]],
+  ["application/smil+xml", "smi"],
+  ["application/solids", "sol"],
+  ["application/sounder", "sdr"],
+  ["application/sparql-query", "rq"],
+  ["application/sparql-results+xml", "srx"],
+  ["application/srgs", "gram"],
+  ["application/srgs+xml", "grxml"],
+  ["application/sru+xml", "sru"],
+  ["application/ssml+xml", "ssml"],
+  ["application/step", ["step", "stp"]],
+  ["application/streamingmedia", "ssm"],
+  ["application/tei+xml", "tei"],
+  ["application/thraud+xml", "tfi"],
+  ["application/timestamped-data", "tsd"],
+  ["application/toolbook", "tbk"],
+  ["application/vda", "vda"],
+  ["application/vnd.3gpp.pic-bw-large", "plb"],
+  ["application/vnd.3gpp.pic-bw-small", "psb"],
+  ["application/vnd.3gpp.pic-bw-var", "pvb"],
+  ["application/vnd.3gpp2.tcap", "tcap"],
+  ["application/vnd.3m.post-it-notes", "pwn"],
+  ["application/vnd.accpac.simply.aso", "aso"],
+  ["application/vnd.accpac.simply.imp", "imp"],
+  ["application/vnd.acucobol", "acu"],
+  ["application/vnd.acucorp", "atc"],
+  ["application/vnd.adobe.air-application-installer-package+zip", "air"],
+  ["application/vnd.adobe.fxp", "fxp"],
+  ["application/vnd.adobe.xdp+xml", "xdp"],
+  ["application/vnd.adobe.xfdf", "xfdf"],
+  ["application/vnd.ahead.space", "ahead"],
+  ["application/vnd.airzip.filesecure.azf", "azf"],
+  ["application/vnd.airzip.filesecure.azs", "azs"],
+  ["application/vnd.amazon.ebook", "azw"],
+  ["application/vnd.americandynamics.acc", "acc"],
+  ["application/vnd.amiga.ami", "ami"],
+  ["application/vnd.android.package-archive", "apk"],
+  ["application/vnd.anser-web-certificate-issue-initiation", "cii"],
+  ["application/vnd.anser-web-funds-transfer-initiation", "fti"],
+  ["application/vnd.antix.game-component", "atx"],
+  ["application/vnd.apple.installer+xml", "mpkg"],
+  ["application/vnd.apple.mpegurl", "m3u8"],
+  ["application/vnd.aristanetworks.swi", "swi"],
+  ["application/vnd.audiograph", "aep"],
+  ["application/vnd.blueice.multipass", "mpm"],
+  ["application/vnd.bmi", "bmi"],
+  ["application/vnd.businessobjects", "rep"],
+  ["application/vnd.chemdraw+xml", "cdxml"],
+  ["application/vnd.chipnuts.karaoke-mmd", "mmd"],
+  ["application/vnd.cinderella", "cdy"],
+  ["application/vnd.claymore", "cla"],
+  ["application/vnd.cloanto.rp9", "rp9"],
+  ["application/vnd.clonk.c4group", "c4g"],
+  ["application/vnd.cluetrust.cartomobile-config", "c11amc"],
+  ["application/vnd.cluetrust.cartomobile-config-pkg", "c11amz"],
+  ["application/vnd.commonspace", "csp"],
+  ["application/vnd.contact.cmsg", "cdbcmsg"],
+  ["application/vnd.cosmocaller", "cmc"],
+  ["application/vnd.crick.clicker", "clkx"],
+  ["application/vnd.crick.clicker.keyboard", "clkk"],
+  ["application/vnd.crick.clicker.palette", "clkp"],
+  ["application/vnd.crick.clicker.template", "clkt"],
+  ["application/vnd.crick.clicker.wordbank", "clkw"],
+  ["application/vnd.criticaltools.wbs+xml", "wbs"],
+  ["application/vnd.ctc-posml", "pml"],
+  ["application/vnd.cups-ppd", "ppd"],
+  ["application/vnd.curl.car", "car"],
+  ["application/vnd.curl.pcurl", "pcurl"],
+  ["application/vnd.data-vision.rdz", "rdz"],
+  ["application/vnd.denovo.fcselayout-link", "fe_launch"],
+  ["application/vnd.dna", "dna"],
+  ["application/vnd.dolby.mlp", "mlp"],
+  ["application/vnd.dpgraph", "dpg"],
+  ["application/vnd.dreamfactory", "dfac"],
+  ["application/vnd.dvb.ait", "ait"],
+  ["application/vnd.dvb.service", "svc"],
+  ["application/vnd.dynageo", "geo"],
+  ["application/vnd.ecowin.chart", "mag"],
+  ["application/vnd.enliven", "nml"],
+  ["application/vnd.epson.esf", "esf"],
+  ["application/vnd.epson.msf", "msf"],
+  ["application/vnd.epson.quickanime", "qam"],
+  ["application/vnd.epson.salt", "slt"],
+  ["application/vnd.epson.ssf", "ssf"],
+  ["application/vnd.eszigno3+xml", "es3"],
+  ["application/vnd.ezpix-album", "ez2"],
+  ["application/vnd.ezpix-package", "ez3"],
+  ["application/vnd.fdf", "fdf"],
+  ["application/vnd.fdsn.seed", "seed"],
+  ["application/vnd.flographit", "gph"],
+  ["application/vnd.fluxtime.clip", "ftc"],
+  ["application/vnd.framemaker", "fm"],
+  ["application/vnd.frogans.fnc", "fnc"],
+  ["application/vnd.frogans.ltf", "ltf"],
+  ["application/vnd.fsc.weblaunch", "fsc"],
+  ["application/vnd.fujitsu.oasys", "oas"],
+  ["application/vnd.fujitsu.oasys2", "oa2"],
+  ["application/vnd.fujitsu.oasys3", "oa3"],
+  ["application/vnd.fujitsu.oasysgp", "fg5"],
+  ["application/vnd.fujitsu.oasysprs", "bh2"],
+  ["application/vnd.fujixerox.ddd", "ddd"],
+  ["application/vnd.fujixerox.docuworks", "xdw"],
+  ["application/vnd.fujixerox.docuworks.binder", "xbd"],
+  ["application/vnd.fuzzysheet", "fzs"],
+  ["application/vnd.genomatix.tuxedo", "txd"],
+  ["application/vnd.geogebra.file", "ggb"],
+  ["application/vnd.geogebra.tool", "ggt"],
+  ["application/vnd.geometry-explorer", "gex"],
+  ["application/vnd.geonext", "gxt"],
+  ["application/vnd.geoplan", "g2w"],
+  ["application/vnd.geospace", "g3w"],
+  ["application/vnd.gmx", "gmx"],
+  ["application/vnd.google-earth.kml+xml", "kml"],
+  ["application/vnd.google-earth.kmz", "kmz"],
+  ["application/vnd.grafeq", "gqf"],
+  ["application/vnd.groove-account", "gac"],
+  ["application/vnd.groove-help", "ghf"],
+  ["application/vnd.groove-identity-message", "gim"],
+  ["application/vnd.groove-injector", "grv"],
+  ["application/vnd.groove-tool-message", "gtm"],
+  ["application/vnd.groove-tool-template", "tpl"],
+  ["application/vnd.groove-vcard", "vcg"],
+  ["application/vnd.hal+xml", "hal"],
+  ["application/vnd.handheld-entertainment+xml", "zmm"],
+  ["application/vnd.hbci", "hbci"],
+  ["application/vnd.hhe.lesson-player", "les"],
+  ["application/vnd.hp-hpgl", ["hgl", "hpg", "hpgl"]],
+  ["application/vnd.hp-hpid", "hpid"],
+  ["application/vnd.hp-hps", "hps"],
+  ["application/vnd.hp-jlyt", "jlt"],
+  ["application/vnd.hp-pcl", "pcl"],
+  ["application/vnd.hp-pclxl", "pclxl"],
+  ["application/vnd.hydrostatix.sof-data", "sfd-hdstx"],
+  ["application/vnd.hzn-3d-crossword", "x3d"],
+  ["application/vnd.ibm.minipay", "mpy"],
+  ["application/vnd.ibm.modcap", "afp"],
+  ["application/vnd.ibm.rights-management", "irm"],
+  ["application/vnd.ibm.secure-container", "sc"],
+  ["application/vnd.iccprofile", "icc"],
+  ["application/vnd.igloader", "igl"],
+  ["application/vnd.immervision-ivp", "ivp"],
+  ["application/vnd.immervision-ivu", "ivu"],
+  ["application/vnd.insors.igm", "igm"],
+  ["application/vnd.intercon.formnet", "xpw"],
+  ["application/vnd.intergeo", "i2g"],
+  ["application/vnd.intu.qbo", "qbo"],
+  ["application/vnd.intu.qfx", "qfx"],
+  ["application/vnd.ipunplugged.rcprofile", "rcprofile"],
+  ["application/vnd.irepository.package+xml", "irp"],
+  ["application/vnd.is-xpr", "xpr"],
+  ["application/vnd.isac.fcs", "fcs"],
+  ["application/vnd.jam", "jam"],
+  ["application/vnd.jcp.javame.midlet-rms", "rms"],
+  ["application/vnd.jisp", "jisp"],
+  ["application/vnd.joost.joda-archive", "joda"],
+  ["application/vnd.kahootz", "ktz"],
+  ["application/vnd.kde.karbon", "karbon"],
+  ["application/vnd.kde.kchart", "chrt"],
+  ["application/vnd.kde.kformula", "kfo"],
+  ["application/vnd.kde.kivio", "flw"],
+  ["application/vnd.kde.kontour", "kon"],
+  ["application/vnd.kde.kpresenter", "kpr"],
+  ["application/vnd.kde.kspread", "ksp"],
+  ["application/vnd.kde.kword", "kwd"],
+  ["application/vnd.kenameaapp", "htke"],
+  ["application/vnd.kidspiration", "kia"],
+  ["application/vnd.kinar", "kne"],
+  ["application/vnd.koan", "skp"],
+  ["application/vnd.kodak-descriptor", "sse"],
+  ["application/vnd.las.las+xml", "lasxml"],
+  ["application/vnd.llamagraphics.life-balance.desktop", "lbd"],
+  ["application/vnd.llamagraphics.life-balance.exchange+xml", "lbe"],
+  ["application/vnd.lotus-1-2-3", "123"],
+  ["application/vnd.lotus-approach", "apr"],
+  ["application/vnd.lotus-freelance", "pre"],
+  ["application/vnd.lotus-notes", "nsf"],
+  ["application/vnd.lotus-organizer", "org"],
+  ["application/vnd.lotus-screencam", "scm"],
+  ["application/vnd.lotus-wordpro", "lwp"],
+  ["application/vnd.macports.portpkg", "portpkg"],
+  ["application/vnd.mcd", "mcd"],
+  ["application/vnd.medcalcdata", "mc1"],
+  ["application/vnd.mediastation.cdkey", "cdkey"],
+  ["application/vnd.mfer", "mwf"],
+  ["application/vnd.mfmp", "mfm"],
+  ["application/vnd.micrografx.flo", "flo"],
+  ["application/vnd.micrografx.igx", "igx"],
+  ["application/vnd.mif", "mif"],
+  ["application/vnd.mobius.daf", "daf"],
+  ["application/vnd.mobius.dis", "dis"],
+  ["application/vnd.mobius.mbk", "mbk"],
+  ["application/vnd.mobius.mqy", "mqy"],
+  ["application/vnd.mobius.msl", "msl"],
+  ["application/vnd.mobius.plc", "plc"],
+  ["application/vnd.mobius.txf", "txf"],
+  ["application/vnd.mophun.application", "mpn"],
+  ["application/vnd.mophun.certificate", "mpc"],
+  ["application/vnd.mozilla.xul+xml", "xul"],
+  ["application/vnd.ms-artgalry", "cil"],
+  ["application/vnd.ms-cab-compressed", "cab"],
+  ["application/vnd.ms-excel", ["xls", "xla", "xlc", "xlm", "xlt", "xlw", "xlb", "xll"]],
+  ["application/vnd.ms-excel.addin.macroenabled.12", "xlam"],
+  ["application/vnd.ms-excel.sheet.binary.macroenabled.12", "xlsb"],
+  ["application/vnd.ms-excel.sheet.macroenabled.12", "xlsm"],
+  ["application/vnd.ms-excel.template.macroenabled.12", "xltm"],
+  ["application/vnd.ms-fontobject", "eot"],
+  ["application/vnd.ms-htmlhelp", "chm"],
+  ["application/vnd.ms-ims", "ims"],
+  ["application/vnd.ms-lrm", "lrm"],
+  ["application/vnd.ms-officetheme", "thmx"],
+  ["application/vnd.ms-outlook", "msg"],
+  ["application/vnd.ms-pki.certstore", "sst"],
+  ["application/vnd.ms-pki.pko", "pko"],
+  ["application/vnd.ms-pki.seccat", "cat"],
+  ["application/vnd.ms-pki.stl", "stl"],
+  ["application/vnd.ms-pkicertstore", "sst"],
+  ["application/vnd.ms-pkiseccat", "cat"],
+  ["application/vnd.ms-pkistl", "stl"],
+  ["application/vnd.ms-powerpoint", ["ppt", "pot", "pps", "ppa", "pwz"]],
+  ["application/vnd.ms-powerpoint.addin.macroenabled.12", "ppam"],
+  ["application/vnd.ms-powerpoint.presentation.macroenabled.12", "pptm"],
+  ["application/vnd.ms-powerpoint.slide.macroenabled.12", "sldm"],
+  ["application/vnd.ms-powerpoint.slideshow.macroenabled.12", "ppsm"],
+  ["application/vnd.ms-powerpoint.template.macroenabled.12", "potm"],
+  ["application/vnd.ms-project", "mpp"],
+  ["application/vnd.ms-word.document.macroenabled.12", "docm"],
+  ["application/vnd.ms-word.template.macroenabled.12", "dotm"],
+  ["application/vnd.ms-works", ["wks", "wcm", "wdb", "wps"]],
+  ["application/vnd.ms-wpl", "wpl"],
+  ["application/vnd.ms-xpsdocument", "xps"],
+  ["application/vnd.mseq", "mseq"],
+  ["application/vnd.musician", "mus"],
+  ["application/vnd.muvee.style", "msty"],
+  ["application/vnd.neurolanguage.nlu", "nlu"],
+  ["application/vnd.noblenet-directory", "nnd"],
+  ["application/vnd.noblenet-sealer", "nns"],
+  ["application/vnd.noblenet-web", "nnw"],
+  ["application/vnd.nokia.configuration-message", "ncm"],
+  ["application/vnd.nokia.n-gage.data", "ngdat"],
+  ["application/vnd.nokia.n-gage.symbian.install", "n-gage"],
+  ["application/vnd.nokia.radio-preset", "rpst"],
+  ["application/vnd.nokia.radio-presets", "rpss"],
+  ["application/vnd.nokia.ringing-tone", "rng"],
+  ["application/vnd.novadigm.edm", "edm"],
+  ["application/vnd.novadigm.edx", "edx"],
+  ["application/vnd.novadigm.ext", "ext"],
+  ["application/vnd.oasis.opendocument.chart", "odc"],
+  ["application/vnd.oasis.opendocument.chart-template", "otc"],
+  ["application/vnd.oasis.opendocument.database", "odb"],
+  ["application/vnd.oasis.opendocument.formula", "odf"],
+  ["application/vnd.oasis.opendocument.formula-template", "odft"],
+  ["application/vnd.oasis.opendocument.graphics", "odg"],
+  ["application/vnd.oasis.opendocument.graphics-template", "otg"],
+  ["application/vnd.oasis.opendocument.image", "odi"],
+  ["application/vnd.oasis.opendocument.image-template", "oti"],
+  ["application/vnd.oasis.opendocument.presentation", "odp"],
+  ["application/vnd.oasis.opendocument.presentation-template", "otp"],
+  ["application/vnd.oasis.opendocument.spreadsheet", "ods"],
+  ["application/vnd.oasis.opendocument.spreadsheet-template", "ots"],
+  ["application/vnd.oasis.opendocument.text", "odt"],
+  ["application/vnd.oasis.opendocument.text-master", "odm"],
+  ["application/vnd.oasis.opendocument.text-template", "ott"],
+  ["application/vnd.oasis.opendocument.text-web", "oth"],
+  ["application/vnd.olpc-sugar", "xo"],
+  ["application/vnd.oma.dd2+xml", "dd2"],
+  ["application/vnd.openofficeorg.extension", "oxt"],
+  ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"],
+  ["application/vnd.openxmlformats-officedocument.presentationml.slide", "sldx"],
+  ["application/vnd.openxmlformats-officedocument.presentationml.slideshow", "ppsx"],
+  ["application/vnd.openxmlformats-officedocument.presentationml.template", "potx"],
+  ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"],
+  ["application/vnd.openxmlformats-officedocument.spreadsheetml.template", "xltx"],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.template", "dotx"],
+  ["application/vnd.osgeo.mapguide.package", "mgp"],
+  ["application/vnd.osgi.dp", "dp"],
+  ["application/vnd.palm", "pdb"],
+  ["application/vnd.pawaafile", "paw"],
+  ["application/vnd.pg.format", "str"],
+  ["application/vnd.pg.osasli", "ei6"],
+  ["application/vnd.picsel", "efif"],
+  ["application/vnd.pmi.widget", "wg"],
+  ["application/vnd.pocketlearn", "plf"],
+  ["application/vnd.powerbuilder6", "pbd"],
+  ["application/vnd.previewsystems.box", "box"],
+  ["application/vnd.proteus.magazine", "mgz"],
+  ["application/vnd.publishare-delta-tree", "qps"],
+  ["application/vnd.pvi.ptid1", "ptid"],
+  ["application/vnd.quark.quarkxpress", "qxd"],
+  ["application/vnd.realvnc.bed", "bed"],
+  ["application/vnd.recordare.musicxml", "mxl"],
+  ["application/vnd.recordare.musicxml+xml", "musicxml"],
+  ["application/vnd.rig.cryptonote", "cryptonote"],
+  ["application/vnd.rim.cod", "cod"],
+  ["application/vnd.rn-realmedia", "rm"],
+  ["application/vnd.rn-realplayer", "rnx"],
+  ["application/vnd.route66.link66+xml", "link66"],
+  ["application/vnd.sailingtracker.track", "st"],
+  ["application/vnd.seemail", "see"],
+  ["application/vnd.sema", "sema"],
+  ["application/vnd.semd", "semd"],
+  ["application/vnd.semf", "semf"],
+  ["application/vnd.shana.informed.formdata", "ifm"],
+  ["application/vnd.shana.informed.formtemplate", "itp"],
+  ["application/vnd.shana.informed.interchange", "iif"],
+  ["application/vnd.shana.informed.package", "ipk"],
+  ["application/vnd.simtech-mindmapper", "twd"],
+  ["application/vnd.smaf", "mmf"],
+  ["application/vnd.smart.teacher", "teacher"],
+  ["application/vnd.solent.sdkm+xml", "sdkm"],
+  ["application/vnd.spotfire.dxp", "dxp"],
+  ["application/vnd.spotfire.sfs", "sfs"],
+  ["application/vnd.stardivision.calc", "sdc"],
+  ["application/vnd.stardivision.draw", "sda"],
+  ["application/vnd.stardivision.impress", "sdd"],
+  ["application/vnd.stardivision.math", "smf"],
+  ["application/vnd.stardivision.writer", "sdw"],
+  ["application/vnd.stardivision.writer-global", "sgl"],
+  ["application/vnd.stepmania.stepchart", "sm"],
+  ["application/vnd.sun.xml.calc", "sxc"],
+  ["application/vnd.sun.xml.calc.template", "stc"],
+  ["application/vnd.sun.xml.draw", "sxd"],
+  ["application/vnd.sun.xml.draw.template", "std"],
+  ["application/vnd.sun.xml.impress", "sxi"],
+  ["application/vnd.sun.xml.impress.template", "sti"],
+  ["application/vnd.sun.xml.math", "sxm"],
+  ["application/vnd.sun.xml.writer", "sxw"],
+  ["application/vnd.sun.xml.writer.global", "sxg"],
+  ["application/vnd.sun.xml.writer.template", "stw"],
+  ["application/vnd.sus-calendar", "sus"],
+  ["application/vnd.svd", "svd"],
+  ["application/vnd.symbian.install", "sis"],
+  ["application/vnd.syncml+xml", "xsm"],
+  ["application/vnd.syncml.dm+wbxml", "bdm"],
+  ["application/vnd.syncml.dm+xml", "xdm"],
+  ["application/vnd.tao.intent-module-archive", "tao"],
+  ["application/vnd.tmobile-livetv", "tmo"],
+  ["application/vnd.trid.tpt", "tpt"],
+  ["application/vnd.triscape.mxs", "mxs"],
+  ["application/vnd.trueapp", "tra"],
+  ["application/vnd.ufdl", "ufd"],
+  ["application/vnd.uiq.theme", "utz"],
+  ["application/vnd.umajin", "umj"],
+  ["application/vnd.unity", "unityweb"],
+  ["application/vnd.uoml+xml", "uoml"],
+  ["application/vnd.vcx", "vcx"],
+  ["application/vnd.visio", "vsd"],
+  ["application/vnd.visionary", "vis"],
+  ["application/vnd.vsf", "vsf"],
+  ["application/vnd.wap.wbxml", "wbxml"],
+  ["application/vnd.wap.wmlc", "wmlc"],
+  ["application/vnd.wap.wmlscriptc", "wmlsc"],
+  ["application/vnd.webturbo", "wtb"],
+  ["application/vnd.wolfram.player", "nbp"],
+  ["application/vnd.wordperfect", "wpd"],
+  ["application/vnd.wqd", "wqd"],
+  ["application/vnd.wt.stf", "stf"],
+  ["application/vnd.xara", ["web", "xar"]],
+  ["application/vnd.xfdl", "xfdl"],
+  ["application/vnd.yamaha.hv-dic", "hvd"],
+  ["application/vnd.yamaha.hv-script", "hvs"],
+  ["application/vnd.yamaha.hv-voice", "hvp"],
+  ["application/vnd.yamaha.openscoreformat", "osf"],
+  ["application/vnd.yamaha.openscoreformat.osfpvg+xml", "osfpvg"],
+  ["application/vnd.yamaha.smaf-audio", "saf"],
+  ["application/vnd.yamaha.smaf-phrase", "spf"],
+  ["application/vnd.yellowriver-custom-menu", "cmp"],
+  ["application/vnd.zul", "zir"],
+  ["application/vnd.zzazz.deck+xml", "zaz"],
+  ["application/vocaltec-media-desc", "vmd"],
+  ["application/vocaltec-media-file", "vmf"],
+  ["application/voicexml+xml", "vxml"],
+  ["application/widget", "wgt"],
+  ["application/winhlp", "hlp"],
+  ["application/wordperfect", ["wp", "wp5", "wp6", "wpd"]],
+  ["application/wordperfect6.0", ["w60", "wp5"]],
+  ["application/wordperfect6.1", "w61"],
+  ["application/wsdl+xml", "wsdl"],
+  ["application/wspolicy+xml", "wspolicy"],
+  ["application/x-123", "wk1"],
+  ["application/x-7z-compressed", "7z"],
+  ["application/x-abiword", "abw"],
+  ["application/x-ace-compressed", "ace"],
+  ["application/x-aim", "aim"],
+  ["application/x-authorware-bin", "aab"],
+  ["application/x-authorware-map", "aam"],
+  ["application/x-authorware-seg", "aas"],
+  ["application/x-bcpio", "bcpio"],
+  ["application/x-binary", "bin"],
+  ["application/x-binhex40", "hqx"],
+  ["application/x-bittorrent", "torrent"],
+  ["application/x-bsh", ["bsh", "sh", "shar"]],
+  ["application/x-bytecode.elisp", "elc"],
+  ["application/x-bytecode.python", "pyc"],
+  ["application/x-bzip", "bz"],
+  ["application/x-bzip2", ["boz", "bz2"]],
+  ["application/x-cdf", "cdf"],
+  ["application/x-cdlink", "vcd"],
+  ["application/x-chat", ["cha", "chat"]],
+  ["application/x-chess-pgn", "pgn"],
+  ["application/x-cmu-raster", "ras"],
+  ["application/x-cocoa", "cco"],
+  ["application/x-compactpro", "cpt"],
+  ["application/x-compress", "z"],
+  ["application/x-compressed", ["tgz", "gz", "z", "zip"]],
+  ["application/x-conference", "nsc"],
+  ["application/x-cpio", "cpio"],
+  ["application/x-cpt", "cpt"],
+  ["application/x-csh", "csh"],
+  ["application/x-debian-package", "deb"],
+  ["application/x-deepv", "deepv"],
+  ["application/x-director", ["dir", "dcr", "dxr"]],
+  ["application/x-doom", "wad"],
+  ["application/x-dtbncx+xml", "ncx"],
+  ["application/x-dtbook+xml", "dtb"],
+  ["application/x-dtbresource+xml", "res"],
+  ["application/x-dvi", "dvi"],
+  ["application/x-elc", "elc"],
+  ["application/x-envoy", ["env", "evy"]],
+  ["application/x-esrehber", "es"],
+  ["application/x-excel", ["xls", "xla", "xlb", "xlc", "xld", "xlk", "xll", "xlm", "xlt", "xlv", "xlw"]],
+  ["application/x-font-bdf", "bdf"],
+  ["application/x-font-ghostscript", "gsf"],
+  ["application/x-font-linux-psf", "psf"],
+  ["application/x-font-otf", "otf"],
+  ["application/x-font-pcf", "pcf"],
+  ["application/x-font-snf", "snf"],
+  ["application/x-font-ttf", "ttf"],
+  ["application/x-font-type1", "pfa"],
+  ["application/x-font-woff", "woff"],
+  ["application/x-frame", "mif"],
+  ["application/x-freelance", "pre"],
+  ["application/x-futuresplash", "spl"],
+  ["application/x-gnumeric", "gnumeric"],
+  ["application/x-gsp", "gsp"],
+  ["application/x-gss", "gss"],
+  ["application/x-gtar", "gtar"],
+  ["application/x-gzip", ["gz", "gzip"]],
+  ["application/x-hdf", "hdf"],
+  ["application/x-helpfile", ["help", "hlp"]],
+  ["application/x-httpd-imap", "imap"],
+  ["application/x-ima", "ima"],
+  ["application/x-internet-signup", ["ins", "isp"]],
+  ["application/x-internett-signup", "ins"],
+  ["application/x-inventor", "iv"],
+  ["application/x-ip2", "ip"],
+  ["application/x-iphone", "iii"],
+  ["application/x-java-class", "class"],
+  ["application/x-java-commerce", "jcm"],
+  ["application/x-java-jnlp-file", "jnlp"],
+  ["application/x-javascript", "js"],
+  ["application/x-koan", ["skd", "skm", "skp", "skt"]],
+  ["application/x-ksh", "ksh"],
+  ["application/x-latex", ["latex", "ltx"]],
+  ["application/x-lha", "lha"],
+  ["application/x-lisp", "lsp"],
+  ["application/x-livescreen", "ivy"],
+  ["application/x-lotus", "wq1"],
+  ["application/x-lotusscreencam", "scm"],
+  ["application/x-lzh", "lzh"],
+  ["application/x-lzx", "lzx"],
+  ["application/x-mac-binhex40", "hqx"],
+  ["application/x-macbinary", "bin"],
+  ["application/x-magic-cap-package-1.0", "mc$"],
+  ["application/x-mathcad", "mcd"],
+  ["application/x-meme", "mm"],
+  ["application/x-midi", ["mid", "midi"]],
+  ["application/x-mif", "mif"],
+  ["application/x-mix-transfer", "nix"],
+  ["application/x-mobipocket-ebook", "prc"],
+  ["application/x-mplayer2", "asx"],
+  ["application/x-ms-application", "application"],
+  ["application/x-ms-wmd", "wmd"],
+  ["application/x-ms-wmz", "wmz"],
+  ["application/x-ms-xbap", "xbap"],
+  ["application/x-msaccess", "mdb"],
+  ["application/x-msbinder", "obd"],
+  ["application/x-mscardfile", "crd"],
+  ["application/x-msclip", "clp"],
+  ["application/x-msdownload", ["exe", "dll"]],
+  ["application/x-msexcel", ["xls", "xla", "xlw"]],
+  ["application/x-msmediaview", ["mvb", "m13", "m14"]],
+  ["application/x-msmetafile", "wmf"],
+  ["application/x-msmoney", "mny"],
+  ["application/x-mspowerpoint", "ppt"],
+  ["application/x-mspublisher", "pub"],
+  ["application/x-msschedule", "scd"],
+  ["application/x-msterminal", "trm"],
+  ["application/x-mswrite", "wri"],
+  ["application/x-navi-animation", "ani"],
+  ["application/x-navidoc", "nvd"],
+  ["application/x-navimap", "map"],
+  ["application/x-navistyle", "stl"],
+  ["application/x-netcdf", ["cdf", "nc"]],
+  ["application/x-newton-compatible-pkg", "pkg"],
+  ["application/x-nokia-9000-communicator-add-on-software", "aos"],
+  ["application/x-omc", "omc"],
+  ["application/x-omcdatamaker", "omcd"],
+  ["application/x-omcregerator", "omcr"],
+  ["application/x-pagemaker", ["pm4", "pm5"]],
+  ["application/x-pcl", "pcl"],
+  ["application/x-perfmon", ["pma", "pmc", "pml", "pmr", "pmw"]],
+  ["application/x-pixclscript", "plx"],
+  ["application/x-pkcs10", "p10"],
+  ["application/x-pkcs12", ["p12", "pfx"]],
+  ["application/x-pkcs7-certificates", ["p7b", "spc"]],
+  ["application/x-pkcs7-certreqresp", "p7r"],
+  ["application/x-pkcs7-mime", ["p7m", "p7c"]],
+  ["application/x-pkcs7-signature", ["p7s", "p7a"]],
+  ["application/x-pointplus", "css"],
+  ["application/x-portable-anymap", "pnm"],
+  ["application/x-project", ["mpc", "mpt", "mpv", "mpx"]],
+  ["application/x-qpro", "wb1"],
+  ["application/x-rar-compressed", "rar"],
+  ["application/x-rtf", "rtf"],
+  ["application/x-sdp", "sdp"],
+  ["application/x-sea", "sea"],
+  ["application/x-seelogo", "sl"],
+  ["application/x-sh", "sh"],
+  ["application/x-shar", ["shar", "sh"]],
+  ["application/x-shockwave-flash", "swf"],
+  ["application/x-silverlight-app", "xap"],
+  ["application/x-sit", "sit"],
+  ["application/x-sprite", ["spr", "sprite"]],
+  ["application/x-stuffit", "sit"],
+  ["application/x-stuffitx", "sitx"],
+  ["application/x-sv4cpio", "sv4cpio"],
+  ["application/x-sv4crc", "sv4crc"],
+  ["application/x-tar", "tar"],
+  ["application/x-tbook", ["sbk", "tbk"]],
+  ["application/x-tcl", "tcl"],
+  ["application/x-tex", "tex"],
+  ["application/x-tex-tfm", "tfm"],
+  ["application/x-texinfo", ["texi", "texinfo"]],
+  ["application/x-troff", ["roff", "t", "tr"]],
+  ["application/x-troff-man", "man"],
+  ["application/x-troff-me", "me"],
+  ["application/x-troff-ms", "ms"],
+  ["application/x-troff-msvideo", "avi"],
+  ["application/x-ustar", "ustar"],
+  ["application/x-visio", ["vsd", "vst", "vsw"]],
+  ["application/x-vnd.audioexplosion.mzz", "mzz"],
+  ["application/x-vnd.ls-xpix", "xpix"],
+  ["application/x-vrml", "vrml"],
+  ["application/x-wais-source", ["src", "wsrc"]],
+  ["application/x-winhelp", "hlp"],
+  ["application/x-wintalk", "wtk"],
+  ["application/x-world", ["wrl", "svr"]],
+  ["application/x-wpwin", "wpd"],
+  ["application/x-wri", "wri"],
+  ["application/x-x509-ca-cert", ["cer", "crt", "der"]],
+  ["application/x-x509-user-cert", "crt"],
+  ["application/x-xfig", "fig"],
+  ["application/x-xpinstall", "xpi"],
+  ["application/x-zip-compressed", "zip"],
+  ["application/xcap-diff+xml", "xdf"],
+  ["application/xenc+xml", "xenc"],
+  ["application/xhtml+xml", "xhtml"],
+  ["application/xml", "xml"],
+  ["application/xml-dtd", "dtd"],
+  ["application/xop+xml", "xop"],
+  ["application/xslt+xml", "xslt"],
+  ["application/xspf+xml", "xspf"],
+  ["application/xv+xml", "mxml"],
+  ["application/yang", "yang"],
+  ["application/yin+xml", "yin"],
+  ["application/ynd.ms-pkipko", "pko"],
+  ["application/zip", "zip"],
+  ["audio/adpcm", "adp"],
+  ["audio/aiff", ["aiff", "aif", "aifc"]],
+  ["audio/basic", ["snd", "au"]],
+  ["audio/it", "it"],
+  ["audio/make", ["funk", "my", "pfunk"]],
+  ["audio/make.my.funk", "pfunk"],
+  ["audio/mid", ["mid", "rmi"]],
+  ["audio/midi", ["midi", "kar", "mid"]],
+  ["audio/mod", "mod"],
+  ["audio/mp4", "mp4a"],
+  ["audio/mpeg", ["mpga", "mp3", "m2a", "mp2", "mpa", "mpg"]],
+  ["audio/mpeg3", "mp3"],
+  ["audio/nspaudio", ["la", "lma"]],
+  ["audio/ogg", "oga"],
+  ["audio/s3m", "s3m"],
+  ["audio/tsp-audio", "tsi"],
+  ["audio/tsplayer", "tsp"],
+  ["audio/vnd.dece.audio", "uva"],
+  ["audio/vnd.digital-winds", "eol"],
+  ["audio/vnd.dra", "dra"],
+  ["audio/vnd.dts", "dts"],
+  ["audio/vnd.dts.hd", "dtshd"],
+  ["audio/vnd.lucent.voice", "lvp"],
+  ["audio/vnd.ms-playready.media.pya", "pya"],
+  ["audio/vnd.nuera.ecelp4800", "ecelp4800"],
+  ["audio/vnd.nuera.ecelp7470", "ecelp7470"],
+  ["audio/vnd.nuera.ecelp9600", "ecelp9600"],
+  ["audio/vnd.qcelp", "qcp"],
+  ["audio/vnd.rip", "rip"],
+  ["audio/voc", "voc"],
+  ["audio/voxware", "vox"],
+  ["audio/wav", "wav"],
+  ["audio/webm", "weba"],
+  ["audio/x-aac", "aac"],
+  ["audio/x-adpcm", "snd"],
+  ["audio/x-aiff", ["aiff", "aif", "aifc"]],
+  ["audio/x-au", "au"],
+  ["audio/x-gsm", ["gsd", "gsm"]],
+  ["audio/x-jam", "jam"],
+  ["audio/x-liveaudio", "lam"],
+  ["audio/x-mid", ["mid", "midi"]],
+  ["audio/x-midi", ["midi", "mid"]],
+  ["audio/x-mod", "mod"],
+  ["audio/x-mpeg", "mp2"],
+  ["audio/x-mpeg-3", "mp3"],
+  ["audio/x-mpegurl", "m3u"],
+  ["audio/x-mpequrl", "m3u"],
+  ["audio/x-ms-wax", "wax"],
+  ["audio/x-ms-wma", "wma"],
+  ["audio/x-nspaudio", ["la", "lma"]],
+  ["audio/x-pn-realaudio", ["ra", "ram", "rm", "rmm", "rmp"]],
+  ["audio/x-pn-realaudio-plugin", ["ra", "rmp", "rpm"]],
+  ["audio/x-psid", "sid"],
+  ["audio/x-realaudio", "ra"],
+  ["audio/x-twinvq", "vqf"],
+  ["audio/x-twinvq-plugin", ["vqe", "vql"]],
+  ["audio/x-vnd.audioexplosion.mjuicemediafile", "mjf"],
+  ["audio/x-voc", "voc"],
+  ["audio/x-wav", "wav"],
+  ["audio/xm", "xm"],
+  ["chemical/x-cdx", "cdx"],
+  ["chemical/x-cif", "cif"],
+  ["chemical/x-cmdf", "cmdf"],
+  ["chemical/x-cml", "cml"],
+  ["chemical/x-csml", "csml"],
+  ["chemical/x-pdb", ["pdb", "xyz"]],
+  ["chemical/x-xyz", "xyz"],
+  ["drawing/x-dwf", "dwf"],
+  ["i-world/i-vrml", "ivr"],
+  ["image/bmp", ["bmp", "bm"]],
+  ["image/cgm", "cgm"],
+  ["image/cis-cod", "cod"],
+  ["image/cmu-raster", ["ras", "rast"]],
+  ["image/fif", "fif"],
+  ["image/florian", ["flo", "turbot"]],
+  ["image/g3fax", "g3"],
+  ["image/gif", "gif"],
+  ["image/ief", ["ief", "iefs"]],
+  ["image/jpeg", ["jpeg", "jpe", "jpg", "jfif", "jfif-tbnl"]],
+  ["image/jutvision", "jut"],
+  ["image/ktx", "ktx"],
+  ["image/naplps", ["nap", "naplps"]],
+  ["image/pict", ["pic", "pict"]],
+  ["image/pipeg", "jfif"],
+  ["image/pjpeg", ["jfif", "jpe", "jpeg", "jpg"]],
+  ["image/png", ["png", "x-png"]],
+  ["image/prs.btif", "btif"],
+  ["image/svg+xml", "svg"],
+  ["image/tiff", ["tif", "tiff"]],
+  ["image/vasa", "mcf"],
+  ["image/vnd.adobe.photoshop", "psd"],
+  ["image/vnd.dece.graphic", "uvi"],
+  ["image/vnd.djvu", "djvu"],
+  ["image/vnd.dvb.subtitle", "sub"],
+  ["image/vnd.dwg", ["dwg", "dxf", "svf"]],
+  ["image/vnd.dxf", "dxf"],
+  ["image/vnd.fastbidsheet", "fbs"],
+  ["image/vnd.fpx", "fpx"],
+  ["image/vnd.fst", "fst"],
+  ["image/vnd.fujixerox.edmics-mmr", "mmr"],
+  ["image/vnd.fujixerox.edmics-rlc", "rlc"],
+  ["image/vnd.ms-modi", "mdi"],
+  ["image/vnd.net-fpx", ["fpx", "npx"]],
+  ["image/vnd.rn-realflash", "rf"],
+  ["image/vnd.rn-realpix", "rp"],
+  ["image/vnd.wap.wbmp", "wbmp"],
+  ["image/vnd.xiff", "xif"],
+  ["image/webp", "webp"],
+  ["image/x-cmu-raster", "ras"],
+  ["image/x-cmx", "cmx"],
+  ["image/x-dwg", ["dwg", "dxf", "svf"]],
+  ["image/x-freehand", "fh"],
+  ["image/x-icon", "ico"],
+  ["image/x-jg", "art"],
+  ["image/x-jps", "jps"],
+  ["image/x-niff", ["niff", "nif"]],
+  ["image/x-pcx", "pcx"],
+  ["image/x-pict", ["pct", "pic"]],
+  ["image/x-portable-anymap", "pnm"],
+  ["image/x-portable-bitmap", "pbm"],
+  ["image/x-portable-graymap", "pgm"],
+  ["image/x-portable-greymap", "pgm"],
+  ["image/x-portable-pixmap", "ppm"],
+  ["image/x-quicktime", ["qif", "qti", "qtif"]],
+  ["image/x-rgb", "rgb"],
+  ["image/x-tiff", ["tif", "tiff"]],
+  ["image/x-windows-bmp", "bmp"],
+  ["image/x-xbitmap", "xbm"],
+  ["image/x-xbm", "xbm"],
+  ["image/x-xpixmap", ["xpm", "pm"]],
+  ["image/x-xwd", "xwd"],
+  ["image/x-xwindowdump", "xwd"],
+  ["image/xbm", "xbm"],
+  ["image/xpm", "xpm"],
+  ["message/rfc822", ["eml", "mht", "mhtml", "nws", "mime"]],
+  ["model/iges", ["iges", "igs"]],
+  ["model/mesh", "msh"],
+  ["model/vnd.collada+xml", "dae"],
+  ["model/vnd.dwf", "dwf"],
+  ["model/vnd.gdl", "gdl"],
+  ["model/vnd.gtw", "gtw"],
+  ["model/vnd.mts", "mts"],
+  ["model/vnd.vtu", "vtu"],
+  ["model/vrml", ["vrml", "wrl", "wrz"]],
+  ["model/x-pov", "pov"],
+  ["multipart/x-gzip", "gzip"],
+  ["multipart/x-ustar", "ustar"],
+  ["multipart/x-zip", "zip"],
+  ["music/crescendo", ["mid", "midi"]],
+  ["music/x-karaoke", "kar"],
+  ["paleovu/x-pv", "pvu"],
+  ["text/asp", "asp"],
+  ["text/calendar", "ics"],
+  ["text/css", "css"],
+  ["text/csv", "csv"],
+  ["text/ecmascript", "js"],
+  ["text/h323", "323"],
+  ["text/html", ["html", "htm", "stm", "acgi", "htmls", "htx", "shtml"]],
+  ["text/iuls", "uls"],
+  ["text/javascript", "js"],
+  ["text/mcf", "mcf"],
+  ["text/n3", "n3"],
+  ["text/pascal", "pas"],
+  [
+    "text/plain",
+    [
+      "txt",
+      "bas",
+      "c",
+      "h",
+      "c++",
+      "cc",
+      "com",
+      "conf",
+      "cxx",
+      "def",
+      "f",
+      "f90",
+      "for",
+      "g",
+      "hh",
+      "idc",
+      "jav",
+      "java",
+      "list",
+      "log",
+      "lst",
+      "m",
+      "mar",
+      "pl",
+      "sdml",
+      "text"
+    ]
+  ],
+  ["text/plain-bas", "par"],
+  ["text/prs.lines.tag", "dsc"],
+  ["text/richtext", ["rtx", "rt", "rtf"]],
+  ["text/scriplet", "wsc"],
+  ["text/scriptlet", "sct"],
+  ["text/sgml", ["sgm", "sgml"]],
+  ["text/tab-separated-values", "tsv"],
+  ["text/troff", "t"],
+  ["text/turtle", "ttl"],
+  ["text/uri-list", ["uni", "unis", "uri", "uris"]],
+  ["text/vnd.abc", "abc"],
+  ["text/vnd.curl", "curl"],
+  ["text/vnd.curl.dcurl", "dcurl"],
+  ["text/vnd.curl.mcurl", "mcurl"],
+  ["text/vnd.curl.scurl", "scurl"],
+  ["text/vnd.fly", "fly"],
+  ["text/vnd.fmi.flexstor", "flx"],
+  ["text/vnd.graphviz", "gv"],
+  ["text/vnd.in3d.3dml", "3dml"],
+  ["text/vnd.in3d.spot", "spot"],
+  ["text/vnd.rn-realtext", "rt"],
+  ["text/vnd.sun.j2me.app-descriptor", "jad"],
+  ["text/vnd.wap.wml", "wml"],
+  ["text/vnd.wap.wmlscript", "wmls"],
+  ["text/webviewhtml", "htt"],
+  ["text/x-asm", ["asm", "s"]],
+  ["text/x-audiosoft-intra", "aip"],
+  ["text/x-c", ["c", "cc", "cpp"]],
+  ["text/x-component", "htc"],
+  ["text/x-fortran", ["for", "f", "f77", "f90"]],
+  ["text/x-h", ["h", "hh"]],
+  ["text/x-java-source", ["java", "jav"]],
+  ["text/x-java-source,java", "java"],
+  ["text/x-la-asf", "lsx"],
+  ["text/x-m", "m"],
+  ["text/x-pascal", "p"],
+  ["text/x-script", "hlb"],
+  ["text/x-script.csh", "csh"],
+  ["text/x-script.elisp", "el"],
+  ["text/x-script.guile", "scm"],
+  ["text/x-script.ksh", "ksh"],
+  ["text/x-script.lisp", "lsp"],
+  ["text/x-script.perl", "pl"],
+  ["text/x-script.perl-module", "pm"],
+  ["text/x-script.phyton", "py"],
+  ["text/x-script.rexx", "rexx"],
+  ["text/x-script.scheme", "scm"],
+  ["text/x-script.sh", "sh"],
+  ["text/x-script.tcl", "tcl"],
+  ["text/x-script.tcsh", "tcsh"],
+  ["text/x-script.zsh", "zsh"],
+  ["text/x-server-parsed-html", ["shtml", "ssi"]],
+  ["text/x-setext", "etx"],
+  ["text/x-sgml", ["sgm", "sgml"]],
+  ["text/x-speech", ["spc", "talk"]],
+  ["text/x-uil", "uil"],
+  ["text/x-uuencode", ["uu", "uue"]],
+  ["text/x-vcalendar", "vcs"],
+  ["text/x-vcard", "vcf"],
+  ["text/xml", "xml"],
+  ["video/3gpp", "3gp"],
+  ["video/3gpp2", "3g2"],
+  ["video/animaflex", "afl"],
+  ["video/avi", "avi"],
+  ["video/avs-video", "avs"],
+  ["video/dl", "dl"],
+  ["video/fli", "fli"],
+  ["video/gl", "gl"],
+  ["video/h261", "h261"],
+  ["video/h263", "h263"],
+  ["video/h264", "h264"],
+  ["video/jpeg", "jpgv"],
+  ["video/jpm", "jpm"],
+  ["video/mj2", "mj2"],
+  ["video/mp4", "mp4"],
+  ["video/mpeg", ["mpeg", "mp2", "mpa", "mpe", "mpg", "mpv2", "m1v", "m2v", "mp3"]],
+  ["video/msvideo", "avi"],
+  ["video/ogg", "ogv"],
+  ["video/quicktime", ["mov", "qt", "moov"]],
+  ["video/vdo", "vdo"],
+  ["video/vivo", ["viv", "vivo"]],
+  ["video/vnd.dece.hd", "uvh"],
+  ["video/vnd.dece.mobile", "uvm"],
+  ["video/vnd.dece.pd", "uvp"],
+  ["video/vnd.dece.sd", "uvs"],
+  ["video/vnd.dece.video", "uvv"],
+  ["video/vnd.fvt", "fvt"],
+  ["video/vnd.mpegurl", "mxu"],
+  ["video/vnd.ms-playready.media.pyv", "pyv"],
+  ["video/vnd.rn-realvideo", "rv"],
+  ["video/vnd.uvvu.mp4", "uvu"],
+  ["video/vnd.vivo", ["viv", "vivo"]],
+  ["video/vosaic", "vos"],
+  ["video/webm", "webm"],
+  ["video/x-amt-demorun", "xdr"],
+  ["video/x-amt-showrun", "xsr"],
+  ["video/x-atomic3d-feature", "fmf"],
+  ["video/x-dl", "dl"],
+  ["video/x-dv", ["dif", "dv"]],
+  ["video/x-f4v", "f4v"],
+  ["video/x-fli", "fli"],
+  ["video/x-flv", "flv"],
+  ["video/x-gl", "gl"],
+  ["video/x-isvideo", "isu"],
+  ["video/x-la-asf", ["lsf", "lsx"]],
+  ["video/x-m4v", "m4v"],
+  ["video/x-motion-jpeg", "mjpg"],
+  ["video/x-mpeg", ["mp3", "mp2"]],
+  ["video/x-mpeq2a", "mp2"],
+  ["video/x-ms-asf", ["asf", "asr", "asx"]],
+  ["video/x-ms-asf-plugin", "asx"],
+  ["video/x-ms-wm", "wm"],
+  ["video/x-ms-wmv", "wmv"],
+  ["video/x-ms-wmx", "wmx"],
+  ["video/x-ms-wvx", "wvx"],
+  ["video/x-msvideo", "avi"],
+  ["video/x-qtc", "qtc"],
+  ["video/x-scm", "scm"],
+  ["video/x-sgi-movie", ["movie", "mv"]],
+  ["windows/metafile", "wmf"],
+  ["www/mime", "mime"],
+  ["x-conference/x-cooltalk", "ice"],
+  ["x-music/x-midi", ["mid", "midi"]],
+  ["x-world/x-3dmf", ["3dm", "3dmf", "qd3", "qd3d"]],
+  ["x-world/x-svr", "svr"],
+  ["x-world/x-vrml", ["flr", "vrml", "wrl", "wrz", "xaf", "xof"]],
+  ["x-world/x-vrt", "vrt"],
+  ["xgl/drawing", "xgz"],
+  ["xgl/movie", "xmz"]
+]);
+var extensions = /* @__PURE__ */ new Map([
+  ["123", "application/vnd.lotus-1-2-3"],
+  ["323", "text/h323"],
+  ["*", "application/octet-stream"],
+  ["3dm", "x-world/x-3dmf"],
+  ["3dmf", "x-world/x-3dmf"],
+  ["3dml", "text/vnd.in3d.3dml"],
+  ["3g2", "video/3gpp2"],
+  ["3gp", "video/3gpp"],
+  ["7z", "application/x-7z-compressed"],
+  ["a", "application/octet-stream"],
+  ["aab", "application/x-authorware-bin"],
+  ["aac", "audio/x-aac"],
+  ["aam", "application/x-authorware-map"],
+  ["aas", "application/x-authorware-seg"],
+  ["abc", "text/vnd.abc"],
+  ["abw", "application/x-abiword"],
+  ["ac", "application/pkix-attr-cert"],
+  ["acc", "application/vnd.americandynamics.acc"],
+  ["ace", "application/x-ace-compressed"],
+  ["acgi", "text/html"],
+  ["acu", "application/vnd.acucobol"],
+  ["acx", "application/internet-property-stream"],
+  ["adp", "audio/adpcm"],
+  ["aep", "application/vnd.audiograph"],
+  ["afl", "video/animaflex"],
+  ["afp", "application/vnd.ibm.modcap"],
+  ["ahead", "application/vnd.ahead.space"],
+  ["ai", "application/postscript"],
+  ["aif", ["audio/aiff", "audio/x-aiff"]],
+  ["aifc", ["audio/aiff", "audio/x-aiff"]],
+  ["aiff", ["audio/aiff", "audio/x-aiff"]],
+  ["aim", "application/x-aim"],
+  ["aip", "text/x-audiosoft-intra"],
+  ["air", "application/vnd.adobe.air-application-installer-package+zip"],
+  ["ait", "application/vnd.dvb.ait"],
+  ["ami", "application/vnd.amiga.ami"],
+  ["ani", "application/x-navi-animation"],
+  ["aos", "application/x-nokia-9000-communicator-add-on-software"],
+  ["apk", "application/vnd.android.package-archive"],
+  ["application", "application/x-ms-application"],
+  ["apr", "application/vnd.lotus-approach"],
+  ["aps", "application/mime"],
+  ["arc", "application/octet-stream"],
+  ["arj", ["application/arj", "application/octet-stream"]],
+  ["art", "image/x-jg"],
+  ["asf", "video/x-ms-asf"],
+  ["asm", "text/x-asm"],
+  ["aso", "application/vnd.accpac.simply.aso"],
+  ["asp", "text/asp"],
+  ["asr", "video/x-ms-asf"],
+  ["asx", ["video/x-ms-asf", "application/x-mplayer2", "video/x-ms-asf-plugin"]],
+  ["atc", "application/vnd.acucorp"],
+  ["atomcat", "application/atomcat+xml"],
+  ["atomsvc", "application/atomsvc+xml"],
+  ["atx", "application/vnd.antix.game-component"],
+  ["au", ["audio/basic", "audio/x-au"]],
+  ["avi", ["video/avi", "video/msvideo", "application/x-troff-msvideo", "video/x-msvideo"]],
+  ["avs", "video/avs-video"],
+  ["aw", "application/applixware"],
+  ["axs", "application/olescript"],
+  ["azf", "application/vnd.airzip.filesecure.azf"],
+  ["azs", "application/vnd.airzip.filesecure.azs"],
+  ["azw", "application/vnd.amazon.ebook"],
+  ["bas", "text/plain"],
+  ["bcpio", "application/x-bcpio"],
+  ["bdf", "application/x-font-bdf"],
+  ["bdm", "application/vnd.syncml.dm+wbxml"],
+  ["bed", "application/vnd.realvnc.bed"],
+  ["bh2", "application/vnd.fujitsu.oasysprs"],
+  ["bin", ["application/octet-stream", "application/mac-binary", "application/macbinary", "application/x-macbinary", "application/x-binary"]],
+  ["bm", "image/bmp"],
+  ["bmi", "application/vnd.bmi"],
+  ["bmp", ["image/bmp", "image/x-windows-bmp"]],
+  ["boo", "application/book"],
+  ["book", "application/book"],
+  ["box", "application/vnd.previewsystems.box"],
+  ["boz", "application/x-bzip2"],
+  ["bsh", "application/x-bsh"],
+  ["btif", "image/prs.btif"],
+  ["bz", "application/x-bzip"],
+  ["bz2", "application/x-bzip2"],
+  ["c", ["text/plain", "text/x-c"]],
+  ["c++", "text/plain"],
+  ["c11amc", "application/vnd.cluetrust.cartomobile-config"],
+  ["c11amz", "application/vnd.cluetrust.cartomobile-config-pkg"],
+  ["c4g", "application/vnd.clonk.c4group"],
+  ["cab", "application/vnd.ms-cab-compressed"],
+  ["car", "application/vnd.curl.car"],
+  ["cat", ["application/vnd.ms-pkiseccat", "application/vnd.ms-pki.seccat"]],
+  ["cc", ["text/plain", "text/x-c"]],
+  ["ccad", "application/clariscad"],
+  ["cco", "application/x-cocoa"],
+  ["ccxml", "application/ccxml+xml,"],
+  ["cdbcmsg", "application/vnd.contact.cmsg"],
+  ["cdf", ["application/cdf", "application/x-cdf", "application/x-netcdf"]],
+  ["cdkey", "application/vnd.mediastation.cdkey"],
+  ["cdmia", "application/cdmi-capability"],
+  ["cdmic", "application/cdmi-container"],
+  ["cdmid", "application/cdmi-domain"],
+  ["cdmio", "application/cdmi-object"],
+  ["cdmiq", "application/cdmi-queue"],
+  ["cdx", "chemical/x-cdx"],
+  ["cdxml", "application/vnd.chemdraw+xml"],
+  ["cdy", "application/vnd.cinderella"],
+  ["cer", ["application/pkix-cert", "application/x-x509-ca-cert"]],
+  ["cgm", "image/cgm"],
+  ["cha", "application/x-chat"],
+  ["chat", "application/x-chat"],
+  ["chm", "application/vnd.ms-htmlhelp"],
+  ["chrt", "application/vnd.kde.kchart"],
+  ["cif", "chemical/x-cif"],
+  ["cii", "application/vnd.anser-web-certificate-issue-initiation"],
+  ["cil", "application/vnd.ms-artgalry"],
+  ["cla", "application/vnd.claymore"],
+  ["class", ["application/octet-stream", "application/java", "application/java-byte-code", "application/java-vm", "application/x-java-class"]],
+  ["clkk", "application/vnd.crick.clicker.keyboard"],
+  ["clkp", "application/vnd.crick.clicker.palette"],
+  ["clkt", "application/vnd.crick.clicker.template"],
+  ["clkw", "application/vnd.crick.clicker.wordbank"],
+  ["clkx", "application/vnd.crick.clicker"],
+  ["clp", "application/x-msclip"],
+  ["cmc", "application/vnd.cosmocaller"],
+  ["cmdf", "chemical/x-cmdf"],
+  ["cml", "chemical/x-cml"],
+  ["cmp", "application/vnd.yellowriver-custom-menu"],
+  ["cmx", "image/x-cmx"],
+  ["cod", ["image/cis-cod", "application/vnd.rim.cod"]],
+  ["com", ["application/octet-stream", "text/plain"]],
+  ["conf", "text/plain"],
+  ["cpio", "application/x-cpio"],
+  ["cpp", "text/x-c"],
+  ["cpt", ["application/mac-compactpro", "application/x-compactpro", "application/x-cpt"]],
+  ["crd", "application/x-mscardfile"],
+  ["crl", ["application/pkix-crl", "application/pkcs-crl"]],
+  ["crt", ["application/pkix-cert", "application/x-x509-user-cert", "application/x-x509-ca-cert"]],
+  ["cryptonote", "application/vnd.rig.cryptonote"],
+  ["csh", ["text/x-script.csh", "application/x-csh"]],
+  ["csml", "chemical/x-csml"],
+  ["csp", "application/vnd.commonspace"],
+  ["css", ["text/css", "application/x-pointplus"]],
+  ["csv", "text/csv"],
+  ["cu", "application/cu-seeme"],
+  ["curl", "text/vnd.curl"],
+  ["cww", "application/prs.cww"],
+  ["cxx", "text/plain"],
+  ["dae", "model/vnd.collada+xml"],
+  ["daf", "application/vnd.mobius.daf"],
+  ["davmount", "application/davmount+xml"],
+  ["dcr", "application/x-director"],
+  ["dcurl", "text/vnd.curl.dcurl"],
+  ["dd2", "application/vnd.oma.dd2+xml"],
+  ["ddd", "application/vnd.fujixerox.ddd"],
+  ["deb", "application/x-debian-package"],
+  ["deepv", "application/x-deepv"],
+  ["def", "text/plain"],
+  ["der", "application/x-x509-ca-cert"],
+  ["dfac", "application/vnd.dreamfactory"],
+  ["dif", "video/x-dv"],
+  ["dir", "application/x-director"],
+  ["dis", "application/vnd.mobius.dis"],
+  ["djvu", "image/vnd.djvu"],
+  ["dl", ["video/dl", "video/x-dl"]],
+  ["dll", "application/x-msdownload"],
+  ["dms", "application/octet-stream"],
+  ["dna", "application/vnd.dna"],
+  ["doc", "application/msword"],
+  ["docm", "application/vnd.ms-word.document.macroenabled.12"],
+  ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  ["dot", "application/msword"],
+  ["dotm", "application/vnd.ms-word.template.macroenabled.12"],
+  ["dotx", "application/vnd.openxmlformats-officedocument.wordprocessingml.template"],
+  ["dp", ["application/commonground", "application/vnd.osgi.dp"]],
+  ["dpg", "application/vnd.dpgraph"],
+  ["dra", "audio/vnd.dra"],
+  ["drw", "application/drafting"],
+  ["dsc", "text/prs.lines.tag"],
+  ["dssc", "application/dssc+der"],
+  ["dtb", "application/x-dtbook+xml"],
+  ["dtd", "application/xml-dtd"],
+  ["dts", "audio/vnd.dts"],
+  ["dtshd", "audio/vnd.dts.hd"],
+  ["dump", "application/octet-stream"],
+  ["dv", "video/x-dv"],
+  ["dvi", "application/x-dvi"],
+  ["dwf", ["model/vnd.dwf", "drawing/x-dwf"]],
+  ["dwg", ["application/acad", "image/vnd.dwg", "image/x-dwg"]],
+  ["dxf", ["application/dxf", "image/vnd.dwg", "image/vnd.dxf", "image/x-dwg"]],
+  ["dxp", "application/vnd.spotfire.dxp"],
+  ["dxr", "application/x-director"],
+  ["ecelp4800", "audio/vnd.nuera.ecelp4800"],
+  ["ecelp7470", "audio/vnd.nuera.ecelp7470"],
+  ["ecelp9600", "audio/vnd.nuera.ecelp9600"],
+  ["edm", "application/vnd.novadigm.edm"],
+  ["edx", "application/vnd.novadigm.edx"],
+  ["efif", "application/vnd.picsel"],
+  ["ei6", "application/vnd.pg.osasli"],
+  ["el", "text/x-script.elisp"],
+  ["elc", ["application/x-elc", "application/x-bytecode.elisp"]],
+  ["eml", "message/rfc822"],
+  ["emma", "application/emma+xml"],
+  ["env", "application/x-envoy"],
+  ["eol", "audio/vnd.digital-winds"],
+  ["eot", "application/vnd.ms-fontobject"],
+  ["eps", "application/postscript"],
+  ["epub", "application/epub+zip"],
+  ["es", ["application/ecmascript", "application/x-esrehber"]],
+  ["es3", "application/vnd.eszigno3+xml"],
+  ["esf", "application/vnd.epson.esf"],
+  ["etx", "text/x-setext"],
+  ["evy", ["application/envoy", "application/x-envoy"]],
+  ["exe", ["application/octet-stream", "application/x-msdownload"]],
+  ["exi", "application/exi"],
+  ["ext", "application/vnd.novadigm.ext"],
+  ["ez2", "application/vnd.ezpix-album"],
+  ["ez3", "application/vnd.ezpix-package"],
+  ["f", ["text/plain", "text/x-fortran"]],
+  ["f4v", "video/x-f4v"],
+  ["f77", "text/x-fortran"],
+  ["f90", ["text/plain", "text/x-fortran"]],
+  ["fbs", "image/vnd.fastbidsheet"],
+  ["fcs", "application/vnd.isac.fcs"],
+  ["fdf", "application/vnd.fdf"],
+  ["fe_launch", "application/vnd.denovo.fcselayout-link"],
+  ["fg5", "application/vnd.fujitsu.oasysgp"],
+  ["fh", "image/x-freehand"],
+  ["fif", ["application/fractals", "image/fif"]],
+  ["fig", "application/x-xfig"],
+  ["fli", ["video/fli", "video/x-fli"]],
+  ["flo", ["image/florian", "application/vnd.micrografx.flo"]],
+  ["flr", "x-world/x-vrml"],
+  ["flv", "video/x-flv"],
+  ["flw", "application/vnd.kde.kivio"],
+  ["flx", "text/vnd.fmi.flexstor"],
+  ["fly", "text/vnd.fly"],
+  ["fm", "application/vnd.framemaker"],
+  ["fmf", "video/x-atomic3d-feature"],
+  ["fnc", "application/vnd.frogans.fnc"],
+  ["for", ["text/plain", "text/x-fortran"]],
+  ["fpx", ["image/vnd.fpx", "image/vnd.net-fpx"]],
+  ["frl", "application/freeloader"],
+  ["fsc", "application/vnd.fsc.weblaunch"],
+  ["fst", "image/vnd.fst"],
+  ["ftc", "application/vnd.fluxtime.clip"],
+  ["fti", "application/vnd.anser-web-funds-transfer-initiation"],
+  ["funk", "audio/make"],
+  ["fvt", "video/vnd.fvt"],
+  ["fxp", "application/vnd.adobe.fxp"],
+  ["fzs", "application/vnd.fuzzysheet"],
+  ["g", "text/plain"],
+  ["g2w", "application/vnd.geoplan"],
+  ["g3", "image/g3fax"],
+  ["g3w", "application/vnd.geospace"],
+  ["gac", "application/vnd.groove-account"],
+  ["gdl", "model/vnd.gdl"],
+  ["geo", "application/vnd.dynageo"],
+  ["geojson", "application/geo+json"],
+  ["gex", "application/vnd.geometry-explorer"],
+  ["ggb", "application/vnd.geogebra.file"],
+  ["ggt", "application/vnd.geogebra.tool"],
+  ["ghf", "application/vnd.groove-help"],
+  ["gif", "image/gif"],
+  ["gim", "application/vnd.groove-identity-message"],
+  ["gl", ["video/gl", "video/x-gl"]],
+  ["gmx", "application/vnd.gmx"],
+  ["gnumeric", "application/x-gnumeric"],
+  ["gph", "application/vnd.flographit"],
+  ["gqf", "application/vnd.grafeq"],
+  ["gram", "application/srgs"],
+  ["grv", "application/vnd.groove-injector"],
+  ["grxml", "application/srgs+xml"],
+  ["gsd", "audio/x-gsm"],
+  ["gsf", "application/x-font-ghostscript"],
+  ["gsm", "audio/x-gsm"],
+  ["gsp", "application/x-gsp"],
+  ["gss", "application/x-gss"],
+  ["gtar", "application/x-gtar"],
+  ["gtm", "application/vnd.groove-tool-message"],
+  ["gtw", "model/vnd.gtw"],
+  ["gv", "text/vnd.graphviz"],
+  ["gxt", "application/vnd.geonext"],
+  ["gz", ["application/x-gzip", "application/x-compressed"]],
+  ["gzip", ["multipart/x-gzip", "application/x-gzip"]],
+  ["h", ["text/plain", "text/x-h"]],
+  ["h261", "video/h261"],
+  ["h263", "video/h263"],
+  ["h264", "video/h264"],
+  ["hal", "application/vnd.hal+xml"],
+  ["hbci", "application/vnd.hbci"],
+  ["hdf", "application/x-hdf"],
+  ["help", "application/x-helpfile"],
+  ["hgl", "application/vnd.hp-hpgl"],
+  ["hh", ["text/plain", "text/x-h"]],
+  ["hlb", "text/x-script"],
+  ["hlp", ["application/winhlp", "application/hlp", "application/x-helpfile", "application/x-winhelp"]],
+  ["hpg", "application/vnd.hp-hpgl"],
+  ["hpgl", "application/vnd.hp-hpgl"],
+  ["hpid", "application/vnd.hp-hpid"],
+  ["hps", "application/vnd.hp-hps"],
+  [
+    "hqx",
+    [
+      "application/mac-binhex40",
+      "application/binhex",
+      "application/binhex4",
+      "application/mac-binhex",
+      "application/x-binhex40",
+      "application/x-mac-binhex40"
+    ]
+  ],
+  ["hta", "application/hta"],
+  ["htc", "text/x-component"],
+  ["htke", "application/vnd.kenameaapp"],
+  ["htm", "text/html"],
+  ["html", "text/html"],
+  ["htmls", "text/html"],
+  ["htt", "text/webviewhtml"],
+  ["htx", "text/html"],
+  ["hvd", "application/vnd.yamaha.hv-dic"],
+  ["hvp", "application/vnd.yamaha.hv-voice"],
+  ["hvs", "application/vnd.yamaha.hv-script"],
+  ["i2g", "application/vnd.intergeo"],
+  ["icc", "application/vnd.iccprofile"],
+  ["ice", "x-conference/x-cooltalk"],
+  ["ico", "image/x-icon"],
+  ["ics", "text/calendar"],
+  ["idc", "text/plain"],
+  ["ief", "image/ief"],
+  ["iefs", "image/ief"],
+  ["ifm", "application/vnd.shana.informed.formdata"],
+  ["iges", ["application/iges", "model/iges"]],
+  ["igl", "application/vnd.igloader"],
+  ["igm", "application/vnd.insors.igm"],
+  ["igs", ["application/iges", "model/iges"]],
+  ["igx", "application/vnd.micrografx.igx"],
+  ["iif", "application/vnd.shana.informed.interchange"],
+  ["iii", "application/x-iphone"],
+  ["ima", "application/x-ima"],
+  ["imap", "application/x-httpd-imap"],
+  ["imp", "application/vnd.accpac.simply.imp"],
+  ["ims", "application/vnd.ms-ims"],
+  ["inf", "application/inf"],
+  ["ins", ["application/x-internet-signup", "application/x-internett-signup"]],
+  ["ip", "application/x-ip2"],
+  ["ipfix", "application/ipfix"],
+  ["ipk", "application/vnd.shana.informed.package"],
+  ["irm", "application/vnd.ibm.rights-management"],
+  ["irp", "application/vnd.irepository.package+xml"],
+  ["isp", "application/x-internet-signup"],
+  ["isu", "video/x-isvideo"],
+  ["it", "audio/it"],
+  ["itp", "application/vnd.shana.informed.formtemplate"],
+  ["iv", "application/x-inventor"],
+  ["ivp", "application/vnd.immervision-ivp"],
+  ["ivr", "i-world/i-vrml"],
+  ["ivu", "application/vnd.immervision-ivu"],
+  ["ivy", "application/x-livescreen"],
+  ["jad", "text/vnd.sun.j2me.app-descriptor"],
+  ["jam", ["application/vnd.jam", "audio/x-jam"]],
+  ["jar", "application/java-archive"],
+  ["jav", ["text/plain", "text/x-java-source"]],
+  ["java", ["text/plain", "text/x-java-source,java", "text/x-java-source"]],
+  ["jcm", "application/x-java-commerce"],
+  ["jfif", ["image/pipeg", "image/jpeg", "image/pjpeg"]],
+  ["jfif-tbnl", "image/jpeg"],
+  ["jisp", "application/vnd.jisp"],
+  ["jlt", "application/vnd.hp-jlyt"],
+  ["jnlp", "application/x-java-jnlp-file"],
+  ["joda", "application/vnd.joost.joda-archive"],
+  ["jpe", ["image/jpeg", "image/pjpeg"]],
+  ["jpeg", ["image/jpeg", "image/pjpeg"]],
+  ["jpg", ["image/jpeg", "image/pjpeg"]],
+  ["jpgv", "video/jpeg"],
+  ["jpm", "video/jpm"],
+  ["jps", "image/x-jps"],
+  ["js", ["application/javascript", "application/ecmascript", "text/javascript", "text/ecmascript", "application/x-javascript"]],
+  ["json", "application/json"],
+  ["jut", "image/jutvision"],
+  ["kar", ["audio/midi", "music/x-karaoke"]],
+  ["karbon", "application/vnd.kde.karbon"],
+  ["kfo", "application/vnd.kde.kformula"],
+  ["kia", "application/vnd.kidspiration"],
+  ["kml", "application/vnd.google-earth.kml+xml"],
+  ["kmz", "application/vnd.google-earth.kmz"],
+  ["kne", "application/vnd.kinar"],
+  ["kon", "application/vnd.kde.kontour"],
+  ["kpr", "application/vnd.kde.kpresenter"],
+  ["ksh", ["application/x-ksh", "text/x-script.ksh"]],
+  ["ksp", "application/vnd.kde.kspread"],
+  ["ktx", "image/ktx"],
+  ["ktz", "application/vnd.kahootz"],
+  ["kwd", "application/vnd.kde.kword"],
+  ["la", ["audio/nspaudio", "audio/x-nspaudio"]],
+  ["lam", "audio/x-liveaudio"],
+  ["lasxml", "application/vnd.las.las+xml"],
+  ["latex", "application/x-latex"],
+  ["lbd", "application/vnd.llamagraphics.life-balance.desktop"],
+  ["lbe", "application/vnd.llamagraphics.life-balance.exchange+xml"],
+  ["les", "application/vnd.hhe.lesson-player"],
+  ["lha", ["application/octet-stream", "application/lha", "application/x-lha"]],
+  ["lhx", "application/octet-stream"],
+  ["link66", "application/vnd.route66.link66+xml"],
+  ["list", "text/plain"],
+  ["lma", ["audio/nspaudio", "audio/x-nspaudio"]],
+  ["log", "text/plain"],
+  ["lrm", "application/vnd.ms-lrm"],
+  ["lsf", "video/x-la-asf"],
+  ["lsp", ["application/x-lisp", "text/x-script.lisp"]],
+  ["lst", "text/plain"],
+  ["lsx", ["video/x-la-asf", "text/x-la-asf"]],
+  ["ltf", "application/vnd.frogans.ltf"],
+  ["ltx", "application/x-latex"],
+  ["lvp", "audio/vnd.lucent.voice"],
+  ["lwp", "application/vnd.lotus-wordpro"],
+  ["lzh", ["application/octet-stream", "application/x-lzh"]],
+  ["lzx", ["application/lzx", "application/octet-stream", "application/x-lzx"]],
+  ["m", ["text/plain", "text/x-m"]],
+  ["m13", "application/x-msmediaview"],
+  ["m14", "application/x-msmediaview"],
+  ["m1v", "video/mpeg"],
+  ["m21", "application/mp21"],
+  ["m2a", "audio/mpeg"],
+  ["m2v", "video/mpeg"],
+  ["m3u", ["audio/x-mpegurl", "audio/x-mpequrl"]],
+  ["m3u8", "application/vnd.apple.mpegurl"],
+  ["m4v", "video/x-m4v"],
+  ["ma", "application/mathematica"],
+  ["mads", "application/mads+xml"],
+  ["mag", "application/vnd.ecowin.chart"],
+  ["man", "application/x-troff-man"],
+  ["map", "application/x-navimap"],
+  ["mar", "text/plain"],
+  ["mathml", "application/mathml+xml"],
+  ["mbd", "application/mbedlet"],
+  ["mbk", "application/vnd.mobius.mbk"],
+  ["mbox", "application/mbox"],
+  ["mc$", "application/x-magic-cap-package-1.0"],
+  ["mc1", "application/vnd.medcalcdata"],
+  ["mcd", ["application/mcad", "application/vnd.mcd", "application/x-mathcad"]],
+  ["mcf", ["image/vasa", "text/mcf"]],
+  ["mcp", "application/netmc"],
+  ["mcurl", "text/vnd.curl.mcurl"],
+  ["mdb", "application/x-msaccess"],
+  ["mdi", "image/vnd.ms-modi"],
+  ["me", "application/x-troff-me"],
+  ["meta4", "application/metalink4+xml"],
+  ["mets", "application/mets+xml"],
+  ["mfm", "application/vnd.mfmp"],
+  ["mgp", "application/vnd.osgeo.mapguide.package"],
+  ["mgz", "application/vnd.proteus.magazine"],
+  ["mht", "message/rfc822"],
+  ["mhtml", "message/rfc822"],
+  ["mid", ["audio/mid", "audio/midi", "music/crescendo", "x-music/x-midi", "audio/x-midi", "application/x-midi", "audio/x-mid"]],
+  ["midi", ["audio/midi", "music/crescendo", "x-music/x-midi", "audio/x-midi", "application/x-midi", "audio/x-mid"]],
+  ["mif", ["application/vnd.mif", "application/x-mif", "application/x-frame"]],
+  ["mime", ["message/rfc822", "www/mime"]],
+  ["mj2", "video/mj2"],
+  ["mjf", "audio/x-vnd.audioexplosion.mjuicemediafile"],
+  ["mjpg", "video/x-motion-jpeg"],
+  ["mlp", "application/vnd.dolby.mlp"],
+  ["mm", ["application/base64", "application/x-meme"]],
+  ["mmd", "application/vnd.chipnuts.karaoke-mmd"],
+  ["mme", "application/base64"],
+  ["mmf", "application/vnd.smaf"],
+  ["mmr", "image/vnd.fujixerox.edmics-mmr"],
+  ["mny", "application/x-msmoney"],
+  ["mod", ["audio/mod", "audio/x-mod"]],
+  ["mods", "application/mods+xml"],
+  ["moov", "video/quicktime"],
+  ["mov", "video/quicktime"],
+  ["movie", "video/x-sgi-movie"],
+  ["mp2", ["video/mpeg", "audio/mpeg", "video/x-mpeg", "audio/x-mpeg", "video/x-mpeq2a"]],
+  ["mp3", ["audio/mpeg", "audio/mpeg3", "video/mpeg", "audio/x-mpeg-3", "video/x-mpeg"]],
+  ["mp4", ["video/mp4", "application/mp4"]],
+  ["mp4a", "audio/mp4"],
+  ["mpa", ["video/mpeg", "audio/mpeg"]],
+  ["mpc", ["application/vnd.mophun.certificate", "application/x-project"]],
+  ["mpe", "video/mpeg"],
+  ["mpeg", "video/mpeg"],
+  ["mpg", ["video/mpeg", "audio/mpeg"]],
+  ["mpga", "audio/mpeg"],
+  ["mpkg", "application/vnd.apple.installer+xml"],
+  ["mpm", "application/vnd.blueice.multipass"],
+  ["mpn", "application/vnd.mophun.application"],
+  ["mpp", "application/vnd.ms-project"],
+  ["mpt", "application/x-project"],
+  ["mpv", "application/x-project"],
+  ["mpv2", "video/mpeg"],
+  ["mpx", "application/x-project"],
+  ["mpy", "application/vnd.ibm.minipay"],
+  ["mqy", "application/vnd.mobius.mqy"],
+  ["mrc", "application/marc"],
+  ["mrcx", "application/marcxml+xml"],
+  ["ms", "application/x-troff-ms"],
+  ["mscml", "application/mediaservercontrol+xml"],
+  ["mseq", "application/vnd.mseq"],
+  ["msf", "application/vnd.epson.msf"],
+  ["msg", "application/vnd.ms-outlook"],
+  ["msh", "model/mesh"],
+  ["msl", "application/vnd.mobius.msl"],
+  ["msty", "application/vnd.muvee.style"],
+  ["mts", "model/vnd.mts"],
+  ["mus", "application/vnd.musician"],
+  ["musicxml", "application/vnd.recordare.musicxml+xml"],
+  ["mv", "video/x-sgi-movie"],
+  ["mvb", "application/x-msmediaview"],
+  ["mwf", "application/vnd.mfer"],
+  ["mxf", "application/mxf"],
+  ["mxl", "application/vnd.recordare.musicxml"],
+  ["mxml", "application/xv+xml"],
+  ["mxs", "application/vnd.triscape.mxs"],
+  ["mxu", "video/vnd.mpegurl"],
+  ["my", "audio/make"],
+  ["mzz", "application/x-vnd.audioexplosion.mzz"],
+  ["n-gage", "application/vnd.nokia.n-gage.symbian.install"],
+  ["n3", "text/n3"],
+  ["nap", "image/naplps"],
+  ["naplps", "image/naplps"],
+  ["nbp", "application/vnd.wolfram.player"],
+  ["nc", "application/x-netcdf"],
+  ["ncm", "application/vnd.nokia.configuration-message"],
+  ["ncx", "application/x-dtbncx+xml"],
+  ["ngdat", "application/vnd.nokia.n-gage.data"],
+  ["nif", "image/x-niff"],
+  ["niff", "image/x-niff"],
+  ["nix", "application/x-mix-transfer"],
+  ["nlu", "application/vnd.neurolanguage.nlu"],
+  ["nml", "application/vnd.enliven"],
+  ["nnd", "application/vnd.noblenet-directory"],
+  ["nns", "application/vnd.noblenet-sealer"],
+  ["nnw", "application/vnd.noblenet-web"],
+  ["npx", "image/vnd.net-fpx"],
+  ["nsc", "application/x-conference"],
+  ["nsf", "application/vnd.lotus-notes"],
+  ["nvd", "application/x-navidoc"],
+  ["nws", "message/rfc822"],
+  ["o", "application/octet-stream"],
+  ["oa2", "application/vnd.fujitsu.oasys2"],
+  ["oa3", "application/vnd.fujitsu.oasys3"],
+  ["oas", "application/vnd.fujitsu.oasys"],
+  ["obd", "application/x-msbinder"],
+  ["oda", "application/oda"],
+  ["odb", "application/vnd.oasis.opendocument.database"],
+  ["odc", "application/vnd.oasis.opendocument.chart"],
+  ["odf", "application/vnd.oasis.opendocument.formula"],
+  ["odft", "application/vnd.oasis.opendocument.formula-template"],
+  ["odg", "application/vnd.oasis.opendocument.graphics"],
+  ["odi", "application/vnd.oasis.opendocument.image"],
+  ["odm", "application/vnd.oasis.opendocument.text-master"],
+  ["odp", "application/vnd.oasis.opendocument.presentation"],
+  ["ods", "application/vnd.oasis.opendocument.spreadsheet"],
+  ["odt", "application/vnd.oasis.opendocument.text"],
+  ["oga", "audio/ogg"],
+  ["ogv", "video/ogg"],
+  ["ogx", "application/ogg"],
+  ["omc", "application/x-omc"],
+  ["omcd", "application/x-omcdatamaker"],
+  ["omcr", "application/x-omcregerator"],
+  ["onetoc", "application/onenote"],
+  ["opf", "application/oebps-package+xml"],
+  ["org", "application/vnd.lotus-organizer"],
+  ["osf", "application/vnd.yamaha.openscoreformat"],
+  ["osfpvg", "application/vnd.yamaha.openscoreformat.osfpvg+xml"],
+  ["otc", "application/vnd.oasis.opendocument.chart-template"],
+  ["otf", "application/x-font-otf"],
+  ["otg", "application/vnd.oasis.opendocument.graphics-template"],
+  ["oth", "application/vnd.oasis.opendocument.text-web"],
+  ["oti", "application/vnd.oasis.opendocument.image-template"],
+  ["otp", "application/vnd.oasis.opendocument.presentation-template"],
+  ["ots", "application/vnd.oasis.opendocument.spreadsheet-template"],
+  ["ott", "application/vnd.oasis.opendocument.text-template"],
+  ["oxt", "application/vnd.openofficeorg.extension"],
+  ["p", "text/x-pascal"],
+  ["p10", ["application/pkcs10", "application/x-pkcs10"]],
+  ["p12", ["application/pkcs-12", "application/x-pkcs12"]],
+  ["p7a", "application/x-pkcs7-signature"],
+  ["p7b", "application/x-pkcs7-certificates"],
+  ["p7c", ["application/pkcs7-mime", "application/x-pkcs7-mime"]],
+  ["p7m", ["application/pkcs7-mime", "application/x-pkcs7-mime"]],
+  ["p7r", "application/x-pkcs7-certreqresp"],
+  ["p7s", ["application/pkcs7-signature", "application/x-pkcs7-signature"]],
+  ["p8", "application/pkcs8"],
+  ["par", "text/plain-bas"],
+  ["part", "application/pro_eng"],
+  ["pas", "text/pascal"],
+  ["paw", "application/vnd.pawaafile"],
+  ["pbd", "application/vnd.powerbuilder6"],
+  ["pbm", "image/x-portable-bitmap"],
+  ["pcf", "application/x-font-pcf"],
+  ["pcl", ["application/vnd.hp-pcl", "application/x-pcl"]],
+  ["pclxl", "application/vnd.hp-pclxl"],
+  ["pct", "image/x-pict"],
+  ["pcurl", "application/vnd.curl.pcurl"],
+  ["pcx", "image/x-pcx"],
+  ["pdb", ["application/vnd.palm", "chemical/x-pdb"]],
+  ["pdf", "application/pdf"],
+  ["pfa", "application/x-font-type1"],
+  ["pfr", "application/font-tdpfr"],
+  ["pfunk", ["audio/make", "audio/make.my.funk"]],
+  ["pfx", "application/x-pkcs12"],
+  ["pgm", ["image/x-portable-graymap", "image/x-portable-greymap"]],
+  ["pgn", "application/x-chess-pgn"],
+  ["pgp", "application/pgp-signature"],
+  ["pic", ["image/pict", "image/x-pict"]],
+  ["pict", "image/pict"],
+  ["pkg", "application/x-newton-compatible-pkg"],
+  ["pki", "application/pkixcmp"],
+  ["pkipath", "application/pkix-pkipath"],
+  ["pko", ["application/ynd.ms-pkipko", "application/vnd.ms-pki.pko"]],
+  ["pl", ["text/plain", "text/x-script.perl"]],
+  ["plb", "application/vnd.3gpp.pic-bw-large"],
+  ["plc", "application/vnd.mobius.plc"],
+  ["plf", "application/vnd.pocketlearn"],
+  ["pls", "application/pls+xml"],
+  ["plx", "application/x-pixclscript"],
+  ["pm", ["text/x-script.perl-module", "image/x-xpixmap"]],
+  ["pm4", "application/x-pagemaker"],
+  ["pm5", "application/x-pagemaker"],
+  ["pma", "application/x-perfmon"],
+  ["pmc", "application/x-perfmon"],
+  ["pml", ["application/vnd.ctc-posml", "application/x-perfmon"]],
+  ["pmr", "application/x-perfmon"],
+  ["pmw", "application/x-perfmon"],
+  ["png", "image/png"],
+  ["pnm", ["application/x-portable-anymap", "image/x-portable-anymap"]],
+  ["portpkg", "application/vnd.macports.portpkg"],
+  ["pot", ["application/vnd.ms-powerpoint", "application/mspowerpoint"]],
+  ["potm", "application/vnd.ms-powerpoint.template.macroenabled.12"],
+  ["potx", "application/vnd.openxmlformats-officedocument.presentationml.template"],
+  ["pov", "model/x-pov"],
+  ["ppa", "application/vnd.ms-powerpoint"],
+  ["ppam", "application/vnd.ms-powerpoint.addin.macroenabled.12"],
+  ["ppd", "application/vnd.cups-ppd"],
+  ["ppm", "image/x-portable-pixmap"],
+  ["pps", ["application/vnd.ms-powerpoint", "application/mspowerpoint"]],
+  ["ppsm", "application/vnd.ms-powerpoint.slideshow.macroenabled.12"],
+  ["ppsx", "application/vnd.openxmlformats-officedocument.presentationml.slideshow"],
+  ["ppt", ["application/vnd.ms-powerpoint", "application/mspowerpoint", "application/powerpoint", "application/x-mspowerpoint"]],
+  ["pptm", "application/vnd.ms-powerpoint.presentation.macroenabled.12"],
+  ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+  ["ppz", "application/mspowerpoint"],
+  ["prc", "application/x-mobipocket-ebook"],
+  ["pre", ["application/vnd.lotus-freelance", "application/x-freelance"]],
+  ["prf", "application/pics-rules"],
+  ["prt", "application/pro_eng"],
+  ["ps", "application/postscript"],
+  ["psb", "application/vnd.3gpp.pic-bw-small"],
+  ["psd", ["application/octet-stream", "image/vnd.adobe.photoshop"]],
+  ["psf", "application/x-font-linux-psf"],
+  ["pskcxml", "application/pskc+xml"],
+  ["ptid", "application/vnd.pvi.ptid1"],
+  ["pub", "application/x-mspublisher"],
+  ["pvb", "application/vnd.3gpp.pic-bw-var"],
+  ["pvu", "paleovu/x-pv"],
+  ["pwn", "application/vnd.3m.post-it-notes"],
+  ["pwz", "application/vnd.ms-powerpoint"],
+  ["py", "text/x-script.phyton"],
+  ["pya", "audio/vnd.ms-playready.media.pya"],
+  ["pyc", "application/x-bytecode.python"],
+  ["pyv", "video/vnd.ms-playready.media.pyv"],
+  ["qam", "application/vnd.epson.quickanime"],
+  ["qbo", "application/vnd.intu.qbo"],
+  ["qcp", "audio/vnd.qcelp"],
+  ["qd3", "x-world/x-3dmf"],
+  ["qd3d", "x-world/x-3dmf"],
+  ["qfx", "application/vnd.intu.qfx"],
+  ["qif", "image/x-quicktime"],
+  ["qps", "application/vnd.publishare-delta-tree"],
+  ["qt", "video/quicktime"],
+  ["qtc", "video/x-qtc"],
+  ["qti", "image/x-quicktime"],
+  ["qtif", "image/x-quicktime"],
+  ["qxd", "application/vnd.quark.quarkxpress"],
+  ["ra", ["audio/x-realaudio", "audio/x-pn-realaudio", "audio/x-pn-realaudio-plugin"]],
+  ["ram", "audio/x-pn-realaudio"],
+  ["rar", "application/x-rar-compressed"],
+  ["ras", ["image/cmu-raster", "application/x-cmu-raster", "image/x-cmu-raster"]],
+  ["rast", "image/cmu-raster"],
+  ["rcprofile", "application/vnd.ipunplugged.rcprofile"],
+  ["rdf", "application/rdf+xml"],
+  ["rdz", "application/vnd.data-vision.rdz"],
+  ["rep", "application/vnd.businessobjects"],
+  ["res", "application/x-dtbresource+xml"],
+  ["rexx", "text/x-script.rexx"],
+  ["rf", "image/vnd.rn-realflash"],
+  ["rgb", "image/x-rgb"],
+  ["rif", "application/reginfo+xml"],
+  ["rip", "audio/vnd.rip"],
+  ["rl", "application/resource-lists+xml"],
+  ["rlc", "image/vnd.fujixerox.edmics-rlc"],
+  ["rld", "application/resource-lists-diff+xml"],
+  ["rm", ["application/vnd.rn-realmedia", "audio/x-pn-realaudio"]],
+  ["rmi", "audio/mid"],
+  ["rmm", "audio/x-pn-realaudio"],
+  ["rmp", ["audio/x-pn-realaudio-plugin", "audio/x-pn-realaudio"]],
+  ["rms", "application/vnd.jcp.javame.midlet-rms"],
+  ["rnc", "application/relax-ng-compact-syntax"],
+  ["rng", ["application/ringing-tones", "application/vnd.nokia.ringing-tone"]],
+  ["rnx", "application/vnd.rn-realplayer"],
+  ["roff", "application/x-troff"],
+  ["rp", "image/vnd.rn-realpix"],
+  ["rp9", "application/vnd.cloanto.rp9"],
+  ["rpm", "audio/x-pn-realaudio-plugin"],
+  ["rpss", "application/vnd.nokia.radio-presets"],
+  ["rpst", "application/vnd.nokia.radio-preset"],
+  ["rq", "application/sparql-query"],
+  ["rs", "application/rls-services+xml"],
+  ["rsd", "application/rsd+xml"],
+  ["rt", ["text/richtext", "text/vnd.rn-realtext"]],
+  ["rtf", ["application/rtf", "text/richtext", "application/x-rtf"]],
+  ["rtx", ["text/richtext", "application/rtf"]],
+  ["rv", "video/vnd.rn-realvideo"],
+  ["s", "text/x-asm"],
+  ["s3m", "audio/s3m"],
+  ["saf", "application/vnd.yamaha.smaf-audio"],
+  ["saveme", "application/octet-stream"],
+  ["sbk", "application/x-tbook"],
+  ["sbml", "application/sbml+xml"],
+  ["sc", "application/vnd.ibm.secure-container"],
+  ["scd", "application/x-msschedule"],
+  ["scm", ["application/vnd.lotus-screencam", "video/x-scm", "text/x-script.guile", "application/x-lotusscreencam", "text/x-script.scheme"]],
+  ["scq", "application/scvp-cv-request"],
+  ["scs", "application/scvp-cv-response"],
+  ["sct", "text/scriptlet"],
+  ["scurl", "text/vnd.curl.scurl"],
+  ["sda", "application/vnd.stardivision.draw"],
+  ["sdc", "application/vnd.stardivision.calc"],
+  ["sdd", "application/vnd.stardivision.impress"],
+  ["sdkm", "application/vnd.solent.sdkm+xml"],
+  ["sdml", "text/plain"],
+  ["sdp", ["application/sdp", "application/x-sdp"]],
+  ["sdr", "application/sounder"],
+  ["sdw", "application/vnd.stardivision.writer"],
+  ["sea", ["application/sea", "application/x-sea"]],
+  ["see", "application/vnd.seemail"],
+  ["seed", "application/vnd.fdsn.seed"],
+  ["sema", "application/vnd.sema"],
+  ["semd", "application/vnd.semd"],
+  ["semf", "application/vnd.semf"],
+  ["ser", "application/java-serialized-object"],
+  ["set", "application/set"],
+  ["setpay", "application/set-payment-initiation"],
+  ["setreg", "application/set-registration-initiation"],
+  ["sfd-hdstx", "application/vnd.hydrostatix.sof-data"],
+  ["sfs", "application/vnd.spotfire.sfs"],
+  ["sgl", "application/vnd.stardivision.writer-global"],
+  ["sgm", ["text/sgml", "text/x-sgml"]],
+  ["sgml", ["text/sgml", "text/x-sgml"]],
+  ["sh", ["application/x-shar", "application/x-bsh", "application/x-sh", "text/x-script.sh"]],
+  ["shar", ["application/x-bsh", "application/x-shar"]],
+  ["shf", "application/shf+xml"],
+  ["shtml", ["text/html", "text/x-server-parsed-html"]],
+  ["sid", "audio/x-psid"],
+  ["sis", "application/vnd.symbian.install"],
+  ["sit", ["application/x-stuffit", "application/x-sit"]],
+  ["sitx", "application/x-stuffitx"],
+  ["skd", "application/x-koan"],
+  ["skm", "application/x-koan"],
+  ["skp", ["application/vnd.koan", "application/x-koan"]],
+  ["skt", "application/x-koan"],
+  ["sl", "application/x-seelogo"],
+  ["sldm", "application/vnd.ms-powerpoint.slide.macroenabled.12"],
+  ["sldx", "application/vnd.openxmlformats-officedocument.presentationml.slide"],
+  ["slt", "application/vnd.epson.salt"],
+  ["sm", "application/vnd.stepmania.stepchart"],
+  ["smf", "application/vnd.stardivision.math"],
+  ["smi", ["application/smil", "application/smil+xml"]],
+  ["smil", "application/smil"],
+  ["snd", ["audio/basic", "audio/x-adpcm"]],
+  ["snf", "application/x-font-snf"],
+  ["sol", "application/solids"],
+  ["spc", ["text/x-speech", "application/x-pkcs7-certificates"]],
+  ["spf", "application/vnd.yamaha.smaf-phrase"],
+  ["spl", ["application/futuresplash", "application/x-futuresplash"]],
+  ["spot", "text/vnd.in3d.spot"],
+  ["spp", "application/scvp-vp-response"],
+  ["spq", "application/scvp-vp-request"],
+  ["spr", "application/x-sprite"],
+  ["sprite", "application/x-sprite"],
+  ["src", "application/x-wais-source"],
+  ["sru", "application/sru+xml"],
+  ["srx", "application/sparql-results+xml"],
+  ["sse", "application/vnd.kodak-descriptor"],
+  ["ssf", "application/vnd.epson.ssf"],
+  ["ssi", "text/x-server-parsed-html"],
+  ["ssm", "application/streamingmedia"],
+  ["ssml", "application/ssml+xml"],
+  ["sst", ["application/vnd.ms-pkicertstore", "application/vnd.ms-pki.certstore"]],
+  ["st", "application/vnd.sailingtracker.track"],
+  ["stc", "application/vnd.sun.xml.calc.template"],
+  ["std", "application/vnd.sun.xml.draw.template"],
+  ["step", "application/step"],
+  ["stf", "application/vnd.wt.stf"],
+  ["sti", "application/vnd.sun.xml.impress.template"],
+  ["stk", "application/hyperstudio"],
+  ["stl", ["application/vnd.ms-pkistl", "application/sla", "application/vnd.ms-pki.stl", "application/x-navistyle"]],
+  ["stm", "text/html"],
+  ["stp", "application/step"],
+  ["str", "application/vnd.pg.format"],
+  ["stw", "application/vnd.sun.xml.writer.template"],
+  ["sub", "image/vnd.dvb.subtitle"],
+  ["sus", "application/vnd.sus-calendar"],
+  ["sv4cpio", "application/x-sv4cpio"],
+  ["sv4crc", "application/x-sv4crc"],
+  ["svc", "application/vnd.dvb.service"],
+  ["svd", "application/vnd.svd"],
+  ["svf", ["image/vnd.dwg", "image/x-dwg"]],
+  ["svg", "image/svg+xml"],
+  ["svr", ["x-world/x-svr", "application/x-world"]],
+  ["swf", "application/x-shockwave-flash"],
+  ["swi", "application/vnd.aristanetworks.swi"],
+  ["sxc", "application/vnd.sun.xml.calc"],
+  ["sxd", "application/vnd.sun.xml.draw"],
+  ["sxg", "application/vnd.sun.xml.writer.global"],
+  ["sxi", "application/vnd.sun.xml.impress"],
+  ["sxm", "application/vnd.sun.xml.math"],
+  ["sxw", "application/vnd.sun.xml.writer"],
+  ["t", ["text/troff", "application/x-troff"]],
+  ["talk", "text/x-speech"],
+  ["tao", "application/vnd.tao.intent-module-archive"],
+  ["tar", "application/x-tar"],
+  ["tbk", ["application/toolbook", "application/x-tbook"]],
+  ["tcap", "application/vnd.3gpp2.tcap"],
+  ["tcl", ["text/x-script.tcl", "application/x-tcl"]],
+  ["tcsh", "text/x-script.tcsh"],
+  ["teacher", "application/vnd.smart.teacher"],
+  ["tei", "application/tei+xml"],
+  ["tex", "application/x-tex"],
+  ["texi", "application/x-texinfo"],
+  ["texinfo", "application/x-texinfo"],
+  ["text", ["application/plain", "text/plain"]],
+  ["tfi", "application/thraud+xml"],
+  ["tfm", "application/x-tex-tfm"],
+  ["tgz", ["application/gnutar", "application/x-compressed"]],
+  ["thmx", "application/vnd.ms-officetheme"],
+  ["tif", ["image/tiff", "image/x-tiff"]],
+  ["tiff", ["image/tiff", "image/x-tiff"]],
+  ["tmo", "application/vnd.tmobile-livetv"],
+  ["torrent", "application/x-bittorrent"],
+  ["tpl", "application/vnd.groove-tool-template"],
+  ["tpt", "application/vnd.trid.tpt"],
+  ["tr", "application/x-troff"],
+  ["tra", "application/vnd.trueapp"],
+  ["trm", "application/x-msterminal"],
+  ["tsd", "application/timestamped-data"],
+  ["tsi", "audio/tsp-audio"],
+  ["tsp", ["application/dsptype", "audio/tsplayer"]],
+  ["tsv", "text/tab-separated-values"],
+  ["ttf", "application/x-font-ttf"],
+  ["ttl", "text/turtle"],
+  ["turbot", "image/florian"],
+  ["twd", "application/vnd.simtech-mindmapper"],
+  ["txd", "application/vnd.genomatix.tuxedo"],
+  ["txf", "application/vnd.mobius.txf"],
+  ["txt", "text/plain"],
+  ["ufd", "application/vnd.ufdl"],
+  ["uil", "text/x-uil"],
+  ["uls", "text/iuls"],
+  ["umj", "application/vnd.umajin"],
+  ["uni", "text/uri-list"],
+  ["unis", "text/uri-list"],
+  ["unityweb", "application/vnd.unity"],
+  ["unv", "application/i-deas"],
+  ["uoml", "application/vnd.uoml+xml"],
+  ["uri", "text/uri-list"],
+  ["uris", "text/uri-list"],
+  ["ustar", ["application/x-ustar", "multipart/x-ustar"]],
+  ["utz", "application/vnd.uiq.theme"],
+  ["uu", ["application/octet-stream", "text/x-uuencode"]],
+  ["uue", "text/x-uuencode"],
+  ["uva", "audio/vnd.dece.audio"],
+  ["uvh", "video/vnd.dece.hd"],
+  ["uvi", "image/vnd.dece.graphic"],
+  ["uvm", "video/vnd.dece.mobile"],
+  ["uvp", "video/vnd.dece.pd"],
+  ["uvs", "video/vnd.dece.sd"],
+  ["uvu", "video/vnd.uvvu.mp4"],
+  ["uvv", "video/vnd.dece.video"],
+  ["vcd", "application/x-cdlink"],
+  ["vcf", "text/x-vcard"],
+  ["vcg", "application/vnd.groove-vcard"],
+  ["vcs", "text/x-vcalendar"],
+  ["vcx", "application/vnd.vcx"],
+  ["vda", "application/vda"],
+  ["vdo", "video/vdo"],
+  ["vew", "application/groupwise"],
+  ["vis", "application/vnd.visionary"],
+  ["viv", ["video/vivo", "video/vnd.vivo"]],
+  ["vivo", ["video/vivo", "video/vnd.vivo"]],
+  ["vmd", "application/vocaltec-media-desc"],
+  ["vmf", "application/vocaltec-media-file"],
+  ["voc", ["audio/voc", "audio/x-voc"]],
+  ["vos", "video/vosaic"],
+  ["vox", "audio/voxware"],
+  ["vqe", "audio/x-twinvq-plugin"],
+  ["vqf", "audio/x-twinvq"],
+  ["vql", "audio/x-twinvq-plugin"],
+  ["vrml", ["model/vrml", "x-world/x-vrml", "application/x-vrml"]],
+  ["vrt", "x-world/x-vrt"],
+  ["vsd", ["application/vnd.visio", "application/x-visio"]],
+  ["vsf", "application/vnd.vsf"],
+  ["vst", "application/x-visio"],
+  ["vsw", "application/x-visio"],
+  ["vtu", "model/vnd.vtu"],
+  ["vxml", "application/voicexml+xml"],
+  ["w60", "application/wordperfect6.0"],
+  ["w61", "application/wordperfect6.1"],
+  ["w6w", "application/msword"],
+  ["wad", "application/x-doom"],
+  ["wav", ["audio/wav", "audio/x-wav"]],
+  ["wax", "audio/x-ms-wax"],
+  ["wb1", "application/x-qpro"],
+  ["wbmp", "image/vnd.wap.wbmp"],
+  ["wbs", "application/vnd.criticaltools.wbs+xml"],
+  ["wbxml", "application/vnd.wap.wbxml"],
+  ["wcm", "application/vnd.ms-works"],
+  ["wdb", "application/vnd.ms-works"],
+  ["web", "application/vnd.xara"],
+  ["weba", "audio/webm"],
+  ["webm", "video/webm"],
+  ["webp", "image/webp"],
+  ["wg", "application/vnd.pmi.widget"],
+  ["wgt", "application/widget"],
+  ["wiz", "application/msword"],
+  ["wk1", "application/x-123"],
+  ["wks", "application/vnd.ms-works"],
+  ["wm", "video/x-ms-wm"],
+  ["wma", "audio/x-ms-wma"],
+  ["wmd", "application/x-ms-wmd"],
+  ["wmf", ["windows/metafile", "application/x-msmetafile"]],
+  ["wml", "text/vnd.wap.wml"],
+  ["wmlc", "application/vnd.wap.wmlc"],
+  ["wmls", "text/vnd.wap.wmlscript"],
+  ["wmlsc", "application/vnd.wap.wmlscriptc"],
+  ["wmv", "video/x-ms-wmv"],
+  ["wmx", "video/x-ms-wmx"],
+  ["wmz", "application/x-ms-wmz"],
+  ["woff", "application/x-font-woff"],
+  ["word", "application/msword"],
+  ["wp", "application/wordperfect"],
+  ["wp5", ["application/wordperfect", "application/wordperfect6.0"]],
+  ["wp6", "application/wordperfect"],
+  ["wpd", ["application/wordperfect", "application/vnd.wordperfect", "application/x-wpwin"]],
+  ["wpl", "application/vnd.ms-wpl"],
+  ["wps", "application/vnd.ms-works"],
+  ["wq1", "application/x-lotus"],
+  ["wqd", "application/vnd.wqd"],
+  ["wri", ["application/mswrite", "application/x-wri", "application/x-mswrite"]],
+  ["wrl", ["model/vrml", "x-world/x-vrml", "application/x-world"]],
+  ["wrz", ["model/vrml", "x-world/x-vrml"]],
+  ["wsc", "text/scriplet"],
+  ["wsdl", "application/wsdl+xml"],
+  ["wspolicy", "application/wspolicy+xml"],
+  ["wsrc", "application/x-wais-source"],
+  ["wtb", "application/vnd.webturbo"],
+  ["wtk", "application/x-wintalk"],
+  ["wvx", "video/x-ms-wvx"],
+  ["x-png", "image/png"],
+  ["x3d", "application/vnd.hzn-3d-crossword"],
+  ["xaf", "x-world/x-vrml"],
+  ["xap", "application/x-silverlight-app"],
+  ["xar", "application/vnd.xara"],
+  ["xbap", "application/x-ms-xbap"],
+  ["xbd", "application/vnd.fujixerox.docuworks.binder"],
+  ["xbm", ["image/xbm", "image/x-xbm", "image/x-xbitmap"]],
+  ["xdf", "application/xcap-diff+xml"],
+  ["xdm", "application/vnd.syncml.dm+xml"],
+  ["xdp", "application/vnd.adobe.xdp+xml"],
+  ["xdr", "video/x-amt-demorun"],
+  ["xdssc", "application/dssc+xml"],
+  ["xdw", "application/vnd.fujixerox.docuworks"],
+  ["xenc", "application/xenc+xml"],
+  ["xer", "application/patch-ops-error+xml"],
+  ["xfdf", "application/vnd.adobe.xfdf"],
+  ["xfdl", "application/vnd.xfdl"],
+  ["xgz", "xgl/drawing"],
+  ["xhtml", "application/xhtml+xml"],
+  ["xif", "image/vnd.xiff"],
+  ["xl", "application/excel"],
+  ["xla", ["application/vnd.ms-excel", "application/excel", "application/x-msexcel", "application/x-excel"]],
+  ["xlam", "application/vnd.ms-excel.addin.macroenabled.12"],
+  ["xlb", ["application/excel", "application/vnd.ms-excel", "application/x-excel"]],
+  ["xlc", ["application/vnd.ms-excel", "application/excel", "application/x-excel"]],
+  ["xld", ["application/excel", "application/x-excel"]],
+  ["xlk", ["application/excel", "application/x-excel"]],
+  ["xll", ["application/excel", "application/vnd.ms-excel", "application/x-excel"]],
+  ["xlm", ["application/vnd.ms-excel", "application/excel", "application/x-excel"]],
+  ["xls", ["application/vnd.ms-excel", "application/excel", "application/x-msexcel", "application/x-excel"]],
+  ["xlsb", "application/vnd.ms-excel.sheet.binary.macroenabled.12"],
+  ["xlsm", "application/vnd.ms-excel.sheet.macroenabled.12"],
+  ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  ["xlt", ["application/vnd.ms-excel", "application/excel", "application/x-excel"]],
+  ["xltm", "application/vnd.ms-excel.template.macroenabled.12"],
+  ["xltx", "application/vnd.openxmlformats-officedocument.spreadsheetml.template"],
+  ["xlv", ["application/excel", "application/x-excel"]],
+  ["xlw", ["application/vnd.ms-excel", "application/excel", "application/x-msexcel", "application/x-excel"]],
+  ["xm", "audio/xm"],
+  ["xml", ["application/xml", "text/xml", "application/atom+xml", "application/rss+xml"]],
+  ["xmz", "xgl/movie"],
+  ["xo", "application/vnd.olpc-sugar"],
+  ["xof", "x-world/x-vrml"],
+  ["xop", "application/xop+xml"],
+  ["xpi", "application/x-xpinstall"],
+  ["xpix", "application/x-vnd.ls-xpix"],
+  ["xpm", ["image/xpm", "image/x-xpixmap"]],
+  ["xpr", "application/vnd.is-xpr"],
+  ["xps", "application/vnd.ms-xpsdocument"],
+  ["xpw", "application/vnd.intercon.formnet"],
+  ["xslt", "application/xslt+xml"],
+  ["xsm", "application/vnd.syncml+xml"],
+  ["xspf", "application/xspf+xml"],
+  ["xsr", "video/x-amt-showrun"],
+  ["xul", "application/vnd.mozilla.xul+xml"],
+  ["xwd", ["image/x-xwd", "image/x-xwindowdump"]],
+  ["xyz", ["chemical/x-xyz", "chemical/x-pdb"]],
+  ["yang", "application/yang"],
+  ["yin", "application/yin+xml"],
+  ["z", ["application/x-compressed", "application/x-compress"]],
+  ["zaz", "application/vnd.zzazz.deck+xml"],
+  ["zip", ["application/zip", "multipart/x-zip", "application/x-zip-compressed", "application/x-compressed"]],
+  ["zir", "application/vnd.zul"],
+  ["zmm", "application/vnd.handheld-entertainment+xml"],
+  ["zoo", "application/octet-stream"],
+  ["zsh", "text/x-script.zsh"]
+]);
+function detectMimeType(filename) {
+  if (!filename) {
+    return defaultMimeType;
+  }
+  const parsed = path3.parse(filename);
+  const extension = (parsed.ext.substr(1) || parsed.name || "").split("?").shift().trim().toLowerCase();
+  const value = extensions.has(extension) ? extensions.get(extension) : defaultMimeType;
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return value;
+}
+function detectExtension(mimeType) {
+  if (!mimeType) {
+    return defaultExtension;
+  }
+  const parts = mimeType.toLowerCase().trim().split("/");
+  const rootType = parts.shift().trim();
+  const subType = parts.join("/").trim();
+  if (mimeTypes.has(rootType + "/" + subType)) {
+    const value = mimeTypes.get(rootType + "/" + subType);
+    if (Array.isArray(value)) {
+      return value[0];
+    }
+    return value;
+  }
+  switch (rootType) {
+    case "text":
+      return "txt";
+    default:
+      return "bin";
+  }
+}
+
+// node_modules/nodemailer/dist/esm/mime-node/index.js
+import crypto from "node:crypto";
+import fs4 from "node:fs";
+import { PassThrough as PassThrough2, finished as finished2, pipeline } from "node:stream";
+import urlModule from "node:url";
+
+// node_modules/nodemailer/dist/esm/base64/index.js
+import { Transform } from "node:stream";
+function encode3(buffer) {
+  if (typeof buffer === "string") {
+    buffer = Buffer.from(buffer, "utf-8");
+  }
+  return buffer.toString("base64");
+}
+function normalizeLineLength(lineLength) {
+  const length = Math.floor(Number(lineLength));
+  return Number.isFinite(length) && length >= 1 ? length : 76;
+}
+function wrapBuffer(src, lineLength, final) {
+  const lines = Math.ceil(src.length / lineLength);
+  const complete = Math.max(lines - 1, 0);
+  let rest = src.length - complete * lineLength;
+  const output = Buffer.allocUnsafe(complete * (lineLength + 2) + (final ? rest : 0));
+  let to = 0;
+  for (let from = 0; from < complete * lineLength; from += lineLength) {
+    src.copy(output, to, from, from + lineLength);
+    to += lineLength;
+    output[to++] = 13;
+    output[to++] = 10;
+  }
+  if (final) {
+    to += src.copy(output, to, complete * lineLength);
+    rest = 0;
+  }
+  if (to !== output.length) {
+    throw new Error("Unexpected wrapped length");
+  }
+  return { output, rest };
+}
+var Encoder = class extends Transform {
+  constructor(options) {
+    super();
+    this.options = options || {};
+    if (this.options.lineLength !== false) {
+      this.options.lineLength = normalizeLineLength(this.options.lineLength);
+    }
+    this._curLine = "";
+    this._remainingBytes = false;
+    this.inputBytes = 0;
+    this.outputBytes = 0;
+  }
+  /**
+   * Emits the encoded characters `b64` that follow the current line, keeping what can not be
+   * emitted yet as the new current line
+   *
+   * @internal
+   */
+  _emit(b64, final) {
+    const src = Buffer.from(this._curLine + b64, "latin1");
+    if (!src.length) {
+      return;
+    }
+    let output = src;
+    if (this.options.lineLength) {
+      const wrapped = wrapBuffer(src, this.options.lineLength, final);
+      output = wrapped.output;
+      this._curLine = wrapped.rest ? src.toString("latin1", src.length - wrapped.rest) : "";
+    } else {
+      this._curLine = "";
+    }
+    if (output.length) {
+      this.outputBytes += output.length;
+      this.push(output);
+    }
+  }
+  /** @internal */
+  _transform(chunk, encoding, done) {
+    let buf = encoding !== "buffer" ? Buffer.from(chunk, encoding) : chunk;
+    if (!buf || !buf.length) {
+      return done();
+    }
+    this.inputBytes += buf.length;
+    if (this._remainingBytes) {
+      buf = Buffer.concat([this._remainingBytes, buf], this._remainingBytes.length + buf.length);
+      this._remainingBytes = false;
+    }
+    const extra = buf.length % 3;
+    if (extra) {
+      this._remainingBytes = buf.subarray(buf.length - extra);
+      buf = buf.subarray(0, buf.length - extra);
+    }
+    this._emit(encode3(buf), false);
+    done();
+  }
+  /** @internal */
+  _flush(done) {
+    this._emit(this._remainingBytes ? encode3(this._remainingBytes) : "", true);
+    this._remainingBytes = false;
+    done();
+  }
+};
+
+// node_modules/nodemailer/dist/esm/qp/index.js
+import { Transform as Transform2 } from "node:stream";
+var MIN_LINE_LENGTH = 4;
+var QP_RANGES = [
+  [9],
+  // <TAB>
+  [10],
+  // <LF>
+  [13],
+  // <CR>
+  [32, 60],
+  // <SP>!"#$%&'()*+,-./0123456789:;
+  [62, 126]
+  // >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}
+];
+var QP_LITERAL = new Uint8Array(256);
+for (let i = 0; i < 256; i++) {
+  QP_LITERAL[i] = checkRanges(i, QP_RANGES) ? 1 : 0;
+}
+var HEX_DIGITS = Buffer.from("0123456789ABCDEF", "latin1");
+var isWhitespace = (c) => c === 32 || c === 9;
+function encode4(buffer) {
+  return encodeBytes(typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : buffer);
+}
+function encodeBytes(buffer, next, binary, previous) {
+  const len = buffer.length;
+  const output = Buffer.allocUnsafe(len * 3);
+  let pos = 0;
+  for (let i = 0; i < len; i++) {
+    const ord = buffer[i];
+    const following = i + 1 < len ? buffer[i + 1] : next;
+    const lineBreakByte = binary && (ord === 13 || ord === 10) ? ord === 13 ? following === 10 : (i > 0 ? buffer[i - 1] : previous) === 13 : true;
+    if (QP_LITERAL[ord] && lineBreakByte && !(isWhitespace(ord) && (following === void 0 || following === 10 || following === 13))) {
+      output[pos++] = ord;
+      continue;
+    }
+    output[pos++] = 61;
+    output[pos++] = HEX_DIGITS[Math.floor(ord / 16)];
+    output[pos++] = HEX_DIGITS[ord % 16];
+  }
+  return output.toString("latin1", 0, pos);
+}
+function wrap(str3, lineLength) {
+  str3 = (str3 || "").toString();
+  lineLength = Math.max(Number(lineLength) || 76, MIN_LINE_LENGTH);
+  if (str3.length <= lineLength) {
+    return str3;
+  }
+  let pos = 0;
+  const len = str3.length;
+  let match, code, line;
+  const lineMargin = Math.floor(lineLength / 3);
+  let result = "";
+  while (pos < len) {
+    line = str3.substr(pos, lineLength);
+    if (match = line.match(/\r\n/)) {
+      line = line.substr(0, match.index + match[0].length);
+      result += line;
+      pos += line.length;
+      continue;
+    }
+    if (line.substr(-1) === "\n") {
+      result += line;
+      pos += line.length;
+      continue;
+    }
+    if (match = line.substr(-lineMargin).match(/\n.*?$/)) {
+      line = line.substr(0, line.length - (match[0].length - 1));
+      result += line;
+      pos += line.length;
+      continue;
+    }
+    if (line.length > lineLength - lineMargin && (match = line.substr(-lineMargin).match(/[ \t.,!?][^ \t.,!?]*$/))) {
+      line = line.substr(0, line.length - (match[0].length - 1));
+    } else if (line.match(/[=][\da-f]{0,2}$/i)) {
+      if (match = line.match(/[=][\da-f]{0,1}$/i)) {
+        line = line.substr(0, line.length - match[0].length);
+      }
+      while (line.length > 3 && line.length < len - pos && !line.match(/^(?:=[\da-f]{2}){1,4}$/i) && (match = line.match(/[=][\da-f]{2}$/gi))) {
+        code = parseInt(match[0].substr(1, 2), 16);
+        if (code < 128) {
+          break;
+        }
+        line = line.substr(0, line.length - 3);
+        if (code >= 192) {
+          break;
+        }
+      }
+    }
+    if (!line.length) {
+      line = str3.substr(pos, lineLength);
+    }
+    if (pos + line.length < len && line.substr(-1) !== "\n") {
+      if (line.length === lineLength && line.match(/[=][\da-f]{2}$/i)) {
+        line = line.substr(0, line.length - 3);
+      } else if (line.length === lineLength) {
+        line = line.substr(0, line.length - 1);
+      }
+      pos += line.length;
+      line += "=\r\n";
+    } else {
+      pos += line.length;
+    }
+    result += line;
+  }
+  return result;
+}
+function checkRanges(nr, ranges) {
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const range = ranges[i];
+    if (!range.length) {
+      continue;
+    }
+    if (range.length === 1 && nr === range[0]) {
+      return true;
+    }
+    if (range.length === 2 && nr >= range[0] && nr <= range[1]) {
+      return true;
+    }
+  }
+  return false;
+}
+var ENCODE_SLICE_SIZE = 64 * 1024;
+var Encoder2 = class extends Transform2 {
+  constructor(options) {
+    super();
+    this.options = options || {};
+    if (this.options.lineLength !== false) {
+      this.options.lineLength = this.options.lineLength || 76;
+    }
+    this._curLine = "";
+    this._remainingBytes = false;
+    this._lastByte = void 0;
+    this.inputBytes = 0;
+    this.outputBytes = 0;
+  }
+  /** @internal */
+  _transform(chunk, encoding, done) {
+    let buf = encoding !== "buffer" ? Buffer.from(chunk, encoding) : chunk;
+    if (!buf || !buf.length) {
+      return done();
+    }
+    this.inputBytes += buf.length;
+    if (this._remainingBytes) {
+      buf = Buffer.concat([this._remainingBytes, buf], this._remainingBytes.length + buf.length);
+      this._remainingBytes = false;
+    }
+    let end = buf.length;
+    while (end > 0 && (isWhitespace(buf[end - 1]) || this.options.binary && buf[end - 1] === 13)) {
+      end--;
+    }
+    if (buf.length - end <= ENCODE_SLICE_SIZE) {
+      this._remainingBytes = end < buf.length ? Buffer.from(buf.subarray(end)) : false;
+      buf = buf.subarray(0, end);
+    }
+    this._encodeSlices(buf);
+    done();
+  }
+  /** @internal */
+  _flush(done) {
+    if (this._remainingBytes) {
+      this._encodeSlices(this._remainingBytes);
+      this._remainingBytes = false;
+    }
+    if (this._curLine) {
+      this.outputBytes += this._curLine.length;
+      this.push(this._curLine, "ascii");
+      this._curLine = "";
+    }
+    done();
+  }
+  /**
+   * Encodes the input in slices of ENCODE_SLICE_SIZE bytes. Each slice is told the byte that
+   * follows it, so a slice that ends in whitespace is encoded as if it was not split
+   *
+   * @internal
+   */
+  _encodeSlices(buf) {
+    for (let start = 0; start < buf.length; start += ENCODE_SLICE_SIZE) {
+      const end = Math.min(start + ENCODE_SLICE_SIZE, buf.length);
+      this._encodeSlice(buf.subarray(start, end), end < buf.length ? buf[end] : void 0);
+      this._lastByte = buf[end - 1];
+    }
+  }
+  /** @internal */
+  _encodeSlice(buf, next) {
+    let qp;
+    if (this.options.lineLength) {
+      qp = wrap(this._curLine + encodeBytes(buf, next, this.options.binary, this._lastByte), this.options.lineLength);
+      const lastLF = qp.lastIndexOf("\n");
+      this._curLine = qp.substring(lastLF + 1);
+      qp = qp.substring(0, lastLF + 1);
+      if (qp) {
+        this.outputBytes += qp.length;
+        this.push(qp, "ascii");
+      }
+    } else {
+      qp = encodeBytes(buf, next, this.options.binary, this._lastByte);
+      this.outputBytes += qp.length;
+      this.push(qp, "ascii");
+    }
+  }
+};
+
+// node_modules/nodemailer/dist/esm/mime-funcs/index.js
+function isPlainText(value, isParam) {
+  const re = isParam ? /[\x00-\x1f\x7f"\u0080-\uFFFF]/ : /[\x00-\x08\x0b\x0c\x0e-\x1f\u0080-\uFFFF]/;
+  return typeof value === "string" && !re.test(value);
+}
+function isPlainParamValue(value) {
+  return isPlainText(value, true) && !value.includes("=?");
+}
+function quoteString(value) {
+  return '"' + (value || "").toString().replace(/["\\]/g, "\\$&") + '"';
+}
+function hasLongerLines(str3, lineLength) {
+  if (str3.length > 128 * 1024) {
+    return true;
+  }
+  return new RegExp("^.{" + (lineLength + 1) + ",}", "m").test(str3);
+}
+function encodeWord(data, mimeWordEncoding, maxLength) {
+  mimeWordEncoding = (mimeWordEncoding || "Q").toString().toUpperCase().trim().charAt(0);
+  maxLength = maxLength || 0;
+  let encodedStr;
+  const toCharset = "UTF-8";
+  if (maxLength && maxLength > 7 + toCharset.length) {
+    maxLength -= 7 + toCharset.length;
+  }
+  if (mimeWordEncoding === "Q") {
+    encodedStr = encode4(data).replace(/[^a-z0-9!*+\-/=]/gi, (chr) => {
+      const ord = chr.charCodeAt(0).toString(16).toUpperCase();
+      if (chr === " ") {
+        return "_";
+      }
+      return "=" + (ord.length === 1 ? "0" + ord : ord);
+    });
+  } else if (mimeWordEncoding === "B") {
+    encodedStr = typeof data === "string" ? data : data.toString("utf-8");
+    maxLength = maxLength ? Math.max(3, (maxLength - maxLength % 4) / 4 * 3) : 0;
+  }
+  if (maxLength && (mimeWordEncoding !== "B" ? encodedStr : encode3(data)).length > maxLength) {
+    if (mimeWordEncoding === "Q") {
+      encodedStr = splitMimeEncodedString(encodedStr, maxLength).join("?= =?" + toCharset + "?" + mimeWordEncoding + "?");
+    } else {
+      const parts = [];
+      let lpart = "";
+      for (let i = 0, len = encodedStr.length; i < len; i++) {
+        let chr = encodedStr.charAt(i);
+        if (/[\ud800-\udbff]/.test(chr) && /[\udc00-\udfff]/.test(encodedStr.charAt(i + 1))) {
+          chr += encodedStr.charAt(++i);
+        }
+        if (Buffer.byteLength(lpart + chr) <= maxLength || i === 0) {
+          lpart += chr;
+        } else {
+          parts.push(encode3(lpart));
+          lpart = chr;
+        }
+      }
+      if (lpart) {
+        parts.push(encode3(lpart));
+      }
+      if (parts.length > 1) {
+        encodedStr = parts.join("?= =?" + toCharset + "?" + mimeWordEncoding + "?");
+      } else {
+        encodedStr = parts.join("");
+      }
+    }
+  } else if (mimeWordEncoding === "B") {
+    encodedStr = encode3(data);
+  }
+  return "=?" + toCharset + "?" + mimeWordEncoding + "?" + encodedStr + (encodedStr.substr(-2) === "?=" ? "" : "?=");
+}
+function encodeWords(value, mimeWordEncoding, maxLength, encodeAll) {
+  maxLength = maxLength || 0;
+  let firstSpecial = -1;
+  let lastSpecial = -1;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 34 || code >= 128) {
+      if (firstSpecial < 0) {
+        firstSpecial = i;
+      }
+      lastSpecial = i;
+    }
+  }
+  if (firstSpecial < 0) {
+    return value;
+  }
+  if (encodeAll) {
+    return encodeWord(value, mimeWordEncoding, maxLength);
+  }
+  let startIndex = firstSpecial;
+  while (startIndex > 0 && !/\s/.test(value.charAt(startIndex - 1))) {
+    startIndex--;
+  }
+  let endIndex = lastSpecial + 1;
+  while (endIndex < value.length && !/\s/.test(value.charAt(endIndex))) {
+    endIndex++;
+  }
+  return (startIndex ? value.substr(0, startIndex) : "") + encodeWord(value.substring(startIndex, endIndex), mimeWordEncoding || "Q", maxLength) + (endIndex < value.length ? value.substr(endIndex) : "");
+}
+function buildHeaderValue(structured) {
+  const paramsArray = [];
+  Object.keys(structured.params || {}).forEach((key) => {
+    const value2 = structured.params[key];
+    const param = key.replace(/[\x00-\x1f\x7f]/g, "");
+    if (!isPlainParamValue(value2) || value2.length >= 75) {
+      buildHeaderParam(param, value2, 50).forEach((encodedParam) => {
+        if (!/[\s"\\;:/=(),<>@[\]?]|^[-']|'$/.test(encodedParam.value) || encodedParam.key.substr(-1) === "*") {
+          paramsArray.push(encodedParam.key + "=" + encodedParam.value);
+        } else {
+          paramsArray.push(encodedParam.key + "=" + JSON.stringify(encodedParam.value));
+        }
+      });
+    } else if (!value2.length || /[\s'"\\;:/=(),<>@[\]?]|^-/.test(value2)) {
+      paramsArray.push(param + "=" + JSON.stringify(value2));
+    } else {
+      paramsArray.push(param + "=" + value2);
+    }
+  });
+  const value = typeof structured.value === "string" ? structured.value.replace(/[\x00-\x1f\x7f]/g, "") : structured.value;
+  return value + (paramsArray.length ? "; " + paramsArray.join("; ") : "");
+}
+function buildHeaderParam(key, data, maxLength) {
+  const list2 = [];
+  let encodedStr = typeof data === "string" ? data : (data || "").toString();
+  let chr;
+  let line;
+  let startPos = 0;
+  let i, len;
+  maxLength = maxLength || 50;
+  if (isPlainParamValue(data)) {
+    if (encodedStr.length <= maxLength) {
+      return [
+        {
+          key,
+          value: encodedStr
+        }
+      ];
+    }
+    encodedStr = encodedStr.replace(new RegExp(".{" + maxLength + "}", "g"), (str3) => {
+      list2.push({
+        line: str3
+      });
+      return "";
+    });
+    if (encodedStr) {
+      list2.push({
+        line: encodedStr
+      });
+    }
+  } else {
+    if (/[\uD800-\uDBFF]/.test(encodedStr)) {
+      const encodedStrArr = [];
+      for (i = 0, len = encodedStr.length; i < len; i++) {
+        chr = encodedStr.charAt(i);
+        if (/[\ud800-\udbff]/.test(chr) && /[\udc00-\udfff]/.test(encodedStr.charAt(i + 1))) {
+          chr += encodedStr.charAt(i + 1);
+          encodedStrArr.push(chr);
+          i++;
+        } else {
+          encodedStrArr.push(chr);
+        }
+      }
+      encodedStr = encodedStrArr;
+    }
+    line = "utf-8''";
+    let encoded = true;
+    startPos = 0;
+    for (i = 0, len = encodedStr.length; i < len; i++) {
+      chr = encodedStr[i];
+      if (encoded) {
+        chr = safeEncodeURIComponent(chr);
+      } else {
+        chr = chr === " " ? chr : safeEncodeURIComponent(chr);
+        if (chr !== encodedStr[i]) {
+          if ((safeEncodeURIComponent(line) + chr).length >= maxLength) {
+            list2.push({
+              line,
+              encoded
+            });
+            line = "";
+            encoded = true;
+          } else {
+            encoded = true;
+            i = startPos;
+            line = "";
+            continue;
+          }
+        }
+      }
+      if ((line + chr).length >= maxLength) {
+        list2.push({
+          line,
+          encoded
+        });
+        line = chr = encodedStr[i] === " " ? " " : safeEncodeURIComponent(encodedStr[i]);
+        if (chr === encodedStr[i]) {
+          encoded = false;
+          startPos = i - 1;
+        } else {
+          encoded = true;
+        }
+      } else {
+        line += chr;
+      }
+    }
+    if (line) {
+      list2.push({
+        line,
+        encoded
+      });
+    }
+  }
+  return list2.map((item, i2) => ({
+    // encoded lines: {name}*{part}*
+    // unencoded lines: {name}*{part}
+    // if any line needs to be encoded then the first line (part==0) is always encoded
+    key: key + "*" + i2 + (item.encoded ? "*" : ""),
+    value: item.line
+  }));
+}
+var TOKEN = /^[^\x00-\x20\x7f()<>@,;:\\"/[\]?=]+$/;
+function _findCommentEnd(str3, start) {
+  let depth = 0;
+  for (let i = start, len = str3.length; i < len; i++) {
+    const c = str3.charAt(i);
+    if (c === "\\") {
+      i++;
+    } else if (c === "(") {
+      depth++;
+    } else if (c === ")" && --depth === 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+function _isParamName(name2) {
+  return !!name2 && !isProtoKey(name2);
+}
+function parseHeaderValue(str3, options) {
+  const response = {
+    value: "",
+    params: {}
+  };
+  let stripComments = !!options?.stripComments;
+  const setParam = (name2, value2) => {
+    name2 = name2.toLowerCase();
+    if (_isParamName(name2) && !Object.prototype.hasOwnProperty.call(response.params, name2)) {
+      response.params[name2] = value2;
+    }
+  };
+  let key = false;
+  let value = "";
+  let stage = "value";
+  let quote = false;
+  let escaped = false;
+  let chr;
+  let pendingSpace = "";
+  let quoteClosed = false;
+  const flushSpace = () => {
+    if (value.length) {
+      value += pendingSpace;
+    }
+    pendingSpace = "";
+  };
+  const addChr = (c) => {
+    flushSpace();
+    value += c;
+  };
+  const takeValue = () => {
+    const taken = value;
+    value = "";
+    pendingSpace = "";
+    quoteClosed = false;
+    return taken;
+  };
+  const storeValue = () => {
+    const taken = takeValue();
+    if (key === false) {
+      response.value = taken;
+    } else {
+      setParam(key, taken);
+    }
+  };
+  const storeEmptyKey = () => {
+    setParam(takeValue().trim(), "");
+  };
+  for (let i = 0, len = str3.length; i < len; i++) {
+    chr = str3.charAt(i);
+    if (stripComments && chr === "(" && !quote && !quoteClosed && !(stage === "value" && key !== false && !pendingSpace)) {
+      let end = _findCommentEnd(str3, i);
+      if (end < 0 && str3.indexOf(";", i) < 0) {
+        end = len - 1;
+      }
+      if (end >= 0) {
+        i = end;
+        continue;
+      }
+      stripComments = false;
+    }
+    if (stage === "key") {
+      if (chr === "=") {
+        key = takeValue().trim();
+        stage = "value";
+        continue;
+      }
+      if (chr === ";") {
+        storeEmptyKey();
+        continue;
+      }
+      value += chr;
+    } else {
+      if (quoteClosed && chr !== ";") {
+        escaped = false;
+        continue;
+      }
+      if (escaped) {
+        addChr(chr);
+      } else if (quote && chr === "\\") {
+        escaped = true;
+        continue;
+      } else if (quote && chr === quote) {
+        quote = false;
+        quoteClosed = true;
+      } else if (!quote && chr === '"') {
+        quote = chr;
+        flushSpace();
+      } else if (!quote && chr === ";") {
+        storeValue();
+        stage = "key";
+      } else if (!quote && (chr === " " || chr === "	")) {
+        pendingSpace += chr;
+      } else {
+        addChr(chr);
+      }
+      escaped = false;
+    }
+  }
+  if (stage === "value") {
+    storeValue();
+  } else {
+    storeEmptyKey();
+  }
+  const continuations = /* @__PURE__ */ new Map();
+  Object.keys(response.params).forEach((key2) => {
+    const match = key2.match(/(\*(\d+)|\*(\d+)\*|\*)$/);
+    if (!match) {
+      return;
+    }
+    const actualKey = key2.substr(0, match.index);
+    const nr = Number(match[2] || match[3]) || 0;
+    const encoded = match[0].substr(-1) === "*";
+    let value2 = response.params[key2];
+    delete response.params[key2];
+    if (!_isParamName(actualKey)) {
+      return;
+    }
+    let continuation = continuations.get(actualKey);
+    if (!continuation) {
+      continuation = { charset: false, sections: [] };
+      continuations.set(actualKey, continuation);
+    }
+    const charsetMatch = nr === 0 && encoded ? value2.match(/^([^']*)'[^']*'(.*)$/) : null;
+    if (charsetMatch) {
+      continuation.charset = TOKEN.test(charsetMatch[1]) ? charsetMatch[1] : "iso-8859-1";
+      value2 = charsetMatch[2];
+    }
+    continuation.sections.push({ nr, value: value2, encoded });
+  });
+  continuations.forEach((continuation, key2) => {
+    if (Object.prototype.hasOwnProperty.call(response.params, key2)) {
+      return;
+    }
+    continuation.sections.sort((a, b) => a.nr - b.nr);
+    if (!continuation.charset) {
+      response.params[key2] = continuation.sections.map((section) => section.value).join("");
+      return;
+    }
+    response.params[key2] = "=?" + continuation.charset + "?Q?" + continuation.sections.map(_encodeContinuationSection).join("") + "?=";
+  });
+  return response;
+}
+function _encodeContinuationSection(section) {
+  const specials = section.encoded ? /[=?_\s]/g : /[=?_\s%]/g;
+  return section.value.replace(specials, (s) => {
+    const c = s.charCodeAt(0).toString(16);
+    if (s === " ") {
+      return "_";
+    }
+    return "%" + (c.length < 2 ? "0" : "") + c;
+  }).replace(/%/g, "=");
+}
+function detectExtension2(mimeType) {
+  return detectExtension(mimeType);
+}
+function detectMimeType2(extension) {
+  return detectMimeType(extension);
+}
+function foldLines(str3, lineLength, afterSpace) {
+  str3 = (str3 || "").toString();
+  lineLength = lineLength || 76;
+  let pos = 0;
+  const len = str3.length;
+  let result = "";
+  let line, match;
+  while (pos < len) {
+    line = str3.substr(pos, lineLength);
+    if (line.length < lineLength) {
+      result += line;
+      break;
+    }
+    if (match = line.match(/^[^\n\r]*(\r?\n|\r)/)) {
+      line = match[0];
+      result += line;
+      pos += line.length;
+      continue;
+    } else if ((match = line.match(/(\s+)[^\s]*$/)) && match[0].length - (afterSpace ? (match[1] || "").length : 0) < line.length) {
+      line = line.substr(0, line.length - (match[0].length - (afterSpace ? (match[1] || "").length : 0)));
+    } else if (match = str3.substr(pos + line.length).match(/^[^\s]+(\s*)/)) {
+      line = line + match[0].substr(0, match[0].length - (!afterSpace ? (match[1] || "").length : 0));
+    }
+    result += line;
+    pos += line.length;
+    if (pos < len) {
+      result += "\r\n";
+    }
+  }
+  return result;
+}
+function splitMimeEncodedString(str3, maxlen) {
+  const lines = [];
+  let curLine, fallbackLine, match, chr, done;
+  maxlen = Math.max(maxlen || 0, 12);
+  while (str3.length) {
+    curLine = str3.substr(0, maxlen);
+    if (match = curLine.match(/[=][0-9A-F]?$/i)) {
+      curLine = curLine.substr(0, match.index);
+    }
+    fallbackLine = curLine.length ? curLine : str3.substr(0, maxlen);
+    done = false;
+    while (!done && curLine.length) {
+      done = true;
+      if (match = str3.substr(curLine.length).match(/^[=]([0-9A-F]{2})/i)) {
+        chr = parseInt(match[1], 16);
+        if (chr < 194 && chr > 127) {
+          curLine = curLine.substr(0, curLine.length - 3);
+          done = false;
+        }
+      }
+    }
+    if (!curLine.length) {
+      curLine = fallbackLine;
+    }
+    lines.push(curLine);
+    str3 = str3.substr(curLine.length);
+  }
+  return lines;
+}
+function encodeURICharComponent(chr) {
+  let res = "";
+  let ord = chr.charCodeAt(0).toString(16).toUpperCase();
+  if (ord.length % 2) {
+    ord = "0" + ord;
+  }
+  if (ord.length > 2) {
+    for (let i = 0, len = ord.length / 2; i < len; i++) {
+      res += "%" + ord.substr(i, 2);
+    }
+  } else {
+    res += "%" + ord;
+  }
+  return res;
+}
+function safeEncodeURIComponent(str3) {
+  str3 = (str3 || "").toString();
+  try {
+    str3 = encodeURIComponent(str3);
+  } catch (_E) {
+    str3 = encodeURIComponent(Buffer.from(str3, "utf-8").toString("utf-8"));
+  }
+  return str3.replace(/[\x00-\x1F *'()<>@,;:\\"[\]?=\u007F-\uFFFF]/g, (chr) => encodeURICharComponent(chr));
+}
+
+// node_modules/nodemailer/dist/esm/addressparser/index.js
+var TOKEN_OPERATOR = 1;
+var TOKEN_NO_BREAK = 2;
+var TOKEN_DIRTY = 4;
+var TOKEN_ESCAPES = 8;
+var TOKEN_STARTS_ESCAPED = 16;
+var TokenList = class {
+  constructor(str3) {
+    this.str = str3;
+    this.slots = new Int32Array(48);
+    this.length = 0;
+    this.cleaned = /* @__PURE__ */ new Map();
+  }
+  /**
+   * Appends a token
+   *
+   * @param kind Kind and flags of the token
+   * @param start Offset of its first character
+   * @param end Offset just past its last character
+   * @return Index of the token
+   */
+  push(kind, start, end) {
+    if ((this.length + 1) * 3 > this.slots.length) {
+      const grown = new Int32Array(this.slots.length * 2);
+      grown.set(this.slots);
+      this.slots = grown;
+    }
+    const at = this.length * 3;
+    this.slots[at] = kind;
+    this.slots[at + 1] = start;
+    this.slots[at + 2] = end;
+    return this.length++;
+  }
+  /**
+   * The character of an operator token, an empty string for a text run
+   */
+  operatorAt(index2) {
+    const at = index2 * 3;
+    return this.slots[at] & TOKEN_OPERATOR ? this.str.charAt(this.slots[at + 1]) : "";
+  }
+  /**
+   * Whether a token is an operator
+   */
+  isOperator(index2) {
+    return (this.slots[index2 * 3] & TOKEN_OPERATOR) !== 0;
+  }
+  /**
+   * Whether the next character continues the run of a token without whitespace in between
+   */
+  noBreak(index2) {
+    return (this.slots[index2 * 3] & TOKEN_NO_BREAK) !== 0;
+  }
+  /**
+   * Value of a token
+   */
+  value(index2) {
+    const cleaned = this.cleaned.get(index2);
+    if (cleaned !== void 0) {
+      return cleaned;
+    }
+    return this.str.slice(this.slots[index2 * 3 + 1], this.slots[index2 * 3 + 2]);
+  }
+};
+var DOMAIN_LITERAL_TAIL = /@(\[[^[\]\\]*\])$/;
+function _domainAt(address) {
+  const literal = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL.exec(address) : null;
+  return literal ? address.length - literal[1].length - 1 : address.lastIndexOf("@");
+}
+function _quoteLocalPart(address) {
+  const lastAt = _domainAt(address);
+  if (lastAt < 0) {
+    return address;
+  }
+  const user = address.substr(0, lastAt);
+  if (/^[^\s"(),:;<>@[\\\]]+$/.test(user) || /^"(?:[^"\\]|\\[\s\S])*"$/.test(user)) {
+    return address;
+  }
+  return '"' + user.replace(/["\\]/g, "\\$&") + '"@' + address.substr(lastAt + 1);
+}
+var HAS_WHITESPACE = /\s/;
+var QUOTED_LOCAL_ADDR = /^("(?:[^"\\]|\\[\s\S])*"@\S+)(?:\s+([\s\S]+))?$/;
+var ADDR_SPEC = /^[^@\s]+@[^@\s]+$/;
+var LITERAL_ADDR_SPEC = /^[^@\s]+@\[[^[\]\\\s]*\]$/;
+var QUOTED_LOCAL_DOMAIN = /^@(?:[^@\s"]+|\[[^[\]\\\s]*\])$/;
+function _isAddrSpec(value) {
+  return ADDR_SPEC.test(value) || LITERAL_ADDR_SPEC.test(value);
+}
+var LOOSE_ADDR_SPEC = /^[^@\s]+@\S+$/;
+var LOOSE_TEXT_ADDR = /\s*\b[^@\s]+@[^\s]+\b\s*/y;
+function _isSpaceCode(code) {
+  return code === 32 || code >= 9 && code <= 13 || code === 160 || code === 5760 || code >= 8192 && code <= 8202 || code === 8232 || code === 8233 || code === 8239 || code === 8287 || code === 12288 || code === 65279;
+}
+function _isWordCode(code) {
+  return code >= 48 && code <= 57 || code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95;
+}
+function _isBoundary(text, at) {
+  return _isWordCode(text.charCodeAt(at - 1)) !== _isWordCode(text.charCodeAt(at));
+}
+function _indexOfAt(text, from, to) {
+  for (let i = from; i < to; i++) {
+    if (text.charCodeAt(i) === 64) {
+      return i;
+    }
+  }
+  return -1;
+}
+var LEADING_QUOTED_STRING = /^"(?:[^"\\]|\\[\s\S])*"/;
+function _joinAtSpacing(value, at) {
+  if (at < 0) {
+    return value;
+  }
+  let start = at;
+  while (start > 0 && _isSpaceCode(value.charCodeAt(start - 1))) {
+    start--;
+  }
+  let end = at + 1;
+  while (end < value.length && _isSpaceCode(value.charCodeAt(end))) {
+    end++;
+  }
+  return start === at && end === at + 1 ? value : value.slice(0, start) + "@" + value.slice(end);
+}
+function _collapseAtSpacing(value) {
+  const quoted = LEADING_QUOTED_STRING.exec(value);
+  if (quoted) {
+    let at2 = quoted[0].length;
+    while (at2 < value.length && _isSpaceCode(value.charCodeAt(at2))) {
+      at2++;
+    }
+    if (value.charAt(at2) === "@" && value.indexOf("@", at2 + 1) < 0) {
+      return _joinAtSpacing(value, at2);
+    }
+  }
+  const at = value.indexOf("@");
+  if (at < 0 || value.indexOf("@", at + 1) >= 0 || value.lastIndexOf('"') > at) {
+    return value;
+  }
+  return _joinAtSpacing(value, at);
+}
+function _looseAddressStart(text) {
+  const len = text.length;
+  let pos = 0;
+  while (pos < len) {
+    while (pos < len && _isSpaceCode(text.charCodeAt(pos))) {
+      pos++;
+    }
+    if (pos >= len) {
+      break;
+    }
+    const runStart = pos;
+    let runEnd = pos;
+    while (runEnd < len && !_isSpaceCode(text.charCodeAt(runEnd))) {
+      runEnd++;
+    }
+    let at = _indexOfAt(text, runStart, runEnd);
+    if (at >= 0) {
+      let lastBoundary = -1;
+      for (let k = runEnd; k > runStart; k--) {
+        if (_isBoundary(text, k)) {
+          lastBoundary = k;
+          break;
+        }
+      }
+      let atomStart = runStart;
+      while (lastBoundary >= 0 && at >= 0) {
+        if (at > atomStart && runEnd > at + 1 && lastBoundary > at + 1) {
+          for (let start = atomStart; start < at; start++) {
+            if (_isBoundary(text, start)) {
+              if (start > runStart) {
+                return start;
+              }
+              let padded = runStart;
+              while (padded > 0 && _isSpaceCode(text.charCodeAt(padded - 1))) {
+                padded--;
+              }
+              return padded;
+            }
+          }
+        }
+        atomStart = at + 1;
+        at = _indexOfAt(text, atomStart, runEnd);
+      }
+    }
+    pos = runEnd;
+  }
+  return -1;
+}
+function _recoverAddrSpec(data) {
+  data.address = _collapseAtSpacing(data.address);
+  if (!HAS_WHITESPACE.test(data.address)) {
+    return;
+  }
+  let address;
+  let rest;
+  const quoted = data.address.match(QUOTED_LOCAL_ADDR);
+  if (quoted) {
+    if (!quoted[2]) {
+      return;
+    }
+    address = quoted[1];
+    rest = [quoted[2]];
+  } else {
+    if (data.address.indexOf('"') >= 0) {
+      return;
+    }
+    const parts = data.address.split(/\s+/);
+    let addrIndex = parts.findIndex(_isAddrSpec);
+    if (addrIndex < 0) {
+      addrIndex = parts.findIndex((part) => LOOSE_ADDR_SPEC.test(part));
+    }
+    if (addrIndex < 0) {
+      return;
+    }
+    address = parts.splice(addrIndex, 1)[0];
+    rest = parts;
+  }
+  data.address = address;
+  data.text = [data.text].concat(rest).filter((part) => part).join(" ");
+}
+function _stripAddressComments(address) {
+  const comments = [];
+  let result = "";
+  let comment = "";
+  let depth = 0;
+  let closer = "";
+  let lastChar = "";
+  let pendingSpace = false;
+  let firstChar = "";
+  let quoteSeen = false;
+  let routeEnd = -1;
+  for (let i = 0, len = address.length; i < len; i++) {
+    const chr = address.charAt(i);
+    if (depth) {
+      if (chr === "\\" && i < len - 1) {
+        comment += address.charAt(++i);
+      } else if (chr === "(") {
+        depth++;
+        comment += chr;
+      } else if (chr === ")" && !--depth) {
+        comments.push(comment.trim());
+        comment = "";
+        pendingSpace = lastChar !== "@";
+      } else {
+        comment += chr;
+      }
+      continue;
+    }
+    if (pendingSpace && chr !== "(") {
+      pendingSpace = false;
+      if (chr !== "@" && chr !== "<" && !_isSpaceCode(address.charCodeAt(i))) {
+        result += " ";
+        lastChar = " ";
+      }
+    }
+    if (closer) {
+      if (chr === "\\" && closer === '"' && i < len - 1) {
+        result += chr + address.charAt(++i);
+        lastChar = address.charAt(i);
+        continue;
+      }
+      if (chr === closer) {
+        closer = "";
+      }
+    } else if (chr === '"') {
+      closer = '"';
+      quoteSeen = true;
+    } else if (chr === ":" && routeEnd < 0 && firstChar === "@" && !quoteSeen) {
+      routeEnd = result.length + 1;
+    } else if (chr === "[") {
+      closer = "]";
+    } else if (chr === "(") {
+      depth = 1;
+      continue;
+    } else if (chr === "<") {
+      result = "";
+      lastChar = "";
+      comments.length = 0;
+      firstChar = "";
+      quoteSeen = false;
+      routeEnd = -1;
+      continue;
+    }
+    result += chr;
+    lastChar = chr;
+    if (!firstChar && !_isSpaceCode(address.charCodeAt(i))) {
+      firstChar = chr;
+    }
+  }
+  if (routeEnd >= 0 && result.indexOf("@", routeEnd) >= 0) {
+    result = result.slice(routeEnd);
+  }
+  if (depth) {
+    comments.push(comment.trim());
+  }
+  return { address: result.trim(), comments: comments.filter((text) => text) };
+}
+function _collectAddressParts(tokens, from, to) {
+  let state3 = "text";
+  const data = {
+    address: [],
+    comment: [],
+    text: [],
+    textWasQuoted: [],
+    quotedLocalAt: []
+  };
+  let insideQuotes = false;
+  let lastTextPureQuoted = false;
+  const lastChars = { address: "", comment: "", text: "" };
+  for (let i = from; i < to; i++) {
+    const value = tokens.value(i);
+    const prevOperator = i > from ? tokens.operatorAt(i - 1) : "";
+    const prevNoBreak = i > from && tokens.noBreak(i - 1);
+    if (tokens.isOperator(i)) {
+      switch (value) {
+        case "<":
+          state3 = "address";
+          insideQuotes = false;
+          break;
+        case "(":
+          state3 = "comment";
+          insideQuotes = false;
+          break;
+        case '"':
+          insideQuotes = !insideQuotes;
+          state3 = "text";
+          break;
+        default:
+          state3 = "text";
+          insideQuotes = false;
+          break;
+      }
+    } else {
+      const opensAfterEmptyQuotedString = prevOperator === '"' && prevNoBreak && i > from + 1 && tokens.operatorAt(i - 2) === '"';
+      const parts = data[state3];
+      const joins = prevNoBreak && parts.length && (prevOperator !== ")" || lastChars[state3] === "@" || value.charAt(0) === "@");
+      if (joins) {
+        const last = data[state3].length - 1;
+        if (state3 === "text" && !insideQuotes) {
+          if (lastTextPureQuoted && value.charAt(0) === "@") {
+            data.quotedLocalAt[last] = data.text[last].length;
+          }
+          lastTextPureQuoted = false;
+        }
+        data[state3][last] += value;
+        lastChars[state3] = value.charAt(value.length - 1);
+        if (state3 === "text" && insideQuotes) {
+          data.textWasQuoted[last] = true;
+        }
+      } else {
+        data[state3].push(value);
+        lastChars[state3] = value.charAt(value.length - 1);
+        if (state3 === "text") {
+          data.textWasQuoted.push(insideQuotes || opensAfterEmptyQuotedString);
+          data.quotedLocalAt.push(opensAfterEmptyQuotedString && value.charAt(0) === "@" ? 0 : -1);
+          lastTextPureQuoted = insideQuotes;
+        }
+      }
+    }
+  }
+  let textFromComment = false;
+  if (!data.text.length && data.comment.length) {
+    data.text = data.comment;
+    data.comment = [];
+    textFromComment = true;
+  }
+  return { data, textFromComment };
+}
+function _groupName(tokens, from, to) {
+  return _collectAddressParts(tokens, from, to).data.text.join(" ");
+}
+function _handleAddress(tokens, from, to) {
+  const collected = _collectAddressParts(tokens, from, to);
+  const data = collected.data;
+  let textFromComment = collected.textFromComment;
+  const addressComments = [];
+  const addressParts = [];
+  for (const part of data.address) {
+    const stripped = _stripAddressComments(part);
+    for (const comment of stripped.comments) {
+      addressComments.push(comment);
+    }
+    if (stripped.address) {
+      addressParts.push(stripped.address);
+    }
+  }
+  data.address = addressParts;
+  if (!data.address.length && data.text.length && !textFromComment) {
+    const candidates2 = data.text.map((part) => _collapseAtSpacing(part));
+    for (let i = 0; i < data.text.length; i++) {
+      const local = data.quotedLocalAt[i];
+      const quotedLocal = data.textWasQuoted[i] && local >= 0 && QUOTED_LOCAL_DOMAIN.test(data.text[i].slice(local)) ? _quoteLocalPart(data.text[i]) : "";
+      if (quotedLocal || !data.textWasQuoted[i] && _isAddrSpec(candidates2[i])) {
+        data.address = [quotedLocal || candidates2[i]];
+        data.text.splice(i, 1);
+        data.textWasQuoted.splice(i, 1);
+        data.quotedLocalAt.splice(i, 1);
+        break;
+      }
+    }
+    if (!data.address.length) {
+      let extracted = false;
+      for (let i = 0; i < data.text.length; i++) {
+        if (!data.textWasQuoted[i]) {
+          const part = candidates2[i];
+          let remainder = data.text[i];
+          const at = _looseAddressStart(part);
+          if (at >= 0) {
+            LOOSE_TEXT_ADDR.lastIndex = at;
+            const match = LOOSE_TEXT_ADDR.exec(part);
+            if (match) {
+              data.address = [match[0].trim()];
+              extracted = true;
+              remainder = part.slice(0, at) + " " + part.slice(at + match[0].length);
+            }
+          }
+          data.text[i] = remainder.trim();
+          if (extracted) {
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (!data.text.length && data.comment.length) {
+    data.text = data.comment;
+    data.comment = [];
+  }
+  if (data.address.length > 1) {
+    data.text = data.text.concat(data.address.splice(1));
+  }
+  const addressFromQuotedText = !data.address.length && data.textWasQuoted.some((wasQuoted) => wasQuoted);
+  data.text = data.text.join(" ");
+  data.address = data.address.join(" ");
+  if (addressFromQuotedText && data.text.indexOf("@") >= 0) {
+    data.address = _quoteLocalPart(_joinAtSpacing(data.text, _domainAt(data.text)));
+    data.text = "";
+  }
+  _recoverAddrSpec(data);
+  if (!data.text && addressComments.length) {
+    data.text = addressComments.join(" ");
+    textFromComment = true;
+  }
+  const address = {
+    address: data.address || (textFromComment ? "" : data.text) || "",
+    name: data.text || data.address || ""
+  };
+  if (address.address === address.name) {
+    if (/@/.test(address.address || "")) {
+      address.name = "";
+    } else {
+      address.address = "";
+    }
+  }
+  return address;
+}
+var Tokenizer = class {
+  constructor(str3) {
+    this.str = (str3 || "").toString();
+    this.operatorCurrent = "";
+    this.operatorExpecting = "";
+    this.node = -1;
+    this.escaped = false;
+    this.inDomainLiteral = false;
+    this.afterAt = false;
+    this.inGroup = false;
+    this.innerQuoted = false;
+    this.innerComment = 0;
+    this.innerLiteral = false;
+    this.innerEscaped = false;
+    this.list = new TokenList(this.str);
+    this.operators = {
+      '"': '"',
+      "(": ")",
+      "<": ">",
+      ",": "",
+      // A group is read in the same pass as the rest of the list, so its ':' only marks
+      // where the name ends and its members are tokenized like any other address
+      ":": "",
+      // Semicolons are not a legal delimiter per the RFC2822 grammar other
+      // than for terminating a group, but they are also not valid for any
+      // other use in this context.  Given that some mail clients have
+      // historically allowed the semicolon as a delimiter equivalent to the
+      // comma in their UI, it makes sense to treat them the same as a comma
+      // when used outside of a group.
+      ";": ""
+    };
+  }
+  /**
+   * Tokenizes the original input string
+   *
+   * @return An array of operator|text tokens
+   */
+  tokenize() {
+    const str3 = this.str;
+    const len = str3.length;
+    for (let i = 0; i < len; i++) {
+      this.checkChar(str3.charAt(i), i);
+    }
+    this._closeText(len);
+    const list2 = this.list;
+    const slots = list2.slots;
+    let kept = 0;
+    for (let i = 0, count = list2.length; i < count; i++) {
+      const kind = slots[i * 3];
+      let start = slots[i * 3 + 1];
+      let end = slots[i * 3 + 2];
+      if (kind & TOKEN_DIRTY) {
+        const value = this._cleanValue(start, end, kind).trim();
+        if (!value) {
+          continue;
+        }
+        list2.cleaned.set(kept, value);
+      } else if (!(kind & TOKEN_OPERATOR)) {
+        while (start < end && _isSpaceCode(str3.charCodeAt(start))) {
+          start++;
+        }
+        while (end > start && _isSpaceCode(str3.charCodeAt(end - 1))) {
+          end--;
+        }
+        if (start === end) {
+          continue;
+        }
+      }
+      slots[kept * 3] = kind;
+      slots[kept * 3 + 1] = start;
+      slots[kept * 3 + 2] = end;
+      kept++;
+    }
+    list2.length = kept;
+    return list2;
+  }
+  /**
+   * Ends the text run being collected, if there is one
+   *
+   * @param end Offset just past its last character
+   */
+  _closeText(end) {
+    if (this.node >= 0) {
+      this.list.slots[this.node * 3 + 2] = end;
+      this.node = -1;
+    }
+  }
+  /**
+   * Rebuilds the value of a text run that is no plain slice of the field, applying the
+   * rules checkChar collects characters by: an escaping backslash is dropped, a line break
+   * reads as a space and any other control character is left out
+   *
+   * @param start Offset of the first character of the run
+   * @param end Offset just past its last character
+   * @param kind Kind and flags of the run
+   * @return Value of the run
+   */
+  _cleanValue(start, end, kind) {
+    const str3 = this.str;
+    const escapes = (kind & TOKEN_ESCAPES) !== 0;
+    let escaped = (kind & TOKEN_STARTS_ESCAPED) !== 0;
+    let value = "";
+    for (let i = start; i < end; i++) {
+      const chr = str3.charAt(i);
+      if (escapes && !escaped && chr === "\\") {
+        escaped = true;
+        continue;
+      }
+      escaped = false;
+      if (chr === "\n") {
+        value += " ";
+      } else if (chr.charCodeAt(0) >= 33 || chr === " " || chr === "	") {
+        value += chr;
+      }
+    }
+    return value;
+  }
+  /**
+   * Checks if a character is an operator or text and acts accordingly
+   *
+   * @param chr Character from the address field
+   * @param i Offset of the character in the field
+   */
+  checkChar(chr, i) {
+    if (!this.escaped && !this.operatorExpecting) {
+      if (!this.inDomainLiteral && chr === "[" && this.afterAt) {
+        this.inDomainLiteral = true;
+      } else if (this.inDomainLiteral && (chr === "]" || chr === "," || chr === ";")) {
+        this.inDomainLiteral = false;
+      }
+    }
+    let nested = false;
+    if (this.operatorExpecting === ">") {
+      nested = this._trackInner(chr);
+      if (!nested && chr === ";" && this.inGroup) {
+        this._closeText(i);
+        this.operatorExpecting = "";
+        this._resetInner();
+      }
+    } else if (this.operatorExpecting === ")" && !this.escaped) {
+      if (chr === "(") {
+        this.innerComment++;
+      } else if (chr === ")" && this.innerComment) {
+        this.innerComment--;
+        nested = true;
+      }
+    }
+    if (this.escaped) {
+    } else if (chr === this.operatorExpecting && !nested) {
+      const nextChr = this.str.charAt(i + 1);
+      this._closeText(i);
+      this.list.push(nextChr && ![" ", "	", "\r", "\n", ",", ";"].includes(nextChr) ? TOKEN_OPERATOR | TOKEN_NO_BREAK : TOKEN_OPERATOR, i, i + 1);
+      if (chr !== ")") {
+        this.afterAt = false;
+      }
+      this.operatorExpecting = "";
+      this.escaped = false;
+      this._resetInner();
+      return;
+    } else if (!this.operatorExpecting && !(this.inDomainLiteral && chr === ":") && chr in this.operators) {
+      this._closeText(i);
+      this.list.push(TOKEN_OPERATOR, i, i + 1);
+      if (chr === ":") {
+        this.inGroup = true;
+      } else if (chr === ";") {
+        this.inGroup = false;
+      }
+      if (chr !== "(") {
+        this.afterAt = false;
+      }
+      this.operatorExpecting = this.operators[chr];
+      this.escaped = false;
+      this._resetInner();
+      return;
+    } else if (['"', "'", ")"].includes(this.operatorExpecting) && chr === "\\") {
+      this.escaped = true;
+      if (this.node >= 0) {
+        this.list.slots[this.node * 3] |= TOKEN_DIRTY;
+      }
+      return;
+    }
+    if (this.node < 0) {
+      this.node = this.list.push((this.operatorExpecting === '"' || this.operatorExpecting === ")" ? TOKEN_ESCAPES : 0) | (this.escaped ? TOKEN_STARTS_ESCAPED : 0), i, i);
+    }
+    if (chr === "\n") {
+      chr = " ";
+      this.list.slots[this.node * 3] |= TOKEN_DIRTY;
+    }
+    if (chr.charCodeAt(0) >= 33 || chr === " " || chr === "	") {
+      if (!this.operatorExpecting && chr !== " " && chr !== "	") {
+        this.afterAt = chr === "@";
+      }
+    } else {
+      this.list.slots[this.node * 3] |= TOKEN_DIRTY;
+    }
+    this.escaped = false;
+  }
+  /**
+   * Tracks the quoted strings, comments and domain literals inside an angle-addr, which its
+   * closer must not be read from. A backslash escapes the next character inside a quoted
+   * string and a comment. A domain literal opens right after an "@" and ends at the "]".
+   * dtext holds the list separators as well, and inside the brackets they never split the
+   * list anyway.
+   *
+   * @param chr Character from the address field
+   * @return true while the character sits inside one of them, the one that closes it included
+   */
+  _trackInner(chr) {
+    if (this.innerEscaped) {
+      this.innerEscaped = false;
+      return true;
+    }
+    if (this.innerQuoted) {
+      if (chr === "\\") {
+        this.innerEscaped = true;
+      } else if (chr === '"') {
+        this.innerQuoted = false;
+      }
+      return true;
+    }
+    if (this.innerComment) {
+      if (chr === "\\") {
+        this.innerEscaped = true;
+      } else if (chr === "(") {
+        this.innerComment++;
+      } else if (chr === ")") {
+        this.innerComment--;
+      }
+      return true;
+    }
+    if (this.innerLiteral) {
+      if (chr === "]") {
+        this.innerLiteral = false;
+      }
+      return true;
+    }
+    if (chr === '"') {
+      this.innerQuoted = true;
+      return true;
+    }
+    if (chr === "(") {
+      this.innerComment = 1;
+      return true;
+    }
+    if (chr === "[" && this.afterAt) {
+      this.innerLiteral = true;
+      return true;
+    }
+    if (!_isSpaceCode(chr.charCodeAt(0))) {
+      this.afterAt = chr === "@";
+    }
+    return false;
+  }
+  /**
+   * Forgets the nesting collected for the operator that just opened or ended
+   */
+  _resetInner() {
+    this.innerQuoted = false;
+    this.innerComment = 0;
+    this.innerLiteral = false;
+    this.innerEscaped = false;
+  }
+};
+function _mergeNameFragments(list2) {
+  const merged = [];
+  for (let i = list2.length - 1; i >= 0; i--) {
+    const current2 = list2[i];
+    const next = merged.length ? merged[merged.length - 1] : null;
+    if (next && current2.address === "" && current2.name && !current2.group && next.address && next.name) {
+      next.name = current2.name + ", " + next.name;
+    } else {
+      merged.push(current2);
+    }
+  }
+  return merged.reverse();
+}
+function _parseAddressList(str3) {
+  const tokens = new Tokenizer(str3).tokenize();
+  const parsedAddresses = [];
+  let group2 = null;
+  let members = [];
+  let from = 0;
+  for (let i = 0, len = tokens.length; i <= len; i++) {
+    const operator = i < len ? tokens.operatorAt(i) : "";
+    if (i < len && operator !== "," && operator !== ";" && operator !== ":") {
+      continue;
+    }
+    if (operator === ":") {
+      if (!group2) {
+        group2 = { name: _groupName(tokens, from, i), group: [] };
+        members = [];
+      }
+      from = i + 1;
+      continue;
+    }
+    if (i > from) {
+      const address = _handleAddress(tokens, from, i);
+      if (group2) {
+        members.push(address);
+      } else {
+        parsedAddresses.push(address);
+      }
+    }
+    from = i + 1;
+    if (group2 && (operator === ";" || i === len)) {
+      group2.group = _mergeNameFragments(members);
+      parsedAddresses.push(group2);
+      group2 = null;
+    }
+  }
+  return _mergeNameFragments(parsedAddresses);
+}
+function addressparser(str3, options) {
+  const parsedAddresses = _parseAddressList(str3);
+  if (options?.flatten) {
+    const flatAddresses = [];
+    const walkAddressList = (list2) => {
+      list2.forEach((entry) => {
+        if (entry.group) {
+          return walkAddressList(entry.group);
+        }
+        flatAddresses.push(entry);
+      });
+    };
+    walkAddressList(parsedAddresses);
+    return flatAddresses;
+  }
+  return parsedAddresses;
+}
+var addressparser_default = addressparser;
+
+// node_modules/nodemailer/dist/esm/mime-node/last-newline.js
+import { Transform as Transform3 } from "node:stream";
+var LastNewline = class extends Transform3 {
+  constructor() {
+    super();
+    this.lastByte = false;
+  }
+  /** @internal */
+  _transform(chunk, encoding, done) {
+    if (chunk.length) {
+      this.lastByte = chunk[chunk.length - 1];
+    }
+    this.push(chunk);
+    done();
+  }
+  /** @internal */
+  _flush(done) {
+    if (this.lastByte === 10) {
+      return done();
+    }
+    if (this.lastByte === 13) {
+      this.push(Buffer.from("\n"));
+      return done();
+    }
+    this.push(Buffer.from("\r\n"));
+    return done();
+  }
+};
+
+// node_modules/nodemailer/dist/esm/mime-node/le-windows.js
+import { Transform as Transform4 } from "node:stream";
+var LeWindows = class extends Transform4 {
+  constructor(options) {
+    super(options);
+    this.lastByte = false;
+  }
+  /**
+   * Escapes dots
+   * @internal
+   */
+  _transform(chunk, encoding, done) {
+    let buf;
+    let lastPos = 0;
+    for (let i = 0, len = chunk.length; i < len; i++) {
+      if (chunk[i] === 10) {
+        if (i && chunk[i - 1] !== 13 || !i && this.lastByte !== 13) {
+          if (i > lastPos) {
+            buf = chunk.slice(lastPos, i);
+            this.push(buf);
+          }
+          this.push(Buffer.from("\r\n"));
+          lastPos = i + 1;
+        }
+      }
+    }
+    if (lastPos && lastPos < chunk.length) {
+      buf = chunk.slice(lastPos);
+      this.push(buf);
+    } else if (!lastPos) {
+      this.push(chunk);
+    }
+    this.lastByte = chunk[chunk.length - 1];
+    done();
+  }
+};
+
+// node_modules/nodemailer/dist/esm/mime-node/le-unix.js
+import { Transform as Transform5 } from "node:stream";
+var LeUnix = class extends Transform5 {
+  constructor(options) {
+    super(options);
+  }
+  /**
+   * Escapes dots
+   * @internal
+   */
+  _transform(chunk, encoding, done) {
+    let buf;
+    let lastPos = 0;
+    for (let i = 0, len = chunk.length; i < len; i++) {
+      if (chunk[i] === 13) {
+        buf = chunk.slice(lastPos, i);
+        lastPos = i + 1;
+        this.push(buf);
+      }
+    }
+    if (lastPos && lastPos < chunk.length) {
+      buf = chunk.slice(lastPos);
+      this.push(buf);
+    } else if (!lastPos) {
+      this.push(chunk);
+    }
+    done();
+  }
+};
+
+// node_modules/nodemailer/dist/esm/mime-node/index.js
+var FORMATTED_HEADERS = ["From", "Sender", "To", "Cc", "Bcc", "Reply-To", "Date", "References"];
+var ATEXT = "[A-Za-z0-9!#$%&'*+\\-/=?^_`{|}~\\x80-\\uFFFF]";
+var DOT_ATOM = new RegExp("^" + ATEXT + "+(?:\\." + ATEXT + "+)*$");
+var QUOTED_STRING = /^"(?:[^"\\]|\\[\s\S])*"$/;
+var PLAIN_ADDRESS = /^[^\s"(),:;<>@[\\\]]+@[^\s"(),:;<>@[\\\]]+$/;
+var DOMAIN_LITERAL_TAIL2 = /@(\[[^[\]\\]*\])$/;
+function stripWhitespaceInAngleBrackets(value) {
+  let result = "";
+  let pos = 0;
+  for (; ; ) {
+    const open = value.indexOf("<", pos);
+    if (open < 0) {
+      break;
+    }
+    const close = value.indexOf(">", open + 1);
+    if (close < 0) {
+      break;
+    }
+    result += value.slice(pos, open) + value.slice(open, close + 1).replace(/\s/g, "");
+    pos = close + 1;
+  }
+  return result + value.slice(pos);
+}
+var URL_PARSER_UNSAFE = /[/\\?#%\x00-\x20\x7F]/;
+var MAX_DOMAIN_LENGTH = 253;
+var MAX_LABEL_LENGTH = 63;
+var PIPELINE_NOOP = () => false;
+function abortedError() {
+  const err2 = new Error("Message stream was closed before the message was generated");
+  err2.code = ESTREAM;
+  return err2;
+}
+function exceedsDomainLimits(domain) {
+  let total = 0;
+  let label = 0;
+  for (const char of domain) {
+    total++;
+    if (char === "." || char === "\u3002" || char === "\uFF0E" || char === "\uFF61") {
+      label = 0;
+    } else if (++label > MAX_LABEL_LENGTH) {
+      return true;
+    }
+  }
+  return total > MAX_DOMAIN_LENGTH;
+}
+function normalizeDomain(domain, toUnicode2) {
+  if (typeof urlModule.domainToASCII === "function" && typeof urlModule.domainToUnicode === "function" && !URL_PARSER_UNSAFE.test(domain)) {
+    const ascii = urlModule.domainToASCII(domain);
+    const mapped = ascii && toUnicode2 ? urlModule.domainToUnicode(ascii) : ascii;
+    if (mapped) {
+      return mapped;
+    }
+  }
+  if (exceedsDomainLimits(domain)) {
+    return domain;
+  }
+  return toUnicode2 ? toUnicode(domain) : toASCII(domain);
+}
+function _stripBoundaryControls(value) {
+  return value.replace(/[\x00-\x1f\x7f]+/g, "");
+}
+var MimeNode = class _MimeNode {
+  constructor(contentType, options) {
+    this.nodeCounter = 0;
+    options = options || {};
+    this.baseBoundary = _stripBoundaryControls(options.baseBoundary || crypto.randomBytes(8).toString("hex"));
+    this.boundaryPrefix = _stripBoundaryControls(options.boundaryPrefix || "--_NmP");
+    this.disableFileAccess = !!options.disableFileAccess;
+    this.disableUrlAccess = !!options.disableUrlAccess;
+    this.normalizeHeaderKey = options.normalizeHeaderKey;
+    this.date = options.parentNode ? null : /* @__PURE__ */ new Date();
+    this.rootNode = options.rootNode || this;
+    this.keepBcc = !!options.keepBcc;
+    if (options.filename) {
+      this.filename = options.filename;
+      if (!contentType) {
+        contentType = detectMimeType2(this.filename.split(".").pop());
+      }
+    }
+    this.textEncoding = (options.textEncoding || "").toString().trim().charAt(0).toUpperCase();
+    this.parentNode = options.parentNode;
+    this.hostname = options.hostname;
+    this.newline = options.newline;
+    this.childNodes = [];
+    this._nodeId = ++this.rootNode.nodeCounter;
+    this._headers = [];
+    this._isPlainText = false;
+    this._hasLongLines = false;
+    this._envelope = false;
+    this._raw = false;
+    this._transforms = [];
+    this._processFuncs = [];
+    if (contentType) {
+      this.setHeader("Content-Type", contentType);
+    }
+  }
+  /////// PUBLIC METHODS
+  /**
+   * Creates and appends a child node.Arguments provided are passed to MimeNode constructor
+   *
+   * @param [contentType] Optional content type
+   * @param [options] Optional options object
+   * @return Created node object
+   */
+  createChild(contentType, options) {
+    if (!options && typeof contentType === "object") {
+      options = contentType;
+      contentType = void 0;
+    }
+    const node = new _MimeNode(contentType, options);
+    this.appendChild(node);
+    return node;
+  }
+  /**
+   * Appends an existing node to the mime tree. Removes the node from an existing
+   * tree if needed
+   *
+   * @param childNode node to be appended
+   * @return Appended node object
+   */
+  appendChild(childNode) {
+    if (childNode.parentNode && childNode.parentNode !== this) {
+      childNode.remove();
+    }
+    if (childNode.rootNode !== this.rootNode) {
+      childNode.rootNode = this.rootNode;
+      childNode._nodeId = ++this.rootNode.nodeCounter;
+    }
+    childNode.parentNode = this;
+    this.childNodes.push(childNode);
+    return childNode;
+  }
+  /**
+   * Replaces current node with another node
+   *
+   * @param node Replacement node
+   * @return Replacement node
+   */
+  replace(node) {
+    if (node === this) {
+      return this;
+    }
+    this.parentNode.childNodes.forEach((childNode, i) => {
+      if (childNode === this) {
+        node.rootNode = this.rootNode;
+        node.parentNode = this.parentNode;
+        node._nodeId = this._nodeId;
+        this.rootNode = this;
+        this.parentNode = void 0;
+        node.parentNode.childNodes[i] = node;
+      }
+    });
+    return node;
+  }
+  /**
+   * Removes current node from the mime tree
+   *
+   * @return removed node
+   */
+  remove() {
+    if (!this.parentNode) {
+      return this;
+    }
+    for (let i = this.parentNode.childNodes.length - 1; i >= 0; i--) {
+      if (this.parentNode.childNodes[i] === this) {
+        this.parentNode.childNodes.splice(i, 1);
+        this.parentNode = void 0;
+        this.rootNode = this;
+        return this;
+      }
+    }
+  }
+  /**
+   * Sets a header value. If the value for selected key exists, it is overwritten.
+   * You can set multiple values as well by using [{key:'', value:''}] or
+   * {key: 'value'} as the first argument.
+   *
+   * @param key Header key or a list of key value pairs
+   * @param value Header value
+   * @return current node
+   */
+  setHeader(key, value) {
+    let added = false;
+    if (!value && key && typeof key === "object") {
+      if (key.key && "value" in key) {
+        this.setHeader(key.key, key.value);
+      } else if (Array.isArray(key)) {
+        key.forEach((i) => {
+          this.setHeader(i.key, i.value);
+        });
+      } else {
+        Object.keys(key).forEach((i) => {
+          this.setHeader(i, key[i]);
+        });
+      }
+      return this;
+    }
+    key = this._normalizeHeaderKey(key);
+    const headerValue = {
+      key,
+      value
+    };
+    for (let i = 0, len = this._headers.length; i < len; i++) {
+      if (this._headers[i].key === key) {
+        if (!added) {
+          this._headers[i] = headerValue;
+          added = true;
+        } else {
+          this._headers.splice(i, 1);
+          i--;
+          len--;
+        }
+      }
+    }
+    if (!added) {
+      this._headers.push(headerValue);
+    }
+    return this;
+  }
+  /**
+   * Adds a header value. If the value for selected key exists, the value is appended
+   * as a new field and old one is not touched.
+   * You can set multiple values as well by using [{key:'', value:''}] or
+   * {key: 'value'} as the first argument.
+   *
+   * @param key Header key or a list of key value pairs
+   * @param value Header value
+   * @return current node
+   */
+  addHeader(key, value) {
+    if (!value && key && typeof key === "object") {
+      if (key.key && key.value) {
+        this.addHeader(key.key, key.value);
+      } else if (Array.isArray(key)) {
+        key.forEach((i) => {
+          this.addHeader(i.key, i.value);
+        });
+      } else {
+        Object.keys(key).forEach((i) => {
+          this.addHeader(i, key[i]);
+        });
+      }
+      return this;
+    } else if (Array.isArray(value)) {
+      value.forEach((val) => {
+        this.addHeader(key, val);
+      });
+      return this;
+    }
+    this._headers.push({
+      key: this._normalizeHeaderKey(key),
+      value
+    });
+    return this;
+  }
+  /**
+   * Retrieves the first mathcing value of a selected key
+   *
+   * @param key Key to search for
+   * @retun Value for the key
+   */
+  getHeader(key) {
+    key = this._normalizeHeaderKey(key);
+    for (let i = 0, len = this._headers.length; i < len; i++) {
+      if (this._headers[i].key === key) {
+        return this._headers[i].value;
+      }
+    }
+  }
+  /**
+   * Sets body content for current node. If the value is a string, charset is added automatically
+   * to Content-Type (if it is text/*). If the value is a Buffer, you need to specify
+   * the charset yourself
+   *
+   * @param content Body content
+   * @return current node
+   */
+  setContent(content) {
+    this.content = content;
+    if (typeof this.content.pipe === "function") {
+      recordStreamErrors(this.content);
+    } else if (typeof this.content === "string") {
+      this._isPlainText = isPlainText(this.content);
+      if (this._isPlainText && hasLongerLines(this.content, 76)) {
+        this._hasLongLines = true;
+      }
+    }
+    return this;
+  }
+  build(callback) {
+    let promise;
+    if (!callback) {
+      promise = new Promise((resolve3, reject) => {
+        callback = callbackPromise(resolve3, reject);
+      });
+    }
+    const done = callback;
+    const stream = this.createReadStream();
+    const buf = [];
+    let buflen = 0;
+    let returned = false;
+    stream.on("readable", () => {
+      let chunk;
+      while ((chunk = stream.read()) !== null) {
+        buf.push(chunk);
+        buflen += chunk.length;
+      }
+    });
+    stream.once("error", (err2) => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      return done(err2);
+    });
+    stream.once("end", (chunk) => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      if (chunk && chunk.length) {
+        buf.push(chunk);
+        buflen += chunk.length;
+      }
+      return done(null, Buffer.concat(buf, buflen));
+    });
+    return promise;
+  }
+  getTransferEncoding() {
+    let transferEncoding = false;
+    const contentType = (this.getHeader("Content-Type") || "").toString().toLowerCase().trim();
+    if (this.content) {
+      transferEncoding = (this.getHeader("Content-Transfer-Encoding") || "").toString().toLowerCase().trim();
+      if (!transferEncoding || !["base64", "quoted-printable"].includes(transferEncoding)) {
+        if (/^text\//i.test(contentType)) {
+          if (this._isPlainText && !this._hasLongLines) {
+            transferEncoding = "7bit";
+          } else if (typeof this.content === "string" || this.content instanceof Buffer) {
+            transferEncoding = this._getTextEncoding(this.content) === "Q" ? "quoted-printable" : "base64";
+          } else {
+            transferEncoding = this.textEncoding === "B" ? "base64" : "quoted-printable";
+          }
+        } else if (!/^(multipart|message)\//i.test(contentType)) {
+          transferEncoding = transferEncoding || "base64";
+        }
+      }
+    }
+    return transferEncoding;
+  }
+  /**
+   * Builds the header block for the mime node. Append \r\n\r\n before writing the content
+   *
+   * @returns Headers
+   */
+  buildHeaders() {
+    const transferEncoding = this.getTransferEncoding();
+    const headers = [];
+    if (transferEncoding) {
+      this.setHeader("Content-Transfer-Encoding", transferEncoding);
+    }
+    if (this.filename && !this.getHeader("Content-Disposition")) {
+      this.setHeader("Content-Disposition", "attachment");
+    }
+    if (this.rootNode === this) {
+      if (!this.getHeader("Date")) {
+        this.setHeader("Date", this.date.toUTCString().replace(/GMT/, "+0000"));
+      }
+      this.messageId();
+      if (!this.getHeader("MIME-Version")) {
+        this.setHeader("MIME-Version", "1.0");
+      }
+      for (let i = this._headers.length - 2; i >= 0; i--) {
+        const header = this._headers[i];
+        if (header.key === "Content-Type") {
+          this._headers.splice(i, 1);
+          this._headers.push(header);
+        }
+      }
+    }
+    this._headers.forEach((header) => {
+      let key = header.key;
+      let value = header.value;
+      let structured;
+      let param;
+      const options = {};
+      const formattedHeaders = FORMATTED_HEADERS;
+      if (value && typeof value === "object" && !formattedHeaders.includes(key)) {
+        copyOwnKeys(options, value, (optionKey) => optionKey === "value");
+        value = (value.value || "").toString();
+        if (!value.trim()) {
+          return;
+        }
+      }
+      if (options.prepared) {
+        if (options.foldLines) {
+          headers.push(foldLines(key + ": " + value));
+        } else {
+          headers.push(key + ": " + value);
+        }
+        return;
+      }
+      switch (header.key) {
+        case "Content-Disposition":
+          structured = parseHeaderValue(value, { stripComments: true });
+          if (this.filename) {
+            structured.params.filename = this.filename;
+          }
+          value = buildHeaderValue(structured);
+          break;
+        case "Content-Type":
+          structured = parseHeaderValue(value, { stripComments: true });
+          structured.value = (structured.value || "").toString().replace(/[\x00-\x1f\x7f]/g, "");
+          this._handleContentType(structured);
+          if (structured.value.match(/^text\/plain\b/) && typeof this.content === "string" && /[\u0080-\uFFFF]/.test(this.content)) {
+            structured.params.charset = "utf-8";
+          }
+          if (this.filename) {
+            for (const paramKey of Object.keys(structured.params)) {
+              if (/^name(\*|$)/i.test(paramKey)) {
+                delete structured.params[paramKey];
+              }
+            }
+          }
+          value = buildHeaderValue(structured);
+          if (this.filename) {
+            param = /[\x00-\x1f\x7f]/.test(this.filename) ? encodeWord(this.filename, this._getTextEncoding(this.filename), 52) : this._encodeWords(this.filename);
+            if (param !== this.filename || /[\s'"\\;:/=(),<>@[\]?]|^-/.test(param)) {
+              param = JSON.stringify(param);
+            }
+            value += "; name=" + param;
+          }
+          break;
+        case "Bcc":
+          if (!this.keepBcc) {
+            return;
+          }
+          break;
+      }
+      value = this.encodeHeaderValue(key, value);
+      if (!(value || "").toString().trim()) {
+        return;
+      }
+      if (typeof this.normalizeHeaderKey === "function") {
+        const normalized2 = this.normalizeHeaderKey(key, value);
+        const cleaned = typeof normalized2 === "string" ? normalized2.replace(/[\x00-\x1f\x7f]/g, "") : "";
+        if (cleaned) {
+          key = cleaned;
+        }
+      }
+      headers.push(foldLines(key + ": " + value, 76));
+    });
+    return headers.join("\r\n");
+  }
+  /**
+   * Streams the rfc2822 message from the current node. If this is a root node,
+   * mandatory header fields are set if missing (Date, Message-Id, MIME-Version)
+   *
+   * @return Compiled message
+   */
+  createReadStream(options) {
+    options = options || {};
+    const stream = new PassThrough2(options);
+    this.stream(stream, options, (err2) => {
+      if (err2) {
+        stream.destroy(err2);
+        return;
+      }
+      stream.end();
+    });
+    stream.once("close", () => {
+      if (!stream.writableFinished) {
+        this._destroyContentStreams();
+      }
+    });
+    const stages = [stream];
+    for (const transform of this._transforms) {
+      stages.push(typeof transform === "function" ? transform() : transform);
+    }
+    stages.push(new LastNewline());
+    let outputStream = pipeline(stages, PIPELINE_NOOP);
+    for (const processFunc of this._processFuncs) {
+      const input = outputStream;
+      outputStream = processFunc(input);
+      if (outputStream !== input) {
+        finished2(outputStream, (err2) => {
+          if (err2) {
+            input.destroy();
+          }
+        });
+      }
+    }
+    if (this.newline) {
+      const winbreak = ["win", "windows", "dos", "\r\n"].includes(this.newline.toString().toLowerCase());
+      outputStream = pipeline(outputStream, winbreak ? new LeWindows() : new LeUnix(), PIPELINE_NOOP);
+    }
+    return outputStream;
+  }
+  /**
+   * Appends a transform stream object to the transforms list. Final output
+   * is passed through this stream before exposing
+   *
+   * @param transform Read-Write stream
+   */
+  transform(transform) {
+    this._transforms.push(transform);
+  }
+  /**
+   * Appends a post process function. The functon is run after transforms and
+   * uses the following syntax
+   *
+   *   processFunc(input) -> outputStream
+   *
+   * @param processFunc Read-Write stream
+   */
+  processFunc(processFunc) {
+    this._processFuncs.push(processFunc);
+  }
+  stream(outputStream, options, done) {
+    const transferEncoding = this.getTransferEncoding();
+    let activeStreams = [];
+    let returned = false;
+    const callback = (err2) => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      outputStream.removeListener("close", onOutputClose);
+      done(err2);
+    };
+    function onOutputClose() {
+      for (const stream of activeStreams) {
+        stream.destroy();
+      }
+      return callback(abortedError());
+    }
+    const readInto = (...streams) => {
+      if (!activeStreams.length) {
+        outputStream.once("close", onOutputClose);
+      }
+      activeStreams = streams;
+    };
+    const aborted = () => {
+      if (outputStream.destroyed) {
+        callback(abortedError());
+        return true;
+      }
+      return false;
+    };
+    const finalize = () => {
+      let childId = 0;
+      const processChildNode = () => {
+        if (aborted()) {
+          return;
+        }
+        if (childId >= this.childNodes.length) {
+          outputStream.write("\r\n--" + this.boundary + "--\r\n");
+          return callback();
+        }
+        const child = this.childNodes[childId++];
+        outputStream.write((childId > 1 ? "\r\n" : "") + "--" + this.boundary + "\r\n");
+        child.stream(outputStream, options, (err2) => {
+          if (err2) {
+            return callback(err2);
+          }
+          setImmediate(processChildNode);
+        });
+      };
+      if (this.multipart) {
+        setImmediate(processChildNode);
+      } else {
+        return callback();
+      }
+    };
+    const sendContent = () => {
+      if (aborted()) {
+        return;
+      }
+      if (!this.content) {
+        return setImmediate(finalize);
+      }
+      const createStream = () => {
+        if (aborted()) {
+          return;
+        }
+        const contentError = this._takeStreamContent(this.content);
+        if (contentError) {
+          return callback(contentError);
+        }
+        const localStream = this._getStream(this.content);
+        if (["quoted-printable", "base64"].includes(transferEncoding)) {
+          const contentStream = transferEncoding === "base64" ? new Encoder(options) : (
+            // outside of text a lone CR or LF is data, encoding it keeps it from being
+            // turned into a line break by a newline transform or the receiving side
+            new Encoder2(Object.assign({}, options, { binary: !/^text\//i.test(this.contentType || "") }))
+          );
+          readInto(localStream, contentStream);
+          contentStream.pipe(outputStream, {
+            end: false
+          });
+          pipeline(localStream, contentStream, (err2) => err2 && callback(err2));
+          finished2(contentStream, { writable: false }, (err2) => err2 ? callback(err2) : finalize());
+        } else {
+          readInto(localStream);
+          localStream.pipe(outputStream, {
+            end: false
+          });
+          finished2(localStream, { writable: false }, (err2) => err2 ? callback(err2) : finalize());
+        }
+      };
+      if (this.content._resolve) {
+        const sourceStream = this._getStream(this.content);
+        readInto(sourceStream);
+        resolveStream(sourceStream, (err2, value) => {
+          if (err2) {
+            return callback(err2);
+          }
+          if (returned) {
+            return;
+          }
+          this.content._resolve = false;
+          this.content._resolvedValue = value;
+          setImmediate(createStream);
+        });
+      } else {
+        setImmediate(createStream);
+      }
+    };
+    if (this._raw) {
+      setImmediate(() => {
+        if (aborted()) {
+          return;
+        }
+        const rawError = this._takeStreamContent(this._raw);
+        if (rawError) {
+          return callback(rawError);
+        }
+        const raw = this._getStream(this._raw);
+        readInto(raw);
+        raw.pipe(outputStream, {
+          end: false
+        });
+        finished2(raw, { writable: false }, (err2) => err2 ? callback(err2) : finalize());
+      });
+    } else {
+      outputStream.write(this.buildHeaders() + "\r\n\r\n");
+      setImmediate(sendContent);
+    }
+  }
+  /**
+   * Sets envelope to be used instead of the generated one
+   *
+   * @return SMTP envelope in the form of {from: 'from@example.com', to: ['to@example.com']}
+   */
+  setEnvelope(envelope) {
+    let list2;
+    this._envelope = {
+      from: false,
+      to: []
+    };
+    if (envelope.from) {
+      list2 = [];
+      this._convertAddresses(this._parseEnvelopeAddresses(envelope.from), list2);
+      list2 = list2.filter((address) => address && address.address);
+      if (list2.length && list2[0]) {
+        this._envelope.from = list2[0].address;
+      }
+    }
+    const seenRecipients = /* @__PURE__ */ new Set();
+    const recipients = [];
+    ["to", "cc", "bcc"].forEach((key) => {
+      if (envelope[key]) {
+        this._convertAddresses(this._parseEnvelopeAddresses(envelope[key]), recipients, seenRecipients);
+      }
+    });
+    this._envelope.to = recipients.map((to) => to.address).filter((address) => address);
+    const standardFields = ["to", "cc", "bcc", "from"];
+    copyOwnKeys(this._envelope, envelope, (key) => standardFields.includes(key));
+    return this;
+  }
+  /**
+   * Generates and returns an object with parsed address fields
+   *
+   * @return Address object
+   */
+  getAddresses() {
+    const addresses = {};
+    const seenByKey = /* @__PURE__ */ new Map();
+    this._headers.forEach((header) => {
+      const key = header.key.toLowerCase();
+      if (["from", "sender", "reply-to", "to", "cc", "bcc"].includes(key)) {
+        if (!Array.isArray(addresses[key])) {
+          addresses[key] = [];
+          seenByKey.set(key, /* @__PURE__ */ new Set());
+        }
+        this._convertAddresses(this._parseAddresses(header.value), addresses[key], seenByKey.get(key));
+      }
+    });
+    return addresses;
+  }
+  /**
+   * Generates and returns SMTP envelope with the sender address and a list of recipients addresses
+   *
+   * @return SMTP envelope in the form of {from: 'from@example.com', to: ['to@example.com']}
+   */
+  getEnvelope() {
+    if (this._envelope) {
+      return this._envelope;
+    }
+    const envelope = {
+      from: false,
+      to: []
+    };
+    const seenRecipients = /* @__PURE__ */ new Set();
+    const recipients = [];
+    this._headers.forEach((header) => {
+      const list2 = [];
+      if (header.key === "From" || !envelope.from && ["Reply-To", "Sender"].includes(header.key)) {
+        this._convertAddresses(this._parseAddresses(header.value), list2);
+        if (list2.length && list2[0]) {
+          envelope.from = list2[0].address;
+        }
+      } else if (["To", "Cc", "Bcc"].includes(header.key)) {
+        this._convertAddresses(this._parseAddresses(header.value), recipients, seenRecipients);
+      }
+    });
+    envelope.to = recipients.map((to) => to.address);
+    return envelope;
+  }
+  /**
+   * Returns Message-Id value. If it does not exist, then creates one
+   *
+   * @return Message-Id value
+   */
+  messageId() {
+    let messageId = this.getHeader("Message-ID");
+    if (!messageId) {
+      messageId = this._generateMessageId();
+      this.setHeader("Message-ID", messageId);
+    }
+    return messageId;
+  }
+  /**
+   * Sets pregenerated content that will be used as the output of this node
+   *
+   * @param raw Raw MIME contents
+   */
+  setRaw(raw) {
+    this._raw = raw;
+    if (this._raw && typeof this._raw.pipe === "function") {
+      recordStreamErrors(this._raw);
+    }
+    return this;
+  }
+  /////// PRIVATE METHODS
+  /**
+   * Checks an access policy flag for this node and every node above it. The flags are set
+   * from the options the node was built with, and createChild only ever sees the options
+   * the caller passed, so a child of a closed tree starts out open. Reading the answer off
+   * the parent chain keeps it right whatever order the tree was assembled in.
+   *
+   * @param flag Either 'disableFileAccess' or 'disableUrlAccess'
+   * @return true if this node or an ancestor closed that access
+   * @internal
+   */
+  _accessDisabled(flag) {
+    let node = this;
+    while (node) {
+      if (node[flag]) {
+        return true;
+      }
+      node = node.parentNode;
+    }
+    return false;
+  }
+  /**
+   * Destroys the content streams of this node and of every node below it
+   *
+   * @internal
+   */
+  _destroyContentStreams() {
+    destroyStream(this.content);
+    destroyStream(this._raw);
+    for (const child of this.childNodes) {
+      child._destroyContentStreams();
+    }
+  }
+  /**
+   * Checks that a content value can still be read before the node streams it. A stream is
+   * refused once it errored, ended or was destroyed: piping it would either never finish or
+   * produce an empty body without any error
+   *
+   * @param content Node content or raw value
+   * @returns The error to stop with, or null when the content can be read
+   * @internal
+   */
+  _takeStreamContent(content) {
+    if (Object.prototype.toString.call(content) === "[object Error]") {
+      return content;
+    }
+    if (!content || typeof content.pipe !== "function" || content._resolvedValue) {
+      return null;
+    }
+    return unreadableStreamError(content);
+  }
+  /**
+   * Detects and returns handle to a stream related with the content.
+   *
+   * @param content Node content
+   * @returns Stream object
+   * @internal
+   */
+  _getStream(content) {
+    let contentStream;
+    if (content._resolvedValue) {
+      contentStream = new PassThrough2();
+      setImmediate(() => {
+        try {
+          contentStream.end(content._resolvedValue);
+        } catch (_err) {
+          contentStream.emit("error", _err);
+        }
+      });
+      return contentStream;
+    }
+    if (typeof content.pipe === "function") {
+      return content;
+    }
+    if (content && typeof content.path === "string" && !content.href) {
+      if (this._accessDisabled("disableFileAccess")) {
+        contentStream = new PassThrough2();
+        setImmediate(() => {
+          const err2 = new Error("File access rejected for " + content.path);
+          err2.code = EFILEACCESS;
+          contentStream.emit("error", err2);
+        });
+        return contentStream;
+      }
+      return fs4.createReadStream(content.path);
+    }
+    if (content && typeof content.href === "string") {
+      if (this._accessDisabled("disableUrlAccess")) {
+        contentStream = new PassThrough2();
+        setImmediate(() => {
+          const err2 = new Error("Url access rejected for " + content.href);
+          err2.code = EURLACCESS;
+          contentStream.emit("error", err2);
+        });
+        return contentStream;
+      }
+      return fetch_default(content.href, { headers: content.httpHeaders, tls: content.tls });
+    }
+    contentStream = new PassThrough2();
+    setImmediate(() => {
+      try {
+        contentStream.end(content || "");
+      } catch (_err) {
+        contentStream.emit("error", _err);
+      }
+    });
+    return contentStream;
+  }
+  /**
+   * Parses addresses. Takes in a single address or an array or an
+   * array of address arrays (eg. To: [[first group], [second group],...])
+   *
+   * @param addresses Addresses to be parsed
+   * @return An array of address objects
+   * @internal
+   */
+  _parseAddresses(addresses) {
+    const flattened = [];
+    const seen = /* @__PURE__ */ new WeakSet();
+    const stack = [];
+    const enter = (list2) => {
+      if (!seen.has(list2)) {
+        seen.add(list2);
+        stack.push({ list: list2, pos: 0 });
+      }
+    };
+    enter(Array.isArray(addresses) ? addresses : [addresses]);
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      if (frame.pos >= frame.list.length) {
+        stack.pop();
+        continue;
+      }
+      const address = frame.list[frame.pos++];
+      if (Array.isArray(address)) {
+        enter(address);
+        continue;
+      }
+      if (address && address.address) {
+        const normalized2 = this._normalizeAddress(address.address);
+        if (normalized2 === address.address && typeof address.name === "string") {
+          flattened.push(address);
+          continue;
+        }
+        const copy = copyOwnKeys({}, address);
+        copy.address = normalized2;
+        copy.name = address.name || "";
+        flattened.push(copy);
+        continue;
+      }
+      const parsed = this._normalizeParsedAddresses(addressparser_default(address));
+      for (let i = 0; i < parsed.length; i++) {
+        flattened.push(parsed[i]);
+      }
+    }
+    return flattened;
+  }
+  /**
+   * Normalizes the addresses of a freshly parsed address list, groups included.
+   *
+   * Everything this method returns carries a normalized address, whether it arrived as an
+   * object or was parsed out of a header value. Without this the two shapes disagree, and
+   * a consumer reading the parsed form back is handed the ambiguous
+   * 'user@evil.com@good.com' that the header and the envelope no longer carry.
+   *
+   * @param parsed An array of address objects, as returned by addressparser
+   * @return The same array, with every address normalized
+   * @internal
+   */
+  _normalizeParsedAddresses(parsed) {
+    parsed.forEach((entry) => {
+      if (entry.address) {
+        entry.address = this._normalizeAddress(entry.address);
+      } else if (entry.group) {
+        this._normalizeParsedAddresses(entry.group);
+      }
+    });
+    return parsed;
+  }
+  /**
+   * Parses the addresses of an explicitly set envelope.
+   *
+   * An envelope value is an addr-spec and never a display name, so a bare local username
+   * such as 'root' is the address here. Header parsing has to read the same value as a
+   * display name, as a value with no '@' in it can not be an addr-spec in a header.
+   *
+   * @param addresses Addresses to be parsed
+   * @return An array of address objects
+   * @internal
+   */
+  _parseEnvelopeAddresses(addresses) {
+    return this._parseAddresses(addresses).map((entry) => {
+      if (entry.address || entry.group || !entry.name || /[\s@]/.test(entry.name)) {
+        return entry;
+      }
+      return { address: this._normalizeAddress(entry.name), name: "" };
+    });
+  }
+  /**
+   * Normalizes a header key, uses Camel-Case form, except for uppercase MIME-
+   *
+   * @param key Key to be normalized
+   * @return key in Camel-Case form
+   * @internal
+   */
+  _normalizeHeaderKey(key) {
+    key = (key || "").toString().replace(/[\s\x00-\x20\x7f:]/g, "").toLowerCase().replace(/^X-SMTPAPI$|^(MIME|DKIM|ARC|BIMI)\b|^OTP(?=-Token$)|^[a-z]|-(SPF|FBL|ID|MD5)$|-[a-z]/gi, (c) => c.toUpperCase()).replace(/^Content-Features$/i, "Content-features");
+    return key;
+  }
+  /**
+   * Checks if the content type is multipart and defines boundary if needed.
+   * Doesn't return anything, modifies object argument instead.
+   *
+   * @param structured Parsed header value for 'Content-Type' key
+   * @internal
+   */
+  _handleContentType(structured) {
+    this.contentType = structured.value.trim().toLowerCase();
+    this.multipart = /^multipart\//i.test(this.contentType) ? this.contentType.substr(this.contentType.indexOf("/") + 1) : false;
+    if (this.multipart) {
+      const declared = _stripBoundaryControls(structured.params.boundary || this.boundary || "");
+      this.boundary = structured.params.boundary = declared || _stripBoundaryControls(this._generateBoundary());
+    } else {
+      this.boundary = false;
+    }
+  }
+  /**
+   * Generates a multipart boundary value
+   *
+   * @return boundary value
+   * @internal
+   */
+  _generateBoundary() {
+    return _stripBoundaryControls(this.rootNode.boundaryPrefix + "-" + this.rootNode.baseBoundary) + "-Part_" + this._nodeId;
+  }
+  /**
+   * Encodes a header value the way this node encodes it in the generated message:
+   * address headers are punycoded and mime encoded, message id headers get their
+   * angle brackets, a Date object is formatted and any other value is mime encoded
+   * when it holds non-ascii or control characters (using the node's `textEncoding`).
+   *
+   * The result is a single unfolded line without the key. Fold it before writing it
+   * into a message, `key + ': ' + value` folded at 76 characters is what the node does.
+   *
+   * @param key Header key, case insensitive
+   * @param value Header value
+   * @returns Encoded header value
+   */
+  encodeHeaderValue(key, value) {
+    key = this._normalizeHeaderKey(key);
+    switch (key) {
+      case "From":
+      case "Sender":
+      case "To":
+      case "Cc":
+      case "Bcc":
+      case "Reply-To":
+        return this._convertAddresses(this._parseAddresses(value));
+      case "Message-ID":
+      case "In-Reply-To":
+      case "Content-ID":
+        value = (value || "").toString().replace(/\r?\n|\r/g, " ").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "");
+        if (value.charAt(0) !== "<") {
+          value = "<" + value;
+        }
+        if (value.charAt(value.length - 1) !== ">") {
+          value = value + ">";
+        }
+        return value;
+      case "OTP-Token":
+        return (value || "").toString().replace(/\r?\n|\r/g, " ").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "");
+      case "References": {
+        const ids = [];
+        for (const entry of [].concat(value || "")) {
+          const elm = (entry || "").toString().replace(/\r?\n|\r/g, " ").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").trim();
+          for (let id of stripWhitespaceInAngleBrackets(elm).split(/\s+/)) {
+            if (id.charAt(0) !== "<") {
+              id = "<" + id;
+            }
+            if (id.charAt(id.length - 1) !== ">") {
+              id = id + ">";
+            }
+            ids.push(id);
+          }
+        }
+        return ids.join(" ").trim();
+      }
+      case "Date":
+        if (Object.prototype.toString.call(value) === "[object Date]") {
+          return value.toUTCString().replace(/GMT/, "+0000");
+        }
+        value = (value || "").toString().replace(/\r?\n|\r/g, " ");
+        return this._encodeHeaderText(value);
+      case "Content-Type":
+      case "Content-Disposition":
+        return (value || "").toString().replace(/\r?\n|\r/g, " ");
+      default:
+        value = (value || "").toString().replace(/\r?\n|\r/g, " ");
+        return this._encodeHeaderText(value);
+    }
+  }
+  /**
+   * Encodes a header value without a node at hand. Same as the instance method of a
+   * node created with the given options.
+   *
+   * @param key Header key, case insensitive
+   * @param value Header value
+   * @param [options] Encoding options
+   * @param [options.textEncoding] either 'Q' (the default) or 'B'
+   * @returns Encoded header value
+   */
+  static encodeHeaderValue(key, value, options) {
+    return new _MimeNode(false, { textEncoding: options?.textEncoding }).encodeHeaderValue(key, value);
+  }
+  /**
+   * Alias of encodeHeaderValue, kept for callers that used the method before it was public
+   *
+   * @internal
+   */
+  _encodeHeaderValue(key, value) {
+    return this.encodeHeaderValue(key, value);
+  }
+  /**
+   * Rebuilds address object using punycode and other adjustments
+   *
+   * @param addresses An array of address objects
+   * @param [uniqueList] An array to be populated with addresses
+   * @param [seenAddresses] Addresses already added to uniqueList, shared with recursive calls to keep deduplication linear
+   * @return address string
+   * @internal
+   */
+  _convertAddresses(addresses, uniqueList, seenAddresses) {
+    const values = [];
+    uniqueList = uniqueList || [];
+    if (!seenAddresses) {
+      seenAddresses = /* @__PURE__ */ new Set();
+      for (let i = 0; i < uniqueList.length; i++) {
+        seenAddresses.add(uniqueList[i].address);
+      }
+    }
+    [].concat(addresses || []).forEach((address) => {
+      if (address.address) {
+        address.address = this._normalizeAddress(address.address);
+        if (!address.name) {
+          values.push(PLAIN_ADDRESS.test(address.address) ? address.address : `<${address.address}>`);
+        } else {
+          values.push(`${this._encodeAddressName(address.name)} <${address.address}>`);
+        }
+        if (!seenAddresses.has(address.address)) {
+          seenAddresses.add(address.address);
+          uniqueList.push(address);
+        }
+      } else if (address.group) {
+        const groupListAddresses = (address.group.length ? this._convertAddresses(address.group, uniqueList, seenAddresses) : "").trim();
+        values.push(`${this._encodeAddressName(address.name)}:${groupListAddresses};`);
+      }
+    });
+    return values.join(", ");
+  }
+  /**
+   * Normalizes an email address
+   *
+   * @param address An array of address objects
+   * @return address string
+   * @internal
+   */
+  _normalizeAddress(address) {
+    address = (address || "").toString().replace(/[\x00-\x1F\x7F<>]+/g, " ").trim();
+    if (!address) {
+      return address;
+    }
+    const literal = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL2.exec(address) : null;
+    const lastAt = literal ? address.length - literal[1].length - 1 : address.lastIndexOf("@");
+    if (lastAt < 0) {
+      return this._normalizeLocalPart(address);
+    }
+    const user = address.substr(0, lastAt);
+    const domain = address.substr(lastAt + 1);
+    let encodedDomain = domain;
+    const smtputf8 = /[\x80-\uFFFF]/.test(user);
+    try {
+      encodedDomain = normalizeDomain(domain.toLowerCase(), smtputf8);
+    } catch (_err) {
+    }
+    return `${this._normalizeLocalPart(user)}@${encodedDomain}`;
+  }
+  /**
+   * Normalizes the local part of an address into a form that can be emitted as is.
+   *
+   * A local part is either a dot-atom or a quoted-string, anything else is not a valid
+   * addr-spec. The quotes of a quoted local part get lost along the way, and a bare
+   * 'user@evil.com@good.com' leaves it to the receiver which '@' splits the domain off,
+   * while the split here is always at the last one. So whatever is not already one of
+   * the two valid forms goes back out as a quoted-string.
+   *
+   * @param user Local part of an address
+   * @return Local part as a dot-atom or as a quoted-string
+   * @internal
+   */
+  _normalizeLocalPart(user) {
+    if (DOT_ATOM.test(user) || QUOTED_STRING.test(user)) {
+      return user;
+    }
+    return quoteString(user);
+  }
+  /**
+   * If needed, mime encodes the name part
+   *
+   * @param name Name part of an address
+   * @returns Mime word encoded string if needed
+   * @internal
+   */
+  _encodeAddressName(name2) {
+    if (!/^[\w ]*$/.test(name2)) {
+      if (/^[\x20-\x7e]*$/.test(name2)) {
+        return quoteString(name2);
+      } else {
+        return encodeWord(name2, this._getTextEncoding(name2), 52);
+      }
+    }
+    return name2;
+  }
+  /**
+   * Encodes an unstructured header value. Such a value can only carry VCHAR and WSP, so a
+   * control char or DEL has to be forced into the mime encoded word that a non-ascii value
+   * would get anyway. HT stays as it is, it is valid folding whitespace here.
+   *
+   * @param value Header value to encode
+   * @returns Mime word encoded string if needed
+   * @internal
+   */
+  _encodeHeaderText(value) {
+    return /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value) ? encodeWord(value, this._getTextEncoding(value), 52) : (
+      // encodeWords only encodes if needed, otherwise the original string is returned
+      this._encodeWords(value)
+    );
+  }
+  /**
+   * If needed, mime encodes the name part
+   *
+   * @param value Name part of an address
+   * @returns Mime word encoded string if needed
+   * @internal
+   */
+  _encodeWords(value) {
+    return encodeWords(value, this._getTextEncoding(value), 52, true);
+  }
+  /**
+   * Detects best mime encoding for a text value
+   *
+   * @param value Value to check for
+   * @return either 'Q' or 'B'
+   * @internal
+   */
+  _getTextEncoding(value) {
+    value = (value || "").toString();
+    if (this.textEncoding) {
+      return this.textEncoding;
+    }
+    let nonLatinLen = 0;
+    let latinLen = 0;
+    for (let i = 0, len = value.length; i < len; i++) {
+      const code = value.charCodeAt(i);
+      if (code >= 0 && code <= 8 || code === 11 || code === 12 || code >= 14 && code <= 31 || code >= 128) {
+        nonLatinLen++;
+      } else if (code >= 65 && code <= 90 || code >= 97 && code <= 122) {
+        latinLen++;
+      }
+    }
+    return nonLatinLen < latinLen ? "Q" : "B";
+  }
+  /**
+   * Generates a message id
+   *
+   * @return Random Message-ID value
+   * @internal
+   */
+  _generateMessageId() {
+    return "<" + [2, 2, 2, 6].reduce(
+      // crux to generate UUID-like random strings
+      (prev, len) => prev + "-" + crypto.randomBytes(len).toString("hex"),
+      crypto.randomBytes(4).toString("hex")
+    ) + "@" + // try to use the domain of the FROM address or fallback to server hostname
+    (this.getEnvelope().from || this.hostname || "localhost").split("@").pop() + ">";
+  }
+};
+var mime_node_default = MimeNode;
+
+// node_modules/nodemailer/dist/esm/mail-composer/index.js
+function isContentObject(value) {
+  const content = value;
+  return typeof value === "object" && !!(content.content || content.path || content.href || content.raw);
+}
+function fitsSevenBit(content) {
+  let at;
+  let length;
+  if (typeof content === "string") {
+    at = (i) => content.charCodeAt(i);
+    length = content.length;
+  } else if (Buffer.isBuffer(content)) {
+    at = (i) => content[i];
+    length = content.length;
+  } else {
+    return false;
+  }
+  let lineLength = 0;
+  for (let i = 0; i < length; i++) {
+    const c = at(i);
+    if (c === 0 || c > 127) {
+      return false;
+    }
+    if (c === 10 || c === 13) {
+      lineLength = 0;
+    } else if (++lineLength > 998) {
+      return false;
+    }
+  }
   return true;
 }
-function migrate(db, { now = nowIso() } = {}) {
-  let changed = false;
-  if (!Array.isArray(db.users)) {
-    db.users = [];
-    changed = true;
+var MailComposer = class {
+  constructor(mail) {
+    this.mail = mail || {};
+    this.message = false;
   }
-  if (!Array.isArray(db.roles)) {
-    db.roles = [];
-    changed = true;
-  }
-  if (!Array.isArray(db.audit)) {
-    db.audit = [];
-    changed = true;
-  }
-  if (!Array.isArray(db.activations)) {
-    db.activations = [];
-    changed = true;
-  }
-  if (!Number.isInteger(db.accessVersion)) {
-    db.accessVersion = 1;
-    changed = true;
-  }
-  const from = Number.isInteger(db.schemaVersion) ? db.schemaVersion : 0;
-  if (from < 1) {
-    const added = { roles: [], users: [] };
-    for (const r of STARTER_ROLES) if (!db.roles.some((x) => x.id === r.id)) {
-      db.roles.push({ ...r, modules: [...r.modules], createdAt: now, updatedAt: now });
-      added.roles.push(r.id);
-    }
-    for (const a of SEED_ACCOUNTS) {
-      if (db.users.some((u) => u.id === a.id || u.username === a.username)) continue;
-      db.users.push({
-        id: a.id,
-        username: a.username,
-        email: null,
-        nameAr: a.nameAr,
-        nameEn: a.nameEn,
-        avatar: a.avatar,
-        titleAr: a.titleAr,
-        titleEn: a.titleEn,
-        status: "active",
-        roleId: a.roleId,
-        scope: ALL_SCOPE,
-        tokenVersion: 1,
-        createdAt: now,
-        createdBy: "migration",
-        updatedAt: now,
-        lastLoginAt: null,
-        credential: hashPassword(a.password)
+  /**
+   * Builds MimeNode instance
+   */
+  compile() {
+    this._alternatives = this.getAlternatives();
+    this._htmlNode = this._alternatives.filter((alternative) => /^text\/html\b/i.test(alternative.contentType)).pop();
+    this._attachments = this.getAttachments(!!this._htmlNode);
+    this._useRelated = !!(this._htmlNode && this._attachments.related.length);
+    this._useAlternative = this._alternatives.length > 1;
+    this._useMixed = this._attachments.attached.length > 1 || this._alternatives.length && this._attachments.attached.length === 1;
+    if (this.mail.raw) {
+      this.message = new mime_node_default("message/rfc822", {
+        newline: this.mail.newline,
+        disableUrlAccess: this.mail.disableUrlAccess,
+        disableFileAccess: this.mail.disableFileAccess
+      }).setRaw(this.mail.raw);
+    } else if (this._useMixed) {
+      this.message = this._createMixed();
+    } else if (this._useAlternative) {
+      this.message = this._createAlternative();
+    } else if (this._useRelated) {
+      this.message = this._createRelated();
+    } else {
+      this.message = this._createContentNode(false, [].concat(this._alternatives || []).concat(this._attachments.attached || []).shift() || {
+        contentType: "text/plain",
+        content: ""
       });
-      added.users.push(a.username);
     }
-    db.audit.push({
-      id: randomId("aud"),
-      at: now,
-      actorId: "migration",
-      actorName: "\u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0646\u0638\u0627\u0645",
-      actorNameEn: "System migration",
-      action: "migration",
-      targetType: "session",
-      targetId: `schema-v${SCHEMA_VERSION}`,
-      summary: `\u062A\u0647\u064A\u0626\u0629 \u0627\u0644\u0647\u0648\u064A\u0629 (\u0627\u0644\u0625\u0635\u062F\u0627\u0631 ${SCHEMA_VERSION}): ${added.roles.length} \u0623\u062F\u0648\u0627\u0631\u060C ${added.users.length} \u062D\u0633\u0627\u0628\u0627\u062A`,
-      summaryEn: `Identity initialised (schema ${SCHEMA_VERSION}): ${added.roles.length} roles, ${added.users.length} accounts`,
-      after: { roles: added.roles, users: added.users }
+    if (this.mail.headers) {
+      this.message.addHeader(this.mail.headers);
+    }
+    if (this.mail.otp) {
+      this.message.setHeader("OTP-Token", formatOtpToken(this.mail.otp));
+    }
+    ["from", "sender", "to", "cc", "bcc", "reply-to", "in-reply-to", "references", "subject", "message-id", "date"].forEach((header) => {
+      const key = header.replace(/-(\w)/g, (o, c) => c.toUpperCase());
+      if (this.mail[key]) {
+        this.message.setHeader(header, this.mail[key]);
+      }
     });
-    changed = true;
+    if (this.mail.envelope) {
+      this.message.setEnvelope(this.mail.envelope);
+    }
+    this.message.messageId();
+    return this.message;
   }
-  if (from < 2 || db.roles.some((r) => Array.isArray(r.permissions)) || db.users.some((u) => Array.isArray(u.assignments))) {
-    if (migrateToSimplified(db, now)) changed = true;
+  /**
+   * List all attachments. Resulting attachment objects can be used as input for MimeNode nodes
+   *
+   * @param findRelated If true separate related attachments from attached ones
+   * @returns An object of arrays (`related` and `attached`)
+   */
+  getAttachments(findRelated) {
+    let eventObject;
+    const attachments = [].concat(this.mail.attachments || []).map((attachment, i) => {
+      if (/^data:/i.test(attachment.path || attachment.href)) {
+        attachment = this._processDataUrl(attachment);
+      }
+      const contentType = attachment.contentType || detectMimeType2(attachment.filename || attachment.path || attachment.href || "bin");
+      const isImage = /^image\//i.test(contentType);
+      const isMessageNode = /^message\//i.test(contentType);
+      const contentDisposition = attachment.contentDisposition || (isMessageNode || isImage && attachment.cid ? "inline" : "attachment");
+      let contentTransferEncoding;
+      if ("contentTransferEncoding" in attachment) {
+        contentTransferEncoding = attachment.contentTransferEncoding;
+      } else if (isMessageNode) {
+        contentTransferEncoding = !attachment.encoding && fitsSevenBit(attachment.content) ? "7bit" : "8bit";
+      } else {
+        contentTransferEncoding = "base64";
+      }
+      const data = {
+        contentType,
+        contentDisposition,
+        contentTransferEncoding
+      };
+      if (attachment.filename) {
+        data.filename = attachment.filename;
+      } else if (!isMessageNode && attachment.filename !== false) {
+        data.filename = (attachment.path || attachment.href || "").split(/[/\\]/).pop().split("?").shift() || "attachment-" + (i + 1);
+        if (data.filename.indexOf(".") < 0) {
+          data.filename += "." + detectExtension2(data.contentType);
+        }
+      }
+      if (/^https?:\/\//i.test(attachment.path)) {
+        attachment.href = attachment.path;
+        attachment.path = void 0;
+      }
+      if (attachment.cid) {
+        data.cid = attachment.cid;
+      }
+      if (attachment.raw) {
+        data.raw = attachment.raw;
+      } else if (attachment.path) {
+        data.content = {
+          path: attachment.path
+        };
+      } else if (attachment.href) {
+        data.content = {
+          href: attachment.href,
+          httpHeaders: attachment.httpHeaders,
+          tls: attachment.tls
+        };
+      } else {
+        data.content = attachment.content || "";
+      }
+      if (attachment.encoding) {
+        data.encoding = attachment.encoding;
+      }
+      if (attachment.headers) {
+        data.headers = attachment.headers;
+      }
+      return data;
+    });
+    if (this.mail.icalEvent) {
+      eventObject = Object.assign({}, this._getIcalEvent());
+      eventObject.contentType = "application/ics";
+      if (!eventObject.headers) {
+        eventObject.headers = {};
+      }
+      eventObject.filename = eventObject.filename || "invite.ics";
+      eventObject.headers["Content-Disposition"] = "attachment";
+      eventObject.headers["Content-Transfer-Encoding"] = "base64";
+    }
+    if (!findRelated) {
+      return {
+        attached: attachments.concat(eventObject || []),
+        related: []
+      };
+    }
+    return {
+      attached: attachments.filter((attachment) => !attachment.cid).concat(eventObject || []),
+      related: attachments.filter((attachment) => !!attachment.cid)
+    };
   }
-  const admin = db.roles.find((r) => r.id === ADMIN_ROLE_ID);
-  if (admin) {
-    const missing = ADMIN_KEEP_MODULES.filter((m) => !admin.modules.includes(m));
-    if (missing.length || !admin.protected || admin.readOnly) {
-      admin.modules = normalizeModules([...admin.modules, ...ADMIN_KEEP_MODULES]);
-      admin.protected = true;
-      admin.readOnly = false;
-      admin.updatedAt = now;
-      changed = true;
+  /**
+   * Returns the icalEvent value with `path`/`href`/data uri input normalized into
+   * a `content` entry, the same way as for regular attachments. The same event is
+   * included twice (as a text/calendar alternative and as an application/ics
+   * attachment), so the shared content object is marked to be resolved just once
+   * and the buffered result is reused by the second node.
+   *
+   * @returns Normalized icalEvent data
+   * @internal
+   */
+  _getIcalEvent() {
+    if (!this._icalEvent) {
+      let icalEvent;
+      if (isContentObject(this.mail.icalEvent)) {
+        icalEvent = copyOwnKeys({}, this.mail.icalEvent);
+      } else {
+        icalEvent = {
+          content: this.mail.icalEvent
+        };
+      }
+      if (/^data:/i.test(icalEvent.path || icalEvent.href)) {
+        icalEvent = this._processDataUrl(icalEvent);
+      }
+      if (/^https?:\/\//i.test(icalEvent.path)) {
+        icalEvent.href = icalEvent.path;
+        icalEvent.path = void 0;
+      }
+      if (!icalEvent.raw) {
+        if (icalEvent.path) {
+          icalEvent.content = {
+            path: icalEvent.path
+          };
+          icalEvent.path = void 0;
+        } else if (icalEvent.href) {
+          icalEvent.content = {
+            href: icalEvent.href,
+            httpHeaders: icalEvent.httpHeaders,
+            tls: icalEvent.tls
+          };
+          icalEvent.href = void 0;
+        }
+      }
+      if (icalEvent.content && typeof icalEvent.content === "object") {
+        icalEvent.content._resolve = true;
+      }
+      this._icalEvent = icalEvent;
+    }
+    return this._icalEvent;
+  }
+  /**
+   * List alternatives. Resulting objects can be used as input for MimeNode nodes
+   *
+   * @returns An array of alternative elements. Includes the `text` and `html` values as well
+   */
+  getAlternatives() {
+    const alternatives = [];
+    let text, html, watchHtml, amp, eventObject;
+    if (this.mail.text) {
+      if (isContentObject(this.mail.text)) {
+        text = this.mail.text;
+      } else {
+        text = {
+          content: this.mail.text
+        };
+      }
+      text.contentType = "text/plain; charset=utf-8";
+    }
+    if (this.mail.watchHtml) {
+      if (isContentObject(this.mail.watchHtml)) {
+        watchHtml = this.mail.watchHtml;
+      } else {
+        watchHtml = {
+          content: this.mail.watchHtml
+        };
+      }
+      watchHtml.contentType = "text/watch-html; charset=utf-8";
+    }
+    if (this.mail.amp) {
+      if (isContentObject(this.mail.amp)) {
+        amp = this.mail.amp;
+      } else {
+        amp = {
+          content: this.mail.amp
+        };
+      }
+      amp.contentType = "text/x-amp-html; charset=utf-8";
+    }
+    if (this.mail.icalEvent) {
+      eventObject = Object.assign({}, this._getIcalEvent());
+      eventObject.filename = false;
+      eventObject.contentType = "text/calendar; charset=utf-8; method=" + (eventObject.method || "PUBLISH").toString().trim().toUpperCase();
+      if (!eventObject.headers) {
+        eventObject.headers = {};
+      }
+    }
+    if (this.mail.html) {
+      if (isContentObject(this.mail.html)) {
+        html = this.mail.html;
+      } else {
+        html = {
+          content: this.mail.html
+        };
+      }
+      html.contentType = "text/html; charset=utf-8";
+    }
+    [].concat(text || []).concat(watchHtml || []).concat(amp || []).concat(html || []).concat(eventObject || []).concat(this.mail.alternatives || []).forEach((alternative) => {
+      if (/^data:/i.test(alternative.path || alternative.href)) {
+        alternative = this._processDataUrl(alternative);
+      }
+      const data = {
+        contentType: alternative.contentType || detectMimeType2(alternative.filename || alternative.path || alternative.href || "txt"),
+        contentTransferEncoding: alternative.contentTransferEncoding
+      };
+      if (alternative.filename) {
+        data.filename = alternative.filename;
+      }
+      if (/^https?:\/\//i.test(alternative.path)) {
+        alternative.href = alternative.path;
+        alternative.path = void 0;
+      }
+      if (alternative.raw) {
+        data.raw = alternative.raw;
+      } else if (alternative.path) {
+        data.content = {
+          path: alternative.path
+        };
+      } else if (alternative.href) {
+        data.content = {
+          href: alternative.href,
+          httpHeaders: alternative.httpHeaders,
+          tls: alternative.tls
+        };
+      } else {
+        data.content = alternative.content || "";
+      }
+      if (alternative.encoding) {
+        data.encoding = alternative.encoding;
+      }
+      if (alternative.headers) {
+        data.headers = alternative.headers;
+      }
+      alternatives.push(data);
+    });
+    return alternatives;
+  }
+  /**
+   * Builds multipart/mixed node. It should always contain different type of elements on the same level
+   * eg. text + attachments
+   *
+   * @param parentNode Parent for this note. If it does not exist, a root node is created
+   * @returns MimeNode node element
+   * @internal
+   */
+  _createMixed(parentNode) {
+    const node = parentNode ? parentNode.createChild("multipart/mixed", {
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    }) : new mime_node_default("multipart/mixed", {
+      baseBoundary: this.mail.baseBoundary,
+      textEncoding: this.mail.textEncoding,
+      boundaryPrefix: this.mail.boundaryPrefix,
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    });
+    if (this._useAlternative) {
+      this._createAlternative(node);
+    } else if (this._useRelated) {
+      this._createRelated(node);
+    }
+    [].concat(!this._useAlternative && this._alternatives || []).concat(this._attachments.attached || []).forEach((element) => {
+      if (!this._useRelated || element !== this._htmlNode) {
+        this._createContentNode(node, element);
+      }
+    });
+    return node;
+  }
+  /**
+   * Builds multipart/alternative node. It should always contain same type of elements on the same level
+   * eg. text + html view of the same data
+   *
+   * @param parentNode Parent for this note. If it does not exist, a root node is created
+   * @returns MimeNode node element
+   * @internal
+   */
+  _createAlternative(parentNode) {
+    const node = parentNode ? parentNode.createChild("multipart/alternative", {
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    }) : new mime_node_default("multipart/alternative", {
+      baseBoundary: this.mail.baseBoundary,
+      textEncoding: this.mail.textEncoding,
+      boundaryPrefix: this.mail.boundaryPrefix,
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    });
+    this._alternatives.forEach((alternative) => {
+      if (this._useRelated && this._htmlNode === alternative) {
+        this._createRelated(node);
+      } else {
+        this._createContentNode(node, alternative);
+      }
+    });
+    return node;
+  }
+  /**
+   * Builds multipart/related node. It should always contain html node with related attachments
+   *
+   * @param parentNode Parent for this note. If it does not exist, a root node is created
+   * @returns MimeNode node element
+   * @internal
+   */
+  _createRelated(parentNode) {
+    const node = parentNode ? parentNode.createChild('multipart/related; type="text/html"', {
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    }) : new mime_node_default('multipart/related; type="text/html"', {
+      baseBoundary: this.mail.baseBoundary,
+      textEncoding: this.mail.textEncoding,
+      boundaryPrefix: this.mail.boundaryPrefix,
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    });
+    this._createContentNode(node, this._htmlNode);
+    this._attachments.related.forEach((alternative) => this._createContentNode(node, alternative));
+    return node;
+  }
+  /**
+   * Creates a regular node with contents
+   *
+   * @param parentNode Parent for this note. If it does not exist, a root node is created
+   * @param element Node data
+   * @returns MimeNode node element
+   * @internal
+   */
+  _createContentNode(parentNode, element) {
+    element = element || {};
+    element.content = element.content || "";
+    const encoding = (element.encoding || "utf8").toString().toLowerCase().replace(/[-_\s]/g, "");
+    const node = parentNode ? parentNode.createChild(element.contentType, {
+      filename: element.filename,
+      textEncoding: this.mail.textEncoding,
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    }) : new mime_node_default(element.contentType, {
+      filename: element.filename,
+      baseBoundary: this.mail.baseBoundary,
+      textEncoding: this.mail.textEncoding,
+      boundaryPrefix: this.mail.boundaryPrefix,
+      disableUrlAccess: this.mail.disableUrlAccess,
+      disableFileAccess: this.mail.disableFileAccess,
+      normalizeHeaderKey: this.mail.normalizeHeaderKey,
+      newline: this.mail.newline
+    });
+    if (element.headers) {
+      node.addHeader(element.headers);
+    }
+    if (element.cid) {
+      node.setHeader("Content-Id", "<" + element.cid.replace(/[<>]/g, "") + ">");
+    }
+    if (element.contentTransferEncoding) {
+      node.setHeader("Content-Transfer-Encoding", element.contentTransferEncoding);
+    } else if (this.mail.encoding && /^text\//i.test(element.contentType)) {
+      node.setHeader("Content-Transfer-Encoding", this.mail.encoding);
+    }
+    if (!/^text\//i.test(element.contentType) || element.contentDisposition) {
+      node.setHeader("Content-Disposition", element.contentDisposition || (element.cid && /^image\//i.test(element.contentType) ? "inline" : "attachment"));
+    }
+    if (typeof element.content === "string" && !["utf8", "usascii", "ascii"].includes(encoding)) {
+      element.content = Buffer.from(element.content, encoding);
+    }
+    if (element.raw) {
+      node.setRaw(element.raw);
+    } else {
+      node.setContent(element.content);
+    }
+    return node;
+  }
+  /**
+   * Parses data uri and converts it to a Buffer
+   *
+   * @param element Content element
+   * @return Parsed element
+   * @internal
+   */
+  _processDataUrl(element) {
+    const dataUrl = element.path || element.href;
+    if (!dataUrl || typeof dataUrl !== "string") {
+      return element;
+    }
+    if (!dataUrl.startsWith("data:")) {
+      return element;
+    }
+    if (dataUrl.length > 52428800) {
+      let detectedType = "application/octet-stream";
+      const commaPos = dataUrl.indexOf(",");
+      if (commaPos > 0 && commaPos < 200) {
+        const header = dataUrl.substring(5, commaPos);
+        const parts = header.split(";");
+        if (parts[0] && parts[0].includes("/")) {
+          detectedType = parts[0].trim();
+        }
+      }
+      return Object.assign(copyOwnKeys({}, element), {
+        path: false,
+        href: false,
+        content: Buffer.alloc(0),
+        contentType: element.contentType || detectedType
+      });
+    }
+    let parsedDataUri;
+    try {
+      parsedDataUri = parseDataURI(dataUrl);
+    } catch (_err) {
+      return element;
+    }
+    if (!parsedDataUri) {
+      return element;
+    }
+    element.content = parsedDataUri.data;
+    element.contentType = element.contentType || parsedDataUri.contentType;
+    if ("path" in element) {
+      element.path = false;
+    }
+    if ("href" in element) {
+      element.href = false;
+    }
+    return element;
+  }
+};
+function formatOtpToken(otp) {
+  if (typeof otp.code !== "string" || !/^[\x20-\x7e]+$/.test(otp.code)) {
+    throw otpError("The otp code must be a non-empty string of printable ASCII characters");
+  }
+  return quoteString(otp.code) + "; origin=" + quoteString(getOtpOrigin(otp.origin));
+}
+function getOtpOrigin(origin) {
+  let url;
+  try {
+    url = new URL(String(origin));
+  } catch {
+  }
+  if (!url || url.username || url.password || !/^([a-z0-9_-]+\.)*[a-z0-9_-]+$|^\[[0-9a-f:.]+\]$/.test(url.hostname)) {
+    throw otpError("The otp origin must be an absolute https URL");
+  }
+  const isLoopback = /^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\])$/.test(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) {
+    throw otpError("The otp origin must be an https URL, or an http URL on a loopback host");
+  }
+  return url.origin;
+}
+function otpError(message) {
+  const err2 = new Error(message);
+  err2.code = EOTP;
+  return err2;
+}
+var mail_composer_default = MailComposer;
+
+// node_modules/nodemailer/dist/esm/dkim/message-parser.js
+import { Transform as Transform6 } from "node:stream";
+function _trimFieldName(str3) {
+  let start = 0;
+  let end = str3.length;
+  while (start < end && (str3.charCodeAt(start) === 32 || str3.charCodeAt(start) === 9)) {
+    start++;
+  }
+  while (end > start && (str3.charCodeAt(end - 1) === 32 || str3.charCodeAt(end - 1) === 9)) {
+    end--;
+  }
+  return str3.slice(start, end);
+}
+var MessageParser = class extends Transform6 {
+  constructor(options) {
+    super(options);
+    this.lastBytes = Buffer.alloc(4);
+    this.headersParsed = false;
+    this.headerBytes = 0;
+    this.headerChunks = [];
+    this.rawHeaders = false;
+    this.bodySize = 0;
+  }
+  /**
+   * Keeps count of the last 4 bytes in order to detect line breaks on chunk boundaries
+   *
+   * @param data Next data chunk from the stream
+   */
+  updateLastBytes(data) {
+    const lblen = this.lastBytes.length;
+    const nblen = Math.min(data.length, lblen);
+    for (let i = 0, len = lblen - nblen; i < len; i++) {
+      this.lastBytes[i] = this.lastBytes[i + nblen];
+    }
+    for (let i = 1; i <= nblen; i++) {
+      this.lastBytes[lblen - i] = data[data.length - i];
     }
   }
-  if (fixIdentityNames(db, now)) {
-    changed = true;
+  /**
+   * Finds and removes message headers from the remaining body. We want to keep
+   * headers separated until final delivery to be able to modify these
+   *
+   * @param data Next chunk of data
+   * @return Returns true if headers are already found or false otherwise
+   */
+  checkHeaders(data) {
+    if (this.headersParsed) {
+      return true;
+    }
+    const lblen = this.lastBytes.length;
+    let headerPos = 0;
+    for (let i = 0, len = this.lastBytes.length + data.length; i < len; i++) {
+      let chr;
+      if (i < lblen) {
+        chr = this.lastBytes[i];
+      } else {
+        chr = data[i - lblen];
+      }
+      if (chr === 10 && i) {
+        const pr1 = i - 1 < lblen ? this.lastBytes[i - 1] : data[i - 1 - lblen];
+        const pr2 = i > 1 ? i - 2 < lblen ? this.lastBytes[i - 2] : data[i - 2 - lblen] : false;
+        if (pr1 === 10) {
+          this.headersParsed = true;
+          headerPos = i - lblen + 1;
+          this.headerBytes += headerPos;
+          break;
+        } else if (pr1 === 13 && pr2 === 10) {
+          this.headersParsed = true;
+          headerPos = i - lblen + 1;
+          this.headerBytes += headerPos;
+          break;
+        }
+      }
+    }
+    if (this.headersParsed) {
+      this.headerChunks.push(data.slice(0, headerPos));
+      this.rawHeaders = Buffer.concat(this.headerChunks, this.headerBytes);
+      this.headerChunks = null;
+      this.emit("headers", this.parseHeaders());
+      if (data.length > headerPos) {
+        const chunk = data.slice(headerPos);
+        this.bodySize += chunk.length;
+        this.push(chunk);
+      }
+      return false;
+    }
+    this.headerBytes += data.length;
+    this.headerChunks.push(data);
+    this.updateLastBytes(data);
+    return false;
   }
-  if (from < SCHEMA_VERSION) {
-    db.schemaVersion = SCHEMA_VERSION;
-    db.accessVersion += 1;
-    changed = true;
+  /** @internal */
+  _transform(chunk, encoding, callback) {
+    if (!chunk || !chunk.length) {
+      return callback();
+    }
+    if (typeof chunk === "string") {
+      chunk = Buffer.from(chunk, encoding);
+    }
+    let headersFound;
+    try {
+      headersFound = this.checkHeaders(chunk);
+    } catch (E2) {
+      return callback(E2);
+    }
+    if (headersFound) {
+      this.bodySize += chunk.length;
+      this.push(chunk);
+    }
+    callback();
   }
-  if (db.audit.length > AUDIT_CAP) {
-    db.audit.splice(0, db.audit.length - AUDIT_CAP);
-    changed = true;
+  /** @internal */
+  _flush(callback) {
+    if (this.headerChunks) {
+      this.rawHeaders = Buffer.concat(this.headerChunks, this.headerBytes);
+      this.headerChunks = null;
+      this.emit("headers", this.parseHeaders());
+    }
+    callback();
   }
-  return changed;
-}
-function backupOnce(file, db) {
-  if (!file || !needsIdentityNameFix(db)) return;
-  try {
-    const bak = `${file}.pre-names.bak`;
-    if (fs2.existsSync(file) && !fs2.existsSync(bak)) fs2.copyFileSync(file, bak, fs2.constants.COPYFILE_EXCL);
-  } catch {
+  parseHeaders() {
+    const rawLines = (this.rawHeaders || Buffer.alloc(0)).toString("binary").split(/\r?\n/);
+    const lines = [];
+    for (const rawLine of rawLines) {
+      if (lines.length && /^[ \t]/.test(rawLine)) {
+        lines[lines.length - 1] += "\n" + rawLine;
+      } else {
+        lines.push(rawLine);
+      }
+    }
+    return lines.filter((line) => /[^ \t\r]/.test(line)).map((line) => ({
+      key: _trimFieldName(line.substr(0, line.indexOf(":"))).toLowerCase(),
+      line
+    }));
   }
-}
-function ensure() {
-  if (state2) return state2;
-  const loc = chooseLocation(null);
-  const db = readFile(loc.file) || emptyDb();
-  state2 = { ...loc, db, dirty: false };
-  backupOnce(loc.file, db);
-  if (migrate(db)) persist();
-  return state2;
-}
-var getDb = () => ensure().db;
-var storageInfo = () => {
-  const s = ensure();
-  return { mode: s.mode, durable: s.mode === "file" };
 };
-function persist() {
-  const s = ensure();
-  s.dirty = false;
-  if (!s.file) return;
+var message_parser_default = MessageParser;
+
+// node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
+import { Transform as Transform7 } from "node:stream";
+import crypto2 from "node:crypto";
+var CHAR_CR = 13;
+var CHAR_LF = 10;
+var CHAR_SPACE = 32;
+var CHAR_TAB = 9;
+var CRLF = Buffer.from("\r\n");
+var EMPTY_LINES = Buffer.alloc(4096, CRLF);
+var RelaxedBody = class extends Transform7 {
+  constructor(options) {
+    super();
+    options = options || {};
+    this.bodyHash = crypto2.createHash(options.hashAlgo || "sha256");
+    this.byteLength = 0;
+    this.debug = options.debug;
+    this._debugBody = options.debug ? [] : false;
+    this._lineHasContent = false;
+    this._pendingWsp = false;
+    this._pendingCr = false;
+    this._pendingEmptyLines = 0;
+  }
+  /** @internal */
+  _hashCanonical(data) {
+    if (!data.length) {
+      return;
+    }
+    this.bodyHash.update(data);
+    if (this._debugBody) {
+      this._debugBody.push(Buffer.from(data));
+    }
+  }
+  /** @internal */
+  _hashEmptyLines() {
+    while (this._pendingEmptyLines > 0) {
+      const count = Math.min(this._pendingEmptyLines, EMPTY_LINES.length / 2);
+      this._hashCanonical(EMPTY_LINES.subarray(0, count * 2));
+      this._pendingEmptyLines -= count;
+    }
+  }
+  /**
+   * Writes a content byte, with the space a pending run of whitespace collapses to,
+   * into the output buffer and returns the new write position. Kept a method rather
+   * than a closure so the write position stays a plain local in the byte loop
+   * @internal
+   */
+  _emitContent(out, outPos, c) {
+    if (!this._lineHasContent) {
+      if (this._pendingEmptyLines) {
+        this._hashCanonical(out.subarray(0, outPos));
+        outPos = 0;
+        this._hashEmptyLines();
+      }
+      this._lineHasContent = true;
+    }
+    if (this._pendingWsp) {
+      out[outPos++] = CHAR_SPACE;
+      this._pendingWsp = false;
+    }
+    out[outPos++] = c;
+    return outPos;
+  }
+  updateHash(chunk, final) {
+    const out = Buffer.allocUnsafe(chunk.length * 2 + 2);
+    let outPos = 0;
+    for (let i = 0; i < chunk.length; i++) {
+      const c = chunk[i];
+      if (c === CHAR_LF) {
+        if (this._lineHasContent) {
+          out[outPos++] = CHAR_CR;
+          out[outPos++] = CHAR_LF;
+          this._lineHasContent = false;
+        } else {
+          this._pendingEmptyLines++;
+        }
+        this._pendingWsp = false;
+        this._pendingCr = false;
+        continue;
+      }
+      if (this._pendingCr) {
+        outPos = this._emitContent(out, outPos, CHAR_CR);
+        this._pendingCr = false;
+      }
+      if (c === CHAR_CR) {
+        this._pendingCr = true;
+      } else if (c === CHAR_SPACE || c === CHAR_TAB) {
+        this._pendingWsp = true;
+      } else {
+        outPos = this._emitContent(out, outPos, c);
+      }
+    }
+    if (final && this._pendingCr) {
+      outPos = this._emitContent(out, outPos, CHAR_CR);
+      this._pendingCr = false;
+    }
+    this._hashCanonical(out.subarray(0, outPos));
+  }
+  /** @internal */
+  _transform(chunk, encoding, callback) {
+    if (!chunk || !chunk.length) {
+      return callback();
+    }
+    if (typeof chunk === "string") {
+      chunk = Buffer.from(chunk, encoding);
+    }
+    this.updateHash(chunk);
+    this.byteLength += chunk.length;
+    this.push(chunk);
+    callback();
+  }
+  /** @internal */
+  _flush(callback) {
+    this.updateHash(Buffer.alloc(0), true);
+    if (this._lineHasContent) {
+      this._hashCanonical(CRLF);
+    }
+    this.emit("hash", this.bodyHash.digest("base64"), this.debug ? Buffer.concat(this._debugBody) : false);
+    callback();
+  }
+};
+var relaxed_body_default = RelaxedBody;
+
+// node_modules/nodemailer/dist/esm/dkim/sign.js
+import crypto3 from "node:crypto";
+function unsupportedHashAlgoError(hashAlgo) {
+  const err2 = new Error('Unsupported DKIM hash algorithm "' + hashAlgo + '"');
+  err2.code = ECONFIG;
+  return err2;
+}
+function sign2(headers, hashAlgo, bodyHash, options) {
+  options = options || {};
+  const defaultFieldNames = "From:Sender:Reply-To:Subject:Date:Message-ID:To:Cc:MIME-Version:Content-Type:Content-Transfer-Encoding:Content-ID:Content-Description:Resent-Date:Resent-From:Resent-Sender:Resent-To:Resent-Cc:Resent-Message-ID:In-Reply-To:References:List-Id:List-Help:List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:OTP-Token";
+  const fieldNames = options.headerFieldNames || defaultFieldNames;
+  const canonicalizedHeaderData = relaxedHeaders(headers, fieldNames, options.skipFields);
+  const dkimHeader = generateDKIMHeader(options.domainName, options.keySelector, canonicalizedHeaderData.fieldNames, hashAlgo, bodyHash);
+  canonicalizedHeaderData.headers += "dkim-signature:" + relaxedHeaderLine(dkimHeader);
+  let signer;
   try {
-    writeAtomic(s.file, s.db);
-  } catch {
-    s.mode = "memory";
-    s.file = null;
+    signer = crypto3.createSign(("rsa-" + hashAlgo).toUpperCase());
+  } catch (_E) {
+    throw unsupportedHashAlgoError(hashAlgo);
+  }
+  signer.update(canonicalizedHeaderData.headers, "latin1");
+  let signature;
+  try {
+    signature = signer.sign(options.privateKey, "base64");
+  } catch (_E) {
+    return false;
+  }
+  return dkimHeader + signature.replace(/(^.{73}|.{75}(?!\r?\n|\r))/g, "$&\r\n ").trim();
+}
+sign2.relaxedHeaders = relaxedHeaders;
+sign2.unsupportedHashAlgoError = unsupportedHashAlgoError;
+var sign_default = sign2;
+function generateDKIMHeader(domainName, keySelector, fieldNames, hashAlgo, bodyHash) {
+  const cleanTagValue = (value) => (value || "").toString().replace(/[\x00-\x1f\x7f;=]/g, "");
+  const dkim = [
+    "v=1",
+    "a=rsa-" + hashAlgo,
+    "c=relaxed/relaxed",
+    "d=" + toASCII(cleanTagValue(domainName)),
+    "q=dns/txt",
+    "s=" + cleanTagValue(keySelector),
+    "bh=" + bodyHash,
+    "h=" + cleanTagValue(fieldNames)
+  ].join("; ");
+  return foldLines("DKIM-Signature: " + dkim, 76) + ";\r\n b=";
+}
+function relaxedHeaders(headers, fieldNames, skipFields) {
+  const includedFields = /* @__PURE__ */ new Set();
+  const skip = /* @__PURE__ */ new Set();
+  const headerFields = /* @__PURE__ */ new Map();
+  (skipFields || "").toLowerCase().split(":").forEach((field) => {
+    skip.add(field.trim());
+  });
+  (fieldNames || "").toLowerCase().split(":").filter((field) => !skip.has(field.trim())).forEach((field) => {
+    includedFields.add(field.trim());
+  });
+  for (let i = headers.length - 1; i >= 0; i--) {
+    const line = headers[i];
+    if (includedFields.has(line.key) && !headerFields.has(line.key)) {
+      headerFields.set(line.key, relaxedHeaderLine(line.line));
+    }
+  }
+  const headersList = [];
+  const fields = [];
+  includedFields.forEach((field) => {
+    if (headerFields.has(field)) {
+      fields.push(field);
+      headersList.push(field + ":" + headerFields.get(field));
+    }
+  });
+  return {
+    headers: headersList.join("\r\n") + "\r\n",
+    fieldNames: fields.join(":")
+  };
+}
+function relaxedHeaderLine(line) {
+  return line.substr(line.indexOf(":") + 1).replace(/\r?\n/g, "").replace(/[ \t]+/g, " ").replace(/^ | $/g, "");
+}
+
+// node_modules/nodemailer/dist/esm/dkim/index.js
+import { PassThrough as PassThrough3 } from "node:stream";
+import fs5 from "node:fs";
+import path4 from "node:path";
+import crypto4 from "node:crypto";
+var DKIM_ALGO = "sha256";
+var MAX_MESSAGE_SIZE = 10 * 1024 * 1024;
+var DKIMSigner = class {
+  constructor(options, keys, input, output) {
+    this.options = options || {};
+    this.keys = keys;
+    this.cacheTreshold = Number(this.options.cacheTreshold) || MAX_MESSAGE_SIZE;
+    this.hashAlgo = this.options.hashAlgo || DKIM_ALGO;
+    this.cacheDir = this.options.cacheDir || false;
+    this.chunks = [];
+    this.chunklen = 0;
+    this.readPos = 0;
+    this.cachePath = this.cacheDir ? path4.join(this.cacheDir, "message." + Date.now() + "-" + crypto4.randomBytes(14).toString("hex")) : false;
+    this.cache = false;
+    this.headers = false;
+    this.bodyHash = false;
+    this.parser = false;
+    this.relaxedBody = false;
+    this.input = input;
+    this.output = output;
+    this.output.usingCache = false;
+    this.hasErrored = false;
+    this.input.on("error", (err2) => this.fail(err2));
+    this.output.once("close", () => {
+      if (this.output.writableFinished) {
+        return;
+      }
+      this.hasErrored = true;
+      this.input.unpipe();
+      this.input.destroy();
+      this.cleanup();
+    });
+  }
+  /**
+   * Ends the output with an error and releases the cache file
+   */
+  fail(err2) {
+    this.hasErrored = true;
+    this.cleanup();
+    this.output.destroy(err2);
+  }
+  cleanup() {
+    if (!this.cache || !this.cachePath) {
+      return;
+    }
+    const cache2 = this.cache;
+    this.cache = false;
+    cache2.destroy();
+    fs5.unlink(this.cachePath, () => false);
+  }
+  createReadCache() {
+    this.cache = fs5.createReadStream(this.cachePath);
+    this.cache.once("error", (err2) => this.fail(err2));
+    this.cache.once("close", () => {
+      this.cleanup();
+    });
+    this.cache.pipe(this.output);
+  }
+  sendNextChunk() {
+    while (!this.hasErrored) {
+      if (this.readPos >= this.chunks.length) {
+        if (!this.cache) {
+          this.output.end();
+          return;
+        }
+        return this.createReadCache();
+      }
+      const chunk = this.chunks[this.readPos++];
+      if (this.output.write(chunk) === false) {
+        this.output.once("drain", () => {
+          this.sendNextChunk();
+        });
+        return;
+      }
+    }
+  }
+  sendSignedOutput() {
+    if (this.hasErrored) {
+      return;
+    }
+    let keyPos = 0;
+    const signNextKey = () => {
+      if (keyPos >= this.keys.length) {
+        this.output.write(this.parser.rawHeaders);
+        setImmediate(() => this.sendNextChunk());
+        return;
+      }
+      const key = this.keys[keyPos++];
+      let dkimField;
+      try {
+        dkimField = sign_default(this.headers, this.hashAlgo, this.bodyHash, {
+          domainName: key.domainName,
+          keySelector: key.keySelector,
+          privateKey: key.privateKey,
+          headerFieldNames: this.options.headerFieldNames,
+          skipFields: this.options.skipFields
+        });
+      } catch (err2) {
+        this.fail(err2);
+        return;
+      }
+      if (dkimField) {
+        this.output.write(Buffer.from(dkimField + "\r\n"));
+      }
+      setImmediate(signNextKey);
+    };
+    if (this.bodyHash && this.headers) {
+      return signNextKey();
+    }
+    this.output.write(this.parser.rawHeaders);
+    this.sendNextChunk();
+  }
+  createWriteCache() {
+    this.output.usingCache = true;
+    this.cache = fs5.createWriteStream(this.cachePath, { mode: 384 });
+    this.cache.once("error", (err2) => {
+      this.relaxedBody.unpipe(this.cache);
+      this.relaxedBody.on("readable", () => {
+        while (this.relaxedBody.read() !== null) {
+        }
+      });
+      this.fail(err2);
+    });
+    this.cache.once("close", () => {
+      if (this.hasErrored) {
+        return;
+      }
+      this.sendSignedOutput();
+    });
+    this.relaxedBody.removeAllListeners("readable");
+    this.relaxedBody.pipe(this.cache);
+  }
+  signStream() {
+    this.parser = new message_parser_default();
+    this.relaxedBody = new relaxed_body_default({
+      hashAlgo: this.hashAlgo
+    });
+    this.parser.on("headers", (value) => {
+      this.headers = value;
+    });
+    this.relaxedBody.on("hash", (value) => {
+      this.bodyHash = value;
+    });
+    this.relaxedBody.on("readable", () => {
+      let chunk;
+      if (this.cache) {
+        return;
+      }
+      while ((chunk = this.relaxedBody.read()) !== null) {
+        this.chunks.push(chunk);
+        this.chunklen += chunk.length;
+        if (this.chunklen >= this.cacheTreshold && this.cachePath) {
+          return this.createWriteCache();
+        }
+      }
+    });
+    this.relaxedBody.on("end", () => {
+      if (this.cache) {
+        return;
+      }
+      this.sendSignedOutput();
+    });
+    this.parser.pipe(this.relaxedBody);
+    setImmediate(() => this.input.pipe(this.parser));
+  }
+};
+var DKIM = class {
+  constructor(options) {
+    this.options = options || {};
+    this.keys = [].concat(this.options.keys || {
+      domainName: options.domainName,
+      keySelector: options.keySelector,
+      privateKey: options.privateKey
+    });
+  }
+  sign(input, extraOptions) {
+    const output = new PassThrough3();
+    let inputStream = input;
+    let writeValue = false;
+    if (Buffer.isBuffer(input)) {
+      writeValue = input;
+      inputStream = new PassThrough3();
+    } else if (typeof input === "string") {
+      writeValue = Buffer.from(input);
+      inputStream = new PassThrough3();
+    }
+    let options = this.options;
+    if (extraOptions && Object.keys(extraOptions).length) {
+      options = copyOwnKeys({}, extraOptions);
+      copyOwnKeys(options, this.options);
+    }
+    const signer = new DKIMSigner(options, this.keys, inputStream, output);
+    setImmediate(() => {
+      try {
+        signer.signStream();
+      } catch (_E) {
+        signer.fail(sign_default.unsupportedHashAlgoError(signer.hashAlgo));
+        return;
+      }
+      if (writeValue) {
+        setImmediate(() => {
+          inputStream.end(writeValue);
+        });
+      }
+    });
+    return output;
+  }
+};
+var dkim_default = DKIM;
+
+// node_modules/nodemailer/dist/esm/smtp-connection/http-proxy-client.js
+import net5 from "node:net";
+import tls from "node:tls";
+var MAX_RESPONSE_HEADER_BYTES = 64 * 1024;
+var unbracket = (host) => typeof host === "string" && host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+function httpProxyClient(proxyUrl, destinationPort, destinationHost, tlsOptions, callback) {
+  if (typeof tlsOptions === "function") {
+    callback = tlsOptions;
+    tlsOptions = {};
+  }
+  tlsOptions = tlsOptions || {};
+  const done = callback;
+  destinationPort = Number(destinationPort) || 0;
+  if (!destinationPort || /[\r\n]/.test(destinationHost)) {
+    const err2 = new Error("Invalid proxy destination");
+    err2.code = EPROXY;
+    setImmediate(() => done(err2));
+    return;
+  }
+  const proxy = parse(proxyUrl);
+  const authority = (net5.isIPv6(unbracket(destinationHost)) ? "[" + unbracket(destinationHost) + "]" : destinationHost) + ":" + destinationPort;
+  const connectOptions = {
+    host: proxy.hostname,
+    port: Number(proxy.port) ? Number(proxy.port) : proxy.protocol === "https:" ? 443 : 80
+  };
+  let connect;
+  if (proxy.protocol === "https:") {
+    connectOptions.rejectUnauthorized = tlsOptions.rejectUnauthorized !== false;
+    connect = tls.connect.bind(tls);
+  } else {
+    connect = net5.connect.bind(net5);
+  }
+  const timeout = Number(tlsOptions.timeout) || httpProxyClient.timeout || 30 * 1e3;
+  let socket;
+  let finished3 = false;
+  let timer;
+  const cleanup = () => {
+    clearTimeout(timer);
+    socket.removeListener("data", onSocketData);
+    socket.removeListener("error", fail);
+    socket.removeListener("close", onEarlyClose);
+  };
+  function fail(err2) {
+    if (finished3) {
+      return;
+    }
+    finished3 = true;
+    cleanup();
+    try {
+      socket.destroy();
+    } catch (_E) {
+    }
+    done(err2);
+  }
+  function onEarlyClose() {
+    const err2 = new Error("Proxy closed the connection before the tunnel was established");
+    err2.code = EPROXY;
+    fail(err2);
+  }
+  const chunks = [];
+  let received = 0;
+  let tail2 = "";
+  function onSocketData(chunk) {
+    if (finished3) {
+      return;
+    }
+    const window2 = tail2 + chunk.toString("binary");
+    const windowEnd = window2.indexOf("\r\n\r\n");
+    chunks.push(chunk);
+    received += chunk.length;
+    tail2 = window2.slice(-3);
+    if (windowEnd < 0) {
+      if (received > MAX_RESPONSE_HEADER_BYTES) {
+        const err2 = new Error("Proxy response headers too large");
+        err2.code = EPROXY;
+        fail(err2);
+      }
+      return;
+    }
+    socket.removeListener("data", onSocketData);
+    socket.pause();
+    const headerEnd = received - window2.length + windowEnd;
+    const response = Buffer.concat(chunks, received);
+    if (response.length > headerEnd + 4) {
+      socket.unshift(response.subarray(headerEnd + 4));
+    }
+    const match = response.toString("binary", 0, headerEnd).match(/^HTTP\/\d+\.\d+ (\d+)/i);
+    if (!match || (match[1] || "").charAt(0) !== "2") {
+      const err2 = new Error("Invalid response from proxy" + (match && ": " + match[1] || ""));
+      err2.code = EPROXY;
+      return fail(err2);
+    }
+    finished3 = true;
+    cleanup();
+    const resumeOnData = (event2) => {
+      if (event2 === "data") {
+        socket.removeListener("newListener", resumeOnData);
+        socket.resume();
+      }
+    };
+    socket.on("newListener", resumeOnData);
+    return done(null, socket);
+  }
+  socket = connect(connectOptions, () => {
+    if (finished3) {
+      return;
+    }
+    const reqHeaders = {
+      Host: authority,
+      Connection: "close"
+    };
+    if (proxy.auth) {
+      reqHeaders["Proxy-Authorization"] = "Basic " + Buffer.from(proxy.auth).toString("base64");
+    }
+    socket.write(
+      // HTTP method
+      "CONNECT " + authority + " HTTP/1.1\r\n" + // HTTP request headers
+      Object.keys(reqHeaders).map((key) => key + ": " + reqHeaders[key]).join("\r\n") + // End request
+      "\r\n\r\n"
+    );
+    socket.on("data", onSocketData);
+  });
+  timer = setTimeout(() => {
+    const err2 = new Error("Proxy socket timed out");
+    err2.code = ETIMEDOUT;
+    fail(err2);
+  }, timeout);
+  socket.once("error", fail);
+  socket.once("close", onEarlyClose);
+}
+var http_proxy_client_default = httpProxyClient;
+
+// node_modules/nodemailer/dist/esm/mailer/index.js
+import util2 from "node:util";
+
+// node_modules/nodemailer/dist/esm/mailer/mail-message.js
+var hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+var MailMessage = class {
+  constructor(mailer, data) {
+    this.mailer = mailer;
+    this.data = {};
+    this.message = null;
+    data = data || {};
+    const options = mailer.options || {};
+    const defaults = mailer._defaults || {};
+    copyOwnKeys(this.data, data);
+    this.data.headers = this.data.headers || {};
+    copyOwnKeys(this.data, defaults, (key) => hasOwn(this.data, key));
+    copyOwnKeys(this.data.headers, defaults.headers, (key) => hasOwn(this.data.headers, key));
+    ["disableFileAccess", "disableUrlAccess", "normalizeHeaderKey", "maxRecipients"].forEach((key) => {
+      if (key in options) {
+        this.data[key] = options[key];
+      }
+    });
+    ["disableFileAccess", "disableUrlAccess"].forEach((key) => {
+      if (!(key in options) && hasOwn(defaults, key)) {
+        this.data[key] = this.data[key] || defaults[key];
+      }
+    });
+  }
+  resolveContent(data, key, options, callback) {
+    if (!callback && typeof options === "function") {
+      callback = options;
+      options = false;
+    }
+    options = options || {};
+    const policy = {
+      disableFileAccess: this.data.disableFileAccess || options.disableFileAccess,
+      disableUrlAccess: this.data.disableUrlAccess || options.disableUrlAccess
+    };
+    return resolveContent(data, key, policy, callback);
+  }
+  resolveAll(callback) {
+    const keys = [
+      [this.data, "html"],
+      [this.data, "text"],
+      [this.data, "watchHtml"],
+      [this.data, "amp"],
+      [this.data, "icalEvent"]
+    ];
+    if (this.data.alternatives && this.data.alternatives.length) {
+      this.data.alternatives.forEach((alternative, i) => {
+        keys.push([this.data.alternatives, i]);
+      });
+    }
+    if (this.data.attachments && this.data.attachments.length) {
+      this.data.attachments.forEach((attachment, i) => {
+        if (!attachment.filename) {
+          attachment.filename = (attachment.path || attachment.href || "").split(/[/\\]/).pop().split("?").shift() || "attachment-" + (i + 1);
+          if (attachment.filename.indexOf(".") < 0) {
+            attachment.filename += "." + detectExtension2(attachment.contentType);
+          }
+        }
+        if (!attachment.contentType) {
+          attachment.contentType = detectMimeType2(attachment.filename || attachment.path || attachment.href || "bin");
+        }
+        keys.push([this.data.attachments, i]);
+      });
+    }
+    const mimeNode = new mime_node_default();
+    const addressKeys = ["from", "to", "cc", "bcc", "sender", "replyTo"];
+    addressKeys.forEach((address) => {
+      let value;
+      if (this.message) {
+        value = [].concat(mimeNode._parseAddresses(this.message.getHeader(address === "replyTo" ? "reply-to" : address)) || []);
+      } else if (this.data[address]) {
+        value = [].concat(mimeNode._parseAddresses(this.data[address]) || []);
+      }
+      if (value && value.length) {
+        this.data[address] = value;
+      } else if (address in this.data) {
+        this.data[address] = null;
+      }
+    });
+    const singleKeys = ["from", "sender"];
+    singleKeys.forEach((address) => {
+      if (this.data[address]) {
+        this.data[address] = this.data[address].shift();
+      }
+    });
+    let pos = 0;
+    const resolveNext = () => {
+      if (pos >= keys.length) {
+        return callback(null, this.data);
+      }
+      const args = keys[pos++];
+      if (!args[0] || !args[0][args[1]]) {
+        return resolveNext();
+      }
+      resolveContent(...args, { disableFileAccess: this.data.disableFileAccess, disableUrlAccess: this.data.disableUrlAccess }, (err2, value) => {
+        if (err2) {
+          return callback(err2);
+        }
+        const node = {
+          content: value
+        };
+        if (args[0][args[1]] && typeof args[0][args[1]] === "object" && !Buffer.isBuffer(args[0][args[1]])) {
+          copyOwnKeys(node, args[0][args[1]], (key) => key in node || ["content", "path", "href", "raw"].includes(key));
+        }
+        args[0][args[1]] = node;
+        resolveNext();
+      });
+    };
+    setImmediate(() => resolveNext());
+  }
+  /**
+   * Destroys the content streams of the message once sending failed. A stream that was not
+   * read to the end would otherwise keep the file or the socket behind it open
+   */
+  releaseStreams() {
+    const data = this.data;
+    const values = [data.html, data.text, data.watchHtml, data.amp, data.raw, data.icalEvent];
+    for (const key of ["attachments", "alternatives"]) {
+      if (Array.isArray(data[key])) {
+        for (const entry of data[key]) {
+          values.push(entry);
+        }
+      }
+    }
+    for (const value of values) {
+      if (value && typeof value === "object") {
+        destroyStream(value);
+        destroyStream(value.content);
+        destroyStream(value.raw);
+      }
+    }
+  }
+  normalize(callback) {
+    const envelope = this.message.getEnvelope();
+    const messageId = this.message.messageId();
+    this.resolveAll((err2, data) => {
+      if (err2) {
+        return callback(err2);
+      }
+      data.envelope = envelope;
+      data.messageId = messageId;
+      ["html", "text", "watchHtml", "amp"].forEach((key) => {
+        if (data[key] && data[key].content) {
+          if (typeof data[key].content === "string") {
+            data[key] = data[key].content;
+          } else if (Buffer.isBuffer(data[key].content)) {
+            data[key] = data[key].content.toString();
+          }
+        }
+      });
+      if (data.icalEvent && Buffer.isBuffer(data.icalEvent.content)) {
+        data.icalEvent.content = data.icalEvent.content.toString("base64");
+        data.icalEvent.encoding = "base64";
+      }
+      if (data.alternatives && data.alternatives.length) {
+        data.alternatives.forEach((alternative) => {
+          if (alternative && alternative.content && Buffer.isBuffer(alternative.content)) {
+            alternative.content = alternative.content.toString("base64");
+            alternative.encoding = "base64";
+          }
+        });
+      }
+      if (data.attachments && data.attachments.length) {
+        data.attachments.forEach((attachment) => {
+          if (attachment && attachment.content && Buffer.isBuffer(attachment.content)) {
+            attachment.content = attachment.content.toString("base64");
+            attachment.encoding = "base64";
+          }
+        });
+      }
+      data.normalizedHeaders = {};
+      Object.keys(data.headers || {}).forEach((key) => {
+        if (isProtoKey(key)) {
+          return;
+        }
+        let value = [].concat(data.headers[key] || []).shift();
+        value = value && value.value || value;
+        if (value) {
+          if (["references", "in-reply-to", "message-id", "content-id"].includes(key)) {
+            value = this.message.encodeHeaderValue(key, value);
+          }
+          data.normalizedHeaders[key] = value;
+        }
+      });
+      if (data.list && typeof data.list === "object") {
+        const listHeaders = this._getListHeaders(data.list);
+        listHeaders.forEach((entry) => {
+          data.normalizedHeaders[entry.key] = entry.value.map((val) => val && val.value || val).join(", ");
+        });
+      }
+      if (data.references) {
+        data.normalizedHeaders.references = this.message.encodeHeaderValue("references", data.references);
+      }
+      if (data.inReplyTo) {
+        data.normalizedHeaders["in-reply-to"] = this.message.encodeHeaderValue("in-reply-to", data.inReplyTo);
+      }
+      return callback(null, data);
+    });
+  }
+  setMailerHeader() {
+    if (!this.message || !this.data.xMailer) {
+      return;
+    }
+    this.message.setHeader("X-Mailer", this.data.xMailer);
+  }
+  setPriorityHeaders() {
+    if (!this.message || !this.data.priority) {
+      return;
+    }
+    switch ((this.data.priority || "").toString().toLowerCase()) {
+      case "high":
+        this.message.setHeader("X-Priority", "1 (Highest)");
+        this.message.setHeader("X-MSMail-Priority", "High");
+        this.message.setHeader("Importance", "High");
+        break;
+      case "low":
+        this.message.setHeader("X-Priority", "5 (Lowest)");
+        this.message.setHeader("X-MSMail-Priority", "Low");
+        this.message.setHeader("Importance", "Low");
+        break;
+      default:
+    }
+  }
+  setListHeaders() {
+    if (!this.message || !this.data.list || typeof this.data.list !== "object") {
+      return;
+    }
+    this._getListHeaders(this.data.list).forEach((listHeader) => {
+      listHeader.value.forEach((value) => {
+        this.message.addHeader(listHeader.key, value);
+      });
+    });
+  }
+  /** @internal */
+  _getListHeaders(listData) {
+    return Object.keys(listData).map((key) => ({
+      key: "list-" + key.toLowerCase().trim(),
+      value: [].concat(listData[key] || []).map((value) => ({
+        prepared: true,
+        foldLines: true,
+        value: [].concat(value || []).map((value2) => {
+          if (typeof value2 === "string") {
+            value2 = {
+              url: value2
+            };
+          }
+          if (value2 && value2.url) {
+            let comment = (value2.comment || "").toString().replace(/\r?\n|\r/g, " ");
+            const needsEncoding = !isPlainText(comment) || /\x7f/.test(comment);
+            if (key.toLowerCase().trim() === "id") {
+              comment = needsEncoding ? encodeWord(comment) : quoteString(comment);
+              return (value2.comment ? comment + " " : "") + this._formatListUrl(value2.url).replace(/^<[^:]+:\/{0,2}/, "<");
+            }
+            comment = needsEncoding ? encodeWord(comment) : comment.replace(/[()\\]/g, "\\$&");
+            return this._formatListUrl(value2.url) + (value2.comment ? " (" + comment + ")" : "");
+          }
+          return "";
+        }).filter((value2) => value2).join(", ")
+      }))
+    }));
+  }
+  /** @internal */
+  _formatListUrl(url) {
+    url = url.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").replace(/[\s<]+|[\s>]+/g, "");
+    if (/^(https?|mailto|ftp):/.test(url)) {
+      return "<" + url + ">";
+    }
+    if (/^[^@]+@[^@]+$/.test(url)) {
+      return "<mailto:" + url + ">";
+    }
+    return "<http://" + url + ">";
+  }
+};
+
+// node_modules/nodemailer/dist/esm/mailer/index.js
+import net6 from "node:net";
+import dns2 from "node:dns";
+import crypto5 from "node:crypto";
+var DEFAULT_MAX_RECIPIENTS = 1e5;
+var Mail = class extends EventEmitter {
+  constructor(transporter, options, defaults) {
+    super();
+    this.options = options || {};
+    this._defaults = defaults || {};
+    this._defaultPlugins = {
+      compile: [(...args) => this._convertDataImages(...args)],
+      stream: []
+    };
+    this._userPlugins = {
+      compile: [],
+      stream: []
+    };
+    this.meta = /* @__PURE__ */ new Map();
+    this.dkim = this.options.dkim ? new dkim_default(this.options.dkim) : false;
+    this.transporter = transporter;
+    this.transporter.mailer = this;
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "mail"
+    });
+    this.logger.debug({
+      tnx: "create"
+    }, "Creating transport: %s", this.getVersionString());
+    if (typeof this.transporter.on === "function") {
+      this.transporter.on("log", (log) => {
+        this.logger.debug({
+          tnx: "transport"
+        }, "%s: %s", log.type, log.message);
+      });
+      this.transporter.on("error", (err2) => {
+        this.logger.error({
+          err: err2,
+          tnx: "transport"
+        }, "Transport Error: %s", err2.message);
+        this.emit("error", err2);
+      });
+      this.transporter.on("idle", (...args) => {
+        this.emit("idle", ...args);
+      });
+      this.transporter.on("clear", (...args) => {
+        this.emit("clear", ...args);
+      });
+    }
+    ["close", "isIdle", "verify"].forEach((method) => {
+      this[method] = (...args) => {
+        if (typeof this.transporter[method] === "function") {
+          if (method === "verify" && typeof this.getSocket === "function") {
+            this.transporter.getSocket = this.getSocket;
+            this.getSocket = false;
+          }
+          return this.transporter[method](...args);
+        }
+        this.logger.warn({
+          tnx: "transport",
+          methodName: method
+        }, "Non existing method %s called for transport", method);
+        return false;
+      };
+    });
+    if (this.options.proxy && typeof this.options.proxy === "string") {
+      this.setupProxy(this.options.proxy);
+    }
+  }
+  use(step, plugin) {
+    step = (step || "").toString();
+    if (!this._userPlugins.hasOwnProperty(step)) {
+      this._userPlugins[step] = [plugin];
+    } else {
+      this._userPlugins[step].push(plugin);
+    }
+    return this;
+  }
+  sendMail(data, callback = null) {
+    let promise;
+    if (!callback) {
+      promise = new Promise((resolve3, reject) => {
+        callback = callbackPromise(resolve3, reject);
+      });
+    }
+    const done = callback;
+    if (typeof this.getSocket === "function") {
+      this.transporter.getSocket = this.getSocket;
+      this.getSocket = false;
+    }
+    const mail = new MailMessage(this, data);
+    const fail = (err2) => {
+      mail.releaseStreams();
+      done(err2);
+    };
+    this.logger.debug({
+      tnx: "transport",
+      name: this.transporter.name,
+      version: this.transporter.version,
+      action: "send"
+    }, "Sending mail using %s/%s", this.transporter.name, this.transporter.version);
+    this._processPlugins("compile", mail, (err2) => {
+      if (err2) {
+        this.logger.error({
+          err: err2,
+          tnx: "plugin",
+          action: "compile"
+        }, "PluginCompile Error: %s", err2.message);
+        return fail(err2);
+      }
+      let recipientCount;
+      try {
+        mail.message = new mail_composer_default(mail.data).compile();
+        mail.setMailerHeader();
+        mail.setPriorityHeaders();
+        mail.setListHeaders();
+        recipientCount = mail.message.getEnvelope().to.length;
+      } catch (err3) {
+        this.logger.error({
+          err: err3,
+          tnx: "transport",
+          action: "send"
+        }, "Compile Error: %s", err3.message);
+        return fail(err3);
+      }
+      const maxRecipients = mail.data.maxRecipients === void 0 ? DEFAULT_MAX_RECIPIENTS : mail.data.maxRecipients;
+      if (maxRecipients && recipientCount > maxRecipients) {
+        const err3 = new Error(`Message has ${recipientCount} recipients, which is over the ${maxRecipients} allowed by maxRecipients`);
+        err3.code = EMAXRECIPIENTS;
+        this.logger.error({
+          err: err3,
+          tnx: "transport",
+          action: "send"
+        }, "Send Error: %s", err3.message);
+        return fail(err3);
+      }
+      this._processPlugins("stream", mail, (err3) => {
+        if (err3) {
+          this.logger.error({
+            err: err3,
+            tnx: "plugin",
+            action: "stream"
+          }, "PluginStream Error: %s", err3.message);
+          return fail(err3);
+        }
+        if (mail.data.dkim || this.dkim) {
+          mail.message.processFunc((input) => {
+            const dkim = mail.data.dkim ? new dkim_default(mail.data.dkim) : this.dkim;
+            this.logger.debug({
+              tnx: "DKIM",
+              messageId: mail.message.messageId(),
+              dkimDomains: dkim.keys.map((key) => key.keySelector + "." + key.domainName).join(", ")
+            }, "Signing outgoing message with %s keys", dkim.keys.length);
+            return dkim.sign(input, mail.data._dkim);
+          });
+        }
+        this.transporter.send(mail, (...args) => {
+          if (args[0]) {
+            mail.releaseStreams();
+            this.logger.error({
+              err: args[0],
+              tnx: "transport",
+              action: "send"
+            }, "Send Error: %s", args[0].message);
+          }
+          done(...args);
+        });
+      });
+    });
+    return promise;
+  }
+  getVersionString() {
+    return util2.format("%s (%s; +%s; %s/%s)", name, version, homepage, this.transporter.name, this.transporter.version);
+  }
+  /** @internal */
+  _processPlugins(step, mail, callback) {
+    step = (step || "").toString();
+    if (!this._userPlugins.hasOwnProperty(step)) {
+      return callback();
+    }
+    const userPlugins = this._userPlugins[step] || [];
+    const defaultPlugins = this._defaultPlugins[step] || [];
+    if (userPlugins.length) {
+      this.logger.debug({
+        tnx: "transaction",
+        pluginCount: userPlugins.length,
+        step
+      }, "Using %s plugins for %s", userPlugins.length, step);
+    }
+    if (userPlugins.length + defaultPlugins.length === 0) {
+      return callback();
+    }
+    let pos = 0;
+    let block = "default";
+    const processPlugins = () => {
+      let curplugins = block === "default" ? defaultPlugins : userPlugins;
+      if (pos >= curplugins.length) {
+        if (block === "default" && userPlugins.length) {
+          block = "user";
+          pos = 0;
+          curplugins = userPlugins;
+        } else {
+          return callback();
+        }
+      }
+      const plugin = curplugins[pos++];
+      plugin(mail, (err2) => {
+        if (err2) {
+          return callback(err2);
+        }
+        processPlugins();
+      });
+    };
+    processPlugins();
+  }
+  /**
+   * Sets up proxy handler for a Nodemailer object
+   *
+   * @param proxyUrl Proxy configuration url
+   */
+  setupProxy(proxyUrl) {
+    const proxy = parse(proxyUrl);
+    this.getSocket = (options, callback) => {
+      const protocol = proxy.protocol.replace(/:$/, "").toLowerCase();
+      const configuredTimeout = Number(this.options.connectionTimeout) || 0;
+      const connectStartedAt = Number(options.connectStartedAt) || Date.now();
+      const connectionTimeout = configuredTimeout ? Math.max(connectStartedAt + configuredTimeout - Date.now(), 1) : void 0;
+      if (this.meta.has("proxy_handler_" + protocol)) {
+        return this.meta.get("proxy_handler_" + protocol)(proxy, options, callback);
+      }
+      switch (protocol) {
+        case "http":
+        case "https":
+          http_proxy_client_default(proxy.href, options.port, options.host, connectionTimeout ? Object.assign({}, this.options.tls, { timeout: connectionTimeout }) : this.options.tls || {}, (err3, socket) => {
+            if (err3) {
+              return callback(err3);
+            }
+            return callback(null, {
+              connection: socket
+            });
+          });
+          return;
+        case "socks":
+        case "socks5":
+        case "socks4":
+        case "socks4a": {
+          if (!this.meta.has("proxy_socks_module")) {
+            let err3 = new Error("Socks module not loaded");
+            err3.code = EPROXY;
+            return callback(err3);
+          }
+          const connect = (ipaddress) => {
+            const proxyV2 = !!this.meta.get("proxy_socks_module").SocksClient;
+            const socksClient = proxyV2 ? this.meta.get("proxy_socks_module").SocksClient : this.meta.get("proxy_socks_module");
+            const proxyType = Number(proxy.protocol.replace(/\D/g, "")) || 5;
+            const connectionOpts = {
+              proxy: {
+                ipaddress,
+                port: Number(proxy.port),
+                type: proxyType
+              },
+              [proxyV2 ? "destination" : "target"]: {
+                host: options.host,
+                port: options.port
+              },
+              command: "connect"
+            };
+            if (connectionTimeout) {
+              connectionOpts.timeout = connectionTimeout;
+            }
+            if (proxy.username || proxy.password) {
+              const username = proxy.username || "";
+              const password = proxy.password || "";
+              if (proxyV2) {
+                connectionOpts.proxy.userId = username;
+                connectionOpts.proxy.password = password;
+              } else if (proxyType === 4) {
+                connectionOpts.userid = username;
+              } else {
+                connectionOpts.authentication = {
+                  username,
+                  password
+                };
+              }
+            }
+            socksClient.createConnection(connectionOpts, (err3, info) => {
+              if (err3) {
+                return callback(err3);
+              }
+              return callback(null, {
+                connection: info.socket || info
+              });
+            });
+          };
+          if (net6.isIP(proxy.hostname)) {
+            return connect(proxy.hostname);
+          }
+          return dns2.lookup(proxy.hostname, (err3, address) => {
+            if (err3) {
+              return callback(err3);
+            }
+            connect(address);
+          });
+        }
+      }
+      let err2 = new Error("Unknown proxy configuration");
+      err2.code = EPROXY;
+      callback(err2);
+    };
+  }
+  /** @internal */
+  _convertDataImages(mail, callback) {
+    if (!this.options.attachDataUrls && !mail.data.attachDataUrls || !mail.data.html) {
+      return callback();
+    }
+    mail.resolveContent(mail.data, "html", { disableFileAccess: mail.data.disableFileAccess, disableUrlAccess: mail.data.disableUrlAccess }, (err2, html) => {
+      if (err2) {
+        return callback(err2);
+      }
+      let cidCounter = 0;
+      html = (html || "").toString().replace(/(<img\b[^<>]{0,1024} src\s{0,20}=[\s"']{0,20})(data:([^;"'<>\s]{1,255});[^"'>\s]+)/gi, (match, prefix, dataUri, mimeType) => {
+        const cid = crypto5.randomBytes(10).toString("hex") + "@localhost";
+        if (!mail.data.attachments) {
+          mail.data.attachments = [];
+        }
+        if (!Array.isArray(mail.data.attachments)) {
+          mail.data.attachments = [].concat(mail.data.attachments || []);
+        }
+        mail.data.attachments.push({
+          path: dataUri,
+          cid,
+          filename: "image-" + ++cidCounter + "." + detectExtension(mimeType)
+        });
+        return prefix + "cid:" + cid;
+      });
+      mail.data.html = html;
+      callback();
+    });
+  }
+  set(key, value) {
+    return this.meta.set(key, value);
+  }
+  get(key) {
+    return this.meta.get(key);
+  }
+};
+var mailer_default = Mail;
+
+// node_modules/nodemailer/dist/esm/smtp-pool/index.js
+import { EventEmitter as EventEmitter4 } from "node:events";
+
+// node_modules/nodemailer/dist/esm/smtp-connection/index.js
+import { EventEmitter as EventEmitter2 } from "node:events";
+import net7 from "node:net";
+import tls2 from "node:tls";
+import os3 from "node:os";
+import crypto6 from "node:crypto";
+
+// node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
+import { Transform as Transform8 } from "node:stream";
+var INSERT_LF = Buffer.from("\n");
+var INSERT_LF_DOT = Buffer.from("\n.");
+var INSERT_CR = Buffer.from("\r");
+var INSERT_DOT = Buffer.from(".");
+var DataStream = class extends Transform8 {
+  constructor(options) {
+    super(options);
+    this.options = options || {};
+    this.inByteCount = 0;
+    this.outByteCount = 0;
+    this.lastByte = false;
+  }
+  /**
+   * Escapes dots
+   * @internal
+   */
+  _transform(chunk, encoding, done) {
+    const chunks = [];
+    let chunklen = 0;
+    let i, len, lastPos = 0;
+    let buf;
+    if (!chunk || !chunk.length) {
+      return done();
+    }
+    if (typeof chunk === "string") {
+      chunk = Buffer.from(chunk);
+    }
+    this.inByteCount += chunk.length;
+    for (i = 0, len = chunk.length; i < len; i++) {
+      const byte = chunk[i];
+      const prev = i ? chunk[i - 1] : this.lastByte;
+      let insert = false;
+      if (prev === 13 && byte !== 10) {
+        insert = byte === 46 ? INSERT_LF_DOT : INSERT_LF;
+      } else if (byte === 10 && prev !== 13) {
+        insert = INSERT_CR;
+      } else if (byte === 46 && (prev === 10 || prev === false)) {
+        insert = INSERT_DOT;
+      }
+      if (insert) {
+        if (i > lastPos) {
+          buf = chunk.slice(lastPos, i);
+          chunks.push(buf);
+          chunklen += buf.length;
+        }
+        chunks.push(insert);
+        chunklen += insert.length;
+        lastPos = i;
+      }
+    }
+    if (chunks.length) {
+      if (lastPos < chunk.length) {
+        buf = chunk.slice(lastPos);
+        chunks.push(buf);
+        chunklen += buf.length;
+      }
+      this.outByteCount += chunklen;
+      this.push(Buffer.concat(chunks, chunklen));
+    } else {
+      this.outByteCount += chunk.length;
+      this.push(chunk);
+    }
+    this.lastByte = chunk[chunk.length - 1];
+    done();
+  }
+  /**
+   * Finalizes the stream with a dot on a single line
+   * @internal
+   */
+  _flush(done) {
+    let buf;
+    if (this.lastByte === 10) {
+      buf = Buffer.from(".\r\n");
+    } else if (this.lastByte === 13) {
+      buf = Buffer.from("\n.\r\n");
+    } else {
+      buf = Buffer.from("\r\n.\r\n");
+    }
+    this.outByteCount += buf.length;
+    this.push(buf);
+    done();
+  }
+};
+
+// node_modules/nodemailer/dist/esm/smtp-connection/index.js
+import { PassThrough as PassThrough4 } from "node:stream";
+
+// node_modules/nodemailer/dist/esm/smtp-connection/server-message-id.js
+var OUTLOOK_REPLY = /^250 2\.0\.0 OK (<[^<>\s]+\.prod\.outlook\.com>)/i;
+var SES_REPLY = /^250 Ok ([0-9a-f]+(?:-[0-9a-f]+)+)$/i;
+var AWS_REGION = /^[a-z]{2}(?:-[a-z]+)+-\d+$/;
+function sesRegion(host) {
+  const labels = host.toLowerCase().replace(/\.$/, "").split(".");
+  const domain = labels.slice(-2).join(".");
+  if (domain !== "amazonaws.com" && domain !== "awsapps.com") {
+    return void 0;
+  }
+  return labels.slice(0, -2).find((label) => AWS_REGION.test(label));
+}
+function parseServerMessageId(response, host) {
+  const reply = (response || "").toString().trim();
+  const outlook = reply.match(OUTLOOK_REPLY);
+  if (outlook) {
+    return outlook[1];
+  }
+  const ses = reply.match(SES_REPLY);
+  if (ses && host) {
+    const region = sesRegion(host);
+    if (region) {
+      return "<" + ses[1].toLowerCase() + "@" + (region === "us-east-1" ? "email" : region) + ".amazonses.com>";
+    }
+  }
+  return void 0;
+}
+
+// node_modules/nodemailer/dist/esm/smtp-connection/index.js
+var CONNECTION_TIMEOUT = 2 * 60 * 1e3;
+var SOCKET_TIMEOUT = 10 * 60 * 1e3;
+var GREETING_TIMEOUT = 30 * 1e3;
+var DNS_TIMEOUT = 30 * 1e3;
+var CLOSE_TIMEOUT = 5 * 1e3;
+var KEEPALIVE_DELAY = 30 * 1e3;
+var TEARDOWN_NOOP = () => {
+};
+function shuffle(list2) {
+  const result = list2.slice();
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function timeoutError(message, timeoutType) {
+  const err2 = new Error(message);
+  err2.timeoutType = timeoutType;
+  return err2;
+}
+var MAX_RESPONSE_SIZE = 1024 * 1024;
+function decodeServerResponse(str3) {
+  if (!str3) {
+    return str3;
+  }
+  const utf8 = Buffer.from(str3, "binary").toString("utf8");
+  return utf8.includes("\uFFFD") ? str3 : utf8;
+}
+function isPartialResponse(str3) {
+  return isPartialLine(str3.slice(str3.lastIndexOf("\n") + 1));
+}
+function isPartialLine(line) {
+  return /^\d+-/.test(line);
+}
+function maskAuthCommand(cmd) {
+  const match = (cmd || "").toString().match(/^AUTH\s+[^\s]+/i);
+  if (!match) {
+    return "/* secret */";
+  }
+  return match[0].length === cmd.length ? cmd : match[0] + " /* secret */";
+}
+var SMTPConnection = class extends EventEmitter2 {
+  constructor(options) {
+    super(options);
+    this.id = crypto6.randomBytes(8).toString("base64").replace(/\W/g, "");
+    this.stage = "init";
+    this.options = options || {};
+    if (this.options.requireTLS && (this.options.ignoreTLS || this.options.opportunisticTLS)) {
+      this.options = Object.assign({}, this.options, { ignoreTLS: false, opportunisticTLS: false });
+    }
+    this.secureConnection = !!this.options.secure;
+    this.alreadySecured = !!this.options.secured;
+    this.port = Number(this.options.port) || (this.secureConnection ? 465 : 587);
+    this.host = this.options.host || "localhost";
+    this.servername = this.options.servername ? this.options.servername : !net7.isIP(this.host) ? this.host : false;
+    this.allowInternalNetworkInterfaces = this.options.allowInternalNetworkInterfaces || false;
+    if (typeof this.options.secure === "undefined" && this.port === 465) {
+      this.secureConnection = true;
+    }
+    this.name = (this.options.name || this._getHostname()).toString().replace(/[\r\n]+/g, "");
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "smtp-connection",
+      sid: this.id
+    });
+    this.customAuth = /* @__PURE__ */ new Map();
+    for (const key of Object.keys(this.options.customAuth || {})) {
+      const mapKey = (key || "").toString().trim().toUpperCase();
+      if (mapKey) {
+        this.customAuth.set(mapKey, this.options.customAuth[key]);
+      }
+    }
+    this.version = version;
+    this.authenticated = false;
+    this.destroyed = false;
+    this.secure = !!this.secureConnection;
+    this._remainder = "";
+    this._responseQueue = [];
+    this._responsePartial = false;
+    this.lastServerResponse = false;
+    this._socket = false;
+    this._supportedAuth = [];
+    this.allowsAuth = false;
+    this._envelope = false;
+    this._supportedExtensions = [];
+    this._maxAllowedSize = 0;
+    this._responseActions = [];
+    this._recipientQueue = [];
+    this._phaseTimer = false;
+    this._plaintextEhlo = false;
+    this._destroyed = false;
+    this._closing = false;
+    this._currentDataStream = false;
+    this._pendingSend = false;
+    this._connectCallback = false;
+    this._onSocketData = (chunk) => this._onData(chunk);
+    this._onSocketError = (error2) => this._onError(error2, "ESOCKET", false, "CONN");
+    this._onSocketClose = () => this._onClose();
+    this._onSocketEnd = () => this._onEnd();
+    this._onSocketTimeout = () => this._onTimeout();
+    this._onConnectionSocketError = (err2) => this._onError(err2, "ESOCKET", false, "CONN");
+  }
+  /**
+   * Creates a connection to a SMTP server and sets up connection
+   * listener
+   */
+  connect(connectCallback) {
+    if (this._connectCalled && !this._destroyed) {
+      const err2 = this._formatError("Cannot connect - connect() was already called for this connection", "ECONNECTION", false, "API");
+      if (typeof connectCallback === "function") {
+        setImmediate(() => connectCallback(err2));
+        return;
+      }
+      this.logger.warn({ tnx: "smtp" }, "%s", err2.message);
+      return;
+    }
+    this._connectCalled = true;
+    if (typeof connectCallback === "function") {
+      this._connectCallback = connectCallback;
+      this.once("connect", () => {
+        this._connectCallback = false;
+        this.logger.debug({
+          tnx: "smtp"
+        }, "SMTP handshake finished");
+        connectCallback();
+      });
+      const isDestroyedMessage = this._isDestroyedMessage("connect");
+      if (isDestroyedMessage) {
+        return connectCallback(this._formatError(isDestroyedMessage, "ECONNECTION", false, "CONN"));
+      }
+    }
+    const connectionTimeout = this.options.connectionTimeout || CONNECTION_TIMEOUT;
+    this._connectionDeadline = (this._connectStartedAt || Date.now()) + connectionTimeout;
+    let opts = {
+      port: this.port,
+      host: this.host,
+      allowInternalNetworkInterfaces: this.allowInternalNetworkInterfaces,
+      timeout: Math.min(this.options.dnsTimeout || DNS_TIMEOUT, connectionTimeout)
+    };
+    if (this.options.localAddress) {
+      opts.localAddress = this.options.localAddress;
+    }
+    if (this.options.connection) {
+      this._socket = this.options.connection;
+      this._setupConnectionHandlers();
+      if (this.secureConnection && !this.alreadySecured) {
+        setImmediate(() => this._upgradeConnection((err2) => {
+          if (err2) {
+            this._onError(new Error("Error initiating TLS - " + (err2.message || err2)), "ETLS", false, "CONN");
+            return;
+          }
+          this._onConnect();
+        }));
+      } else {
+        setImmediate(() => this._onConnect());
+      }
+      return;
+    } else if (this.options.socket) {
+      this._socket = this.options.socket;
+      return this._resolveAndConnect(opts, (_resolved) => {
+        try {
+          this._socket.connect(this.port, this.host, () => {
+            if (this.secureConnection && !this.alreadySecured) {
+              return this._upgradeConnection((err2) => {
+                if (err2) {
+                  this._onError(new Error("Error initiating TLS - " + (err2.message || err2)), "ETLS", false, "CONN");
+                  return;
+                }
+                this._onConnect();
+              });
+            }
+            this._onConnect();
+          });
+          this._setupConnectionHandlers();
+        } catch (E2) {
+          setImmediate(() => this._onError(E2, "ECONNECTION", false, "CONN"));
+          return;
+        }
+      });
+    } else {
+      if (this.secureConnection) {
+        Object.assign(opts, this.options.tls || {});
+        if (this.servername && !opts.servername) {
+          opts.servername = this.servername;
+        }
+      }
+      return this._resolveAndConnect(opts, (resolved) => {
+        let addresses = resolved._addresses || [];
+        if (opts.localAddress) {
+          const localFamily = net7.isIPv6(opts.localAddress) ? 6 : 4;
+          const sameFamily = addresses.filter((addr) => net7.isIP(addr) === localFamily);
+          addresses = sameFamily.length ? sameFamily : addresses;
+        }
+        if (addresses.length > 1) {
+          const ipv6 = addresses.filter((addr) => net7.isIPv6(addr));
+          const ipv4 = addresses.filter((addr) => !net7.isIPv6(addr));
+          const ordered = shuffle(ipv6).concat(shuffle(ipv4));
+          opts.host = this.host;
+          opts.autoSelectFamily = true;
+          if (!ipv6.length || !ipv4.length) {
+            const remaining = this._connectionDeadline - Date.now();
+            opts.autoSelectFamilyAttemptTimeout = Math.max(Math.floor(remaining / ordered.length), 10);
+          }
+          opts.lookup = (hostname, lookupOptions, callback) => {
+            if (lookupOptions && lookupOptions.all) {
+              const all = ordered.map((address) => ({ address, family: net7.isIPv6(address) ? 6 : 4 }));
+              return setImmediate(() => callback(null, all));
+            }
+            setImmediate(() => callback(null, ordered[0], net7.isIPv6(ordered[0]) ? 6 : 4));
+          };
+        } else if (addresses.length) {
+          opts.host = addresses[0];
+        }
+        this._connectToHost(opts, this.secureConnection);
+      });
+    }
+  }
+  /**
+   * Resolves the hostname and applies resolved values to opts,
+   * then calls the provided callback with the resolved data
+   *
+   * @param opts Connection options (modified in place)
+   * @param callback Called with resolved data on success
+   * @internal
+   */
+  _resolveAndConnect(opts, callback) {
+    return resolveHostname(opts, (err2, resolved) => {
+      if (err2) {
+        return setImmediate(() => this._onError(err2, "EDNS", false, "CONN"));
+      }
+      this.logger.debug({
+        tnx: "dns",
+        source: opts.host,
+        resolved: resolved.host,
+        cached: !!resolved.cached
+      }, "Resolved %s as %s [cache %s]", opts.host, resolved.host, resolved.cached ? "hit" : "miss");
+      for (const key of Object.keys(resolved)) {
+        if (key.charAt(0) !== "_" && resolved[key]) {
+          opts[key] = resolved[key];
+        }
+      }
+      callback(resolved);
+    });
+  }
+  /**
+   * Attempts to connect to the specified host address
+   *
+   * @param opts Connection options
+   * @param secure Whether to use TLS
+   * @internal
+   */
+  _connectToHost(opts, secure) {
+    if (this._destroyed || this._closing) {
+      return;
+    }
+    const connectFn = secure ? tls2.connect : net7.connect;
+    try {
+      this._socket = connectFn(opts, () => this._onConnect());
+      this._setupConnectionHandlers();
+    } catch (E2) {
+      setImmediate(() => this._onError(E2, "ECONNECTION", false, "CONN"));
+      return;
+    }
+  }
+  /**
+   * Sets up connection timeout and error handlers
+   * @internal
+   */
+  _setupConnectionHandlers() {
+    this._startPhase(Math.max((this._connectionDeadline || Date.now()) - Date.now(), 0), timeoutError("Connection timeout", "CONNECT_TIMEOUT"));
+    this._socket.on("error", this._onConnectionSocketError);
+  }
+  /**
+   * Starts the timer of a connection phase: connecting, waiting for the greeting or a TLS
+   * upgrade. The phases follow one another, so starting one ends the one before
+   *
+   * @param timeout Time the phase may take
+   * @param err Error to fail with when it takes longer
+   * @internal
+   */
+  _startPhase(timeout, err2) {
+    this._clearPhase();
+    this._phaseTimer = setTimeout(() => {
+      this._phaseTimer = false;
+      this._onError(err2, "ETIMEDOUT", false, "CONN");
+    }, timeout);
+  }
+  /**
+   * Time the greeting or a STARTTLS upgrade may take: greetingTimeout, cut short by what is left
+   * of connectionTimeout
+   *
+   * @internal
+   */
+  _remainingSetupTime() {
+    return Math.min(this.options.greetingTimeout || GREETING_TIMEOUT, Math.max((this._connectionDeadline || Infinity) - Date.now(), 1));
+  }
+  /** @internal */
+  _clearPhase() {
+    clearTimeout(this._phaseTimer);
+    this._phaseTimer = false;
+  }
+  /**
+   * Sends QUIT
+   */
+  quit() {
+    this._sendCommand("QUIT");
+    this._responseActions.push(this.close);
+  }
+  /**
+   * Closes the connection to the server
+   */
+  close() {
+    this._clearPhase();
+    this._responseActions = [];
+    if (this._closing) {
+      return;
+    }
+    this._closing = true;
+    const closeMethod = this.stage === "init" ? "destroy" : "end";
+    this.logger.debug({
+      tnx: "smtp"
+    }, 'Closing connection to the server using "%s"', closeMethod);
+    const socket = this._socket && this._socket.socket || this._socket;
+    if (this._currentDataStream) {
+      try {
+        this._currentDataStream.unpipe(this._socket);
+      } catch (_E) {
+      }
+      this._currentDataStream = false;
+    }
+    if (this._pendingSend) {
+      const { stream, onStreamError } = this._pendingSend;
+      if (stream) {
+        stream.removeListener("error", onStreamError);
+        stream.on("error", TEARDOWN_NOOP);
+        stream.destroy();
+      }
+      this._pendingSend = false;
+    }
+    if (socket && !socket.destroyed) {
+      try {
+        socket.setTimeout(0);
+        socket.removeListener("data", this._onSocketData);
+        socket.removeListener("timeout", this._onSocketTimeout);
+        socket.removeListener("close", this._onSocketClose);
+        socket.removeListener("end", this._onSocketEnd);
+        socket.removeListener("error", this._onSocketError);
+        socket.removeListener("error", this._onConnectionSocketError);
+        socket.on("error", TEARDOWN_NOOP);
+        socket[closeMethod]();
+        if (closeMethod === "end") {
+          const closeTimer = setTimeout(() => socket.destroy(), CLOSE_TIMEOUT);
+          if (typeof closeTimer.unref === "function") {
+            closeTimer.unref();
+          }
+          socket.once("close", () => clearTimeout(closeTimer));
+        }
+      } catch (_E) {
+      }
+    }
+    this._destroy();
+  }
+  /**
+   * Authenticate user
+   */
+  login(authData, callback) {
+    const isDestroyedMessage = this._isDestroyedMessage("login");
+    if (isDestroyedMessage) {
+      return callback(this._formatError(isDestroyedMessage, "ECONNECTION", false, "API"));
+    }
+    this._auth = authData || {};
+    this._authMethod = (this._auth.method || "").toString().trim().toUpperCase() || false;
+    const canUseXOAuth2 = !!this._auth.oauth2 || this.customAuth.has("XOAUTH2");
+    if (!this._authMethod && this._auth.oauth2 && !this._auth.credentials) {
+      this._authMethod = "XOAUTH2";
+    } else if (!this._authMethod || this._authMethod === "XOAUTH2" && !this._auth.oauth2) {
+      const supported = this._supportedAuth.find((method) => method !== "XOAUTH2" || canUseXOAuth2);
+      this._authMethod = (supported || "PLAIN").toUpperCase().trim();
+    }
+    if ((this._authMethod !== "XOAUTH2" || this.customAuth.has("XOAUTH2")) && (!this._auth.credentials || !this._auth.credentials.user || !this._auth.credentials.pass)) {
+      if (this._auth.user && this._auth.pass || this.customAuth.has(this._authMethod)) {
+        this._auth.credentials = {
+          user: this._auth.user,
+          pass: this._auth.pass,
+          options: this._auth.options
+        };
+      } else {
+        return callback(this._formatError('Missing credentials for "' + this._authMethod + '"', "EAUTH", false, "API"));
+      }
+    }
+    if (this.customAuth.has(this._authMethod)) {
+      const handler = this.customAuth.get(this._authMethod);
+      let lastResponse;
+      let returned = false;
+      const resolve3 = () => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        this.logger.info({
+          tnx: "smtp",
+          username: this._auth.user,
+          action: "authenticated",
+          method: this._authMethod
+        }, "User %s authenticated", JSON.stringify(this._auth.user));
+        this.authenticated = true;
+        callback(null, true);
+      };
+      const reject = (err2) => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        callback(this._formatError(err2, "EAUTH", lastResponse, "AUTH " + this._authMethod));
+      };
+      const sendCommand = (cmd, done) => {
+        let promise;
+        if (!done) {
+          promise = new Promise((resolve4, reject2) => {
+            done = callbackPromise(resolve4, reject2);
+          });
+        }
+        this._responseActions.push((str3) => {
+          lastResponse = str3;
+          let codes = str3.match(/^(\d+)(?:\s(\d+\.\d+\.\d+))?\s/);
+          let data = {
+            command: cmd,
+            response: str3
+          };
+          if (codes) {
+            data.status = Number(codes[1]) || 0;
+            if (codes[2]) {
+              data.code = codes[2];
+            }
+            data.text = str3.substr(codes[0].length);
+          } else {
+            data.text = str3;
+            data.status = 0;
+          }
+          done(null, data);
+        });
+        setImmediate(() => this._sendCommand(cmd, maskAuthCommand(cmd)));
+        return promise;
+      };
+      const handlerResponse = handler({
+        auth: this._auth,
+        method: this._authMethod,
+        extensions: [].concat(this._supportedExtensions),
+        authMethods: [].concat(this._supportedAuth),
+        maxAllowedSize: this._maxAllowedSize || false,
+        sendCommand,
+        resolve: resolve3,
+        reject
+      });
+      if (handlerResponse && typeof handlerResponse.catch === "function") {
+        handlerResponse.then(resolve3).catch(reject);
+      }
+      return;
+    }
+    switch (this._authMethod) {
+      case "XOAUTH2":
+        this._handleXOauth2Token(false, callback);
+        return;
+      case "LOGIN":
+        this._responseActions.push((str3) => {
+          this._actionAUTH_LOGIN_USER(str3, callback);
+        });
+        this._sendCommand("AUTH LOGIN");
+        return;
+      case "PLAIN":
+        this._responseActions.push((str3) => {
+          this._actionAUTHComplete(str3, callback);
+        });
+        this._sendCommand(
+          "AUTH PLAIN " + Buffer.from(
+            //this._auth.user+'\u0000'+
+            "\0" + // skip authorization identity as it causes problems with some servers
+            this._auth.credentials.user + "\0" + this._auth.credentials.pass,
+            "utf-8"
+          ).toString("base64"),
+          // log entry without passwords
+          "AUTH PLAIN " + Buffer.from(
+            //this._auth.user+'\u0000'+
+            "\0" + // skip authorization identity as it causes problems with some servers
+            this._auth.credentials.user + "\0/* secret */",
+            "utf-8"
+          ).toString("base64")
+        );
+        return;
+      case "CRAM-MD5":
+        this._responseActions.push((str3) => {
+          this._actionAUTH_CRAM_MD5(str3, callback);
+        });
+        this._sendCommand("AUTH CRAM-MD5");
+        return;
+    }
+    return callback(this._formatError('Unknown authentication method "' + this._authMethod + '"', "EAUTH", false, "API"));
+  }
+  /**
+   * Sends a message
+   *
+   * @param envelope Envelope object, {from: addr, to: [addr]}
+   * @param message String, Buffer or a Stream
+   * @param done Callback to return once sending is completed
+   */
+  send(envelope, message, done) {
+    let returned = false;
+    const callback = (err2, info) => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      if (this._pendingSend && this._pendingSend.callback === callback) {
+        this._pendingSend = false;
+      }
+      done(err2, info);
+    };
+    if (!message) {
+      return callback(this._formatError("Empty message", "EMESSAGE", false, "API"));
+    }
+    const isDestroyedMessage = this._isDestroyedMessage("send message");
+    if (isDestroyedMessage) {
+      return callback(this._formatError(isDestroyedMessage, "ECONNECTION", false, "API"));
+    }
+    if (this._maxAllowedSize && envelope.size > this._maxAllowedSize) {
+      setImmediate(() => {
+        callback(this._formatError("Message size larger than allowed " + this._maxAllowedSize, "EMESSAGE", false, "MAIL FROM"));
+      });
+      return;
+    }
+    const pendingSend = {
+      callback,
+      stream: false,
+      onStreamError: (err2) => callback(this._formatError(err2, "ESTREAM", false, "API"))
+    };
+    if (typeof message.on === "function") {
+      pendingSend.stream = message;
+      pendingSend.stream.on("error", pendingSend.onStreamError);
+    }
+    this._pendingSend = pendingSend;
+    const startTime = Date.now();
+    this._setEnvelope(envelope, (err2, info) => {
+      if (err2) {
+        if (typeof message.destroy === "function") {
+          message.destroy();
+        }
+        return callback(err2);
+      }
+      const envelopeTime = Date.now();
+      const stream = this._createSendStream((err3, str3) => {
+        if (err3) {
+          return callback(err3);
+        }
+        const result = info;
+        result.envelopeTime = envelopeTime - startTime;
+        result.messageTime = Date.now() - envelopeTime;
+        result.messageSize = stream.outByteCount;
+        result.response = str3;
+        const serverMessageId = parseServerMessageId(result.response, this.options.host);
+        if (serverMessageId) {
+          result.serverMessageId = serverMessageId;
+        }
+        const rejectedErrors = this._envelope?.rejectedErrors;
+        if (!result.rejectedErrors && rejectedErrors && rejectedErrors.length) {
+          result.rejectedErrors = rejectedErrors;
+        }
+        return callback(null, result);
+      });
+      if (typeof message.pipe === "function") {
+        message.pipe(stream);
+      } else {
+        stream.write(message);
+        stream.end();
+      }
+    });
+  }
+  /**
+   * Resets connection state
+   *
+   * @param callback Callback to return once connection is reset
+   */
+  reset(callback) {
+    const isDestroyedMessage = this._isDestroyedMessage("reset");
+    if (isDestroyedMessage) {
+      return callback(this._formatError(isDestroyedMessage, "ECONNECTION", false, "API"));
+    }
+    this._sendCommand("RSET");
+    this._responseActions.push((str3) => {
+      if (str3.charAt(0) !== "2") {
+        return callback(this._formatError("Could not reset session state. response=" + str3, "EPROTOCOL", str3, "RSET"));
+      }
+      this._envelope = false;
+      return callback(null, true);
+    });
+  }
+  /**
+   * Connection listener that is run when the connection to
+   * the server is opened
+   *
+   * @event
+   * @internal
+   */
+  _onConnect() {
+    const socket = this._socket;
+    this._clearPhase();
+    this.logger.info({
+      tnx: "network",
+      localAddress: socket.localAddress,
+      localPort: socket.localPort,
+      remoteAddress: socket.remoteAddress,
+      remotePort: socket.remotePort
+    }, "%s established to %s:%s", this.secure ? "Secure connection" : "Connection", socket.remoteAddress, socket.remotePort);
+    if (this._destroyed) {
+      this.close();
+      return;
+    }
+    this.stage = "connected";
+    socket.removeListener("data", this._onSocketData);
+    socket.removeListener("timeout", this._onSocketTimeout);
+    socket.removeListener("close", this._onSocketClose);
+    socket.removeListener("end", this._onSocketEnd);
+    socket.removeListener("error", this._onConnectionSocketError);
+    socket.removeListener("error", this._onSocketError);
+    socket.on("error", this._onSocketError);
+    socket.on("data", this._onSocketData);
+    socket.once("close", this._onSocketClose);
+    socket.once("end", this._onSocketEnd);
+    socket.setTimeout(this.options.socketTimeout || SOCKET_TIMEOUT);
+    socket.on("timeout", this._onSocketTimeout);
+    if (typeof socket.setKeepAlive === "function") {
+      socket.setKeepAlive(true, KEEPALIVE_DELAY);
+    }
+    if (typeof socket.setNoDelay === "function") {
+      socket.setNoDelay(true);
+    }
+    this._startPhase(this._remainingSetupTime(), timeoutError("Greeting never received", "GREETING_TIMEOUT"));
+    this._responseActions.push(this._actionGreeting);
+    socket.resume();
+  }
+  /**
+   * Ends the session after a 421 reply. The replies queued for commands sent along with the
+   * answered one are not going to come, so the message in flight is failed here
+   *
+   * @param str The 421 reply
+   * @internal
+   */
+  _onServerClosing(str3) {
+    if (this._destroyed) {
+      return;
+    }
+    const pendingSend = this._pendingSend;
+    const envelope = this._envelope;
+    this._responseActions = [];
+    this.close();
+    if (pendingSend) {
+      pendingSend.callback(envelope && envelope.mailError || this._formatError("Server closed the connection", "ECONNECTION", str3, "CONN"));
+    }
+  }
+  /**
+   * 'data' listener for data coming from the server
+   *
+   * @event
+   * @param chunk Data chunk coming from the server
+   * @internal
+   */
+  _onData(chunk) {
+    if (this._destroyed || !chunk || !chunk.length) {
+      return;
+    }
+    const maxResponseSize = this.options.maxResponseSize || MAX_RESPONSE_SIZE;
+    const data = chunk.toString("binary");
+    if (!data.includes("\n")) {
+      this._remainder += data;
+      if (this._remainder.length > maxResponseSize) {
+        return this._onResponseTooLarge();
+      }
+      return;
+    }
+    const lines = (this._remainder + data).split(/\r?\n/);
+    this._remainder = lines.pop();
+    for (let i = 0, len = lines.length; i < len; i++) {
+      if (this._responsePartial) {
+        this._responseQueue[this._responseQueue.length - 1] += "\n" + lines[i];
+      } else {
+        this._responseQueue.push(lines[i]);
+      }
+      this._responsePartial = isPartialLine(lines[i]);
+      if (this._responsePartial && this._responseQueue[this._responseQueue.length - 1].length > maxResponseSize) {
+        return this._onResponseTooLarge();
+      }
+    }
+    if (this._remainder.length > maxResponseSize) {
+      return this._onResponseTooLarge();
+    }
+    if (this._responsePartial) {
+      return;
+    }
+    this._processResponse();
+  }
+  /**
+   * Drops a connection whose peer keeps extending a reply it never completes, releasing
+   * whatever was buffered for that reply
+   * @internal
+   */
+  _onResponseTooLarge() {
+    this._remainder = "";
+    this._responseQueue = [];
+    this._responsePartial = false;
+    this._onError(new Error("Server response exceeds maximum allowed size"), "EPROTOCOL", false, "CONN");
+  }
+  /**
+   * 'error' listener for the socket
+   *
+   * @event
+   * @param err Error object
+   * @param type Error name
+   * @param data Server response that triggered the error, false if there is none
+   * @param command SMTP command that was in flight
+   * @internal
+   */
+  _onError(err2, type, data, command) {
+    this._clearPhase();
+    if (this._destroyed) {
+      return;
+    }
+    err2 = this._formatError(err2, type, data, command);
+    if (isTransientError(err2)) {
+      this.logger.warn({ tnx: "smtp", err: err2 }, "%s", err2.message);
+    } else {
+      this.logger.error({ tnx: "smtp", err: err2 }, "%s", err2.message);
+    }
+    const pendingSend = this._pendingSend;
+    this.emit("error", err2);
+    this.close();
+    if (pendingSend) {
+      pendingSend.callback(err2);
+    }
+  }
+  /** @internal */
+  _formatError(message, type, response, command) {
+    let err2;
+    if (/Error\]$/i.test(Object.prototype.toString.call(message))) {
+      err2 = message;
+    } else {
+      err2 = new Error(message);
+    }
+    if (type && type !== "Error" && err2.code !== ERR_ACCESS_DENIED) {
+      if (err2.code && err2.code !== type && !err2.originalCode) {
+        err2.originalCode = err2.code;
+      }
+      err2.code = type;
+    }
+    if (response) {
+      err2.response = response;
+      err2.message += ": " + response;
+    }
+    const responseCode = typeof response === "string" && Number((response.match(/^\d+/) || [])[0]) || false;
+    if (responseCode) {
+      err2.responseCode = responseCode;
+      err2.permanent = isPermanentResponseCode(responseCode);
+    }
+    if (command) {
+      err2.command = command;
+    }
+    return err2;
+  }
+  /**
+   * 'close' listener for the socket
+   *
+   * @event
+   * @internal
+   */
+  _onClose() {
+    let serverResponse = false;
+    if (this._remainder && this._remainder.trim()) {
+      this.lastServerResponse = serverResponse = decodeServerResponse(this._remainder.trim());
+      if (this.options.debug || this.options.transactionLog) {
+        this.logger.debug({
+          tnx: "server"
+        }, serverResponse);
+      }
+    }
+    this.logger.info({
+      tnx: "network"
+    }, "Connection closed");
+    const failureResponse = typeof serverResponse === "string" && /^[45]\d{2}[ -]/.test(serverResponse) ? serverResponse : false;
+    if (this.upgrading && !this._destroyed) {
+      return this._onError(new Error("Connection closed unexpectedly"), "ETLS", failureResponse, "CONN");
+    }
+    if (!failureResponse && this._responseActions[0] === this._actionGreeting && this._connectCallback && !this._destroyed) {
+      const connectCallback = this._connectCallback;
+      this._connectCallback = false;
+      const err2 = this._formatError(new Error("Connection closed unexpectedly"), "ECONNECTION", false, "CONN");
+      this.logger.warn({ tnx: "network" }, err2.message);
+      connectCallback(err2);
+      this.close();
+      return;
+    }
+    if (!failureResponse && this.stage === "connected" && !this._responseActions.length && !this._pendingSend && !this._destroyed && !this._closing) {
+      this.logger.info({
+        tnx: "network"
+      }, "Server closed the idle connection");
+      return this._destroy();
+    }
+    if (failureResponse || this._responseActions[0] !== this.close && !this._destroyed) {
+      return this._onError(new Error("Connection closed unexpectedly"), "ECONNECTION", failureResponse, "CONN");
+    }
+    this._destroy();
+  }
+  /**
+   * 'end' listener for the socket
+   *
+   * @event
+   * @internal
+   */
+  _onEnd() {
+    if (this._socket && !this._socket.destroyed) {
+      this._socket.end();
+    }
+  }
+  /**
+   * 'timeout' listener for the socket
+   *
+   * @event
+   * @internal
+   */
+  _onTimeout() {
+    return this._onError(timeoutError("Timeout", "SOCKET_TIMEOUT"), "ETIMEDOUT", false, "CONN");
+  }
+  /**
+   * Destroys the client, emits 'end'
+   * @internal
+   */
+  _destroy() {
+    if (this._destroyed) {
+      return;
+    }
+    this._destroyed = true;
+    this.destroyed = true;
+    this._clearPhase();
+    this.emit("end");
+  }
+  /**
+   * Upgrades the connection to TLS
+   *
+   * @param callback Callback function to run when the connection
+   *        has been secured
+   * @internal
+   */
+  _upgradeConnection(callback) {
+    const discarded = this._remainder.length + this._responseQueue.reduce((total, response) => total + response.length, 0);
+    if (discarded) {
+      this.logger.warn({
+        tnx: "smtp",
+        discarded
+      }, "Discarded %s bytes received in plaintext after the STARTTLS response", discarded);
+    }
+    this._plaintextEhlo = false;
+    this._remainder = "";
+    this._responseQueue = [];
+    this._responsePartial = false;
+    const socketPlain = this._socket;
+    socketPlain.removeListener("data", this._onSocketData);
+    socketPlain.removeListener("timeout", this._onSocketTimeout);
+    socketPlain.setTimeout(0);
+    const opts = Object.assign({
+      socket: socketPlain,
+      host: this.host
+    }, this.options.tls || {});
+    if (this.servername && !opts.servername) {
+      opts.servername = this.servername;
+    }
+    const removePlainSocketListeners = () => {
+      socketPlain.removeListener("close", this._onSocketClose);
+      socketPlain.removeListener("end", this._onSocketEnd);
+      socketPlain.removeListener("error", this._onSocketError);
+      socketPlain.removeListener("error", this._onConnectionSocketError);
+    };
+    this.upgrading = true;
+    this._startPhase(this._remainingSetupTime(), timeoutError("TLS handshake timed out", "UPGRADE_TIMEOUT"));
+    try {
+      this._socket = tls2.connect(opts, () => {
+        this._clearPhase();
+        this.secure = true;
+        this.upgrading = false;
+        this._socket.on("data", this._onSocketData);
+        removePlainSocketListeners();
+        return callback(null, true);
+      });
+    } catch (err2) {
+      this._clearPhase();
+      removePlainSocketListeners();
+      return callback(err2);
+    }
+    this._socket.on("error", this._onSocketError);
+    this._socket.once("close", this._onSocketClose);
+    this._socket.once("end", this._onSocketEnd);
+    this._socket.setTimeout(this.options.socketTimeout || SOCKET_TIMEOUT);
+    this._socket.on("timeout", this._onSocketTimeout);
+    socketPlain.resume();
+  }
+  /**
+   * Processes queued responses from the server
+   * @internal
+   */
+  _processResponse() {
+    if (!this._responseQueue.length) {
+      return false;
+    }
+    const raw = (this._responseQueue.shift() || "").toString();
+    if (!raw.trim()) {
+      setImmediate(() => this._processResponse());
+      return;
+    }
+    if (isPartialResponse(raw)) {
+      this._responseQueue.unshift(raw);
+      return;
+    }
+    const str3 = this.lastServerResponse = decodeServerResponse(raw);
+    if (this.options.debug || this.options.transactionLog) {
+      this.logger.debug({
+        tnx: "server"
+      }, str3.replace(/\r?\n$/, ""));
+    }
+    const action = this._responseActions.shift();
+    const closing = /^421[ -]/.test(str3);
+    if (typeof action === "function") {
+      action.call(this, str3);
+      if (closing) {
+        return this._onServerClosing(str3);
+      }
+      setImmediate(() => this._processResponse());
+    } else if (closing && !this._pendingSend && this.stage === "connected") {
+      this.logger.info({
+        tnx: "smtp"
+      }, "Server closed the idle connection: %s", str3);
+      this.close();
+    } else {
+      return this._onError(new Error("Unexpected Response"), "EPROTOCOL", str3, "CONN");
+    }
+  }
+  /**
+   * Send a command to the server, append \r\n
+   *
+   * @param str String to be sent to the server
+   * @param logStr Optional string to be used for logging instead of the actual string
+   * @internal
+   */
+  _sendCommand(str3, logStr) {
+    if (this._destroyed) {
+      return;
+    }
+    const socket = this._socket;
+    if (socket.destroyed) {
+      return this.close();
+    }
+    if (this.options.debug || this.options.transactionLog) {
+      this.logger.debug({
+        tnx: "client"
+      }, (logStr || str3 || "").toString().replace(/\r?\n$/, ""));
+    }
+    socket.write(Buffer.from(str3 + "\r\n", "utf-8"));
+  }
+  /**
+   * Initiates a new message by submitting envelope data, starting with
+   * MAIL FROM: command
+   *
+   * @param envelope Envelope object in the form of
+   *        {from:'...', to:['...']}
+   *        or
+   *        {from:{address:'...',name:'...'}, to:[address:'...',name:'...']}
+   * @param callback Callback to run once the envelope is processed
+   * @internal
+   */
+  _setEnvelope(envelope, callback) {
+    const args = [];
+    let useSmtpUtf8 = false;
+    this._envelope = envelope || {};
+    this._envelope.from = (this._envelope.from && this._envelope.from.address || this._envelope.from || "").toString().trim();
+    this._envelope.to = [].concat(this._envelope.to || []).map((to) => (to && to.address || to || "").toString().trim());
+    if (!this._envelope.to.length) {
+      return callback(this._formatError("No recipients defined", "EENVELOPE", false, "API"));
+    }
+    if (this._envelope.from && /[\r\n<>]/.test(this._envelope.from)) {
+      return callback(this._formatError("Invalid sender " + JSON.stringify(this._envelope.from), "EENVELOPE", false, "API"));
+    }
+    if (/[\x80-\uFFFF]/.test(this._envelope.from)) {
+      useSmtpUtf8 = true;
+    }
+    for (let i = 0, len = this._envelope.to.length; i < len; i++) {
+      if (!this._envelope.to[i] || /[\r\n<>]/.test(this._envelope.to[i])) {
+        return callback(this._formatError("Invalid recipient " + JSON.stringify(this._envelope.to[i]), "EENVELOPE", false, "API"));
+      }
+      if (/[\x80-\uFFFF]/.test(this._envelope.to[i])) {
+        useSmtpUtf8 = true;
+      }
+    }
+    this._envelope.rcptQueue = [].concat(this._envelope.to || []);
+    this._envelope.rejected = [];
+    this._envelope.rejectedErrors = [];
+    this._envelope.accepted = [];
+    if (this._envelope.dsn) {
+      try {
+        this._envelope.dsn = this._setDsnEnvelope(this._envelope.dsn);
+      } catch (err2) {
+        return callback(this._formatError("Invalid DSN " + err2.message, "EENVELOPE", false, "API"));
+      }
+    }
+    if (this._envelope.requireTLSExtensionEnabled) {
+      if (!this.secure) {
+        return callback(this._formatError("REQUIRETLS can only be used over TLS connections (RFC 8689)", "EREQUIRETLS", false, "MAIL FROM"));
+      }
+      if (!this._supportedExtensions.includes("REQUIRETLS")) {
+        return callback(this._formatError("Server does not support REQUIRETLS extension (RFC 8689)", "EREQUIRETLS", false, "MAIL FROM"));
+      }
+    }
+    this._envelope.pipelined = this._supportedExtensions.includes("PIPELINING");
+    this._responseActions.push((str3) => {
+      this._actionMAIL(str3, callback);
+    });
+    if (useSmtpUtf8 && this._supportedExtensions.includes("SMTPUTF8")) {
+      args.push("SMTPUTF8");
+      this._usingSmtpUtf8 = true;
+    }
+    if (this._envelope.use8BitMime && this._supportedExtensions.includes("8BITMIME")) {
+      args.push("BODY=8BITMIME");
+      this._using8BitMime = true;
+    }
+    if (this._envelope.size && this._supportedExtensions.includes("SIZE")) {
+      const sizeValue = Number(this._envelope.size) || 0;
+      if (sizeValue > 0) {
+        args.push("SIZE=" + sizeValue);
+      }
+    }
+    if (this._envelope.dsn && this._supportedExtensions.includes("DSN")) {
+      if (this._envelope.dsn.ret) {
+        args.push("RET=" + encodeXText(this._envelope.dsn.ret));
+      }
+      if (this._envelope.dsn.envid) {
+        args.push("ENVID=" + encodeXText(this._envelope.dsn.envid));
+      }
+    }
+    if (this._envelope.requireTLSExtensionEnabled) {
+      args.push("REQUIRETLS");
+    }
+    const mailFrom = "MAIL FROM:<" + this._envelope.from + ">" + (args.length ? " " + args.join(" ") : "");
+    this._recipientQueue = [];
+    if (!this._envelope.pipelined) {
+      this._sendCommand(mailFrom);
+      return;
+    }
+    const socket = this._socket;
+    socket.cork();
+    this._sendCommand(mailFrom);
+    while (this._envelope.rcptQueue.length) {
+      this._sendRcpt(this._envelope.rcptQueue.shift(), callback);
+    }
+    this._responseActions.push((str3) => {
+      this._actionDATA(str3, callback);
+    });
+    this._sendCommand("DATA");
+    socket.uncork();
+  }
+  /**
+   * Sends RCPT TO for a recipient and queues the handler for the reply
+   *
+   * @param recipient Recipient address
+   * @param callback Callback to run once the envelope is processed
+   * @internal
+   */
+  _sendRcpt(recipient, callback) {
+    this._recipientQueue.push(recipient);
+    this._responseActions.push((str3) => {
+      this._actionRCPT(str3, callback);
+    });
+    this._sendCommand("RCPT TO:<" + recipient + ">" + this._getDsnRcptToArgs());
+  }
+  /** @internal */
+  _setDsnEnvelope(params) {
+    let ret = (params.ret || params.return || "").toString().toUpperCase() || null;
+    if (ret) {
+      switch (ret) {
+        case "HDRS":
+        case "HEADERS":
+          ret = "HDRS";
+          break;
+        case "FULL":
+        case "BODY":
+          ret = "FULL";
+          break;
+      }
+    }
+    if (ret && !["FULL", "HDRS"].includes(ret)) {
+      throw new Error("ret: " + JSON.stringify(ret));
+    }
+    const envid = (params.envid || params.id || "").toString() || null;
+    let notify = params.notify || null;
+    if (notify) {
+      if (typeof notify === "string") {
+        notify = notify.split(",");
+      }
+      notify = notify.map((n) => n.trim().toUpperCase());
+      const validNotify = ["NEVER", "SUCCESS", "FAILURE", "DELAY"];
+      const invalidNotify = notify.filter((n) => !validNotify.includes(n));
+      if (invalidNotify.length || notify.length > 1 && notify.includes("NEVER")) {
+        throw new Error("notify: " + JSON.stringify(notify.join(",")));
+      }
+      notify = notify.join(",");
+    }
+    let orcpt = (params.recipient || params.orcpt || "").toString() || null;
+    if (orcpt && orcpt.indexOf(";") < 0) {
+      orcpt = "rfc822;" + orcpt;
+    }
+    return {
+      ret,
+      envid,
+      notify,
+      orcpt
+    };
+  }
+  /** @internal */
+  _getDsnRcptToArgs() {
+    const envelope = this._envelope;
+    const args = [];
+    if (envelope.dsn && this._supportedExtensions.includes("DSN")) {
+      if (envelope.dsn.notify) {
+        args.push("NOTIFY=" + encodeXText(envelope.dsn.notify));
+      }
+      if (envelope.dsn.orcpt) {
+        args.push("ORCPT=" + encodeXText(envelope.dsn.orcpt));
+      }
+    }
+    return args.length ? " " + args.join(" ") : "";
+  }
+  /** @internal */
+  _createSendStream(callback) {
+    const envelope = this._envelope;
+    const dataStream = new DataStream();
+    if (this.options.lmtp) {
+      envelope.accepted.forEach((recipient, i) => {
+        const final = i === envelope.accepted.length - 1;
+        this._responseActions.push((str3) => {
+          this._actionLMTPStream(recipient, final, str3, callback);
+        });
+      });
+    } else {
+      this._responseActions.push((str3) => {
+        this._actionSMTPStream(str3, callback);
+      });
+    }
+    this._currentDataStream = dataStream;
+    dataStream.pipe(this._socket, {
+      end: false
+    });
+    if (this.options.debug) {
+      const logStream = new PassThrough4();
+      logStream.on("readable", () => {
+        let chunk;
+        while (chunk = logStream.read()) {
+          this.logger.debug({
+            tnx: "message"
+          }, chunk.toString("binary").replace(/\r?\n$/, ""));
+        }
+      });
+      dataStream.pipe(logStream);
+    }
+    dataStream.once("end", () => {
+      if (this._currentDataStream === dataStream) {
+        this._currentDataStream = false;
+      }
+      this.logger.info({
+        tnx: "message",
+        inByteCount: dataStream.inByteCount,
+        outByteCount: dataStream.outByteCount
+      }, "<%s bytes encoded mime message (source size %s bytes)>", dataStream.outByteCount, dataStream.inByteCount);
+    });
+    return dataStream;
+  }
+  /** ACTIONS **/
+  /**
+   * Will be run after the connection is created and the server sends
+   * a greeting. If the incoming message starts with 220 initiate
+   * SMTP session by sending EHLO command
+   *
+   * @param str Message from the server
+   * @internal
+   */
+  _actionGreeting(str3) {
+    this._clearPhase();
+    if (str3.substr(0, 3) !== "220") {
+      this._onError(new Error("Invalid greeting. response=" + str3), "EPROTOCOL", str3, "CONN");
+      return;
+    }
+    if (this.options.lmtp) {
+      this._responseActions.push(this._actionLHLO);
+      this._sendCommand("LHLO " + this.name);
+    } else {
+      this._responseActions.push(this._actionEHLO);
+      this._sendCommand("EHLO " + this.name);
+    }
+  }
+  /**
+   * Handles server response for LHLO command. If it yielded in
+   * error, emit 'error', otherwise treat this as an EHLO response
+   *
+   * @param str Message from the server
+   * @internal
+   */
+  _actionLHLO(str3) {
+    if (str3.charAt(0) !== "2") {
+      this._onError(new Error("Invalid LHLO. response=" + str3), "EPROTOCOL", str3, "LHLO");
+      return;
+    }
+    this._actionEHLO(str3);
+  }
+  /**
+   * Handles server response for EHLO command. If it yielded in
+   * error, try HELO instead, otherwise initiate TLS negotiation
+   * if STARTTLS is supported by the server or move into the
+   * authentication phase.
+   *
+   * @param str Message from the server
+   * @internal
+   */
+  _actionEHLO(str3) {
+    if (str3.substr(0, 3) === "421") {
+      this._onError(new Error("Server terminates connection. response=" + str3), "ECONNECTION", str3, "EHLO");
+      return;
+    }
+    if (str3.charAt(0) !== "2") {
+      if (this.options.requireTLS) {
+        this._onError(new Error("EHLO failed but HELO does not support required STARTTLS. response=" + str3), "ECONNECTION", str3, "EHLO");
+        return;
+      }
+      this._responseActions.push(this._actionHELO);
+      this._sendCommand("HELO " + this.name);
+      return;
+    }
+    if (!this.secure && !this.options.ignoreTLS && (/[ -]STARTTLS\b/im.test(str3) || this.options.requireTLS)) {
+      this._plaintextEhlo = str3;
+      this._sendCommand("STARTTLS");
+      this._responseActions.push(this._actionSTARTTLS);
+      return;
+    }
+    this._parseEhloExtensions(str3);
+    this.emit("connect");
+  }
+  /**
+   * Reads the extensions and the authentication mechanisms out of an EHLO response
+   *
+   * @param str EHLO response from the server
+   * @internal
+   */
+  _parseEhloExtensions(str3) {
+    let match;
+    this._ehloLines = str3.split(/\r?\n/).map((line) => line.replace(/^\d+[ -]/, "").trim()).filter((line) => line).slice(1);
+    if (/[ -]SMTPUTF8\b/im.test(str3)) {
+      this._supportedExtensions.push("SMTPUTF8");
+    }
+    if (/[ -]DSN\b/im.test(str3)) {
+      this._supportedExtensions.push("DSN");
+    }
+    if (/[ -]8BITMIME\b/im.test(str3)) {
+      this._supportedExtensions.push("8BITMIME");
+    }
+    if (/[ -]REQUIRETLS\b/im.test(str3)) {
+      this._supportedExtensions.push("REQUIRETLS");
+    }
+    if (/[ -]PIPELINING\b/im.test(str3)) {
+      this._supportedExtensions.push("PIPELINING");
+    }
+    if (/[ -]AUTH\b/i.test(str3)) {
+      this.allowsAuth = true;
+    }
+    const authMechanisms = /* @__PURE__ */ new Set();
+    for (const line of this._ehloLines) {
+      const authMatch = /^AUTH[\s=](.*)/i.exec(line);
+      if (authMatch) {
+        for (const mechanism of authMatch[1].split(/[\s=]+/)) {
+          authMechanisms.add(mechanism.toUpperCase());
+        }
+      }
+    }
+    for (const mechanism of ["PLAIN", "LOGIN", "CRAM-MD5", "XOAUTH2"]) {
+      if (authMechanisms.has(mechanism)) {
+        this._supportedAuth.push(mechanism);
+      }
+    }
+    if (match = str3.match(/[ -]SIZE(?:[ \t]+(\d+))?/im)) {
+      this._supportedExtensions.push("SIZE");
+      this._maxAllowedSize = Number(match[1]) || 0;
+    }
+  }
+  /**
+   * Handles server response for HELO command. If it yielded in
+   * error, emit 'error', otherwise move into the authentication phase.
+   *
+   * @param str Message from the server
+   * @internal
+   */
+  _actionHELO(str3) {
+    if (str3.charAt(0) !== "2") {
+      this._onError(new Error("Invalid HELO. response=" + str3), "EPROTOCOL", str3, "HELO");
+      return;
+    }
+    this.allowsAuth = true;
+    this.emit("connect");
+  }
+  /**
+   * Handles server response for STARTTLS command. If there's an error
+   * try HELO instead, otherwise initiate TLS upgrade. If the upgrade
+   * succeedes restart the EHLO
+   *
+   * @param str Message from the server
+   * @internal
+   */
+  _actionSTARTTLS(str3) {
+    if (str3.charAt(0) !== "2") {
+      if (this.options.opportunisticTLS) {
+        this.logger.info({
+          tnx: "smtp"
+        }, "Failed STARTTLS upgrade, continuing unencrypted");
+        if (this._plaintextEhlo) {
+          this._parseEhloExtensions(this._plaintextEhlo);
+          this._plaintextEhlo = false;
+          this.allowsAuth = false;
+          this._supportedAuth = [];
+        }
+        this.emit("connect");
+        return;
+      }
+      this._onError(new Error("Error upgrading connection with STARTTLS"), "ETLS", str3, "STARTTLS");
+      return;
+    }
+    this._upgradeConnection((err2, secured) => {
+      if (err2) {
+        this._onError(new Error("Error initiating TLS - " + (err2.message || err2)), "ETLS", false, "STARTTLS");
+        return;
+      }
+      this.logger.info({
+        tnx: "smtp"
+      }, "Connection upgraded with STARTTLS");
+      if (secured) {
+        if (this.options.lmtp) {
+          this._responseActions.push(this._actionLHLO);
+          this._sendCommand("LHLO " + this.name);
+        } else {
+          this._responseActions.push(this._actionEHLO);
+          this._sendCommand("EHLO " + this.name);
+        }
+      } else {
+        this.emit("connect");
+      }
+    });
+  }
+  /**
+   * Handle the response for AUTH LOGIN command. We are expecting
+   * '334 VXNlcm5hbWU6' (base64 for 'Username:'). Data to be sent as
+   * response needs to be base64 encoded username. We do not need
+   * exact match but settle with 334 response in general as some
+   * hosts invalidly use a longer message than VXNlcm5hbWU6
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the authentication sequence completes
+   * @internal
+   */
+  _actionAUTH_LOGIN_USER(str3, callback) {
+    if (!/^334[ -]/.test(str3)) {
+      callback(this._formatError('Invalid login sequence while waiting for "334 VXNlcm5hbWU6"', "EAUTH", str3, "AUTH LOGIN"));
+      return;
+    }
+    this._responseActions.push((str4) => {
+      this._actionAUTH_LOGIN_PASS(str4, callback);
+    });
+    this._sendCommand(Buffer.from(this._auth.credentials.user + "", "utf-8").toString("base64"));
+  }
+  /**
+   * Handle the response for AUTH CRAM-MD5 command. We are expecting
+   * '334 <challenge string>'. Data to be sent as response needs to be
+   * base64 decoded challenge string, MD5 hashed using the password as
+   * a HMAC key, prefixed by the username and a space, and finally all
+   * base64 encoded again.
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the authentication sequence completes
+   * @internal
+   */
+  _actionAUTH_CRAM_MD5(str3, callback) {
+    const challengeMatch = str3.match(/^334\s+(.+)$/);
+    if (!challengeMatch) {
+      return callback(this._formatError("Invalid login sequence while waiting for server challenge string", "EAUTH", str3, "AUTH CRAM-MD5"));
+    }
+    const base64decoded = Buffer.from(challengeMatch[1], "base64").toString("ascii");
+    const hmacMD5 = crypto6.createHmac("md5", this._auth.credentials.pass);
+    hmacMD5.update(base64decoded);
+    const prepended = this._auth.credentials.user + " " + hmacMD5.digest("hex");
+    this._responseActions.push((str4) => {
+      this._actionAUTH_CRAM_MD5_PASS(str4, callback);
+    });
+    this._sendCommand(
+      Buffer.from(prepended).toString("base64"),
+      // hidden hash for logs
+      Buffer.from(this._auth.credentials.user + " /* secret */").toString("base64")
+    );
+  }
+  /**
+   * Handles the response to CRAM-MD5 authentication, if there's no error,
+   * the user can be considered logged in. Start waiting for a message to send
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the authentication sequence completes
+   * @internal
+   */
+  _actionAUTH_CRAM_MD5_PASS(str3, callback) {
+    if (!str3.match(/^235\s+/)) {
+      return callback(this._formatError('Invalid login sequence while waiting for "235"', "EAUTH", str3, "AUTH CRAM-MD5"));
+    }
+    this.logger.info({
+      tnx: "smtp",
+      username: this._auth.user,
+      action: "authenticated",
+      method: this._authMethod
+    }, "User %s authenticated", JSON.stringify(this._auth.user));
+    this.authenticated = true;
+    callback(null, true);
+  }
+  /**
+   * Handle the response for AUTH LOGIN command. We are expecting
+   * '334 UGFzc3dvcmQ6' (base64 for 'Password:'). Data to be sent as
+   * response needs to be base64 encoded password.
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the authentication sequence completes
+   * @internal
+   */
+  _actionAUTH_LOGIN_PASS(str3, callback) {
+    if (!/^334[ -]/.test(str3)) {
+      return callback(this._formatError('Invalid login sequence while waiting for "334 UGFzc3dvcmQ6"', "EAUTH", str3, "AUTH LOGIN"));
+    }
+    this._responseActions.push((str4) => {
+      this._actionAUTHComplete(str4, callback);
+    });
+    this._sendCommand(
+      Buffer.from((this._auth.credentials.pass || "").toString(), "utf-8").toString("base64"),
+      // Hidden pass for logs
+      Buffer.from("/* secret */", "utf-8").toString("base64")
+    );
+  }
+  /**
+   * Handles the response for authentication, if there's no error,
+   * the user can be considered logged in. Start waiting for a message to send
+   *
+   * @param str Message from the server
+   * @param isRetry True if this is a retry after a failed login, or the callback itself
+   * @param [callback] Callback to run once the authentication sequence completes
+   * @internal
+   */
+  _actionAUTHComplete(str3, isRetry, callback) {
+    if (!callback && typeof isRetry === "function") {
+      callback = isRetry;
+      isRetry = false;
+    }
+    if (str3.substr(0, 3) === "334") {
+      this._responseActions.push((str4) => {
+        if (isRetry || this._authMethod !== "XOAUTH2") {
+          this._actionAUTHComplete(str4, true, callback);
+        } else {
+          setImmediate(() => this._handleXOauth2Token(true, callback));
+        }
+      });
+      this._sendCommand("");
+      return;
+    }
+    if (str3.charAt(0) !== "2") {
+      this.logger.info({
+        tnx: "smtp",
+        username: this._auth.user,
+        action: "authfail",
+        method: this._authMethod
+      }, "User %s failed to authenticate", JSON.stringify(this._auth.user));
+      return callback(this._formatError("Invalid login", "EAUTH", str3, "AUTH " + this._authMethod));
+    }
+    this.logger.info({
+      tnx: "smtp",
+      username: this._auth.user,
+      action: "authenticated",
+      method: this._authMethod
+    }, "User %s authenticated", JSON.stringify(this._auth.user));
+    this.authenticated = true;
+    callback(null, true);
+  }
+  /**
+   * Handle response for a MAIL FROM: command
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the envelope is processed
+   * @internal
+   */
+  _actionMAIL(str3, callback) {
+    const envelope = this._envelope;
+    if (Number(str3.charAt(0)) !== 2) {
+      const message = this._usingSmtpUtf8 && /^550 /.test(str3) && /[\x80-\uFFFF]/.test(envelope.from) ? "Internationalized mailbox name not allowed" : "Mail command failed";
+      envelope.mailError = this._formatError(message, "EENVELOPE", str3, "MAIL FROM");
+    }
+    this._advanceEnvelope(str3, callback);
+  }
+  /**
+   * Handle response for a RCPT TO: command
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the envelope is processed
+   * @internal
+   */
+  _actionRCPT(str3, callback) {
+    const envelope = this._envelope;
+    let err2;
+    const curRecipient = this._recipientQueue.shift();
+    if (Number(str3.charAt(0)) !== 2) {
+      const message = this._usingSmtpUtf8 && /^553 /.test(str3) && /[\x80-\uFFFF]/.test(curRecipient) ? "Internationalized mailbox name not allowed" : "Recipient command failed";
+      envelope.rejected.push(curRecipient);
+      err2 = this._formatError(message, "EENVELOPE", str3, "RCPT TO");
+      err2.recipient = curRecipient;
+      envelope.rejectedErrors.push(err2);
+    } else {
+      envelope.accepted.push(curRecipient);
+    }
+    this._advanceEnvelope(str3, callback);
+  }
+  /**
+   * Moves the envelope on after a reply to MAIL FROM or RCPT TO. A pipelined envelope sent every
+   * command at once and is decided by the reply to DATA. Otherwise the commands go one at a
+   * time: the next recipient, or once every reply is in, DATA or the error that ends the message
+   *
+   * @param str The reply that was handled
+   * @param callback Callback to run once the envelope is processed
+   * @internal
+   */
+  _advanceEnvelope(str3, callback) {
+    const envelope = this._envelope;
+    if (envelope.pipelined) {
+      return;
+    }
+    if (envelope.mailError) {
+      return callback(envelope.mailError);
+    }
+    if (envelope.rcptQueue.length) {
+      return this._sendRcpt(envelope.rcptQueue.shift(), callback);
+    }
+    if (this._recipientQueue.length) {
+      return;
+    }
+    const err2 = this._envelopeError(str3);
+    if (err2) {
+      return callback(err2);
+    }
+    this._responseActions.push((str4) => {
+      this._actionDATA(str4, callback);
+    });
+    this._sendCommand("DATA");
+  }
+  /**
+   * Decides how the envelope went once every reply to MAIL FROM and RCPT TO is in. Called after
+   * the last RCPT TO reply, or with PIPELINING on the reply to the DATA command sent along
+   *
+   * @param str The reply being handled
+   * @returns The error to fail the message with, or null when DATA can go ahead
+   * @internal
+   */
+  _envelopeError(str3) {
+    const envelope = this._envelope;
+    if (envelope.mailError) {
+      return envelope.mailError;
+    }
+    if (envelope.accepted.length) {
+      return null;
+    }
+    const deferred = envelope.rejectedErrors.find((rejectedErr) => rejectedErr.responseCode && rejectedErr.responseCode < 500);
+    const lastRejected = envelope.rejectedErrors[envelope.rejectedErrors.length - 1];
+    const reply = deferred?.response ?? (envelope.pipelined && lastRejected ? lastRejected.response : str3);
+    const err2 = this._formatError("Can't send mail - all recipients were rejected", "EENVELOPE", reply, "RCPT TO");
+    err2.rejected = envelope.rejected;
+    err2.rejectedErrors = envelope.rejectedErrors;
+    return err2;
+  }
+  /**
+   * Handle response for a DATA command
+   *
+   * @param str Message from the server
+   * @param callback Callback to run once the envelope is processed
+   * @internal
+   */
+  _actionDATA(str3, callback) {
+    const envelope = this._envelope;
+    if (envelope.pipelined) {
+      const err2 = this._envelopeError(str3);
+      if (err2) {
+        if (/^3/.test(str3)) {
+          if (envelope.mailError) {
+            this.close();
+            return callback(err2);
+          }
+          this._responseActions.push(() => callback(err2));
+          this._sendCommand(".");
+          return;
+        }
+        return callback(err2);
+      }
+    }
+    if (!/^[23]/.test(str3)) {
+      return callback(this._formatError("Data command failed", "EENVELOPE", str3, "DATA"));
+    }
+    const response = {
+      accepted: envelope.accepted,
+      rejected: envelope.rejected
+    };
+    if (this._ehloLines && this._ehloLines.length) {
+      response.ehlo = this._ehloLines;
+    }
+    if (envelope.rejectedErrors.length) {
+      response.rejectedErrors = envelope.rejectedErrors;
+    }
+    callback(null, response);
+  }
+  /**
+   * Handle response for a DATA stream when using SMTP
+   * We expect a single response that defines if the sending succeeded or failed
+   *
+   * @param str Message from the server
+   * @param callback Callback to run with the final send result
+   * @internal
+   */
+  _actionSMTPStream(str3, callback) {
+    if (Number(str3.charAt(0)) !== 2) {
+      return callback(this._formatError("Message failed", "EMESSAGE", str3, "DATA"));
+    }
+    return callback(null, str3);
+  }
+  /**
+   * Handle response for a DATA stream
+   * We expect a separate response for every recipient. All recipients can either
+   * succeed or fail separately
+   *
+   * @param recipient The recipient this response applies to
+   * @param final Is this the final recipient?
+   * @param str Message from the server
+   * @param callback Callback to run with the final send result
+   * @internal
+   */
+  _actionLMTPStream(recipient, final, str3, callback) {
+    const envelope = this._envelope;
+    let err2;
+    if (Number(str3.charAt(0)) !== 2) {
+      err2 = this._formatError("Message failed for recipient " + recipient, "EMESSAGE", str3, "DATA");
+      err2.recipient = recipient;
+      envelope.rejected.push(recipient);
+      envelope.rejectedErrors.push(err2);
+      for (let i = 0, len = envelope.accepted.length; i < len; i++) {
+        if (envelope.accepted[i] === recipient) {
+          envelope.accepted.splice(i, 1);
+        }
+      }
+    }
+    if (final) {
+      return callback(null, str3);
+    }
+  }
+  /** @internal */
+  _handleXOauth2Token(isRetry, callback) {
+    this._auth.oauth2.getToken(isRetry, (err2, accessToken) => {
+      if (err2) {
+        this.logger.info({
+          tnx: "smtp",
+          username: this._auth.user,
+          action: "authfail",
+          method: this._authMethod
+        }, "User %s failed to authenticate", JSON.stringify(this._auth.user));
+        return callback(this._formatError(err2, "EAUTH", false, "AUTH XOAUTH2"));
+      }
+      this._responseActions.push((str3) => {
+        this._actionAUTHComplete(str3, isRetry, callback);
+      });
+      this._sendCommand(
+        "AUTH XOAUTH2 " + this._auth.oauth2.buildXOAuth2Token(accessToken),
+        //  Hidden for logs
+        "AUTH XOAUTH2 " + this._auth.oauth2.buildXOAuth2Token("/* secret */")
+      );
+    });
+  }
+  /**
+   *
+   * @param command
+   * @internal
+   */
+  _isDestroyedMessage(command) {
+    if (this._destroyed) {
+      return "Cannot " + command + " - smtp connection is already destroyed.";
+    }
+    if (this._socket) {
+      if (this._socket.destroyed) {
+        return "Cannot " + command + " - smtp connection socket is already destroyed.";
+      }
+      if (!this._socket.writable) {
+        return "Cannot " + command + " - smtp connection socket is already half-closed.";
+      }
+    }
+  }
+  /** @internal */
+  _getHostname() {
+    let defaultHostname;
+    try {
+      defaultHostname = os3.hostname() || "";
+    } catch (_err) {
+      defaultHostname = "localhost";
+    }
+    if (!defaultHostname || defaultHostname.indexOf(".") < 0) {
+      defaultHostname = "[127.0.0.1]";
+    }
+    if (defaultHostname.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/)) {
+      defaultHostname = "[" + defaultHostname + "]";
+    }
+    return defaultHostname;
+  }
+};
+var smtp_connection_default = SMTPConnection;
+
+// node_modules/nodemailer/dist/esm/xoauth2/index.js
+import { Stream } from "node:stream";
+import crypto7 from "node:crypto";
+var XOAuth2 = class extends Stream {
+  constructor(options, logger) {
+    super();
+    this.options = options || {};
+    this.configError = false;
+    if (options && options.serviceClient) {
+      if (!options.privateKey || !options.user) {
+        const err2 = new Error('Options "privateKey" and "user" are required for service account!');
+        err2.code = EOAUTH2;
+        this.configError = err2;
+      }
+      const serviceRequestTimeout = Math.min(Math.max(Number(this.options.serviceRequestTimeout) || 0, 0), 3600);
+      this.options.serviceRequestTimeout = serviceRequestTimeout || 5 * 60;
+    }
+    this.logger = getLogger({
+      logger
+    }, {
+      component: this.options.component || "OAuth2"
+    });
+    this.provisionCallback = typeof this.options.provisionCallback === "function" ? this.options.provisionCallback : false;
+    this.options.accessUrl = this.options.accessUrl || "https://accounts.google.com/o/oauth2/token";
+    this.options.customHeaders = this.options.customHeaders || {};
+    this.options.customParams = this.options.customParams || {};
+    this.accessToken = this.options.accessToken || false;
+    if (this.options.expires && Number(this.options.expires)) {
+      this.expires = this.options.expires;
+    } else {
+      const timeout = Math.max(Number(this.options.timeout) || 0, 0);
+      this.expires = timeout && Date.now() + timeout * 1e3 || 0;
+    }
+    this.renewing = false;
+    this.renewalQueue = [];
+  }
+  /**
+   * Returns or generates (if previous has expired) a XOAuth2 token
+   *
+   * @param renew If false then use cached access token (if available)
+   * @param callback Callback function with error object and token string
+   */
+  getToken(renew, callback) {
+    const done = callback;
+    if (this.configError) {
+      return done(this.configError);
+    }
+    if (!renew && this.accessToken && (!this.expires || this.expires > Date.now())) {
+      this.logger.debug({
+        tnx: "OAUTH2",
+        user: this.options.user,
+        action: "reuse"
+      }, "Reusing existing access token for %s", this.options.user);
+      return callback(null, this.accessToken);
+    }
+    if (!this.provisionCallback && !this.options.refreshToken && !this.options.serviceClient) {
+      if (this.accessToken) {
+        this.logger.debug({
+          tnx: "OAUTH2",
+          user: this.options.user,
+          action: "reuse"
+        }, "Reusing existing access token (no refresh capability) for %s", this.options.user);
+        return callback(null, this.accessToken);
+      }
+      this.logger.error({
+        tnx: "OAUTH2",
+        user: this.options.user,
+        action: "renew"
+      }, "Cannot renew access token for %s: No refresh mechanism available", this.options.user);
+      const err2 = new Error("Can't create new access token for user");
+      err2.code = EOAUTH2;
+      return done(err2);
+    }
+    if (this.renewing) {
+      this.renewalQueue.push({ renew, callback: done });
+      return;
+    }
+    this.renewing = true;
+    const generateCallback = (err2, accessToken) => {
+      this.renewalQueue.forEach((item) => item.callback(err2, accessToken));
+      this.renewalQueue = [];
+      this.renewing = false;
+      if (err2) {
+        this.logger.error({
+          err: err2,
+          tnx: "OAUTH2",
+          user: this.options.user,
+          action: "renew"
+        }, "Failed generating new Access Token for %s", this.options.user);
+      } else {
+        this.logger.info({
+          tnx: "OAUTH2",
+          user: this.options.user,
+          action: "renew"
+        }, "Generated new Access Token for %s", this.options.user);
+      }
+      done(err2, accessToken);
+    };
+    if (this.provisionCallback) {
+      this.provisionCallback(this.options.user, !!renew, (err2, accessToken, expires) => {
+        if (!err2 && accessToken) {
+          this.accessToken = accessToken;
+          this.expires = expires || 0;
+        }
+        generateCallback(err2, accessToken);
+      });
+    } else {
+      this.generateToken(generateCallback);
+    }
+  }
+  /**
+   * Updates token values
+   *
+   * @param accessToken New access token
+   * @param timeout Access token lifetime in seconds
+   *
+   * Emits 'token': { user: User email-address, accessToken: the new accessToken, timeout: TTL in seconds}
+   */
+  updateToken(accessToken, timeout) {
+    this.accessToken = accessToken;
+    timeout = Math.max(Number(timeout) || 0, 0);
+    this.expires = timeout && Date.now() + timeout * 1e3 || 0;
+    this.emit("token", {
+      user: this.options.user,
+      accessToken: accessToken || "",
+      expires: this.expires
+    });
+  }
+  /**
+   * Generates a new XOAuth2 token with the credentials provided at initialization
+   *
+   * @param callback Callback function with error object and token string
+   */
+  generateToken(callback) {
+    const done = callback;
+    let urlOptions;
+    let loggedUrlOptions;
+    if (this.options.serviceClient) {
+      const iat = Math.floor(Date.now() / 1e3);
+      const tokenData = {
+        iss: this.options.serviceClient,
+        scope: this.options.scope || "https://mail.google.com/",
+        sub: this.options.user,
+        aud: this.options.accessUrl,
+        iat,
+        exp: iat + this.options.serviceRequestTimeout
+      };
+      let token;
+      try {
+        token = this.jwtSignRS256(tokenData);
+      } catch (_err) {
+        const err2 = new Error("Can't generate token. Check your auth options");
+        err2.code = EOAUTH2;
+        return done(err2);
+      }
+      urlOptions = {
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: token
+      };
+      loggedUrlOptions = {
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: tokenData
+      };
+    } else {
+      if (!this.options.refreshToken) {
+        const err2 = new Error("Can't create new access token for user");
+        err2.code = EOAUTH2;
+        return done(err2);
+      }
+      urlOptions = {
+        client_id: this.options.clientId || "",
+        client_secret: this.options.clientSecret || "",
+        refresh_token: this.options.refreshToken,
+        grant_type: "refresh_token"
+      };
+      loggedUrlOptions = {
+        client_id: this.options.clientId || "",
+        client_secret: (this.options.clientSecret || "").substr(0, 6) + "...",
+        refresh_token: (this.options.refreshToken || "").substr(0, 6) + "...",
+        grant_type: "refresh_token"
+      };
+    }
+    const customParams = this.options.customParams || {};
+    Object.assign(urlOptions, customParams);
+    for (const key of Object.keys(customParams)) {
+      const param = customParams[key];
+      loggedUrlOptions[key] = (param === void 0 || param === null ? "" : String(param)).substr(0, 6) + "...";
+    }
+    this.logger.debug({
+      tnx: "OAUTH2",
+      user: this.options.user,
+      action: "generate"
+    }, "Requesting token using: %s", JSON.stringify(loggedUrlOptions));
+    this.postRequest(this.options.accessUrl, urlOptions, this.options, (error2, body) => {
+      let data;
+      if (error2) {
+        return done(error2);
+      }
+      try {
+        data = JSON.parse(body.toString());
+      } catch (E2) {
+        return done(E2);
+      }
+      if (!data || typeof data !== "object") {
+        this.logger.debug({
+          tnx: "OAUTH2",
+          user: this.options.user,
+          action: "post"
+        }, "Response: %s", (body || "").toString());
+        const err3 = new Error("Invalid authentication response");
+        err3.code = EOAUTH2;
+        return done(err3);
+      }
+      const logData = Object.assign({}, data);
+      if (logData.access_token) {
+        logData.access_token = (logData.access_token || "").toString().substr(0, 6) + "...";
+      }
+      this.logger.debug({
+        tnx: "OAUTH2",
+        user: this.options.user,
+        action: "post"
+      }, "Response: %s", JSON.stringify(logData));
+      if (data.error) {
+        let errorMessage = data.error;
+        if (data.error_description) {
+          errorMessage += ": " + data.error_description;
+        }
+        if (data.error_uri) {
+          errorMessage += " (" + data.error_uri + ")";
+        }
+        const err3 = new Error(errorMessage);
+        err3.code = EOAUTH2;
+        return done(err3);
+      }
+      if (data.access_token) {
+        this.updateToken(data.access_token, data.expires_in);
+        return callback(null, this.accessToken);
+      }
+      const err2 = new Error("No access token");
+      err2.code = EOAUTH2;
+      return done(err2);
+    });
+  }
+  /**
+   * Converts an access_token and user id into a base64 encoded XOAuth2 token
+   *
+   * @param [accessToken] Access token string
+   * @return Base64 encoded token for IMAP or SMTP login
+   */
+  buildXOAuth2Token(accessToken) {
+    const authData = ["user=" + (this.options.user || ""), "auth=Bearer " + (accessToken || this.accessToken), "", ""];
+    return Buffer.from(authData.join(""), "utf-8").toString("base64");
+  }
+  /**
+   * Custom POST request handler.
+   * This is only needed to keep paths short in Windows, usually this module
+   * is a dependency of a dependency and if it tries to require something
+   * like the request module the paths get way too long to handle for Windows.
+   * As we do only a simple POST request we do not actually require complicated
+   * logic support (no redirects, no nothing) anyway.
+   *
+   * @param url Url to POST to
+   * @param payload Payload to POST
+   * @param params Client options, the customHeaders and tls values are used for the request
+   * @param callback Callback function with (err, buff)
+   */
+  postRequest(url, payload, params, callback) {
+    let returned = false;
+    const chunks = [];
+    let chunklen = 0;
+    const fetchOptions = {
+      method: "post",
+      headers: params.customHeaders,
+      body: payload,
+      allowErrorResponse: true,
+      // unset falls back to the fetch default, a stalled token endpoint would otherwise keep
+      // `renewing` set and queue every later request
+      timeout: params.requestTimeout
+    };
+    if (/^https:/i.test(url)) {
+      fetchOptions.tls = Object.assign({ rejectUnauthorized: true }, params.tls || {});
+    }
+    const req = fetch_default(url, fetchOptions);
+    req.on("readable", () => {
+      let chunk;
+      while ((chunk = req.read()) !== null) {
+        chunks.push(chunk);
+        chunklen += chunk.length;
+      }
+    });
+    req.once("error", (err2) => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      return callback(err2);
+    });
+    req.once("end", () => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      return callback(null, Buffer.concat(chunks, chunklen));
+    });
+  }
+  /**
+   * Encodes a buffer or a string into Base64url format
+   *
+   * @param data The data to convert
+   * @return The encoded string
+   */
+  toBase64URL(data) {
+    if (typeof data === "string") {
+      data = Buffer.from(data);
+    }
+    return data.toString("base64").replace(/[=]+/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  }
+  /**
+   * Creates a JSON Web Token signed with RS256 (SHA256 + RSA)
+   *
+   * @param payload The payload to include in the generated token
+   * @return The generated and signed token
+   */
+  jwtSignRS256(payload) {
+    const signedPayload = ['{"alg":"RS256","typ":"JWT"}', JSON.stringify(payload)].map((val) => this.toBase64URL(val)).join(".");
+    const signature = crypto7.createSign("RSA-SHA256").update(signedPayload).sign(this.options.privateKey);
+    return signedPayload + "." + this.toBase64URL(signature);
+  }
+};
+var xoauth2_default = XOAuth2;
+
+// node_modules/nodemailer/dist/esm/smtp-pool/pool-resource.js
+import { EventEmitter as EventEmitter3 } from "node:events";
+var PoolResource = class extends EventEmitter3 {
+  constructor(pool) {
+    super();
+    this.pool = pool;
+    this.options = pool.options;
+    this.logger = this.pool.logger;
+    if (this.options.auth) {
+      switch ((this.options.auth.type || "").toString().toUpperCase()) {
+        case "OAUTH2": {
+          const oauth2 = new xoauth2_default(this.options.auth, this.logger);
+          oauth2.provisionCallback = this.pool.mailer && this.pool.mailer.get("oauth2_provision_cb") || oauth2.provisionCallback;
+          this.auth = {
+            type: "OAUTH2",
+            user: this.options.auth.user,
+            oauth2,
+            method: "XOAUTH2"
+          };
+          oauth2.on("token", (token) => this.pool.mailer.emit("token", token));
+          oauth2.on("error", (err2) => this._fail(err2));
+          break;
+        }
+        default:
+          if (!this.options.auth.user && !this.options.auth.pass) {
+            break;
+          }
+          this.auth = {
+            type: (this.options.auth.type || "").toString().toUpperCase() || "LOGIN",
+            user: this.options.auth.user,
+            credentials: {
+              user: this.options.auth.user || "",
+              pass: this.options.auth.pass,
+              options: this.options.auth.options
+            },
+            method: (this.options.auth.method || "").trim().toUpperCase() || this.options.authMethod || false
+          };
+      }
+    }
+    this._connection = false;
+    this._connected = false;
+    this.messages = 0;
+    this.available = true;
+    this._failed = false;
+    this._sending = false;
+    this._idleTimer = false;
+  }
+  /**
+   * Emits 'error' for the first failure only. A dead resource can report the same failure more
+   * than once (the connection error, then the send callback), the pool handles it once
+   * @internal
+   */
+  _fail(err2) {
+    if (this._failed) {
+      return;
+    }
+    this._failed = true;
+    this.emit("error", err2);
+  }
+  /**
+   * Initiates a connection to the SMTP server
+   *
+   * @param callback Callback function to run once the connection is established or failed
+   */
+  connect(callback) {
+    const connectStartedAt = Date.now();
+    this.pool.getSocket(Object.assign({}, this.options, { connectStartedAt }), (err2, socketOptions) => {
+      if (err2) {
+        this._fail(err2);
+        return callback(err2);
+      }
+      let returned = false;
+      let options = this.options;
+      if (socketOptions && socketOptions.connection) {
+        this.logger.info({
+          tnx: "proxy",
+          remoteAddress: socketOptions.connection.remoteAddress,
+          remotePort: socketOptions.connection.remotePort,
+          destHost: options.host || "",
+          destPort: options.port || "",
+          action: "connected"
+        }, "Using proxied socket from %s:%s to %s:%s", socketOptions.connection.remoteAddress, socketOptions.connection.remotePort, options.host || "", options.port || "");
+        options = Object.assign(assign(false, options), socketOptions);
+      }
+      this.connection = new smtp_connection_default(options);
+      this.connection._connectStartedAt = connectStartedAt;
+      this.connection.on("error", (err3) => {
+        if (this._sending) {
+          return;
+        }
+        if (this._connected && isTransientError(err3)) {
+          this.logger.info({
+            tnx: "pool",
+            cid: this.id
+          }, "Connection #%s was closed by the server: %s", this.id, err3.message);
+          return;
+        }
+        this._fail(err3);
+        if (returned) {
+          return;
+        }
+        returned = true;
+        return callback(err3);
+      });
+      this.connection.once("end", () => {
+        this.close();
+        returned = true;
+      });
+      this.connection.connect((err3) => {
+        if (returned) {
+          return;
+        }
+        if (err3) {
+          returned = true;
+          return;
+        }
+        if (this.auth && (this.connection.allowsAuth || options.forceAuth)) {
+          this.connection.login(this.auth, (err4) => {
+            if (returned) {
+              return;
+            }
+            returned = true;
+            if (err4) {
+              this.connection.close();
+              this._fail(err4);
+              return callback(err4);
+            }
+            this._connected = true;
+            callback(null, true);
+          });
+        } else {
+          returned = true;
+          this._connected = true;
+          return callback(null, true);
+        }
+      });
+    });
+  }
+  /**
+   * Sends an e-mail to be sent using the selected settings
+   *
+   * @param mail Mail object
+   * @param callback Callback function
+   */
+  send(mail, callback) {
+    if (!this._connected) {
+      return this.connect((err2) => {
+        if (err2) {
+          return callback(err2);
+        }
+        return this.send(mail, callback);
+      });
+    }
+    const envelope = mail.message.getEnvelope();
+    const messageId = mail.message.messageId();
+    const recipients = [].concat(envelope.to || []);
+    if (recipients.length > 3) {
+      recipients.push("...and " + recipients.splice(2).length + " more");
+    }
+    this.logger.info({
+      tnx: "send",
+      messageId,
+      cid: this.id
+    }, "Sending message %s using #%s to <%s>", messageId, this.id, recipients.join(", "));
+    if (mail.data.dsn) {
+      envelope.dsn = mail.data.dsn;
+    }
+    if (mail.data.requireTLSExtensionEnabled) {
+      envelope.requireTLSExtensionEnabled = mail.data.requireTLSExtensionEnabled;
+    }
+    this._sending = true;
+    const reused = this.messages > 0;
+    const messageStream = mail.message.createReadStream();
+    this.connection.send(envelope, messageStream, (err2, info) => {
+      this._sending = false;
+      this.messages++;
+      if (err2) {
+        if (reused && messageStream.readableDidRead === false && isTransientError(err2)) {
+          this.logger.info({
+            tnx: "pool",
+            cid: this.id,
+            messageId
+          }, "Connection #%s was closed by the server before message %s was sent: %s", this.id, messageId, err2.message);
+          this.connection.close();
+          return;
+        }
+        if ((err2.code === EENVELOPE || err2.code === EMESSAGE) && err2.responseCode !== 421 && !this.connection._destroyed) {
+          this.connection.reset((resetErr) => {
+            if (resetErr) {
+              this.connection.close();
+              return;
+            }
+            this._release();
+          });
+          return callback(err2);
+        }
+        this.connection.close();
+        this._fail(err2);
+        return callback(err2);
+      }
+      info.envelope = {
+        from: envelope.from,
+        to: envelope.to
+      };
+      info.messageId = messageId;
+      setImmediate(() => this._release());
+      callback(null, info);
+    });
+  }
+  /**
+   * Makes the connection available for the next message, or closes it once it has sent
+   * maxMessages messages
+   *
+   * @internal
+   */
+  _release() {
+    if (this.messages >= this.options.maxMessages) {
+      const err2 = new Error("Resource exhausted");
+      err2.code = EMAXLIMIT;
+      this.connection.close();
+      this._fail(err2);
+      return;
+    }
+    this.pool._checkRateLimit(() => {
+      this.available = true;
+      this._startIdleTimer();
+      this.emit("available");
+    });
+  }
+  /** @internal */
+  _startIdleTimer() {
+    if (!this.options.idleTimeout || this.options.idleTimeout < 0) {
+      return;
+    }
+    if (this._idleTimer && typeof this._idleTimer.refresh === "function") {
+      this._idleTimer.refresh();
+      return;
+    }
+    clearTimeout(this._idleTimer);
+    this._idleTimer = setTimeout(() => {
+      if (!this.available) {
+        return;
+      }
+      this.logger.debug({
+        tnx: "pool",
+        cid: this.id
+      }, "Closing connection #%s after it was idle for %sms", this.id, this.options.idleTimeout);
+      this.available = false;
+      this.connection.quit();
+    }, this.options.idleTimeout);
+    if (typeof this._idleTimer.unref === "function") {
+      this._idleTimer.unref();
+    }
+  }
+  /** @internal */
+  _stopIdleTimer() {
+    clearTimeout(this._idleTimer);
+    this._idleTimer = false;
+  }
+  /**
+   * Closes the connection
+   */
+  close() {
+    this._connected = false;
+    this._stopIdleTimer();
+    if (this.auth && this.auth.oauth2) {
+      this.auth.oauth2.removeAllListeners();
+    }
+    if (this.connection) {
+      this.connection.close();
+    }
+    this.emit("close");
+  }
+};
+
+// node_modules/nodemailer/dist/esm/well-known/services.js
+var services = {
+  "126": {
+    "description": "126 Mail (NetEase)",
+    "host": "smtp.126.com",
+    "port": 465,
+    "secure": true
+  },
+  "163": {
+    "description": "163 Mail (NetEase)",
+    "host": "smtp.163.com",
+    "port": 465,
+    "secure": true
+  },
+  "1und1": {
+    "description": "1&1 Mail (German hosting provider)",
+    "host": "smtp.1und1.de",
+    "port": 465,
+    "secure": true,
+    "authMethod": "LOGIN"
+  },
+  "Aliyun": {
+    "description": "Alibaba Cloud Mail",
+    "domains": [
+      "aliyun.com"
+    ],
+    "host": "smtp.aliyun.com",
+    "port": 465,
+    "secure": true
+  },
+  "AliyunQiye": {
+    "description": "Alibaba Cloud Enterprise Mail",
+    "host": "smtp.qiye.aliyun.com",
+    "port": 465,
+    "secure": true
+  },
+  "AOL": {
+    "description": "AOL Mail",
+    "domains": [
+      "aol.com"
+    ],
+    "host": "smtp.aol.com",
+    "port": 587
+  },
+  "Aruba": {
+    "description": "Aruba PEC (Italian email provider)",
+    "domains": [
+      "aruba.it",
+      "pec.aruba.it"
+    ],
+    "aliases": [
+      "Aruba PEC"
+    ],
+    "host": "smtps.aruba.it",
+    "port": 465,
+    "secure": true,
+    "authMethod": "LOGIN"
+  },
+  "Bluewin": {
+    "description": "Bluewin (Swiss email provider)",
+    "host": "smtpauths.bluewin.ch",
+    "domains": [
+      "bluewin.ch"
+    ],
+    "port": 465
+  },
+  "BOL": {
+    "description": "BOL Mail (Brazilian provider)",
+    "domains": [
+      "bol.com.br"
+    ],
+    "host": "smtp.bol.com.br",
+    "port": 587,
+    "requireTLS": true
+  },
+  "DebugMail": {
+    "description": "DebugMail (email testing service)",
+    "host": "debugmail.io",
+    "port": 25
+  },
+  "Disroot": {
+    "description": "Disroot (privacy-focused provider)",
+    "domains": [
+      "disroot.org"
+    ],
+    "host": "disroot.org",
+    "port": 587,
+    "secure": false,
+    "authMethod": "LOGIN"
+  },
+  "DynectEmail": {
+    "description": "Dyn Email Delivery",
+    "aliases": [
+      "Dynect"
+    ],
+    "host": "smtp.dynect.net",
+    "port": 25
+  },
+  "ElasticEmail": {
+    "description": "Elastic Email",
+    "aliases": [
+      "Elastic Email"
+    ],
+    "host": "smtp.elasticemail.com",
+    "port": 465,
+    "secure": true
+  },
+  "Ethereal": {
+    "description": "Ethereal Email (email testing service)",
+    "aliases": [
+      "ethereal.email"
+    ],
+    "host": "smtp.ethereal.email",
+    "port": 587
+  },
+  "FastMail": {
+    "description": "FastMail",
+    "domains": [
+      "fastmail.com",
+      "fastmail.fm"
+    ],
+    "host": "smtp.fastmail.com",
+    "port": 465,
+    "secure": true
+  },
+  "Feishu Mail": {
+    "description": "Feishu Mail (Lark)",
+    "aliases": [
+      "Feishu",
+      "FeishuMail"
+    ],
+    "domains": [
+      "www.feishu.cn"
+    ],
+    "host": "smtp.feishu.cn",
+    "port": 465,
+    "secure": true
+  },
+  "Forward Email": {
+    "description": "Forward Email (email forwarding service)",
+    "aliases": [
+      "FE",
+      "ForwardEmail"
+    ],
+    "domains": [
+      "forwardemail.net"
+    ],
+    "host": "smtp.forwardemail.net",
+    "port": 465,
+    "secure": true
+  },
+  "GandiMail": {
+    "description": "Gandi Mail",
+    "aliases": [
+      "Gandi",
+      "Gandi Mail"
+    ],
+    "host": "mail.gandi.net",
+    "port": 587
+  },
+  "Gmail": {
+    "description": "Gmail",
+    "aliases": [
+      "Google Mail"
+    ],
+    "domains": [
+      "gmail.com",
+      "googlemail.com"
+    ],
+    "host": "smtp.gmail.com",
+    "port": 465,
+    "secure": true
+  },
+  "GmailWorkspace": {
+    "description": "Gmail Workspace",
+    "aliases": [
+      "Google Workspace Mail"
+    ],
+    "host": "smtp-relay.gmail.com",
+    "port": 465,
+    "secure": true
+  },
+  "GMX": {
+    "description": "GMX Mail",
+    "domains": [
+      "gmx.com",
+      "gmx.net",
+      "gmx.de"
+    ],
+    "host": "mail.gmx.com",
+    "port": 587
+  },
+  "Godaddy": {
+    "description": "GoDaddy Email (US)",
+    "host": "smtpout.secureserver.net",
+    "port": 25
+  },
+  "GodaddyAsia": {
+    "description": "GoDaddy Email (Asia)",
+    "host": "smtp.asia.secureserver.net",
+    "port": 25
+  },
+  "GodaddyEurope": {
+    "description": "GoDaddy Email (Europe)",
+    "host": "smtp.europe.secureserver.net",
+    "port": 25
+  },
+  "Groundmail": {
+    "description": "Groundmail",
+    "host": "smtp.groundmail.dev",
+    "port": 587,
+    "secure": false,
+    "requireTLS": true
+  },
+  "hot.ee": {
+    "description": "Hot.ee (Estonian email provider)",
+    "host": "mail.hot.ee"
+  },
+  "Hotmail": {
+    "description": "Outlook.com / Hotmail",
+    "aliases": [
+      "Outlook",
+      "Outlook.com",
+      "Hotmail.com"
+    ],
+    "domains": [
+      "hotmail.com",
+      "outlook.com"
+    ],
+    "host": "smtp-mail.outlook.com",
+    "port": 587
+  },
+  "iCloud": {
+    "description": "iCloud Mail",
+    "aliases": [
+      "Me",
+      "Mac"
+    ],
+    "domains": [
+      "icloud.com",
+      "me.com",
+      "mac.com"
+    ],
+    "host": "smtp.mail.me.com",
+    "port": 587
+  },
+  "Infomaniak": {
+    "description": "Infomaniak Mail (Swiss hosting provider)",
+    "host": "mail.infomaniak.com",
+    "domains": [
+      "ik.me",
+      "ikmail.com",
+      "etik.com"
+    ],
+    "port": 587
+  },
+  "KolabNow": {
+    "description": "KolabNow (secure email service)",
+    "domains": [
+      "kolabnow.com"
+    ],
+    "aliases": [
+      "Kolab"
+    ],
+    "host": "smtp.kolabnow.com",
+    "port": 465,
+    "secure": true,
+    "authMethod": "LOGIN"
+  },
+  "Loopia": {
+    "description": "Loopia (Swedish hosting provider)",
+    "host": "mailcluster.loopia.se",
+    "port": 465
+  },
+  "Loops": {
+    "description": "Loops",
+    "host": "smtp.loops.so",
+    "port": 587
+  },
+  "mail.ee": {
+    "description": "Mail.ee (Estonian email provider)",
+    "host": "smtp.mail.ee"
+  },
+  "Mail.ru": {
+    "description": "Mail.ru",
+    "host": "smtp.mail.ru",
+    "port": 465,
+    "secure": true
+  },
+  "Mailcatch.app": {
+    "description": "Mailcatch (email testing service)",
+    "host": "sandbox-smtp.mailcatch.app",
+    "port": 2525
+  },
+  "Maildev": {
+    "description": "MailDev (local email testing)",
+    "port": 1025,
+    "ignoreTLS": true
+  },
+  "MailerSend": {
+    "description": "MailerSend",
+    "host": "smtp.mailersend.net",
+    "port": 587
+  },
+  "Mailgun": {
+    "description": "Mailgun",
+    "host": "smtp.mailgun.org",
+    "port": 465,
+    "secure": true
+  },
+  "Mailjet": {
+    "description": "Mailjet",
+    "host": "in.mailjet.com",
+    "port": 587
+  },
+  "Mailosaur": {
+    "description": "Mailosaur (email testing service)",
+    "host": "mailosaur.io",
+    "port": 25
+  },
+  "MailSenpai": {
+    "description": "MailSenpai (SMTP Senpai, EU)",
+    "host": "relay.mailsenpai.com",
+    "port": 2525,
+    "secure": false
+  },
+  "Mailtrap": {
+    "description": "Mailtrap",
+    "host": "live.smtp.mailtrap.io",
+    "port": 587
+  },
+  "Mandrill": {
+    "description": "Mandrill (by Mailchimp)",
+    "host": "smtp.mandrillapp.com",
+    "port": 587
+  },
+  "Naver": {
+    "description": "Naver Mail (Korean email provider)",
+    "host": "smtp.naver.com",
+    "port": 587
+  },
+  "OhMySMTP": {
+    "description": "OhMySMTP (email delivery service)",
+    "host": "smtp.ohmysmtp.com",
+    "port": 587,
+    "secure": false
+  },
+  "One": {
+    "description": "One.com Email",
+    "host": "send.one.com",
+    "port": 465,
+    "secure": true
+  },
+  "OpenMailBox": {
+    "description": "OpenMailBox",
+    "aliases": [
+      "OMB",
+      "openmailbox.org"
+    ],
+    "host": "smtp.openmailbox.org",
+    "port": 465,
+    "secure": true
+  },
+  "Outlook365": {
+    "description": "Microsoft 365 / Office 365",
+    "host": "smtp.office365.com",
+    "port": 587,
+    "secure": false
+  },
+  "Oveyon": {
+    "description": "Oveyon",
+    "host": "smtp.oveyon.com",
+    "port": 587,
+    "secure": false,
+    "requireTLS": true
+  },
+  "Postmark": {
+    "description": "Postmark",
+    "aliases": [
+      "PostmarkApp"
+    ],
+    "host": "smtp.postmarkapp.com",
+    "port": 2525
+  },
+  "Proton": {
+    "description": "Proton Mail",
+    "aliases": [
+      "ProtonMail",
+      "Proton.me",
+      "Protonmail.com",
+      "Protonmail.ch"
+    ],
+    "domains": [
+      "proton.me",
+      "protonmail.com",
+      "pm.me",
+      "protonmail.ch"
+    ],
+    "host": "smtp.protonmail.ch",
+    "port": 587,
+    "requireTLS": true
+  },
+  "qiye.aliyun": {
+    "description": "Alibaba Mail Enterprise Edition",
+    "host": "smtp.mxhichina.com",
+    "port": "465",
+    "secure": true
+  },
+  "QQ": {
+    "description": "QQ Mail",
+    "domains": [
+      "qq.com"
+    ],
+    "host": "smtp.qq.com",
+    "port": 465,
+    "secure": true
+  },
+  "QQex": {
+    "description": "QQ Enterprise Mail",
+    "aliases": [
+      "QQ Enterprise"
+    ],
+    "domains": [
+      "exmail.qq.com"
+    ],
+    "host": "smtp.exmail.qq.com",
+    "port": 465,
+    "secure": true
+  },
+  "Resend": {
+    "description": "Resend",
+    "host": "smtp.resend.com",
+    "port": 465,
+    "secure": true
+  },
+  "Runbox": {
+    "description": "Runbox (Norwegian email provider)",
+    "domains": [
+      "runbox.com"
+    ],
+    "host": "smtp.runbox.com",
+    "port": 465,
+    "secure": true
+  },
+  "SendCloud": {
+    "description": "SendCloud (Chinese email delivery)",
+    "host": "smtp.sendcloud.net",
+    "port": 2525
+  },
+  "SendGrid": {
+    "description": "SendGrid",
+    "host": "smtp.sendgrid.net",
+    "port": 587
+  },
+  "SendinBlue": {
+    "description": "Brevo (formerly Sendinblue)",
+    "aliases": [
+      "Brevo"
+    ],
+    "host": "smtp-relay.brevo.com",
+    "port": 587
+  },
+  "SendPulse": {
+    "description": "SendPulse",
+    "host": "smtp-pulse.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES": {
+    "description": "AWS SES US East (N. Virginia)",
+    "host": "email-smtp.us-east-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-AP-NORTHEAST-1": {
+    "description": "AWS SES Asia Pacific (Tokyo)",
+    "host": "email-smtp.ap-northeast-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-AP-NORTHEAST-2": {
+    "description": "AWS SES Asia Pacific (Seoul)",
+    "host": "email-smtp.ap-northeast-2.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-AP-NORTHEAST-3": {
+    "description": "AWS SES Asia Pacific (Osaka)",
+    "host": "email-smtp.ap-northeast-3.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-AP-SOUTH-1": {
+    "description": "AWS SES Asia Pacific (Mumbai)",
+    "host": "email-smtp.ap-south-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-AP-SOUTHEAST-1": {
+    "description": "AWS SES Asia Pacific (Singapore)",
+    "host": "email-smtp.ap-southeast-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-AP-SOUTHEAST-2": {
+    "description": "AWS SES Asia Pacific (Sydney)",
+    "host": "email-smtp.ap-southeast-2.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-CA-CENTRAL-1": {
+    "description": "AWS SES Canada (Central)",
+    "host": "email-smtp.ca-central-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-EU-CENTRAL-1": {
+    "description": "AWS SES Europe (Frankfurt)",
+    "host": "email-smtp.eu-central-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-EU-NORTH-1": {
+    "description": "AWS SES Europe (Stockholm)",
+    "host": "email-smtp.eu-north-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-EU-WEST-1": {
+    "description": "AWS SES Europe (Ireland)",
+    "host": "email-smtp.eu-west-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-EU-WEST-2": {
+    "description": "AWS SES Europe (London)",
+    "host": "email-smtp.eu-west-2.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-EU-WEST-3": {
+    "description": "AWS SES Europe (Paris)",
+    "host": "email-smtp.eu-west-3.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-SA-EAST-1": {
+    "description": "AWS SES South America (S\xE3o Paulo)",
+    "host": "email-smtp.sa-east-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-US-EAST-1": {
+    "description": "AWS SES US East (N. Virginia)",
+    "host": "email-smtp.us-east-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-US-EAST-2": {
+    "description": "AWS SES US East (Ohio)",
+    "host": "email-smtp.us-east-2.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-US-GOV-EAST-1": {
+    "description": "AWS SES GovCloud (US-East)",
+    "host": "email-smtp.us-gov-east-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-US-GOV-WEST-1": {
+    "description": "AWS SES GovCloud (US-West)",
+    "host": "email-smtp.us-gov-west-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-US-WEST-1": {
+    "description": "AWS SES US West (N. California)",
+    "host": "email-smtp.us-west-1.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "SES-US-WEST-2": {
+    "description": "AWS SES US West (Oregon)",
+    "host": "email-smtp.us-west-2.amazonaws.com",
+    "port": 465,
+    "secure": true
+  },
+  "Seznam": {
+    "description": "Seznam Email (Czech email provider)",
+    "aliases": [
+      "Seznam Email"
+    ],
+    "domains": [
+      "seznam.cz",
+      "email.cz",
+      "post.cz",
+      "spoluzaci.cz"
+    ],
+    "host": "smtp.seznam.cz",
+    "port": 465,
+    "secure": true
+  },
+  "SMTP2GO": {
+    "description": "SMTP2GO",
+    "host": "mail.smtp2go.com",
+    "port": 2525
+  },
+  "Sparkpost": {
+    "description": "SparkPost",
+    "aliases": [
+      "SparkPost",
+      "SparkPost Mail"
+    ],
+    "domains": [
+      "sparkpost.com"
+    ],
+    "host": "smtp.sparkpostmail.com",
+    "port": 587,
+    "secure": false
+  },
+  "Tipimail": {
+    "description": "Tipimail (email delivery service)",
+    "host": "smtp.tipimail.com",
+    "port": 587
+  },
+  "TurboSMTP": {
+    "description": "TurboSMTP",
+    "host": "pro.turbo-smtp.com",
+    "port": 465,
+    "secure": true
+  },
+  "TurboSMTP-EU": {
+    "description": "TurboSMTP (EU region)",
+    "host": "pro.eu.turbo-smtp.com",
+    "port": 465,
+    "secure": true
+  },
+  "Tutanota": {
+    "description": "Tutanota (Tuta Mail)",
+    "domains": [
+      "tutanota.com",
+      "tuta.com",
+      "tutanota.de",
+      "tuta.io"
+    ],
+    "host": "smtp.tutanota.com",
+    "port": 465,
+    "secure": true
+  },
+  "Yahoo": {
+    "description": "Yahoo Mail",
+    "domains": [
+      "yahoo.com"
+    ],
+    "host": "smtp.mail.yahoo.com",
+    "port": 465,
+    "secure": true
+  },
+  "Yandex": {
+    "description": "Yandex Mail",
+    "domains": [
+      "yandex.ru"
+    ],
+    "host": "smtp.yandex.ru",
+    "port": 465,
+    "secure": true
+  },
+  "Zimbra": {
+    "description": "Zimbra Mail Server",
+    "aliases": [
+      "Zimbra Collaboration"
+    ],
+    "host": "smtp.zimbra.com",
+    "port": 587,
+    "requireTLS": true
+  },
+  "Zoho": {
+    "description": "Zoho Mail",
+    "host": "smtp.zoho.com",
+    "port": 465,
+    "secure": true,
+    "authMethod": "LOGIN"
+  }
+};
+
+// node_modules/nodemailer/dist/esm/well-known/index.js
+var normalized = {};
+Object.keys(services).forEach((key) => {
+  const service = services[key];
+  const normalizedService = normalizeService(service);
+  normalized[normalizeKey(key)] = normalizedService;
+  [].concat(service.aliases || []).forEach((alias) => {
+    normalized[normalizeKey(alias)] = normalizedService;
+  });
+  [].concat(service.domains || []).forEach((domain) => {
+    normalized[normalizeKey(domain)] = normalizedService;
+  });
+});
+function normalizeKey(key) {
+  return key.replace(/[^a-zA-Z0-9.-]/g, "").toLowerCase();
+}
+function normalizeService(service) {
+  const response = {};
+  Object.keys(service).forEach((key) => {
+    if (!["domains", "aliases"].includes(key)) {
+      response[key] = service[key];
+    }
+  });
+  return response;
+}
+function wellKnown(key) {
+  key = normalizeKey(key.split("@").pop());
+  return normalized[key] || false;
+}
+
+// node_modules/nodemailer/dist/esm/smtp-pool/index.js
+var REQUEUE_BASE_DELAY = 50;
+var REQUEUE_MAX_DELAY = 2e3;
+var SMTPPool = class extends EventEmitter4 {
+  constructor(options) {
+    super();
+    options = options || {};
+    if (typeof options === "string") {
+      options = {
+        url: options
+      };
+    }
+    let urlData;
+    let service = options.service;
+    if (typeof options.getSocket === "function") {
+      this.getSocket = options.getSocket;
+    }
+    if (options.url) {
+      urlData = parseConnectionUrl(options.url);
+      service = service || urlData.service;
+    }
+    this.options = assign(
+      false,
+      // create new object
+      options,
+      // regular options
+      urlData,
+      // url options
+      service && wellKnown(service)
+      // wellknown options
+    );
+    this.options.maxConnections = this.options.maxConnections || 5;
+    this.options.maxMessages = this.options.maxMessages || 100;
+    this.options.maxRequeues = typeof this.options.maxRequeues === "number" ? this.options.maxRequeues : 5;
+    this.options.idleTimeout = typeof this.options.idleTimeout === "number" ? this.options.idleTimeout : 4 * 60 * 1e3;
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "smtp-pool"
+    });
+    this.name = "SMTP (pool)";
+    this.version = version + "[client:" + version + "]";
+    this._rateLimit = {
+      counter: 0,
+      timeout: null,
+      waiting: [],
+      checkpoint: false,
+      delta: Number(this.options.rateDelta) || 1e3,
+      limit: Number(this.options.rateLimit) || 0
+    };
+    this._closed = false;
+    this._queue = [];
+    this._connections = [];
+    this._connectionCounter = 0;
+    this._pending = 0;
+    this.idling = true;
+    setImmediate(() => {
+      if (this.idling) {
+        this.emit("idle");
+      }
+    });
+  }
+  /**
+   * Placeholder function for creating proxy sockets. This method immediatelly returns
+   * without a socket
+   *
+   * @param options Connection options
+   * @param callback Callback function to run with the socket keys
+   */
+  getSocket(options, callback) {
+    setImmediate(() => callback(null, false));
+  }
+  /**
+   * Queues an e-mail to be sent using the selected settings
+   *
+   * @param mail Mail object
+   * @param callback Callback function
+   */
+  send(mail, callback) {
+    if (this._closed) {
+      const err2 = new Error("Connection pool was closed");
+      err2.code = ECONNECTION;
+      setImmediate(() => callback(err2));
+      return false;
+    }
+    let counted = true;
+    this._pending++;
+    this._queue.push({
+      mail,
+      requeueAttempts: 0,
+      callback: (err2, info) => {
+        if (counted) {
+          counted = false;
+          this._pending--;
+        }
+        callback(err2, info);
+      }
+    });
+    if (this.idling && this._queue.length >= this.options.maxConnections) {
+      this.idling = false;
+    }
+    setImmediate(() => this._processMessages());
+    return true;
+  }
+  /**
+   * Closes the pool. Idle connections are closed at once and a connection in the middle of a
+   * delivery finishes it first, unless `force` is set: then it is closed too and its message
+   * fails. `force` is for a caller that has given up on a delivery, such as one a server is
+   * stalling by trickling its replies, which no socket timeout notices.
+   *
+   * @param options.force - Also close connections that are delivering a message
+   */
+  close(options) {
+    let connection;
+    const len = this._connections.length;
+    this._closed = true;
+    this._clearRateLimit();
+    if (!len && !this._queue.length) {
+      return;
+    }
+    const force = !!options?.force;
+    for (let i = len - 1; i >= 0; i--) {
+      if (this._connections[i] && (force || this._connections[i].available)) {
+        connection = this._connections[i];
+        connection.close();
+        this.logger.info({
+          tnx: "connection",
+          cid: connection.id,
+          action: "removed"
+        }, "Connection #%s removed", connection.id);
+      }
+    }
+    if (len && !this._connections.length) {
+      this.logger.debug({
+        tnx: "connection"
+      }, "All connections removed");
+    }
+    if (!this._queue.length) {
+      return;
+    }
+    const invokeCallbacks = () => {
+      if (!this._queue.length) {
+        this.logger.debug({
+          tnx: "connection"
+        }, "Pending queue entries cleared");
+        return;
+      }
+      const entry = this._queue.shift();
+      if (entry && typeof entry.callback === "function") {
+        try {
+          entry.callback(new Error("Connection pool was closed"));
+        } catch (E2) {
+          this.logger.error({
+            err: E2,
+            tnx: "callback"
+          }, "Callback error: %s", E2.message);
+        }
+      }
+      setImmediate(invokeCallbacks);
+    };
+    setImmediate(invokeCallbacks);
+  }
+  /**
+   * Check the queue and available connections. If there is a message to be sent and there is
+   * an available connection, then use this connection to send the mail
+   * @internal
+   */
+  _processMessages() {
+    if (this._closed) {
+      return;
+    }
+    if (!this._queue.length) {
+      if (!this.idling) {
+        this.idling = true;
+        this.emit("idle");
+      }
+      return;
+    }
+    let connection = this._connections.find((c) => c.available);
+    if (!connection && this._connections.length < this.options.maxConnections) {
+      connection = this._createConnection();
+    }
+    if (!connection) {
+      this.idling = false;
+      return;
+    }
+    if (!this.idling && this._queue.length < this.options.maxConnections) {
+      this.idling = true;
+      this.emit("idle");
+    }
+    const entry = connection.queueEntry = this._queue.shift();
+    entry.messageId = (connection.queueEntry.mail.message.getHeader("message-id") || "").replace(/[<>\s]/g, "");
+    connection.available = false;
+    this.logger.debug({
+      tnx: "pool",
+      cid: connection.id,
+      messageId: entry.messageId,
+      action: "assign"
+    }, "Assigned message <%s> to #%s (%s)", entry.messageId, connection.id, connection.messages + 1);
+    if (this._rateLimit.limit) {
+      this._rateLimit.counter++;
+      if (!this._rateLimit.checkpoint) {
+        this._rateLimit.checkpoint = Date.now();
+      }
+    }
+    connection.send(entry.mail, (err2, info) => {
+      if (entry === connection.queueEntry) {
+        try {
+          entry.callback(err2, info);
+        } catch (E2) {
+          this.logger.error({
+            err: E2,
+            tnx: "callback",
+            cid: connection.id
+          }, "Callback error for #%s: %s", connection.id, E2.message);
+        }
+        connection.queueEntry = false;
+      }
+    });
+  }
+  /**
+   * Creates a new pool resource
+   * @internal
+   */
+  _createConnection() {
+    const connection = new PoolResource(this);
+    connection.id = ++this._connectionCounter;
+    this.logger.info({
+      tnx: "pool",
+      cid: connection.id,
+      action: "conection"
+    }, "Created new pool resource #%s", connection.id);
+    connection.on("available", () => {
+      this.logger.debug({
+        tnx: "connection",
+        cid: connection.id,
+        action: "available"
+      }, "Connection #%s became available", connection.id);
+      if (this._closed) {
+        this.close();
+      } else {
+        this._processMessages();
+      }
+    });
+    connection.once("error", (err2) => {
+      if (err2.code !== EMAXLIMIT) {
+        this.logger.warn({
+          err: err2,
+          tnx: "pool",
+          cid: connection.id
+        }, "Pool Error for #%s: %s", connection.id, err2.message);
+      } else {
+        this.logger.debug({
+          tnx: "pool",
+          cid: connection.id,
+          action: "maxlimit"
+        }, "Max messages limit exchausted for #%s", connection.id);
+      }
+      if (connection.queueEntry) {
+        try {
+          connection.queueEntry.callback(err2);
+        } catch (E2) {
+          this.logger.error({
+            err: E2,
+            tnx: "callback",
+            cid: connection.id
+          }, "Callback error for #%s: %s", connection.id, E2.message);
+        }
+        connection.queueEntry = false;
+      }
+      this._removeConnection(connection);
+      this._continueProcessing();
+    });
+    connection.once("close", () => {
+      this.logger.info({
+        tnx: "connection",
+        cid: connection.id,
+        action: "closed"
+      }, "Connection #%s was closed", connection.id);
+      this._removeConnection(connection);
+      if (connection.queueEntry) {
+        setTimeout(() => {
+          let delay = 0;
+          if (connection.queueEntry) {
+            if (!this._closed && this._shouldRequeuOnConnectionClose(connection.queueEntry)) {
+              delay = this._requeueEntryOnConnectionClose(connection);
+            } else {
+              this._failDeliveryOnConnectionClose(connection);
+            }
+          }
+          if (delay) {
+            setTimeout(() => this._continueProcessing(), delay);
+          } else {
+            this._continueProcessing();
+          }
+        }, 50);
+      } else {
+        if (!this._closed && this.idling && !this._connections.length) {
+          this.emit("clear");
+        }
+        this._continueProcessing();
+      }
+    });
+    this._connections.push(connection);
+    return connection;
+  }
+  /** @internal */
+  _shouldRequeuOnConnectionClose(queueEntry) {
+    if (this.options.maxRequeues < 0) {
+      return true;
+    }
+    return queueEntry.requeueAttempts < this.options.maxRequeues;
+  }
+  /** @internal */
+  _failDeliveryOnConnectionClose(connection) {
+    if (connection.queueEntry && connection.queueEntry.callback) {
+      try {
+        const err2 = new Error("Reached maximum number of retries after connection was closed");
+        err2.code = ECONNECTION;
+        connection.queueEntry.callback(err2);
+      } catch (E2) {
+        this.logger.error({
+          err: E2,
+          tnx: "callback",
+          messageId: connection.queueEntry.messageId,
+          cid: connection.id
+        }, "Callback error for #%s: %s", connection.id, E2.message);
+      }
+      connection.queueEntry = false;
+    }
+  }
+  /** @internal */
+  _requeueEntryOnConnectionClose(connection) {
+    const delay = Math.min(REQUEUE_BASE_DELAY * 2 ** connection.queueEntry.requeueAttempts, REQUEUE_MAX_DELAY);
+    connection.queueEntry.requeueAttempts += 1;
+    this.logger.debug({
+      tnx: "pool",
+      cid: connection.id,
+      messageId: connection.queueEntry.messageId,
+      action: "requeue"
+    }, "Re-queued message <%s> for #%s. Attempt: #%s", connection.queueEntry.messageId, connection.id, connection.queueEntry.requeueAttempts);
+    this._queue.unshift(connection.queueEntry);
+    connection.queueEntry = false;
+    return delay;
+  }
+  /**
+   * Continue to process message if the pool hasn't closed
+   * @internal
+   */
+  _continueProcessing() {
+    if (this._closed) {
+      this.close();
+    } else {
+      setTimeout(() => this._processMessages(), 100);
+    }
+  }
+  /**
+   * Remove resource from pool
+   *
+   * @param connection The PoolResource to remove
+   * @internal
+   */
+  _removeConnection(connection) {
+    const index2 = this._connections.indexOf(connection);
+    if (index2 !== -1) {
+      this._connections.splice(index2, 1);
+    }
+  }
+  /**
+   * Checks if connections have hit current rate limit and if so, queues the availability callback
+   *
+   * @param callback Callback function to run once rate limiter has been cleared
+   * @internal
+   */
+  _checkRateLimit(callback) {
+    if (!this._rateLimit.limit) {
+      return callback();
+    }
+    const now = Date.now();
+    if (this._rateLimit.counter < this._rateLimit.limit) {
+      return callback();
+    }
+    this._rateLimit.waiting.push(callback);
+    if (this._rateLimit.checkpoint <= now - this._rateLimit.delta) {
+      return this._clearRateLimit();
+    }
+    if (!this._rateLimit.timeout) {
+      this._rateLimit.timeout = setTimeout(() => this._clearRateLimit(), this._rateLimit.delta - (now - this._rateLimit.checkpoint));
+      this._rateLimit.checkpoint = now;
+    }
+  }
+  /**
+   * Clears current rate limit limitation and runs paused callback
+   * @internal
+   */
+  _clearRateLimit() {
+    clearTimeout(this._rateLimit.timeout);
+    this._rateLimit.timeout = null;
+    this._rateLimit.counter = 0;
+    this._rateLimit.checkpoint = false;
+    while (this._rateLimit.waiting.length) {
+      const cb = this._rateLimit.waiting.shift();
+      setImmediate(cb);
+    }
+  }
+  /**
+   * Returns true if there are free slots in the queue
+   */
+  isIdle() {
+    return this.idling;
+  }
+  /**
+   * Counts the messages the pool has not finished with yet: the ones waiting in the queue
+   * plus the ones a connection is transmitting right now. isIdle() only tells whether the
+   * pool can take another message, it is already true while a message is still being sent,
+   * so use this to check that nothing would be lost by closing the pool. A message that is
+   * re-queued after its connection dropped is counted until its callback runs, also while it waits to be put back on the queue, and
+   * it is no longer counted by the time its callback runs.
+   *
+   * @returns Number of queued and in-flight messages
+   */
+  pendingCount() {
+    return this._pending;
+  }
+  verify(callback) {
+    let promise;
+    if (!callback) {
+      promise = new Promise((resolve3, reject) => {
+        callback = callbackPromise(resolve3, reject);
+      });
+    }
+    const done = callback;
+    const auth = new PoolResource(this).auth;
+    const connectStartedAt = Date.now();
+    this.getSocket(Object.assign({}, this.options, { connectStartedAt }), (err2, socketOptions) => {
+      if (err2) {
+        return done(err2);
+      }
+      let options = this.options;
+      if (socketOptions && socketOptions.connection) {
+        this.logger.info({
+          tnx: "proxy",
+          remoteAddress: socketOptions.connection.remoteAddress,
+          remotePort: socketOptions.connection.remotePort,
+          destHost: options.host || "",
+          destPort: options.port || "",
+          action: "connected"
+        }, "Using proxied socket from %s:%s to %s:%s", socketOptions.connection.remoteAddress, socketOptions.connection.remotePort, options.host || "", options.port || "");
+        options = Object.assign(assign(false, options), socketOptions);
+      }
+      const connection = new smtp_connection_default(options);
+      connection._connectStartedAt = connectStartedAt;
+      let returned = false;
+      connection.once("error", (err3) => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        connection.close();
+        return done(err3);
+      });
+      connection.once("end", () => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        return done(new Error("Connection closed"));
+      });
+      const finalize = () => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        connection.quit();
+        return done(null, true);
+      };
+      connection.connect((err3) => {
+        if (returned) {
+          return;
+        }
+        if (err3) {
+          returned = true;
+          connection.close();
+          return done(err3);
+        }
+        if (auth && (connection.allowsAuth || options.forceAuth)) {
+          connection.login(auth, (err4) => {
+            if (returned) {
+              return;
+            }
+            if (err4) {
+              returned = true;
+              connection.close();
+              return done(err4);
+            }
+            finalize();
+          });
+        } else if (!auth && connection.allowsAuth && options.forceAuth) {
+          const err4 = new Error("Authentication info was not provided");
+          err4.code = ENOAUTH;
+          returned = true;
+          connection.close();
+          return done(err4);
+        } else {
+          finalize();
+        }
+      });
+    });
+    return promise;
+  }
+};
+var smtp_pool_default = SMTPPool;
+
+// node_modules/nodemailer/dist/esm/smtp-transport/index.js
+import { EventEmitter as EventEmitter5 } from "node:events";
+var MESSAGE_AUTH_KEYS = ["type", "user", "pass", "accessToken", "refreshToken", "expires"];
+var SMTPTransport = class extends EventEmitter5 {
+  constructor(options) {
+    super();
+    options = options || {};
+    if (typeof options === "string") {
+      options = {
+        url: options
+      };
+    }
+    let urlData;
+    let service = options.service;
+    if (typeof options.getSocket === "function") {
+      this.getSocket = options.getSocket;
+    }
+    if (options.url) {
+      urlData = parseConnectionUrl(options.url);
+      service = service || urlData.service;
+    }
+    this.options = assign(
+      false,
+      // create new object
+      options,
+      // regular options
+      urlData,
+      // url options
+      service && wellKnown(service)
+      // wellknown options
+    );
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "smtp-transport"
+    });
+    this.name = "SMTP";
+    this.version = version + "[client:" + version + "]";
+    if (this.options.auth) {
+      this.auth = this.getAuth({});
+    }
+  }
+  /**
+   * Placeholder function for creating proxy sockets. This method immediatelly returns
+   * without a socket
+   *
+   * @param options Connection options
+   * @param callback Callback function to run with the socket keys
+   */
+  getSocket(options, callback) {
+    setImmediate(() => callback(null, false));
+  }
+  getAuth(authOpts) {
+    if (!authOpts) {
+      if (this.auth && this.auth.oauth2 && this.mailer) {
+        this.auth.oauth2.provisionCallback = this.mailer.get("oauth2_provision_cb") || this.auth.oauth2.provisionCallback;
+      }
+      return this.auth;
+    }
+    const authData = Object.assign({}, this.options.auth && typeof this.options.auth === "object" ? this.options.auth : {});
+    if (typeof authOpts === "object") {
+      copyOwnKeys(authData, authOpts, (key) => !MESSAGE_AUTH_KEYS.includes(key));
+    }
+    if (Object.keys(authData).length === 0) {
+      return false;
+    }
+    switch ((authData.type || "").toString().toUpperCase()) {
+      case "OAUTH2": {
+        if (!authData.service && !authData.user) {
+          return false;
+        }
+        const oauth2 = new xoauth2_default(authData, this.logger);
+        oauth2.provisionCallback = this.mailer && this.mailer.get("oauth2_provision_cb") || oauth2.provisionCallback;
+        oauth2.on("token", (token) => this.mailer.emit("token", token));
+        oauth2.on("error", (err2) => this.emit("error", err2));
+        return {
+          type: "OAUTH2",
+          user: authData.user,
+          oauth2,
+          method: "XOAUTH2"
+        };
+      }
+      default:
+        return {
+          type: (authData.type || "").toString().toUpperCase() || "LOGIN",
+          user: authData.user,
+          credentials: {
+            user: authData.user || "",
+            pass: authData.pass,
+            options: authData.options
+          },
+          method: (authData.method || "").trim().toUpperCase() || this.options.authMethod || false
+        };
+    }
+  }
+  /**
+   * Sends an e-mail using the selected settings
+   *
+   * @param mail Mail object
+   * @param callback Callback function
+   */
+  send(mail, callback) {
+    const connectStartedAt = Date.now();
+    this.getSocket(Object.assign({}, this.options, { connectStartedAt }), (err2, socketOptions) => {
+      if (err2) {
+        return callback(err2);
+      }
+      let returned = false;
+      let options = this.options;
+      if (socketOptions && socketOptions.connection) {
+        this.logger.info({
+          tnx: "proxy",
+          remoteAddress: socketOptions.connection.remoteAddress,
+          remotePort: socketOptions.connection.remotePort,
+          destHost: options.host || "",
+          destPort: options.port || "",
+          action: "connected"
+        }, "Using proxied socket from %s:%s to %s:%s", socketOptions.connection.remoteAddress, socketOptions.connection.remotePort, options.host || "", options.port || "");
+        options = Object.assign(assign(false, options), socketOptions);
+      }
+      const connection = new smtp_connection_default(options);
+      connection._connectStartedAt = connectStartedAt;
+      let perCallAuth;
+      const cleanupPerCallAuth = () => {
+        if (perCallAuth && perCallAuth !== this.auth && perCallAuth.oauth2) {
+          perCallAuth.oauth2.removeAllListeners();
+        }
+        perCallAuth = null;
+      };
+      connection.once("error", (err3) => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        cleanupPerCallAuth();
+        connection.close();
+        return callback(err3);
+      });
+      const sendMessage = () => {
+        const envelope = mail.message.getEnvelope();
+        const messageId = mail.message.messageId();
+        const recipients = [].concat(envelope.to || []);
+        if (recipients.length > 3) {
+          recipients.push("...and " + recipients.splice(2).length + " more");
+        }
+        if (mail.data.dsn) {
+          envelope.dsn = mail.data.dsn;
+        }
+        if (mail.data.requireTLSExtensionEnabled) {
+          envelope.requireTLSExtensionEnabled = mail.data.requireTLSExtensionEnabled;
+        }
+        this.logger.info({
+          tnx: "send",
+          messageId
+        }, "Sending message %s to <%s>", messageId, recipients.join(", "));
+        connection.send(envelope, mail.message.createReadStream(), (err3, info) => {
+          if (returned) {
+            return;
+          }
+          returned = true;
+          cleanupPerCallAuth();
+          connection.close();
+          if (err3) {
+            this.logger.error({
+              err: err3,
+              tnx: "send"
+            }, "Send error for %s: %s", messageId, err3.message);
+            return callback(err3);
+          }
+          info.envelope = {
+            from: envelope.from,
+            to: envelope.to
+          };
+          info.messageId = messageId;
+          try {
+            return callback(null, info);
+          } catch (E2) {
+            this.logger.error({
+              err: E2,
+              tnx: "callback"
+            }, "Callback error for %s: %s", messageId, E2.message);
+          }
+        });
+      };
+      connection.connect((err3) => {
+        if (returned) {
+          return;
+        }
+        if (err3) {
+          returned = true;
+          connection.close();
+          return callback(err3);
+        }
+        perCallAuth = this.getAuth(mail.data.auth);
+        if (perCallAuth && (connection.allowsAuth || options.forceAuth)) {
+          connection.login(perCallAuth, (err4) => {
+            cleanupPerCallAuth();
+            if (returned) {
+              return;
+            }
+            if (err4) {
+              returned = true;
+              connection.close();
+              return callback(err4);
+            }
+            sendMessage();
+          });
+        } else {
+          sendMessage();
+        }
+      });
+    });
+  }
+  verify(callback) {
+    let promise;
+    if (!callback) {
+      promise = new Promise((resolve3, reject) => {
+        callback = callbackPromise(resolve3, reject);
+      });
+    }
+    const done = callback;
+    const connectStartedAt = Date.now();
+    this.getSocket(Object.assign({}, this.options, { connectStartedAt }), (err2, socketOptions) => {
+      if (err2) {
+        return done(err2);
+      }
+      let options = this.options;
+      if (socketOptions && socketOptions.connection) {
+        this.logger.info({
+          tnx: "proxy",
+          remoteAddress: socketOptions.connection.remoteAddress,
+          remotePort: socketOptions.connection.remotePort,
+          destHost: options.host || "",
+          destPort: options.port || "",
+          action: "connected"
+        }, "Using proxied socket from %s:%s to %s:%s", socketOptions.connection.remoteAddress, socketOptions.connection.remotePort, options.host || "", options.port || "");
+        options = Object.assign(assign(false, options), socketOptions);
+      }
+      const connection = new smtp_connection_default(options);
+      connection._connectStartedAt = connectStartedAt;
+      let returned = false;
+      let perCallAuth;
+      const cleanupPerCallAuth = () => {
+        if (perCallAuth && perCallAuth !== this.auth && perCallAuth.oauth2) {
+          perCallAuth.oauth2.removeAllListeners();
+        }
+        perCallAuth = null;
+      };
+      connection.once("error", (err3) => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        cleanupPerCallAuth();
+        connection.close();
+        return done(err3);
+      });
+      connection.once("end", () => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        cleanupPerCallAuth();
+        return done(new Error("Connection closed"));
+      });
+      const finalize = () => {
+        if (returned) {
+          return;
+        }
+        returned = true;
+        cleanupPerCallAuth();
+        connection.quit();
+        return done(null, true);
+      };
+      connection.connect((err3) => {
+        if (returned) {
+          return;
+        }
+        if (err3) {
+          returned = true;
+          connection.close();
+          return done(err3);
+        }
+        perCallAuth = this.getAuth({});
+        if (perCallAuth && (connection.allowsAuth || options.forceAuth)) {
+          connection.login(perCallAuth, (err4) => {
+            cleanupPerCallAuth();
+            if (returned) {
+              return;
+            }
+            if (err4) {
+              returned = true;
+              connection.close();
+              return done(err4);
+            }
+            finalize();
+          });
+        } else if (!perCallAuth && connection.allowsAuth && options.forceAuth) {
+          const err4 = new Error("Authentication info was not provided");
+          err4.code = ENOAUTH;
+          returned = true;
+          cleanupPerCallAuth();
+          connection.close();
+          return done(err4);
+        } else {
+          finalize();
+        }
+      });
+    });
+    return promise;
+  }
+  /**
+   * Releases resources
+   */
+  close() {
+    if (this.auth && this.auth.oauth2) {
+      this.auth.oauth2.removeAllListeners();
+    }
+    this.emit("close");
+  }
+};
+var smtp_transport_default = SMTPTransport;
+
+// node_modules/nodemailer/dist/esm/sendmail-transport/index.js
+import { spawn } from "node:child_process";
+import { pipeline as pipeline2 } from "node:stream";
+var STDIN_ERROR_EXIT_WAIT = 1e3;
+var SendmailTransport = class {
+  constructor(options) {
+    options = options || {};
+    this._spawn = spawn;
+    this.options = options;
+    this.name = "Sendmail";
+    this.version = version;
+    this.path = "sendmail";
+    this.args = false;
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "sendmail"
+    });
+    if (typeof options === "string") {
+      this.path = options;
+    } else if (typeof options === "object") {
+      if (options.path) {
+        this.path = options.path;
+      }
+      if (Array.isArray(options.args)) {
+        this.args = options.args;
+      }
+    }
+    this.winbreak = ["win", "windows", "dos", "\r\n"].includes((options.newline || "").toString().toLowerCase());
+  }
+  /**
+   * <p>Compiles a mailcomposer message and forwards it to handler that sends it.</p>
+   *
+   * @param mail MailComposer object
+   * @param done Callback function to run when the sending is completed
+   */
+  send(mail, done) {
+    mail.message.keepBcc = true;
+    const envelope = mail.message.getEnvelope();
+    const messageId = mail.message.messageId();
+    let returned;
+    const hasInvalidAddresses = [].concat(envelope.from || []).concat(envelope.to || []).some((addr) => /^"?-/.test(addr));
+    if (hasInvalidAddresses) {
+      const err2 = new Error("Can not send mail. Invalid envelope addresses.");
+      err2.code = ESENDMAIL;
+      return done(err2);
+    }
+    const args = this.args ? ["-i"].concat(this.args).concat(envelope.to) : ["-i"].concat(envelope.from ? ["-f", envelope.from] : []).concat(envelope.to);
+    const callback = (err2) => {
+      if (returned) {
+        return;
+      }
+      returned = true;
+      if (typeof done === "function") {
+        if (err2) {
+          return done(err2);
+        }
+        return done(null, {
+          envelope,
+          messageId,
+          response: "Messages queued for delivery"
+        });
+      }
+    };
+    let sendmail;
+    try {
+      sendmail = this._spawn(this.path, args);
+    } catch (E2) {
+      this.logger.error({
+        err: E2,
+        tnx: "spawn",
+        messageId
+      }, "Error occurred while spawning sendmail. %s", E2.message);
+      return callback(E2);
+    }
+    if (sendmail) {
+      let stream;
+      const messageWritten = () => !!stream && stream.readableEnded;
+      let stdinError = null;
+      const release = () => {
+        if (stream && !messageWritten()) {
+          stream.destroy();
+        }
+      };
+      const fail = (err2) => {
+        release();
+        callback(err2);
+      };
+      sendmail.on("error", (err2) => {
+        this.logger.error({
+          err: err2,
+          tnx: "spawn",
+          messageId
+        }, "Error occurred when sending message %s. %s", messageId, err2.message);
+        fail(err2);
+      });
+      const onExit = (code, signal) => {
+        let err2 = null;
+        if (code) {
+          err2 = new Error(code === 127 ? "Sendmail command not found, process exited with code " + code : "Sendmail exited with code " + code);
+        } else if (signal) {
+          err2 = new Error("Sendmail was terminated by " + signal);
+        } else if (!messageWritten()) {
+          err2 = new Error("Sendmail exited before the message was written");
+        } else if (stdinError) {
+          err2 = stdinError;
+        }
+        if (!err2) {
+          return callback();
+        }
+        err2.code = err2.code || ESENDMAIL;
+        this.logger.error({
+          err: err2,
+          tnx: "stdin",
+          messageId
+        }, "Error sending message %s to sendmail. %s", messageId, err2.message);
+        fail(err2);
+      };
+      sendmail.once("exit", onExit);
+      sendmail.once("close", onExit);
+      sendmail.stdin.on("error", (err2) => {
+        this.logger.error({
+          err: err2,
+          tnx: "stdin",
+          messageId
+        }, "Error occurred when piping message %s to sendmail. %s", messageId, err2.message);
+        if (stdinError) {
+          return;
+        }
+        stdinError = err2;
+        release();
+        const exitTimer = setTimeout(() => fail(err2), STDIN_ERROR_EXIT_WAIT);
+        sendmail.once("exit", () => clearTimeout(exitTimer));
+      });
+      const recipients = [].concat(envelope.to || []);
+      if (recipients.length > 3) {
+        recipients.push("...and " + recipients.splice(2).length + " more");
+      }
+      this.logger.info({
+        tnx: "send",
+        messageId
+      }, "Sending message %s to <%s>", messageId, recipients.join(", "));
+      const sourceStream = mail.message.createReadStream();
+      stream = sourceStream;
+      if (this.options.newline) {
+        stream = pipeline2(sourceStream, this.winbreak ? new LeWindows() : new LeUnix(), () => false);
+      }
+      stream.once("error", (err2) => {
+        this.logger.error({
+          err: err2,
+          tnx: "stdin",
+          messageId
+        }, "Error occurred when generating message %s. %s", messageId, err2.message);
+        sendmail.kill("SIGINT");
+        callback(err2);
+      });
+      stream.pipe(sendmail.stdin);
+    } else {
+      const err2 = new Error("sendmail was not found");
+      err2.code = ESENDMAIL;
+      return callback(err2);
+    }
+  }
+};
+var sendmail_transport_default = SendmailTransport;
+
+// node_modules/nodemailer/dist/esm/stream-transport/index.js
+var StreamTransport = class {
+  constructor(options) {
+    options = options || {};
+    this.options = options;
+    this.name = "StreamTransport";
+    this.version = version;
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "stream-transport"
+    });
+    this.winbreak = ["win", "windows", "dos", "\r\n"].includes((options.newline || "").toString().toLowerCase());
+  }
+  /**
+   * Compiles a mailcomposer message and forwards it to handler that sends it
+   *
+   * @param mail MailComposer object
+   * @param done Callback function to run when the sending is completed
+   */
+  send(mail, done) {
+    mail.message.keepBcc = true;
+    const envelope = mail.message.getEnvelope();
+    const messageId = mail.message.messageId();
+    const recipients = [].concat(envelope.to || []);
+    if (recipients.length > 3) {
+      recipients.push("...and " + recipients.splice(2).length + " more");
+    }
+    this.logger.info({
+      tnx: "send",
+      messageId
+    }, "Sending message %s to <%s> using %s line breaks", messageId, recipients.join(", "), this.winbreak ? "<CR><LF>" : "<LF>");
+    setImmediate(() => {
+      let stream;
+      try {
+        stream = mail.message.createReadStream();
+        if (this.options.newline) {
+          const sourceStream = stream;
+          stream = sourceStream.pipe(this.winbreak ? new LeWindows() : new LeUnix());
+          sourceStream.once("error", (err2) => stream.emit("error", err2));
+        }
+      } catch (E2) {
+        this.logger.error({
+          err: E2,
+          tnx: "send",
+          messageId
+        }, "Creating send stream failed for %s. %s", messageId, E2.message);
+        return done(E2);
+      }
+      if (!this.options.buffer) {
+        stream.once("error", (err2) => {
+          this.logger.error({
+            err: err2,
+            tnx: "send",
+            messageId
+          }, "Failed creating message for %s. %s", messageId, err2.message);
+        });
+        return done(null, {
+          envelope,
+          messageId,
+          message: stream
+        });
+      }
+      const chunks = [];
+      let chunklen = 0;
+      stream.on("readable", () => {
+        let chunk;
+        while ((chunk = stream.read()) !== null) {
+          chunks.push(chunk);
+          chunklen += chunk.length;
+        }
+      });
+      stream.once("error", (err2) => {
+        this.logger.error({
+          err: err2,
+          tnx: "send",
+          messageId
+        }, "Failed creating message for %s. %s", messageId, err2.message);
+        return done(err2);
+      });
+      stream.on("end", () => done(null, {
+        envelope,
+        messageId,
+        message: Buffer.concat(chunks, chunklen)
+      }));
+    });
+  }
+};
+var stream_transport_default = StreamTransport;
+
+// node_modules/nodemailer/dist/esm/json-transport/index.js
+var JSONTransport = class {
+  constructor(options) {
+    options = options || {};
+    this.options = options;
+    this.name = "JSONTransport";
+    this.version = version;
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "json-transport"
+    });
+  }
+  /**
+   * <p>Compiles a mailcomposer message and forwards it to handler that sends it.</p>
+   *
+   * @param mail MailComposer object
+   * @param done Callback function to run when the sending is completed
+   */
+  send(mail, done) {
+    mail.message.keepBcc = true;
+    const envelope = mail.message.getEnvelope();
+    const messageId = mail.message.messageId();
+    const recipients = [].concat(envelope.to || []);
+    if (recipients.length > 3) {
+      recipients.push("...and " + recipients.splice(2).length + " more");
+    }
+    this.logger.info({
+      tnx: "send",
+      messageId
+    }, "Composing JSON structure of %s to <%s>", messageId, recipients.join(", "));
+    setImmediate(() => {
+      mail.normalize((err2, data) => {
+        if (err2) {
+          this.logger.error({
+            err: err2,
+            tnx: "send",
+            messageId
+          }, "Failed building JSON structure for %s. %s", messageId, err2.message);
+          return done(err2);
+        }
+        delete data.envelope;
+        delete data.normalizedHeaders;
+        return done(null, {
+          envelope,
+          messageId,
+          message: this.options.skipEncoding ? data : JSON.stringify(data)
+        });
+      });
+    });
+  }
+};
+var json_transport_default = JSONTransport;
+
+// node_modules/nodemailer/dist/esm/ses-transport/index.js
+import EventEmitter6 from "node:events";
+function tagSesError(err2) {
+  if (err2 && typeof err2 === "object" && !err2.code) {
+    err2.code = ESES;
+  }
+  return err2;
+}
+var SESTransport = class extends EventEmitter6 {
+  constructor(options) {
+    super();
+    if (!options || !options.SES || !options.SES.sesClient) {
+      const error2 = new Error("Missing SES configuration, expecting { sesClient, SendEmailCommand } from @aws-sdk/client-sesv2, see https://nodemailer.com/transports/ses/");
+      error2.code = ECONFIG;
+      throw error2;
+    }
+    this.options = options;
+    this.ses = this.options.SES;
+    this.name = "SESTransport";
+    this.version = version;
+    this.logger = getLogger(this.options, {
+      component: this.options.component || "ses-transport"
+    });
+  }
+  getRegion(cb) {
+    if (this.ses.sesClient.config && typeof this.ses.sesClient.config.region === "function") {
+      this.ses.sesClient.config.region().then((region) => cb(null, region), (err2) => cb(err2));
+      return;
+    }
+    return cb(null, false);
+  }
+  /**
+   * Compiles a mailcomposer message and forwards it to SES
+   *
+   * @param mail MailComposer object
+   * @param callback Callback function to run when the sending is completed
+   */
+  send(mail, callback) {
+    let fromHeader = mail.message._headers.find((header) => /^from$/i.test(header.key));
+    if (fromHeader) {
+      const mimeNode = new mime_node_default("text/plain");
+      fromHeader = mimeNode._convertAddresses(mimeNode._parseAddresses(fromHeader.value));
+    }
+    const envelope = mail.message.getEnvelope();
+    const messageId = mail.message.messageId();
+    const recipients = [].concat(envelope.to || []);
+    if (recipients.length > 3) {
+      recipients.push("...and " + recipients.splice(2).length + " more");
+    }
+    this.logger.info({
+      tnx: "send",
+      messageId
+    }, "Sending message %s to <%s>", messageId, recipients.join(", "));
+    const getRawMessage = (next) => {
+      if (!mail.data._dkim) {
+        mail.data._dkim = {};
+      }
+      if (mail.data._dkim.skipFields && typeof mail.data._dkim.skipFields === "string") {
+        mail.data._dkim.skipFields += ":date:message-id";
+      } else {
+        mail.data._dkim.skipFields = "date:message-id";
+      }
+      const sourceStream = mail.message.createReadStream();
+      const stream = sourceStream.pipe(new LeWindows());
+      const chunks = [];
+      let chunklen = 0;
+      stream.on("readable", () => {
+        let chunk;
+        while ((chunk = stream.read()) !== null) {
+          chunks.push(chunk);
+          chunklen += chunk.length;
+        }
+      });
+      sourceStream.once("error", (err2) => stream.emit("error", err2));
+      stream.once("error", (err2) => next(err2));
+      stream.once("end", () => next(null, Buffer.concat(chunks, chunklen)));
+    };
+    setImmediate(() => getRawMessage((err2, raw) => {
+      if (err2) {
+        this.logger.error({
+          err: err2,
+          tnx: "send",
+          messageId
+        }, "Failed creating message for %s. %s", messageId, err2.message);
+        return callback(err2);
+      }
+      const sesMessage = copyOwnKeys({
+        Content: {
+          Raw: {
+            // required
+            Data: raw
+            // required
+          }
+        },
+        FromEmailAddress: fromHeader || envelope.from,
+        Destination: {
+          ToAddresses: envelope.to
+        }
+      }, mail.data.ses);
+      this.getRegion((err3, region) => {
+        if (err3 || !region) {
+          region = "us-east-1";
+        }
+        let sendPromise;
+        try {
+          const command = new this.ses.SendEmailCommand(sesMessage);
+          sendPromise = this.ses.sesClient.send(command);
+        } catch (err4) {
+          tagSesError(err4);
+          this.logger.error({
+            err: err4,
+            tnx: "send"
+          }, "Send error for %s: %s", messageId, err4.message);
+          setImmediate(() => callback(err4));
+          return;
+        }
+        sendPromise.then((data) => {
+          if (region === "us-east-1") {
+            region = "email";
+          }
+          const info = {
+            envelope: {
+              from: envelope.from,
+              to: envelope.to
+            },
+            messageId: "<" + data.MessageId + (!/@/.test(data.MessageId) ? "@" + region + ".amazonses.com" : "") + ">",
+            response: data.MessageId,
+            raw
+          };
+          setImmediate(() => callback(null, info));
+        }).catch((err4) => {
+          tagSesError(err4);
+          this.logger.error({
+            err: err4,
+            tnx: "send"
+          }, "Send error for %s: %s", messageId, err4.message);
+          setImmediate(() => callback(err4));
+        });
+      });
+    }));
+  }
+  verify(callback) {
+    let promise;
+    if (!callback) {
+      promise = new Promise((resolve3, reject) => {
+        callback = callbackPromise(resolve3, reject);
+      });
+    }
+    const done = callback;
+    const cb = (err2) => {
+      if (err2 && !["InvalidParameterValue", "MessageRejected"].includes(err2.code || err2.Code || err2.name)) {
+        return done(tagSesError(err2));
+      }
+      return done(null, true);
+    };
+    const sesMessage = {
+      Content: {
+        Raw: {
+          Data: Buffer.from("From: <invalid@invalid>\r\nTo: <invalid@invalid>\r\n Subject: Invalid\r\n\r\nInvalid")
+        }
+      },
+      FromEmailAddress: "invalid@invalid",
+      Destination: {
+        ToAddresses: ["invalid@invalid"]
+      }
+    };
+    this.getRegion(() => {
+      let sendPromise;
+      try {
+        const command = new this.ses.SendEmailCommand(sesMessage);
+        sendPromise = this.ses.sesClient.send(command);
+      } catch (err2) {
+        setImmediate(() => cb(err2));
+        return;
+      }
+      sendPromise.then(() => setImmediate(() => cb(null))).catch((err2) => setImmediate(() => cb(err2)));
+    });
+    return promise;
+  }
+};
+var ses_transport_default = SESTransport;
+
+// node_modules/nodemailer/dist/esm/nodemailer.js
+var etherealApi = () => (process.env.ETHEREAL_API || "https://api.nodemailer.com").replace(/\/+$/, "");
+var etherealWeb = () => (process.env.ETHEREAL_WEB || "https://ethereal.email").replace(/\/+$/, "");
+var etherealApiKey = () => (process.env.ETHEREAL_API_KEY || "").replace(/\s*/g, "") || null;
+var etherealCache = () => ["true", "yes", "y", "1"].includes((process.env.ETHEREAL_CACHE || "yes").toString().trim().toLowerCase());
+var testAccount = false;
+function createTransport(transporter, defaults) {
+  let options;
+  if (
+    // provided transporter is a configuration object, not transporter plugin
+    typeof transporter === "object" && typeof transporter.send !== "function" || // provided transporter looks like a connection url
+    typeof transporter === "string" && /^(smtps?|direct):/i.test(transporter)
+  ) {
+    const urlConfig = typeof transporter === "string" ? transporter : transporter.url;
+    if (urlConfig) {
+      const parsed = parseConnectionUrl(urlConfig);
+      options = typeof transporter === "object" ? assign(false, copyOwnKeys({}, transporter, (key) => key === "url"), parsed) : parsed;
+    } else {
+      options = transporter;
+    }
+    if (options.pool) {
+      transporter = new smtp_pool_default(options);
+    } else if (options.sendmail) {
+      transporter = new sendmail_transport_default(options);
+    } else if (options.streamTransport) {
+      transporter = new stream_transport_default(options);
+    } else if (options.jsonTransport) {
+      transporter = new json_transport_default(options);
+    } else if (options.SES) {
+      const ses = options.SES;
+      if (ses.ses && ses.aws) {
+        const error2 = new Error("Using legacy SES configuration, expecting @aws-sdk/client-sesv2, see https://nodemailer.com/transports/ses/");
+        error2.code = ECONFIG;
+        throw error2;
+      }
+      transporter = new ses_transport_default(options);
+    } else {
+      transporter = new smtp_transport_default(options);
+    }
+  }
+  return new mailer_default(transporter, options, defaults);
+}
+function createTestAccount(apiUrl, callback) {
+  let promise;
+  if (!callback && typeof apiUrl === "function") {
+    callback = apiUrl;
+    apiUrl = false;
+  }
+  if (!callback) {
+    promise = new Promise((resolve3, reject) => {
+      callback = callbackPromise(resolve3, reject);
+    });
+  }
+  const done = callback;
+  if (etherealCache() && testAccount) {
+    setImmediate(() => done(null, testAccount));
+    return promise;
+  }
+  apiUrl = apiUrl || etherealApi();
+  const chunks = [];
+  let chunklen = 0;
+  const requestHeaders = {};
+  const requestBody = {
+    requestor: name,
+    version
+  };
+  const apiKey = etherealApiKey();
+  if (apiKey) {
+    requestHeaders.Authorization = "Bearer " + apiKey;
+  }
+  const fetchOptions = {
+    contentType: "application/json",
+    method: "POST",
+    headers: requestHeaders,
+    body: Buffer.from(JSON.stringify(requestBody))
+  };
+  if (/^https:/i.test(apiUrl)) {
+    fetchOptions.tls = { rejectUnauthorized: true };
+  }
+  const req = fetch_default(apiUrl + "/user", fetchOptions);
+  req.on("readable", () => {
+    let chunk;
+    while ((chunk = req.read()) !== null) {
+      chunks.push(chunk);
+      chunklen += chunk.length;
+    }
+  });
+  req.once("error", (err2) => done(err2));
+  req.once("end", () => {
+    const res = Buffer.concat(chunks, chunklen);
+    let data;
+    try {
+      data = JSON.parse(res.toString());
+    } catch (E2) {
+      return done(E2);
+    }
+    if (data.status !== "success" || data.error) {
+      return done(new Error(data.error || "Request failed"));
+    }
+    delete data.status;
+    testAccount = data;
+    done(null, testAccount);
+  });
+  return promise;
+}
+function getTestMessageUrl(info) {
+  if (!info || !info.response) {
+    return false;
+  }
+  const infoProps = /* @__PURE__ */ new Map();
+  const response = info.response.toString();
+  if (response.length > 2 && response.charAt(response.length - 1) === "]") {
+    const open = response.indexOf("[", response.lastIndexOf("]", response.length - 2) + 1);
+    if (open >= 0 && open < response.length - 2) {
+      const props = response.substring(open + 1, response.length - 1);
+      props.replace(/\b([A-Z0-9]+)=([^\s]+)/g, (m, key, value) => {
+        infoProps.set(key, value);
+        return m;
+      });
+    }
+  }
+  if (infoProps.has("STATUS") && infoProps.has("MSGID")) {
+    return (testAccount && testAccount.web || etherealWeb()) + "/message/" + infoProps.get("MSGID");
+  }
+  return false;
+}
+var nodemailer = {
+  createTransport,
+  createTestAccount,
+  getTestMessageUrl
+};
+var nodemailer_default = nodemailer;
+
+// server/security/secret-key.js
+import { readFile as readFile2, writeFile, mkdir, unlink, rename } from "node:fs/promises";
+import { dirname } from "node:path";
+import { randomBytes as randomBytes3 } from "node:crypto";
+import { execFile } from "node:child_process";
+function dpapi(bytes, protect) {
+  return new Promise((resolve3, reject) => {
+    const method = protect ? "Protect" : "Unprotect";
+    const script = `Add-Type -AssemblyName System.Security; $inputBytes=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $outputBytes=[System.Security.Cryptography.ProtectedData]::${method}($inputBytes,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Write([Convert]::ToBase64String($outputBytes))`;
+    const child = execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, timeout: 15e3, maxBuffer: 4096 }, (error2, stdout) => error2 ? reject(Error("secret-key-protection-unavailable")) : resolve3(Buffer.from(stdout.trim(), "base64")));
+    child.stdin.end(bytes.toString("base64"));
+  });
+}
+async function loadSecretKey(base2, { platform = process.platform } = {}) {
+  await mkdir(dirname(base2), { recursive: true, mode: 448 });
+  if (platform === "win32") {
+    const protectedFile = base2 + ".dpapi";
+    try {
+      const key3 = await dpapi(await readFile2(protectedFile), false);
+      if (key3.length !== 32) throw Error("invalid-secret-key");
+      return key3;
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
+    let key2;
+    try {
+      key2 = await readFile2(base2);
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+      key2 = randomBytes3(32);
+    }
+    if (key2.length !== 32) throw Error("invalid-secret-key");
+    try {
+      await writeFile(protectedFile, await dpapi(key2, true), { flag: "wx", mode: 384 });
+    } catch (e) {
+      if (e.code === "EEXIST") return loadSecretKey(base2, { platform });
+      throw e;
+    }
+    if (!(await dpapi(await readFile2(protectedFile), false)).equals(key2)) throw Error("secret-key-verification-failed");
+    await unlink(base2).catch((e) => {
+      if (e.code !== "ENOENT") throw e;
+    });
+    return key2;
+  }
+  try {
+    const key2 = await readFile2(base2);
+    if (key2.length !== 32) throw Error("invalid-secret-key");
+    return key2;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  const key = randomBytes3(32);
+  try {
+    await writeFile(base2, key, { flag: "wx", mode: 384 });
+    return key;
+  } catch (e) {
+    if (e.code === "EEXIST") return loadSecretKey(base2, { platform });
+    throw e;
   }
 }
-function commit() {
-  const s = ensure();
-  s.db.accessVersion += 1;
+
+// server/security/login-security.js
+var SECURITY_DEFAULTS = { otpEnabled: false, adminTotpRequired: false, resetEnabled: false, captchaEnabled: false, sessionMinutes: 480, idleMinutes: 15, browserSession: true, otpMinutes: 5, otpAttempts: 5, resendSeconds: 60, smtpHost: "", smtpPort: 587, smtpSecure: false, smtpUser: "", smtpFrom: "", captchaSiteKey: "" };
+var validDuration = (n) => Number.isSafeInteger(n) && n >= 1 && Number.isSafeInteger(n * 6e4) && n * 6e4 < Number.MAX_SAFE_INTEGER - Date.now();
+var securityOf = (d) => {
+  const s = { ...SECURITY_DEFAULTS, ...d.security };
+  return { ...s, sessionMinutes: validDuration(s.sessionMinutes) ? s.sessionMinutes : SECURITY_DEFAULTS.sessionMinutes, idleMinutes: validDuration(s.idleMinutes) ? s.idleMinutes : SECURITY_DEFAULTS.idleMinutes };
+};
+function publicSecurity(d) {
+  const s = securityOf(d);
+  return { otpEnabled: s.otpEnabled, resetEnabled: s.resetEnabled, captchaEnabled: s.captchaEnabled, captchaSiteKey: s.captchaEnabled ? s.captchaSiteKey : "", sessionMinutes: s.sessionMinutes, idleMinutes: s.idleMinutes, browserSession: s.browserSession };
+}
+function safeSecurity(d) {
+  const { smtpPasswordEncrypted, captchaSecretEncrypted, ...s } = securityOf(d);
+  return { ...s, smtpPasswordSet: !!smtpPasswordEncrypted, captchaSecretSet: !!captchaSecretEncrypted };
+}
+var digest = (value) => createHash2("sha256").update(value).digest();
+var credentialStamp = (u) => createHash2("sha256").update(JSON.stringify([u.credential, (u.email || "").trim().toLowerCase(), u.verificationVersion || 0, u.tokenVersion])).digest("hex");
+function createLoginSecurity(file, { now = Date.now, deliver, validateCaptcha, encryptionKey, runtimeState } = {}) {
+  const map2 = (name2) => runtimeState ? documentMap(runtimeState, name2) : /* @__PURE__ */ new Map();
+  const challenges = map2("emailChallenges"), cooldowns = map2("emailCooldowns"), rates = map2("rates");
+  const keyFile = file ? file + ".key" : null;
+  const memoryKey = encryptionKey || (!file ? randomBytes4(32) : null);
+  let keyPromise;
+  function key() {
+    if (!keyPromise) keyPromise = (memoryKey ? Promise.resolve(memoryKey) : loadSecretKey(keyFile)).catch((e) => {
+      keyPromise = null;
+      throw e;
+    });
+    return keyPromise;
+  }
+  async function seal(value) {
+    const iv = randomBytes4(12), cipher = createCipheriv2("aes-256-gcm", await key(), iv);
+    const payload = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), payload]).toString("base64");
+  }
+  async function unseal(value) {
+    const b = Buffer.from(value, "base64"), decipher = createDecipheriv2("aes-256-gcm", await key(), b.subarray(0, 12));
+    decipher.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([decipher.update(b.subarray(28)), decipher.final()]).toString("utf8");
+  }
+  async function settings(current2, input) {
+    const next = { ...securityOf(current2) };
+    if (input.adminTotpRequired !== void 0) {
+      if (typeof input.adminTotpRequired !== "boolean") throw Error("invalid-security-settings");
+      next.adminTotpRequired = input.adminTotpRequired;
+    }
+    for (const field of ["otpEnabled", "resetEnabled", "captchaEnabled", "browserSession", "smtpSecure"]) {
+      if (typeof input[field] !== "boolean") throw Error("invalid-security-settings");
+      next[field] = input[field];
+    }
+    for (const [field, min, max] of [["otpMinutes", 1, 10], ["otpAttempts", 3, 10], ["resendSeconds", 30, 300], ["smtpPort", 1, 65535]]) {
+      const n = Number(input[field]);
+      if (!Number.isInteger(n) || n < min || n > max) throw Error("invalid-security-settings");
+      next[field] = n;
+    }
+    for (const field of ["sessionMinutes", "idleMinutes"]) {
+      const n = Number(input[field]);
+      if (!validDuration(n)) throw Error("invalid-session-duration");
+      next[field] = n;
+    }
+    for (const field of ["smtpHost", "smtpUser", "smtpFrom", "captchaSiteKey"]) {
+      if (typeof input[field] !== "string" || input[field].length > 300 || /[\r\n]/.test(input[field])) throw Error("invalid-security-settings");
+      next[field] = input[field].trim();
+    }
+    if (input.smtpPassword) {
+      if (typeof input.smtpPassword !== "string" || input.smtpPassword.length > 1e3) throw Error("invalid-security-settings");
+      next.smtpPasswordEncrypted = await seal(input.smtpPassword);
+    }
+    if (input.captchaSecret) {
+      if (typeof input.captchaSecret !== "string" || input.captchaSecret.length > 1e3) throw Error("invalid-security-settings");
+      next.captchaSecretEncrypted = await seal(input.captchaSecret);
+    }
+    if (next.otpEnabled && current2.users.some((u) => u.status === "active" && !/^\S+@\S+\.\S+$/.test(u.email || ""))) throw Error("user-email-required");
+    if (next.otpEnabled || next.resetEnabled) {
+      if (!next.smtpHost || !/^\S+@\S+\.\S+$/.test(next.smtpFrom) || !next.smtpUser || !next.smtpPasswordEncrypted) throw Error("mail-not-configured");
+    }
+    if (next.captchaEnabled && (!next.captchaSiteKey || !next.captchaSecretEncrypted)) throw Error("captcha-not-configured");
+    if (next.captchaEnabled && /^[123]x0{10,}/.test(next.captchaSiteKey)) throw Error("captcha-test-key");
+    return next;
+  }
+  async function transport(s) {
+    return nodemailer_default.createTransport({ host: s.smtpHost, port: s.smtpPort, secure: s.smtpSecure, requireTLS: !s.smtpSecure, auth: { user: s.smtpUser, pass: await unseal(s.smtpPasswordEncrypted) }, connectionTimeout: 1e4, greetingTimeout: 1e4, socketTimeout: 15e3, disableFileAccess: true, disableUrlAccess: true });
+  }
+  async function verifyMail(s) {
+    if (!s.smtpHost || !s.smtpPasswordEncrypted) throw Error("mail-not-configured");
+    try {
+      if (!deliver) await (await transport(s)).verify();
+    } catch {
+      throw Error("mail-connection-failed");
+    }
+  }
+  async function captcha(req, s, token) {
+    if (!s.captchaEnabled) return;
+    if (typeof token !== "string" || !token || token.length > 2048) throw Error("captcha-required");
+    const expectedHost = new URL("http://" + req.headers.host).hostname;
+    try {
+      const result = validateCaptcha ? await validateCaptcha(token) : await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secret: await unseal(s.captchaSecretEncrypted), response: token }), signal: AbortSignal.timeout(1e4) }).then((r) => r.json());
+      if (!result.success || result.hostname !== expectedHost || result.action !== "login-security") throw Error();
+    } catch {
+      throw Error("captcha-failed");
+    }
+  }
+  function rate(key2, limit = 10, window2 = 15 * 6e4) {
+    const recent = (rates.get(key2) || []).filter((t) => t > now() - window2);
+    for (const [k, t] of rates) if (!t.some((x) => x > now() - window2)) rates.delete(k);
+    if (recent.length >= limit) throw Object.assign(Error("try-later"), { retryAfter: Math.max(1, Math.ceil((recent[0] + window2 - now()) / 1e3)) });
+    if (!rates.has(key2) && rates.size >= 4096) rates.delete(rates.keys().next().value);
+    rates.set(key2, [...recent, now()]);
+  }
+  async function begin(user, purpose, d) {
+    const s = securityOf(d), cooldownKey = purpose + ":" + user.email;
+    if ((cooldowns.get(cooldownKey) || 0) > now()) throw Error("resend-too-soon");
+    for (const [id, c] of challenges) if (c.expiresAt < now() || c.userId === user.id && c.purpose === purpose) challenges.delete(id);
+    const challengeId = randomBytes4(32).toString("hex"), code = String(randomInt(0, 1e6)).padStart(6, "0");
+    const challenge = { userId: user.id, purpose, stamp: credentialStamp(user), digest: digest(code).toString("hex"), expiresAt: now() + s.otpMinutes * 6e4, attempts: 0, limit: s.otpAttempts, revision: d.securityRevision || 0 };
+    cooldowns.set(cooldownKey, now() + s.resendSeconds * 1e3);
+    try {
+      const message = { from: s.smtpFrom, to: user.email, subject: purpose === "reset" ? "\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u2014 IIM" : "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0644\u0644\u062F\u062E\u0648\u0644 \u2014 IIM", text: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0627\u0644\u062E\u0627\u0635 \u0628\u0643: " + code + "\n\u064A\u0646\u062A\u0647\u064A \u062E\u0644\u0627\u0644 " + s.otpMinutes + " \u062F\u0642\u0627\u0626\u0642. \u0644\u0627 \u062A\u0634\u0627\u0631\u0643\u0647 \u0645\u0639 \u0623\u062D\u062F.\nYour verification code: " + code + "\nExpires in " + s.otpMinutes + " minutes. Do not share it." };
+      if (deliver) await deliver({ ...message, code, purpose });
+      else await (await transport(s)).sendMail(message);
+    } catch {
+      throw Error("mail-delivery-failed");
+    }
+    challenges.set(challengeId, challenge);
+    return { challengeId, expiresAt: challenge.expiresAt, resendAfter: s.resendSeconds };
+  }
+  function consume(id, code, purpose, d) {
+    const c = challenges.get(id), user = c && d.users.find((u) => u.id === c.userId && u.status === "active");
+    if (!c || c.purpose !== purpose || c.expiresAt <= now() || !user || c.stamp !== credentialStamp(user) || c.revision !== (d.securityRevision || 0)) {
+      challenges.delete(id);
+      throw Error("invalid-code");
+    }
+    c.attempts++;
+    if (typeof code !== "string" || !/^\d{6}$/.test(code) || !timingSafeEqual2(Buffer.from(c.digest, "hex"), digest(code))) {
+      if (c.attempts >= c.limit) challenges.delete(id);
+      throw Error("invalid-code");
+    }
+    challenges.delete(id);
+    return user;
+  }
+  function invalidate(userId) {
+    for (const [id, c] of challenges) if (c.userId === userId) challenges.delete(id);
+  }
+  async function resend(id, d) {
+    const c = challenges.get(id), user = c && d.users.find((u) => u.id === c.userId && u.status === "active");
+    if (!c || c.expiresAt <= now() || c.purpose !== "login" || !user || c.stamp !== credentialStamp(user) || c.revision !== (d.securityRevision || 0)) {
+      challenges.delete(id);
+      throw Error("invalid-code");
+    }
+    return begin(user, "login", d);
+  }
+  return { settings, verifyMail, captcha, rate, clearRate: (key2) => rates.delete(key2), begin, consume, invalidate, resend, seal, unseal };
+}
+
+// server/security/sessions.js
+function issueSession(user, now, { mfa = false } = {}) {
+  const db = getDb();
+  db.sessions ||= {};
+  for (const [id, s] of Object.entries(db.sessions)) if (!validSession(s, now, db)) delete db.sessions[id];
+  const sid = randomId("session");
+  db.sessions[sid] = { userId: user.id, tokenVersion: user.tokenVersion, createdAt: now, lastSeen: now, mfa };
+  const token = signToken(signingSecret(), { uid: user.id, tv: user.tokenVersion, sid });
   persist();
-  return s.db.accessVersion;
+  return token;
 }
-function markDirty() {
-  ensure().dirty = true;
+function validSession(s, now, db = getDb()) {
+  if (!s) return false;
+  const p = securityOf(db);
+  return now < s.lastSeen + Math.min(p.sessionMinutes, p.idleMinutes) * 6e4;
 }
-if (typeof process !== "undefined" && process.on) process.on("beforeExit", () => {
-  if (state2 && state2.dirty) persist();
-});
-function signingSecret() {
-  if (process.env.IIM_AUTH_SECRET) return process.env.IIM_AUTH_SECRET;
-  const s = ensure();
-  if (s.mode !== "file" && process.env.VERCEL) return `vercel|${process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_PROJECT_ID || "local"}|iim-identity`;
-  if (!s.db.secret) {
-    s.db.secret = randomSecret();
+function sessionOf(payload, now) {
+  const s = getDb().sessions?.[payload.sid];
+  return s && s.userId === payload.uid && s.tokenVersion === payload.tv && validSession(s, now) ? s : null;
+}
+function sessionView(s, now) {
+  const p = securityOf(getDb());
+  return { createdAt: s.createdAt, lastSeen: s.lastSeen, expiresAt: s.lastSeen + p.sessionMinutes * 6e4, idleUntil: s.lastSeen + p.idleMinutes * 6e4, serverNow: now, revision: getDb().securityRevision || 0, browserSession: p.browserSession };
+}
+function revokeSession(sid) {
+  if (getDb().sessions?.[sid]) {
+    delete getDb().sessions[sid];
     persist();
   }
-  return s.db.secret;
+}
+function revokeOtherSessions(sid) {
+  const db = getDb();
+  for (const id of Object.keys(db.sessions || {})) if (id !== sid) delete db.sessions[id];
 }
 
 // server/identity/service.js
@@ -11302,8 +24702,8 @@ var ApiError = class extends Error {
   }
 };
 var clock = () => Date.now();
+var identityNow = () => clock();
 var nowIso2 = () => new Date(clock()).toISOString();
-var SESSION_MS = (Number(process.env.IIM_SESSION_HOURS) || 12) * 36e5;
 var ACTIVATION_MS = 72 * 36e5;
 var VERR = (field, code, ar, en) => ({ field, code, ar, en });
 var validationError = (fields) => new ApiError(400, "validation_error", { fields });
@@ -11324,12 +24724,12 @@ function effectiveScopeFor(access, moduleId) {
   const s = access.scopes instanceof Map ? access.scopes.get(moduleId) : access.scopes?.[moduleId];
   return s ? normalizeGeoScope(s) : EMPTY_SCOPE;
 }
-function accessViolation(cand, base) {
+function accessViolation(cand, base2) {
   for (const m of cand.permissions) {
-    if (!base.permissions.has(m)) return { module: m, permission: m, kind: "module" };
-    if (isScopedModule(m) && !geoScopeSubset(effectiveScopeFor(cand, m), effectiveScopeFor(base, m))) return { module: m, permission: m, kind: "scope" };
+    if (!base2.permissions.has(m)) return { module: m, permission: m, kind: "module" };
+    if (isScopedModule(m) && !geoScopeSubset(effectiveScopeFor(cand, m), effectiveScopeFor(base2, m))) return { module: m, permission: m, kind: "scope" };
   }
-  if (base.readOnly && cand.permissions.size && !cand.readOnly) return { module: null, permission: "read_only", kind: "read_only" };
+  if (base2.readOnly && cand.permissions.size && !cand.readOnly) return { module: null, permission: "read_only", kind: "read_only" };
   return null;
 }
 var roleList = () => getDb().roles;
@@ -11377,6 +24777,7 @@ function buildMe(user, access) {
   const scopes = {};
   for (const m of access.modules) scopes[m] = effectiveScopeFor(access, m);
   return {
+    administrationMode: administrationMode(),
     id: u.id,
     username: u.username,
     email: u.email,
@@ -11394,7 +24795,8 @@ function buildMe(user, access) {
     scopes,
     scopeSummary: summaryOf(scope),
     summary: userSummary(u, role),
-    accessVersion: getDb().accessVersion
+    accessVersion: getDb().accessVersion,
+    totpEnrolled: !!user.mfa?.secret
   };
 }
 var activationPending = (db, userId) => db.activations.some((a) => a.userId === userId && !a.usedAt && !a.revokedAt && Date.parse(a.expiresAt) > clock());
@@ -11474,40 +24876,45 @@ function listAudit({ limit = 100, offset = 0, targetType, targetId, actorId, act
   return { total, entries: rows.slice().reverse().slice(off, off + lim) };
 }
 var auditUserState = (u) => ({ status: u.status, roleId: u.roleId || null, scope: describeGeoScope(u.scope, "en") });
-var failures = /* @__PURE__ */ new Map();
+var localFailures = /* @__PURE__ */ new Map();
+var failures = () => identityContext.getStore()?.mode === "redis" ? documentMap(getDb().securityRuntime ||= {}, "loginFailures") : localFailures;
 var LOCK_AFTER = 8;
 var LOCK_MS = 6e4;
-function noteFailure(name) {
-  const f = failures.get(name) || { n: 0, until: 0 };
+function noteFailure(name2) {
+  const f = failures().get(name2) || { n: 0, until: 0 };
   f.n += 1;
   if (f.n >= LOCK_AFTER) {
     f.until = clock() + LOCK_MS;
     f.n = 0;
   }
-  failures.set(name, f);
-  if (failures.size > 2e3) failures.delete(failures.keys().next().value);
+  failures().set(name2, f);
+  if (failures().size > 2e3) failures().delete(failures().keys().next().value);
 }
-var isLocked = (name) => (failures.get(name)?.until || 0) > clock();
+var isLocked = (name2) => (failures().get(name2)?.until || 0) > clock();
 var dummyCredential = null;
 var burnTime = (password) => {
   dummyCredential = dummyCredential || hashPassword("not-a-real-password");
   verifyPassword(password, dummyCredential);
 };
-function issueToken(user) {
-  return signToken(signingSecret(), { uid: user.id, tv: user.tokenVersion, exp: clock() + SESSION_MS });
+function issueToken(user, options) {
+  return issueSession(user, clock(), options);
 }
-var findByUsername = (name) => {
-  const n = String(name || "").trim().toLowerCase();
+function signedInState(user, options) {
+  const token = issueToken(user, options), payload = verifyToken(signingSecret(), token, clock(), { serverSession: true });
+  return { token, me: buildMe(user, accessOfUser(user)), session: sessionView(sessionOf(payload, clock()), clock()) };
+}
+var findByUsername = (name2) => {
+  const n = String(name2 || "").trim().toLowerCase();
   return getDb().users.find((u) => u.username === n) || null;
 };
-function login({ username, password } = {}) {
-  const name = String(username || "").trim().toLowerCase();
-  if (!name || typeof password !== "string" || !password) throw new ApiError(401, "invalid_credentials");
-  if (isLocked(name)) throw new ApiError(429, "too_many_attempts");
-  const user = findByUsername(name);
+function verifyLoginCredentials({ username, password } = {}) {
+  const name2 = String(username || "").trim().toLowerCase();
+  if (!name2 || typeof password !== "string" || !password) throw new ApiError(401, "invalid_credentials");
+  if (isLocked(name2)) throw new ApiError(429, "too_many_attempts");
+  const user = findByUsername(name2);
   if (!user) {
     burnTime(password);
-    noteFailure(name);
+    noteFailure(name2);
     throw new ApiError(401, "invalid_credentials");
   }
   if (!user.credential) {
@@ -11518,7 +24925,7 @@ function login({ username, password } = {}) {
     throw new ApiError(403, "account_not_activated");
   }
   if (!verifyPassword(password, user.credential)) {
-    noteFailure(name);
+    noteFailure(name2);
     throw new ApiError(401, "invalid_credentials");
   }
   if (user.status === "inactive") {
@@ -11526,23 +24933,25 @@ function login({ username, password } = {}) {
     throw new ApiError(403, "account_inactive");
   }
   if (user.status !== "active") throw new ApiError(403, "account_not_activated");
-  failures.delete(name);
-  const access = accessOfUser(user);
-  const me = buildMe(user, access);
+  failures().delete(name2);
   user.lastLoginAt = nowIso2();
   markDirty();
-  return { token: issueToken(user), me };
+  return user;
 }
 function authenticate(req) {
   const h = req && req.headers ? req.headers.authorization || req.headers.Authorization : null;
   const v = Array.isArray(h) ? h[0] : h;
   const m = typeof v === "string" ? /^Bearer\s+(\S+)\s*$/i.exec(v) : null;
   if (!m) return null;
-  const p = verifyToken(signingSecret(), m[1], clock());
+  const p = verifyToken(signingSecret(), m[1], clock(), { serverSession: true });
   if (!p) return null;
   const user = getDb().users.find((u) => u.id === p.uid);
   if (!user || user.status !== "active" || !user.credential || user.tokenVersion !== p.tv) return null;
-  return { user: publicUser(user), access: accessOfUser(user), accessVersion: getDb().accessVersion };
+  const session = sessionOf(p, clock());
+  if (!session) return null;
+  const access = accessOfUser(user);
+  if (securityOf(getDb()).adminTotpRequired && !access.readOnly && access.permissions.has("system_settings") && !session.mfa) return null;
+  return { user: publicUser(user), access: accessOfUser(user), accessVersion: getDb().accessVersion, session, sid: p.sid };
 }
 var currentAccessVersion = () => getDb().accessVersion;
 function meOf(auth) {
@@ -11557,7 +24966,7 @@ function checkPassword(password, username) {
   else if (String(password).toLowerCase() === String(username).toLowerCase() || COMMON.has(String(password).toLowerCase())) errs.push(VERR("password", "password_weak", "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0633\u0647\u0644\u0629 \u0627\u0644\u062A\u062E\u0645\u064A\u0646.", "The password is too easy to guess."));
   if (errs.length) throw validationError(errs);
 }
-function activate({ code, password } = {}) {
+function activate({ code, password } = {}, { signIn = true } = {}) {
   const db = getDb();
   const h = typeof code === "string" && code.trim() ? hashCode(code) : null;
   const act = h ? db.activations.find((a) => a.codeHash === h) : null;
@@ -11576,7 +24985,7 @@ function activate({ code, password } = {}) {
   user.lastLoginAt = nowIso2();
   commit();
   auditLog(null, wasInvited ? "user_activated" : "password_reset", "user", user.id, { ar: wasInvited ? `\u062A\u0641\u0639\u064A\u0644 \u0627\u0644\u062D\u0633\u0627\u0628: ${user.username}` : `\u0625\u0639\u0627\u062F\u0629 \u062A\u0639\u064A\u064A\u0646 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631: ${user.username}`, en: wasInvited ? `Account activated: ${user.username}` : `Password reset: ${user.username}` });
-  return { token: issueToken(user), me: buildMe(user, accessOfUser(user)) };
+  return signIn ? signedInState(user) : user;
 }
 function requireModule(auth, modules, route) {
   if (!auth) throw new ApiError(401, "unauthenticated");
@@ -11707,7 +25116,10 @@ function updateUser(auth, id, patch = {}) {
     const email = str2(patch.email) || null;
     if (email && !EMAIL_RE.test(email)) fields.push(VERR("email", "email_invalid", "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.", "The email address is not valid."));
     else if (email && db.users.some((u) => u.id !== user.id && (u.email || "").toLowerCase() === email.toLowerCase())) fields.push(VERR("email", "email_taken", "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0645\u0633\u062A\u062E\u062F\u0645 \u0645\u0646 \u0642\u0628\u0644.", "This email is already used."));
-    else next.email = email;
+    else {
+      next.email = email;
+      if ((email || "").toLowerCase() !== (user.email || "").toLowerCase()) next.verificationVersion = (user.verificationVersion || 0) + 1;
+    }
   }
   if (patch.avatar !== void 0) next.avatar = str2(patch.avatar).slice(0, 3) || user.avatar;
   if (patch.titleAr !== void 0) next.titleAr = str2(patch.titleAr) || null;
@@ -11742,6 +25154,7 @@ function updateUser(auth, id, patch = {}) {
   const statusChanged = next.status !== user.status;
   const changed = ["nameAr", "nameEn", "email", "avatar", "titleAr", "titleEn"].filter((k) => next[k] !== user[k]);
   Object.assign(user, { nameAr: next.nameAr, nameEn: next.nameEn, email: next.email, avatar: next.avatar, titleAr: next.titleAr, titleEn: next.titleEn, status: next.status, roleId: next.roleId, scope: next.scope });
+  if (next.verificationVersion !== void 0) user.verificationVersion = next.verificationVersion;
   if (statusChanged || accessChanged) user.tokenVersion += 1;
   user.updatedAt = nowIso2();
   commit();
@@ -11903,6 +25316,299 @@ function adminCatalog(auth) {
 // server/identity/index.js
 var getRoles = () => getDb().roles.map((r) => ({ ...r, modules: [...r.modules] }));
 
+// server/security/service.js
+import { randomBytes as randomBytes6 } from "node:crypto";
+
+// server/security/totp-security.js
+import { randomBytes as randomBytes5, createHmac as createHmac2, createHash as createHash3, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
+var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function base32(bytes) {
+  let bits = 0, value = 0, result = "";
+  for (const b of bytes) {
+    value = value << 8 | b;
+    bits += 8;
+    while (bits >= 5) {
+      result += alphabet[value >>> bits - 5 & 31];
+      bits -= 5;
+    }
+  }
+  if (bits) result += alphabet[value << 5 - bits & 31];
+  return result;
+}
+function decode4(secret) {
+  let bits = 0, value = 0, out = [];
+  for (const c of secret) {
+    const n = alphabet.indexOf(c);
+    if (n < 0) throw Error("invalid-totp-secret");
+    value = value << 5 | n;
+    bits += 5;
+    if (bits >= 8) {
+      out.push(value >>> bits - 8 & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+function totp(secret, time = Date.now(), digits = 6) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(time / 3e4)));
+  const h = createHmac2("sha1", decode4(secret)).update(counter).digest(), offset = h.at(-1) & 15;
+  return String((h.readUInt32BE(offset) & 2147483647) % 10 ** digits).padStart(digits, "0");
+}
+function validTotp(secret, code, now = Date.now(), last = -1) {
+  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return null;
+  const current2 = Math.floor(now / 3e4);
+  for (const offset of [0, -1, 1]) {
+    const counter = current2 + offset;
+    if (counter <= last || counter < 0) continue;
+    const candidate = totp(secret, counter * 3e4);
+    if (timingSafeEqual3(Buffer.from(candidate), Buffer.from(code))) return counter;
+  }
+  return null;
+}
+var hash3 = (code) => createHash3("sha256").update(code).digest("hex");
+var stamp = (user) => hash3(JSON.stringify([user.credential, user.mfa || null, user.tokenVersion, user.verificationVersion || 0]));
+function createTotpSecurity({ seal, unseal, now = Date.now, runtimeState }) {
+  const pending = runtimeState ? documentMap(runtimeState, "totpChallenges") : /* @__PURE__ */ new Map();
+  function challenge(user, purpose, session) {
+    for (const [id2, c] of pending) if (c.until <= now() || c.userId === user.id && c.purpose === purpose) pending.delete(id2);
+    if (pending.size >= 1e3) throw Error("try-later");
+    const id = randomBytes5(32).toString("base64url"), secret = purpose.startsWith("enroll") ? base32(randomBytes5(20)) : null;
+    pending.set(id, { userId: user.id, purpose, session, stamp: stamp(user), secret, until: now() + 5 * 6e4, attempts: 0 });
+    return { challengeId: id, expiresAt: now() + 5 * 6e4, ...secret ? { secret, uri: `otpauth://totp/${encodeURIComponent("IIM:" + (user.email || user.username))}?secret=${secret}&issuer=IIM&algorithm=SHA1&digits=6&period=30` } : {} };
+  }
+  async function consume(id, code, user, purpose, session) {
+    const c = pending.get(id);
+    if (!c || c.until <= now() || c.userId !== user.id || c.purpose !== purpose || c.stamp !== stamp(user) || c.session !== session) {
+      pending.delete(id);
+      throw Error("invalid-code");
+    }
+    c.attempts++;
+    if (c.attempts > 5) {
+      pending.delete(id);
+      throw Error("invalid-code");
+    }
+    const secret = c.secret || await unseal(user.mfa.secret), counter = validTotp(secret, code, now(), user.mfa?.lastCounter ?? -1);
+    const recovery = purpose === "login" && typeof code === "string" && user.mfa?.recovery?.includes(hash3(code));
+    if (counter === null && !recovery) {
+      if (c.attempts >= 5) pending.delete(id);
+      throw Error("invalid-code");
+    }
+    pending.delete(id);
+    if (purpose.startsWith("enroll")) {
+      const codes = Array.from({ length: 8 }, () => randomBytes5(12).toString("hex"));
+      user.mfa = { secret: await seal(secret), lastCounter: counter, recovery: codes.map(hash3) };
+      return codes;
+    }
+    if (recovery) user.mfa.recovery = user.mfa.recovery.filter((x) => x !== hash3(code));
+    else user.mfa.lastCounter = counter;
+    return null;
+  }
+  async function stepUp(user, code) {
+    if (!user.mfa?.secret) throw Error("totp-not-enrolled");
+    if (typeof code === "string" && user.mfa.recovery?.includes(hash3(code))) {
+      user.mfa.recovery = user.mfa.recovery.filter((x) => x !== hash3(code));
+      return;
+    }
+    const counter = validTotp(await unseal(user.mfa.secret), code, now(), user.mfa.lastCounter ?? -1);
+    if (counter === null) throw Error("invalid-code");
+    user.mfa.lastCounter = counter;
+  }
+  return { challenge, consume, stepUp, userId: (id) => pending.get(id)?.userId };
+}
+
+// server/security/service.js
+var runtimes = /* @__PURE__ */ new WeakMap();
+var testOptions = {};
+function runtime() {
+  const db = getDb();
+  let rt = runtimes.get(db);
+  if (!rt) {
+    const shared = identityContext.getStore()?.mode === "redis";
+    const runtimeState = shared ? db.securityRuntime ||= {} : void 0;
+    const security = createLoginSecurity(dbFile(), { now: identityNow, ...shared ? { encryptionKey: sharedEncryptionKey(), runtimeState } : {}, ...testOptions });
+    rt = { security, totp: createTotpSecurity({ seal: security.seal, unseal: security.unseal, now: identityNow, runtimeState }), queue: Promise.resolve() };
+    runtimes.set(db, rt);
+  }
+  return rt;
+}
+var isSecurityAdmin = (u) => !accessOfUser(u).readOnly && accessOfUser(u).permissions.has("system_settings");
+var securityState = () => ({ settings: safeSecurity(getDb()), revision: getDb().securityRevision || 0, storage: storageInfo() });
+var sessionState = (a) => ({ me: meOf(a), session: sessionView(a.session, identityNow()), security: publicSecurity(getDb()) });
+function needSettings(a, write = false) {
+  if (!a.access.permissions.has("system_settings")) {
+    auditDenied(a.user, "system_settings", "/admin/security");
+    throw new ApiError(403, "forbidden", { permission: "system_settings" });
+  }
+  if (write && a.access.readOnly) throw new ApiError(403, "read_only_role");
+}
+function currentUser(a, password) {
+  const u = getDb().users.find((x) => x.id === a.user.id && x.status === "active");
+  if (!u || !verifyPassword(password, u.credential)) throw new ApiError(400, "current-password-invalid");
+  return u;
+}
+function event(user, action, ar, en) {
+  auditLog(user, action, "security", "system", { ar, en });
+}
+async function completeLogin(u) {
+  const { security, totp: totp2 } = runtime(), db = getDb(), policy = securityOf(db);
+  if (isSecurityAdmin(u) && policy.adminTotpRequired) {
+    if (!u.mfa?.secret) return { totpEnrollmentRequired: true, ...totp2.challenge(u, "enroll-login", db.securityRevision || 0) };
+    return { totpRequired: true, ...totp2.challenge(u, "login", db.securityRevision || 0) };
+  }
+  if (policy.otpEnabled) return { otpRequired: true, ...await security.begin(u, "login", db) };
+  return signedInState(u);
+}
+var KNOWN = /* @__PURE__ */ new Set(["invalid-security-settings", "invalid-session-duration", "user-email-required", "mail-not-configured", "captcha-not-configured", "captcha-test-key", "mail-connection-failed", "captcha-required", "captcha-failed", "try-later", "resend-too-soon", "mail-delivery-failed", "invalid-code", "totp-not-enrolled", "reset-disabled", "admin-enrollment-required", "stale-revision", "disable-totp-policy-first", "totp-already-enrolled"]);
+function asSecurityError(e) {
+  if (e instanceof ApiError) return e;
+  return KNOWN.has(e.message) ? new ApiError(e.message === "try-later" ? 429 : 400, e.message) : new ApiError(500, "server_error");
+}
+function serialize(fn) {
+  const rt = runtime();
+  const run = rt.queue.then(fn);
+  rt.queue = run.catch(() => {
+  });
+  return run;
+}
+async function securityRoute(req, path6, body = {}) {
+  const method = req.method || "GET", db = getDb(), { security, totp: totp2 } = runtime();
+  const b = body && !Array.isArray(body) ? body : {};
+  if (path6 === "/auth/status" && method === "GET") return { security: publicSecurity(db) };
+  if (["/auth/login", "/auth/activate", "/auth/otp/verify", "/auth/totp/verify", "/auth/totp/enroll/confirm", "/auth/otp/resend", "/auth/reset/request", "/auth/reset/confirm"].includes(path6) && method === "POST") {
+    security.rate(`public:${req.socket?.remoteAddress || "local"}`, 100);
+    if (path6 === "/auth/login") {
+      await security.captcha(req, securityOf(db), b.captchaToken);
+      const u = verifyLoginCredentials(b);
+      return completeLogin(u);
+    }
+    if (path6 === "/auth/activate") {
+      await security.captcha(req, securityOf(db), b.captchaToken);
+      return completeLogin(activate(b, { signIn: false }));
+    }
+    if (path6 === "/auth/totp/enroll/confirm") return serialize(async () => {
+      security.rate(`totp:${String(b.challengeId).slice(0, 64)}`, 8);
+      const u = db.users.find((x) => x.id === totp2.userId(b.challengeId) && x.status === "active");
+      if (!u || !isSecurityAdmin(u) || !securityOf(db).adminTotpRequired || u.mfa?.secret) throw Error("invalid-code");
+      const recoveryCodes = await totp2.consume(b.challengeId, b.code, u, "enroll-login", db.securityRevision || 0);
+      persist();
+      event(u, "totp_enrolled", "\u0631\u0628\u0637 \u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0645\u0635\u0627\u062F\u0642\u0629 \u0639\u0646\u062F \u0623\u0648\u0644 \u062F\u062E\u0648\u0644", "Authenticator linked at first sign-in");
+      return { ...signedInState(u, { mfa: true }), recoveryCodes };
+    });
+    if (path6 === "/auth/totp/verify") return serialize(async () => {
+      security.rate(`totp:${String(b.challengeId).slice(0, 64)}`, 8);
+      const u = db.users.find((x) => x.id === totp2.userId(b.challengeId) && x.status === "active");
+      if (!u || !isSecurityAdmin(u) || !securityOf(db).adminTotpRequired) throw Error("invalid-code");
+      await totp2.consume(b.challengeId, b.code, u, "login", db.securityRevision || 0);
+      persist();
+      return signedInState(u, { mfa: true });
+    });
+    if (path6 === "/auth/otp/verify") {
+      const u = security.consume(b.challengeId, b.code, "login", db);
+      if (!securityOf(db).otpEnabled || isSecurityAdmin(u) && securityOf(db).adminTotpRequired) throw Error("invalid-code");
+      return signedInState(u);
+    }
+    if (path6 === "/auth/otp/resend") return { otpRequired: true, ...await security.resend(b.challengeId, db) };
+    if (path6 === "/auth/reset/request") {
+      if (!securityOf(db).resetEnabled) throw Error("reset-disabled");
+      security.rate(`reset:${req.socket?.remoteAddress || "local"}`, 10);
+      await security.captcha(req, securityOf(db), b.captchaToken);
+      const email = String(b.email || "").trim().toLowerCase();
+      const users = db.users.filter((u) => u.status === "active" && u.email?.toLowerCase() === email);
+      let challenge = { challengeId: randomBytes6(32).toString("hex"), expiresAt: identityNow() + securityOf(db).otpMinutes * 6e4, resendAfter: securityOf(db).resendSeconds };
+      if (users.length === 1) {
+        try {
+          challenge = await security.begin(users[0], "reset", db);
+        } catch {
+        }
+      }
+      return challenge;
+    }
+    if (path6 === "/auth/reset/confirm") {
+      if (!securityOf(db).resetEnabled) throw Error("reset-disabled");
+      checkPassword(b.password, "");
+      const u = security.consume(b.challengeId, b.code, "reset", db);
+      checkPassword(b.password, u.username);
+      u.credential = hashPassword(b.password);
+      u.tokenVersion += 1;
+      security.invalidate(u.id);
+      commit();
+      event(u, "password_reset", "\u0625\u0639\u0627\u062F\u0629 \u062A\u0639\u064A\u064A\u0646 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0628\u0627\u0644\u0628\u0631\u064A\u062F", "Password reset by email");
+      return { ok: true };
+    }
+  }
+  if (!["/auth/me", "/auth/activity", "/auth/logout", "/admin/security", "/admin/security/test-mail", "/admin/totp/enroll", "/admin/totp/enroll/confirm", "/admin/totp/unenroll"].includes(path6)) return null;
+  const a = authenticate(req);
+  if (path6 === "/auth/logout" && method === "POST") {
+    if (a) revokeSession(a.sid);
+    return { ok: true };
+  }
+  if (!a) throw new ApiError(401, "unauthenticated");
+  if (path6 === "/auth/me" && method === "GET") return sessionState(a);
+  if (path6 === "/auth/activity" && method === "POST") {
+    a.session.lastSeen = Math.max(a.session.lastSeen, identityNow());
+    persist();
+    return sessionState(a);
+  }
+  needSettings(a, method !== "GET");
+  if (path6 === "/admin/security" && method === "GET") return securityState();
+  if (method !== "POST") throw new ApiError(405, "method_not_allowed");
+  security.rate(`settings:${a.user.id}`, 15);
+  if (path6 === "/admin/security/test-mail") {
+    await security.verifyMail(securityOf(db));
+    return { ok: true };
+  }
+  return serialize(async () => {
+    const fresh = authenticate(req);
+    if (!fresh) throw new ApiError(401, "unauthenticated");
+    needSettings(fresh, true);
+    if (path6 === "/admin/totp/enroll/confirm") {
+      const u2 = db.users.find((x) => x.id === a.user.id);
+      const recoveryCodes = await totp2.consume(b.challengeId, b.code, u2, "enroll", a.sid);
+      persist();
+      event(u2, "totp_enrolled", "\u0631\u0628\u0637 \u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0645\u0635\u0627\u062F\u0642\u0629", "Authenticator linked");
+      return { recoveryCodes };
+    }
+    const u = currentUser(a, b.currentPassword);
+    if (path6 === "/admin/totp/enroll") {
+      if (u.mfa?.secret) throw Error("totp-already-enrolled");
+      return totp2.challenge(u, "enroll", a.sid);
+    }
+    if (path6 === "/admin/totp/unenroll") {
+      if (securityOf(db).adminTotpRequired) throw Error("disable-totp-policy-first");
+      await totp2.stepUp(u, b.code);
+      delete u.mfa;
+      persist();
+      event(u, "totp_unenrolled", "\u0641\u0643 \u0631\u0628\u0637 \u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0645\u0635\u0627\u062F\u0642\u0629", "Authenticator unlinked");
+      return { ok: true };
+    }
+    if (path6 === "/admin/security") {
+      if (b.revision !== (db.securityRevision || 0)) throw Error("stale-revision");
+      const candidate = await security.settings(db, b.settings || {});
+      if (candidate.adminTotpRequired && db.users.some((x) => x.status === "active" && isSecurityAdmin(x) && !x.mfa?.secret)) throw Error("admin-enrollment-required");
+      const verified = structuredClone(u);
+      if (candidate.adminTotpRequired || securityOf(db).adminTotpRequired) await totp2.stepUp(verified, b.totpCode);
+      if (candidate.otpEnabled || candidate.resetEnabled) await security.verifyMail(candidate);
+      if (candidate.captchaEnabled) await security.captcha(req, candidate, b.captchaToken);
+      const final = authenticate(req);
+      if (!final) throw new ApiError(401, "unauthenticated");
+      needSettings(final, true);
+      currentUser(final, b.currentPassword);
+      if (b.revision !== (db.securityRevision || 0)) throw Error("stale-revision");
+      if (candidate.adminTotpRequired && db.users.some((x) => x.status === "active" && isSecurityAdmin(x) && !x.mfa?.secret)) throw Error("admin-enrollment-required");
+      if (verified.mfa) u.mfa = verified.mfa;
+      if (candidate.adminTotpRequired) a.session.mfa = true;
+      db.security = candidate;
+      db.securityRevision = (db.securityRevision || 0) + 1;
+      revokeOtherSessions(a.sid);
+      commit();
+      event(u, "security_settings_saved", "\u062D\u0641\u0638 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u0648\u0627\u0644\u0623\u0645\u0627\u0646", "Sign-in and security settings saved");
+      return securityState();
+    }
+    throw new ApiError(404, "not_found");
+  });
+}
+
 // server/adminApi.js
 function send(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -11935,29 +25641,31 @@ function describeAccess(access) {
   const modules = MODULE_IDS.filter((m) => access.permissions.has(m));
   return { role: access.role, readOnly: !!access.readOnly, modules, permissions: modules, scopes };
 }
-async function handleIdentityRoute(req, res, path4, body, ctx = {}) {
-  const isAuth = path4 === "/auth" || path4.startsWith("/auth/");
-  const isAdmin = path4 === "/admin" || path4.startsWith("/admin/");
+async function handleIdentityRoute(req, res, path6, body, ctx = {}) {
+  return withIdentityResponse(res, (response) => handleIdentityRouteInner(req, response, path6, body, ctx));
+}
+async function handleIdentityRouteInner(req, res, path6, body, ctx = {}) {
+  const isAuth = path6 === "/auth" || path6.startsWith("/auth/");
+  const isAdmin = path6 === "/admin" || path6.startsWith("/admin/");
   if (!isAuth && !isAdmin) return false;
-  if (path4 === "/admin/preview") return false;
+  if (path6 === "/admin/preview") return false;
   const method = req.method || "GET";
   const b = body && typeof body === "object" ? body : {};
   try {
+    try {
+      const security = await securityRoute(req, path6, b);
+      if (security !== null) return send(res, 200, security), true;
+    } catch (e) {
+      throw asSecurityError(e);
+    }
     if (isAuth) {
-      if (method === "POST" && path4 === "/auth/login") return send(res, 200, login(b)), true;
-      if (method === "POST" && path4 === "/auth/activate") return send(res, 200, activate(b)), true;
-      if (method === "POST" && path4 === "/auth/logout") return send(res, 200, { ok: true }), true;
-      if (method === "GET" && path4 === "/auth/me") {
-        const a = ctx.auth || authenticate(req);
-        if (!a) throw new ApiError(401, "unauthenticated");
-        return send(res, 200, { me: meOf(a) }), true;
-      }
       return send(res, 404, { error: "not_found" }), true;
     }
     const auth = ctx.auth || authenticate(req);
     if (!auth) throw new ApiError(401, "unauthenticated");
-    const seg = path4.split("/").filter(Boolean);
-    if (method === "GET" && path4 === "/admin/catalog") return send(res, 200, adminCatalog(auth)), true;
+    const seg = path6.split("/").filter(Boolean);
+    if (["users", "roles"].includes(seg[1]) && !["GET", "HEAD"].includes(method) && administrationMode() !== "live") throw new ApiError(403, "demo_read_only");
+    if (method === "GET" && path6 === "/admin/catalog") return send(res, 200, adminCatalog(auth)), true;
     if (seg[1] === "users") {
       if (seg.length === 2 && method === "GET") return send(res, 200, listUsers(auth)), true;
       if (seg.length === 2 && method === "POST") return send(res, 201, createUser(auth, b)), true;
@@ -11971,7 +25679,7 @@ async function handleIdentityRoute(req, res, path4, body, ctx = {}) {
       if (seg.length === 3 && method === "PATCH") return send(res, 200, updateRole(auth, decodeURIComponent(seg[2]), b)), true;
       if (seg.length === 3 && method === "DELETE") return send(res, 200, deleteRole(auth, decodeURIComponent(seg[2]))), true;
     }
-    if (method === "GET" && path4 === "/admin/audit") {
+    if (method === "GET" && path6 === "/admin/audit") {
       if (!["users", "roles"].some((m) => auth.access.permissions.has(m))) {
         auditDenied(auth.user, "roles", "GET /admin/audit");
         throw new ApiError(403, "forbidden", { permission: "roles", module: "roles" });
@@ -12006,6 +25714,7 @@ function exportPermissions(body) {
 var P = (anyOf, note, extra = {}) => ({ kind: "permission", anyOf, note, ...extra });
 var ID = (modules, note, write = false) => ({ kind: "identity", modules, note, ...write ? { write: true } : {} });
 var ENDPOINTS = [
+  ["POST", "/finance/performance", () => P(["dashboard"], "Read calculated FBC budget and expenditure coverage for authorized geography")],
   ["POST", "/auth/login", () => ({ kind: "public" })],
   ["POST", "/auth/activate", () => ({ kind: "public" })],
   ["GET", "/auth/me", () => ({ kind: "identity" })],
@@ -12058,9 +25767,9 @@ var ENDPOINTS = [
   ["GET", "/admin/audit", () => ID(["users", "roles"], "audit trail")]
 ];
 var BY_KEY = new Map(ENDPOINTS.map(([m, p, f]) => [`${m} ${p}`, f]));
-function requiredPermissionFor(method, path4, body) {
+function requiredPermissionFor(method, path6, body) {
   const m = String(method || "GET").toUpperCase();
-  const p = String(path4 || "");
+  const p = String(path6 || "");
   if (p.startsWith("/auth/") || p.startsWith("/admin/")) {
     const f2 = BY_KEY.get(`${m} ${p}`);
     if (f2) return f2(body || {});
@@ -12153,14 +25862,14 @@ var carriedForwardNote = (year = COLLECTION_PLAN_2027.year, from = COLLECTION_PL
   ar: `\u0645\u064A\u0632\u0627\u0646\u064A\u0629 ${year} \u062A\u0648\u0636\u064A\u062D\u064A\u0629 = \u0645\u064A\u0632\u0627\u0646\u064A\u0629 ${from} \u0627\u0644\u0645\u0628\u0644\u063A\u0629 \u0644\u062D\u064A\u0646 \u0648\u0635\u0648\u0644 \u0645\u064A\u0632\u0627\u0646\u064A\u0629 ${year}\u061B \u0627\u0644\u062A\u063A\u0637\u064A\u0629 ${coveragePct}% \u0627\u0641\u062A\u0631\u0627\u0636\u064A\u0629`,
   en: `The ${year} budget is illustrative: it equals the communicated ${from} budget until the ${year} budget arrives; the ${coveragePct}% coverage is an assumption`
 });
-function carryForwardPlanContent({ year, fromYear = APPROPRIATION_YEAR, name, at = null, coverage = SEED_COVERAGE } = {}) {
+function carryForwardPlanContent({ year, fromYear = APPROPRIATION_YEAR, name: name2, at = null, coverage = SEED_COVERAGE } = {}) {
   const keys = appropriationKeys();
   if (!keys.some((k) => appropriationOf(k, fromYear))) return null;
   const budget = keys.reduce((t, k) => t + (appropriationOf(k, fromYear)?.expAdjusted || 0), 0);
   const target = Math.round(budget * coverage);
   const ents = entityUniverse();
   const ap = apportion(target, ents.map((k) => appropriationOf(k, fromYear)?.revAdjusted || 0));
-  const c = emptyContent({ name: name || `\u062E\u0637\u0629 \u062A\u062D\u0635\u064A\u0644 ${year}`, scope: { kind: "ministry" }, period: fiscalYearPeriod(year) });
+  const c = emptyContent({ name: name2 || `\u062E\u0637\u0629 \u062A\u062D\u0635\u064A\u0644 ${year}`, scope: { kind: "ministry" }, period: fiscalYearPeriod(year) });
   c.target = { amount: target, basis: { method: "budget_x_coverage", coverage, budget, at, carriedFromYear: fromYear } };
   c.allocations = ents.map((k, i) => ({ entityKey: k, amount: ap.amounts[i], origin: "seed" })).filter((a) => a.amount > 0);
   c.distribution = { profile: "equal" };
@@ -12175,7 +25884,7 @@ var dayLabel = (iso, lang) => {
   return lang === "ar" ? `${d} ${AR[m - 1]} ${y}` : `${d} ${EN[m - 1]} ${y}`;
 };
 var derivedRowNote = (cutoff) => `\u0627\u0644\u0645\u062A\u0628\u0642\u064A = \u0627\u0644\u0645\u0633\u062A\u0647\u062F\u0641 \u0627\u0644\u0633\u0646\u0648\u064A \u2212 \u0627\u0644\u0645\u062D\u0635\u0651\u0644 \u062D\u062A\u0649 ${dayLabel(cutoff, "ar")}`;
-function deriveRemainingPlanContent({ annualContent, actualByEntity = {}, cutoff = REMAINING_PLAN_2026.baselineCutoff, period = REMAINING_PLAN_2026.period, annualPlanId = null, annualPlanRevision = null, derivedAt = null, name = REMAINING_PLAN_2026.nameAr } = {}) {
+function deriveRemainingPlanContent({ annualContent, actualByEntity = {}, cutoff = REMAINING_PLAN_2026.baselineCutoff, period = REMAINING_PLAN_2026.period, annualPlanId = null, annualPlanRevision = null, derivedAt = null, name: name2 = REMAINING_PLAN_2026.nameAr } = {}) {
   const annualRows = (annualContent?.allocations || []).filter((a) => a && typeof a.entityKey === "string");
   const rows = annualRows.map((a) => {
     const annual = Math.round(Number(a.amount) || 0);
@@ -12186,7 +25895,7 @@ function deriveRemainingPlanContent({ annualContent, actualByEntity = {}, cutoff
   const sum2 = (k) => rows.reduce((t, r) => t + r[k], 0);
   const remaining = sum2("remaining");
   const surplus = sum2("surplus");
-  const c = emptyContent({ name, scope: { kind: "ministry" }, period: { start: period.start, end: period.end, preset: "range" } });
+  const c = emptyContent({ name: name2, scope: { kind: "ministry" }, period: { start: period.start, end: period.end, preset: "range" } });
   c.target = { amount: remaining };
   c.allocations = rows.filter((r) => r.remaining > 0).map((r) => ({ entityKey: r.entityKey, amount: r.remaining, origin: "derived", note: derivedRowNote(cutoff) }));
   c.distribution = { profile: "equal" };
@@ -12261,22 +25970,22 @@ function legacyRecord(store, year = APPROPRIATION_YEAR) {
 }
 
 // server/plans/store.js
-import fs3 from "node:fs";
-import os2 from "node:os";
-import path3 from "node:path";
-import { randomBytes as randomBytes2 } from "node:crypto";
+import fs6 from "node:fs";
+import os4 from "node:os";
+import path5 from "node:path";
+import { randomBytes as randomBytes7 } from "node:crypto";
 var SCHEMA_VERSION2 = 3;
 var SEED_PLAN_ID = "plan-5eed2026";
 var SYSTEM_ACTOR = Object.freeze({ system: true });
 var clockOverride = null;
 var nowIso3 = () => clockOverride ? clockOverride() : (/* @__PURE__ */ new Date()).toISOString();
-var defaultFile2 = () => path3.join(process.cwd(), "server", ".data", "plans.json");
+var defaultFile2 = () => path5.join(process.cwd(), "server", ".data", "plans.json");
 function canWrite2(file) {
   try {
-    fs3.mkdirSync(path3.dirname(file), { recursive: true });
+    fs6.mkdirSync(path5.dirname(file), { recursive: true });
     const probe = `${file}.probe-${process.pid}`;
-    fs3.writeFileSync(probe, "1");
-    fs3.unlinkSync(probe);
+    fs6.writeFileSync(probe, "1");
+    fs6.unlinkSync(probe);
     return true;
   } catch {
     return false;
@@ -12286,32 +25995,32 @@ function chooseLocation2(requested) {
   const want = requested || process.env.IIM_PLANS_FILE || defaultFile2();
   if (want === ":memory:") return { file: null, mode: "memory" };
   if (canWrite2(want)) return { file: want, mode: "file" };
-  const tmp = path3.join(os2.tmpdir(), "iim-plans.json");
+  const tmp = path5.join(os4.tmpdir(), "iim-plans.json");
   if (canWrite2(tmp)) return { file: tmp, mode: "tmp" };
   return { file: null, mode: "memory" };
 }
 var looksLikeDb = (j) => !!j && typeof j === "object" && !Array.isArray(j) && Array.isArray(j.plans) && Array.isArray(j.audit) && j.references && typeof j.references === "object" && !Array.isArray(j.references);
-function readFile2(file) {
-  if (!file || !fs3.existsSync(file)) return null;
+function readFile3(file) {
+  if (!file || !fs6.existsSync(file)) return null;
   try {
-    const j = JSON.parse(fs3.readFileSync(file, "utf8"));
+    const j = JSON.parse(fs6.readFileSync(file, "utf8"));
     if (looksLikeDb(j)) return j;
   } catch {
   }
   try {
-    fs3.renameSync(file, `${file}.unreadable-${Date.now()}`);
+    fs6.renameSync(file, `${file}.unreadable-${Date.now()}`);
   } catch {
   }
   return null;
 }
 function writeAtomic2(file, db) {
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs3.writeFileSync(tmp, JSON.stringify(db), { mode: 384 });
-  fs3.renameSync(tmp, file);
+  fs6.writeFileSync(tmp, JSON.stringify(db), { mode: 384 });
+  fs6.renameSync(tmp, file);
 }
 var emptySettings = () => ({ systemDefaultPlanId: null, systemDefaultConfigured: false });
 var emptyDb2 = () => ({ schemaVersion: SCHEMA_VERSION2, plans: [], references: {}, userDefaults: {}, settings: emptySettings(), audit: [] });
-var hex = (bytes) => randomBytes2(bytes).toString("hex");
+var hex = (bytes) => randomBytes7(bytes).toString("hex");
 var newPlanId = (db) => {
   for (; ; ) {
     const id = `plan-${hex(4)}`;
@@ -12532,7 +26241,7 @@ function normalizeDb(db, file = null) {
     if (!file) return;
     try {
       const bak = `${file}${suffix}`;
-      if (!fs3.existsSync(bak) && fs3.existsSync(file)) fs3.copyFileSync(file, bak);
+      if (!fs6.existsSync(bak) && fs6.existsSync(file)) fs6.copyFileSync(file, bak);
     } catch {
     }
   };
@@ -12565,11 +26274,11 @@ function openPlanStore(requested = null, { seed = true } = {}) {
   const store = {
     file: loc.file,
     mode: loc.mode,
-    db: readFile2(loc.file) || emptyDb2(),
+    db: readFile3(loc.file) || emptyDb2(),
     /** tests: a function called at named checkpoints inside a mutation (and with 'commit' right before the swap); a throw aborts the whole mutation */
     fault: null,
-    checkpoint(name) {
-      if (typeof this.fault === "function") this.fault(name);
+    checkpoint(name2) {
+      if (typeof this.fault === "function") this.fault(name2);
     },
     info() {
       return { mode: this.mode, durable: this.mode === "file", localDemo: true };
@@ -12595,7 +26304,7 @@ function openPlanStore(requested = null, { seed = true } = {}) {
     },
     /** drop the in-memory document and re-read the file (a restart in place) */
     reload() {
-      this.db = readFile2(this.file) || emptyDb2();
+      this.db = readFile3(this.file) || emptyDb2();
       const a = normalizeDb(this.db, this.file);
       const b = seed ? seedSystemPlans(this.db) : false;
       if (a || b) this.persist();
@@ -12623,8 +26332,8 @@ var PlanError = class extends Error {
 var T3 = (ar, en) => ({ ar, en });
 var clone2 = (x) => x == null ? x : JSON.parse(JSON.stringify(x));
 var isObj3 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-var verr = (code, path4, ar, en, params) => ({ code, path: path4, params: params || {}, ar, en });
-var invalid = (errors) => new PlanError(400, "validation_error", { errors });
+var verr = (code, path6, ar, en, params) => ({ code, path: path6, params: params || {}, ar, en });
+var invalid = (errors2) => new PlanError(400, "validation_error", { errors: errors2 });
 var notFound = () => new PlanError(404, "plan_not_found");
 var MAX_LEGACY_BYTES = 6e5;
 var refOf = (actor) => ({ userId: actor.userId, name: actor.name, ...actor.nameEn ? { nameEn: actor.nameEn } : {} });
@@ -12777,8 +26486,8 @@ function prepareSave(actor, db, raw, nameIn, exceptId) {
   const nm2 = validatePlanName(nameIn, visibleNames(actor, db, exceptId));
   const taken = nm2.errors.filter((e) => e.code === "name_taken");
   const nameBad = nm2.errors.filter((e) => e.code !== "name_taken");
-  const errors = [...nameBad, ...v.errors];
-  if (errors.length) throw invalid(errors);
+  const errors2 = [...nameBad, ...v.errors];
+  if (errors2.length) throw invalid(errors2);
   if (taken.length) throw new PlanError(409, "name_taken", { errors: taken });
   const content = normalizeContent({ ...named, name: nm2.name });
   const res = saveChecks(content, { actorScope: actor.geoScope, readOnly: actor.readOnly });
@@ -12844,13 +26553,13 @@ function setPersonalDefault(actor, input, store = planStore()) {
   const b = isObj3(input) ? input : {};
   if (!("planId" in b) || b.planId !== null && typeof b.planId !== "string") throw invalid([verr("plan_required", "planId", "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062E\u0637\u0629 \u0645\u0637\u0644\u0648\u0628 (\u0623\u0648 null \u0644\u0644\u0645\u0633\u062D)", "A plan id is required (or null to clear)")]);
   return store.mutate((db) => {
-    const map = { ...db.userDefaults || {} };
-    if (b.planId === null) delete map[actor.userId];
+    const map2 = { ...db.userDefaults || {} };
+    if (b.planId === null) delete map2[actor.userId];
     else {
       load(actor, db, b.planId);
-      map[actor.userId] = b.planId;
+      map2[actor.userId] = b.planId;
     }
-    db.userDefaults = map;
+    db.userDefaults = map2;
     return { defaults: defaultsOf(actor, db) };
   });
 }
@@ -12891,11 +26600,11 @@ function setReference(actor, input, store = planStore()) {
     return { references: clone2(db.references), cleared: false };
   });
 }
-var uniqueName = (base, names) => {
+var uniqueName = (base2, names) => {
   const taken = new Set(names.map((n) => String(n).trim().toLowerCase()));
-  let name = base;
-  for (let i = 2; taken.has(name.trim().toLowerCase()); i += 1) name = `${base} (${i})`;
-  return name;
+  let name2 = base2;
+  for (let i = 2; taken.has(name2.trim().toLowerCase()); i += 1) name2 = `${base2} (${i})`;
+  return name2;
 };
 function importLegacy(actor, input, store = planStore()) {
   const b = isObj3(input) ? input : {};
@@ -13079,9 +26788,9 @@ function send2(res, code, obj) {
   res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   res.end(body);
 }
-function sendError2(res, e, path4) {
+function sendError2(res, e, path6) {
   if (e instanceof PlanError) return send2(res, e.status, { error: e.code, ...e.extra });
-  console.error("[plans]", path4);
+  console.error("[plans]", path6);
   return send2(res, 500, { error: "server_error" });
 }
 function actorOf(auth, principal) {
@@ -13121,8 +26830,8 @@ function decorate(result) {
   if (out.version && out.version.savedBy !== void 0) out.version = { ...out.version, savedBy: withName(out.version.savedBy, names) };
   return out;
 }
-async function handlePlansRoute(req, res, path4, body, ctx = {}) {
-  if (path4 !== "/plans" && !path4.startsWith("/plans/")) return false;
+async function handlePlansRoute(req, res, path6, body, ctx = {}) {
+  if (path6 !== "/plans" && !path6.startsWith("/plans/")) return false;
   const method = String(req.method || "GET").toUpperCase();
   const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
   const auth = ctx.auth;
@@ -13130,7 +26839,7 @@ async function handlePlansRoute(req, res, path4, body, ctx = {}) {
     send2(res, 401, { error: "unauthenticated" });
     return true;
   }
-  const seg = path4.split("/").filter(Boolean).slice(1).map((s) => {
+  const seg = path6.split("/").filter(Boolean).slice(1).map((s) => {
     try {
       return decodeURIComponent(s);
     } catch {
@@ -13173,9 +26882,68 @@ async function handlePlansRoute(req, res, path4, body, ctx = {}) {
     } else if (seg.length === 3 && method === "GET" && seg[1] === "versions") return ok(200, getVersion(actor, seg[0], seg[2], store, { amanah: q3.amanah, muni: q3.muni }));
     send2(res, 404, { error: "not_found" });
   } catch (e) {
-    sendError2(res, e, path4);
+    sendError2(res, e, path6);
   }
   return true;
+}
+
+// src/data/financePerformanceContract.js
+var FINANCE_CHAPTERS = [1, 2, 3];
+var FINANCE_SCHEMA_VERSION = 2;
+function financeContext(scope, access, today) {
+  if (!isISODate(scope?.to) || !isISODate(today)) return null;
+  const from = scope?.from, to = scope?.to < today ? scope.to : today;
+  if (!isISODate(from) || !isISODate(to) || from > to || from.slice(0, 4) !== to.slice(0, 4)) return null;
+  const entityKeys = selectedRevenueEntities(scope.amanah)?.sort() || null;
+  return { fiscalYear: Number(from.slice(0, 4)), from, to, scopeKey: geoScopeKey(access), entityKeys, chapters: [...FINANCE_CHAPTERS], currency: "SAR", unit: "SAR" };
+}
+function financeFilterSupported(scope) {
+  return ["source", "status", "scopeType", "mainClass"].every((k) => !scope?.[k] || scope[k] === "all") && (!scope?.product?.length || scope.product === "all");
+}
+function normalizeFinancePerformance(payload, context) {
+  const fail = (reason) => ({ status: "unavailable", reason, context, metrics: { budgetCoverage: null, expenseCoverage: null } });
+  if (payload?.status !== "ready") return fail("source_unavailable");
+  const c = payload.context;
+  if (payload.schemaVersion !== FINANCE_SCHEMA_VERSION || !c || ["fiscalYear", "from", "to", "scopeKey", "currency", "unit"].some((k) => c[k] !== context[k]) || JSON.stringify(c.entityKeys) !== JSON.stringify(context.entityKeys) || JSON.stringify(c.chapters) !== JSON.stringify(FINANCE_CHAPTERS)) return fail("context_mismatch");
+  const source = payload.source;
+  if (source?.system !== "FBC" || typeof source.version !== "string" || !source.version || typeof source.updatedAt !== "string" || !Number.isFinite(Date.parse(source.updatedAt))) return fail("invalid_source");
+  const metrics = {};
+  for (const [key, denom] of [["budgetCoverage", "budget"], ["expenseCoverage", "expenses"]]) {
+    const m = payload.metrics?.[key];
+    if (m?.status === "unavailable") {
+      metrics[key] = null;
+      continue;
+    }
+    const period = key === "budgetCoverage" ? { from: `${context.fiscalYear}-01-01`, to: `${context.fiscalYear}-12-31` } : { from: context.from, to: context.to };
+    if (m?.status !== "available" || ![m.valuePercent, m.collected, m[denom]].every(Number.isFinite) || m.valuePercent < 0 || m.collected < 0 || !(m[denom] > 0) || m.denominatorPeriod?.from !== period.from || m.denominatorPeriod?.to !== period.to) return fail("invalid_metric");
+    if (Math.abs(m.valuePercent - m.collected / m[denom] * 100) > 0.051) return fail("inconsistent_metric");
+    metrics[key] = { valuePercent: m.valuePercent, collected: m.collected, [denom]: m[denom], denominatorPeriod: period };
+  }
+  return { status: "ready", context, source: { system: "FBC", version: source.version, updatedAt: source.updatedAt }, metrics };
+}
+
+// server/financePerformance.js
+async function readFinancePerformance({ scope, access, today }, { env = process.env, fetcher = fetch } = {}) {
+  const empty = (status, reason) => ({ status, reason, metrics: { budgetCoverage: null, expenseCoverage: null } });
+  if (!financeFilterSupported(scope)) return empty("unavailable", "unsupported_filter");
+  const context = financeContext(scope, access, today);
+  if (!context) return empty("unavailable", "unsupported_period");
+  if (!access?.all && !access?.grants?.length && !access?.nonMunicipal) return empty("unavailable", "empty_scope");
+  if (!env.FBC_PERFORMANCE_URL) return empty("not_configured", "awaiting_connection");
+  let url;
+  try {
+    url = new URL(env.FBC_PERFORMANCE_URL);
+  } catch {
+    return empty("unavailable", "configuration_error");
+  }
+  if (url.username || url.password || !(url.protocol === "https:" || url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname))) return empty("unavailable", "configuration_error");
+  try {
+    const response = await fetcher(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(8e3), headers: { "Content-Type": "application/json", ...env.FBC_PERFORMANCE_TOKEN ? { Authorization: `Bearer ${env.FBC_PERFORMANCE_TOKEN}` } : {} }, body: JSON.stringify({ schemaVersion: FINANCE_SCHEMA_VERSION, context, geography: access }) });
+    if (!response.ok) return empty("unavailable", "upstream_error");
+    return normalizeFinancePerformance(await response.json(), context);
+  } catch {
+    return empty("unavailable", "connection_failed");
+  }
 }
 
 // server/api.js
@@ -13204,7 +26972,7 @@ function readBody(req) {
       return Promise.reject(e);
     }
   }
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve3, reject) => {
     const chunks = [];
     let n = 0;
     req.on("data", (c) => {
@@ -13216,7 +26984,7 @@ function readBody(req) {
     });
     req.on("end", () => {
       try {
-        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {});
+        resolve3(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {});
       } catch (e) {
         reject(e);
       }
@@ -13252,7 +27020,7 @@ function ownerForUser(userId) {
 }
 function narrowingOf(scope) {
   const sc = scope && typeof scope === "object" && !Array.isArray(scope) ? scope : {};
-  const ofKeys = (keys) => normalizeGeoScope({ all: false, nonMunicipal: keys.includes("Housing Sector"), grants: keys.filter((k) => typeof k === "string" && GEO_HIERARCHY.has(k)).map(entireAmanahGrant) });
+  const ofKeys = (keys) => normalizeGeoScope({ all: false, nonMunicipal: keys.some((k) => k === "Housing Sector" || k === HQ_KEY), grants: keys.filter((k) => typeof k === "string" && GEO_HIERARCHY.has(k)).map(entireAmanahGrant) });
   let n = ALL_SCOPE;
   const org = sc.org && typeof sc.org === "object" ? sc.org.amanahKeys : sc.orgKeys;
   if (Array.isArray(org)) n = intersectGeoScopes(n, ofKeys(org));
@@ -13270,12 +27038,12 @@ function narrowingOf(scope) {
 var principalOf = (auth) => ({ id: auth.user.id, user: auth.user, access: auth.access, accessVersion: auth.accessVersion, readOnly: !!auth.access.readOnly, has: (p) => auth.access.permissions.has(p), scopeOf: (p) => effectiveScopeFor(auth.access, p) });
 var scopeOfGranted = (principal, granted) => granted.reduce((s, p) => unionGeoScopes(s, principal.scopeOf(p)), EMPTY_SCOPE);
 var accessOfRequest = (principal, granted, clientScope) => intersectGeoScopes(scopeOfGranted(principal, granted), narrowingOf(clientScope));
-async function furasRoute(req, res, path4, body, access) {
+async function furasRoute(req, res, path6, body, access) {
   const av = furasAvailableFor(access);
-  if (path4 === "/furas/status") return send3(res, 200, av);
+  if (path6 === "/furas/status") return send3(res, 200, av);
   if (!av.available) return send3(res, 404, { error: "furas_unavailable" });
   try {
-    switch (path4) {
+    switch (path6) {
       case "/furas/summary":
         return send3(res, 200, await furasSummary());
       case "/furas/contracts":
@@ -13329,8 +27097,11 @@ function previewResponse(st, today, principal, body) {
   return { code: 200, body: { ...out, figures: { count: t.count, gross: t.gross, exclusions: t.exclusions, net: t.net, collected: t.collected, uncollected: t.outstanding }, moduleFigures, clamped, figuresWithheld: false } };
 }
 async function handleApi(req, res) {
+  return withIdentityResponse(res, (response) => handleApiInner(req, response));
+}
+async function handleApiInner(req, res) {
   const url = new URL(req.url, "http://x");
-  const path4 = url.pathname.replace(/^\/api/, "") || "/";
+  const path6 = url.pathname.replace(/^\/api/, "") || "/";
   const hdr = (k) => {
     const v = req.headers[k];
     return Array.isArray(v) ? v[0] : v;
@@ -13347,18 +27118,18 @@ async function handleApi(req, res) {
   }
   const method = String(req.method || "GET").toUpperCase();
   let body = {};
-  if ((path4.startsWith("/auth/") || path4.startsWith("/admin/")) && path4 !== "/admin/preview") {
+  if ((path6.startsWith("/auth/") || path6.startsWith("/admin/")) && path6 !== "/admin/preview") {
     try {
       body = method === "GET" || method === "HEAD" ? {} : await readBody(req);
     } catch (e) {
       return send3(res, 400, { error: "invalid_json" });
     }
     try {
-      const handled = await handleIdentityRoute(req, res, path4, body, {});
+      const handled = await handleIdentityRoute(req, res, path6, body, {});
       if (!handled) return send3(res, 404, { error: "not_found" });
       return void 0;
     } catch (e) {
-      console.error("[api]", path4);
+      console.error("[api]", path6);
       return send3(res, 500, { error: "server_error" });
     }
   }
@@ -13367,7 +27138,7 @@ async function handleApi(req, res) {
     if (authenticator) auth = await authenticator(req);
     else {
       let r = req;
-      if (method === "GET" && path4 === "/export.csv" && !(req.headers && (req.headers.authorization || req.headers.Authorization)) && url.searchParams.get("access_token")) r = { headers: { authorization: `Bearer ${url.searchParams.get("access_token")}` } };
+      if (method === "GET" && path6 === "/export.csv" && !(req.headers && (req.headers.authorization || req.headers.Authorization)) && url.searchParams.get("access_token")) r = { headers: { authorization: `Bearer ${url.searchParams.get("access_token")}` } };
       auth = authenticate(r);
     }
   } catch (e) {
@@ -13383,7 +27154,7 @@ async function handleApi(req, res) {
   }
   const owner = ownerForUser(principal.id);
   try {
-    if (method === "GET" && path4 === "/export.csv") {
+    if (method === "GET" && path6 === "/export.csv") {
       try {
         body = JSON.parse(url.searchParams.get("q") || "{}");
       } catch {
@@ -13397,28 +27168,28 @@ async function handleApi(req, res) {
       }
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
-    const need = requiredPermissionFor(method, path4, body);
+    const need = requiredPermissionFor(method, path6, body);
     if (need.kind === "unknown") return send3(res, 404, { error: "not_found" });
     let granted = [];
     if (need.kind === "permission") {
       granted = need.anyOf.filter((p) => principal.has(p));
       if (!granted.length) {
         try {
-          auditDenied(principal.user, need.anyOf[0], `${method} ${path4}`);
+          auditDenied(principal.user, need.anyOf[0], `${method} ${path6}`);
         } catch {
         }
         return send3(res, 403, { error: "forbidden", permission: need.anyOf[0], module: need.anyOf[0], ...need.anyOf.length > 1 ? { anyOf: need.anyOf } : {} });
       }
       if (need.write && principal.readOnly) {
         try {
-          auditDenied(principal.user, "read_only_role", `${method} ${path4}`, "read_only");
+          auditDenied(principal.user, "read_only_role", `${method} ${path6}`, "read_only");
         } catch {
         }
         return send3(res, 403, { error: "read_only_role" });
       }
     } else if (need.kind === "auth") granted = DATA_MODULES.filter((p) => principal.has(p));
-    if (path4 === "/plans" || path4.startsWith("/plans/")) {
-      await handlePlansRoute(req, res, path4, body, { auth, principal, url });
+    if (path6 === "/plans" || path6.startsWith("/plans/")) {
+      await handlePlansRoute(req, res, path6, body, { auth, principal, url });
       return void 0;
     }
     delete body.access;
@@ -13426,14 +27197,16 @@ async function handleApi(req, res) {
     const access = accessOfRequest(principal, granted, body.scope);
     body.access = access;
     body.owner = owner;
+    if (path6 === "/finance/performance") return send3(res, 200, await readFinancePerformance({ scope: body.scope, access, today: riyadhToday() }));
     const aKey = `${accessKeyOf(access)}|${granted.join("+")}`;
-    if (path4.startsWith("/furas/")) return await furasRoute(req, res, path4, body, effectiveScopeOfAll(principal, granted));
+    if (path6.startsWith("/furas/")) return await furasRoute(req, res, path6, body, effectiveScopeOfAll(principal, granted));
     const st = currentStore(hdr("x-demo-today") || url.searchParams.get("today"), hdr("x-demo-size") || url.searchParams.get("size"));
     const today = st.meta.today;
-    if (method === "GET" && path4 === "/meta") return send3(res, 200, memoize(`meta|${today}|${epoch2}|${owner}|${aKey}`, () => meta(st, today, access)));
-    if (method === "GET" && path4 === "/sanad-cases") return send3(res, 200, { cases: memoize(`cases|${today}|${epoch2}|${aKey}`, () => sanadCases(st, { access, cfg: { cutoff: today } })) });
-    if (method === "GET" && path4 === "/export.csv") {
+    if (method === "GET" && path6 === "/meta") return send3(res, 200, memoize(`meta|${today}|${epoch2}|${owner}|${aKey}`, () => meta(st, today, access)));
+    if (method === "GET" && path6 === "/sanad-cases") return send3(res, 200, { cases: memoize(`cases|${today}|${epoch2}|${aKey}`, () => sanadCases(st, { access, cfg: { cutoff: today } })) });
+    if (method === "GET" && path6 === "/export.csv") {
       body.cfg = { ...body.cfg || {}, cutoff: today };
+      await res.startIdentityStream?.();
       res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="invoices-${today}.csv"`, "Cache-Control": "no-store" });
       const it = exportChunks(st, body);
       const pump = () => {
@@ -13452,9 +27225,9 @@ async function handleApi(req, res) {
       return pump();
     }
     if (method !== "POST") return send3(res, 404, { error: "not_found" });
-    body.cfg = { ...body.cfg || {}, cutoff: path4 === "/series" && body.asOf && body.asOf < today ? body.asOf : today };
+    body.cfg = { ...body.cfg || {}, cutoff: path6 === "/series" && body.asOf && body.asOf < today ? body.asOf : today };
     const key = (k) => `${k}|${today}|${epoch2}|${aKey}|${stable(body)}`;
-    switch (path4) {
+    switch (path6) {
       case "/admin/preview": {
         const r = previewResponse(st, today, principal, body);
         return send3(res, r.code, r.body);
@@ -13545,7 +27318,7 @@ async function handleApi(req, res) {
         return send3(res, 404, { error: "not_found" });
     }
   } catch (e) {
-    console.error("[api]", path4, e);
+    console.error("[api]", path6, e);
     return send3(res, 500, { error: "server_error", message: String(e.message || e) });
   }
 }

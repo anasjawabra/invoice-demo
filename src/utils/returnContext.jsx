@@ -52,7 +52,7 @@ export function usePageLabel() {
   if (p.startsWith('/contracts')) return L('Contracts', 'العقود');
   if (p.startsWith('/exclusions')) return L('Exclusions management', 'إدارة الاستبعادات');
   if (p.startsWith('/collection')) return L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة');
-  if (p.startsWith('/settings/metrics')) return L('Metric dictionary', 'قاموس المقاييس');
+  if (p.startsWith('/reference/metrics')) return L('Metric dictionary', 'قاموس المقاييس');
   if (p.startsWith('/settings')) return L('System settings', 'إعدادات النظام');
   if (p.startsWith('/planning')) return L('Planning', 'التخطيط');
   if (p.startsWith('/analysis')) return L('Analysis result', 'نتيجة التحليل');

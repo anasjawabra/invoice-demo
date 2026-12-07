@@ -1,3 +1,4 @@
+process.env.IIM_ADMINISTRATION_MODE = 'live'; // Isolated fixture: exercise staging administration.
 // Administration pages (simplified model, 7 Nov 2026): «إدارة المستخدمين» / «الأدوار والصلاحيات». Pure logic of the module matrix, the role form and the three-option geographic access, summaries,
 // AR/EN parity, server-rendered markup, the REAL admin handlers on an isolated temp identity file, the no-secret scan and source hygiene. Run: npm run test:adminui
 import assert from 'node:assert/strict';
@@ -56,19 +57,20 @@ async function mkUser(username, roleId, scope, extra = {}) {
   return { id: r.json.user.id, token: a.json.token, user: r.json.user };
 }
 
-ok('setup: sign in as the seeded administrator; the catalog carries the 13 modules and the hierarchy the picker uses', async () => {
+ok('setup: sign in as the seeded administrator; the catalog carries the 14 modules and the hierarchy the picker uses', async () => {
   const r = await call('POST', '/auth/login', { username: 'demo', password: 'demo123' }); assert.equal(r.status, 200); admin = r.json.token;
   const c = await call('GET', '/admin/catalog', null, admin); assert.equal(c.status, 200); catalog = c.json; hier = L.hierarchyIndex(catalog.hierarchy);
   assert.equal(hier.amanahs.length, 17); assert.ok(hier.amanahs.every((a) => a.nameAr && a.nameEn && a.refs.length > 0));
-  assert.deepEqual(hier.refsOf(JED), refs(JED)); assert.equal(catalog.modules.length, 13);
+  assert.deepEqual(hier.refsOf(JED), refs(JED)); assert.equal(catalog.modules.length, 14);
 });
 
-/* ------------------------------------------------------------------ 1. the 13 module rows */
+/* ------------------------------------------------------------------ 1. the 14 module rows */
 const S1 = [
   ['dashboard', 'لوحة المعلومات والتقارير', 'Dashboard'], ['invoices_collected', 'الفواتير المحصّلة', 'Collected Invoices'], ['invoices_uncollected', 'الفواتير غير المحصّلة', 'Uncollected Invoices'],
   ['enforcement', 'إدارة أوامر التنفيذ', 'Enforcement Management'], ['exclusions', 'إدارة الاستبعادات', 'Exclusions Management'], ['contracts', 'العقود الاستثمارية', 'Investment Contracts'],
-  ['planning', 'تخطيط التحصيل', 'Collection Planning'], ['smart_reports', 'التقارير الذكية', 'Smart Reports'], ['decisions', 'غرفة القرارات', 'Decision Room'],
-  ['data_sources', 'مصادر البيانات', 'Data Sources'], ['metrics', 'قاموس المقاييس', 'Metrics Dictionary'], ['users', 'إدارة المستخدمين', 'User Management'], ['roles', 'الأدوار والصلاحيات', 'Roles and Permissions']
+  ['planning', 'تخطيط التحصيل', 'Collection Planning'], ['smart_reports', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant'], ['decisions', 'غرفة القرارات', 'Decision Room'],
+  ['data_sources', 'مصادر البيانات', 'Data Sources'], ['metrics', 'قاموس المقاييس', 'Metrics Dictionary'], ['users', 'إدارة المستخدمين', 'User Management'], ['roles', 'الأدوار والصلاحيات', 'Roles and Permissions'],
+  ['system_settings', 'إعدادات الدخول والأمان', 'Sign-in and security settings']
 ];
 function html(el, lang = 'ar') {
   globalThis.sessionStorage = { getItem: (k) => (k === 'ib_lang' ? lang : null), setItem() {}, removeItem() {} };
@@ -77,13 +79,13 @@ function html(el, lang = 'ar') {
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const txt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-ok('the module matrix has the 13 rows of S1 with the exact Arabic and English names, in order, each with ONE switch showing «مفعّل / غير مفعّل» as text', () => {
+ok('the module matrix has the 14 rows of S1 with the exact Arabic and English names, in order, each with ONE switch showing «مفعّل / غير مفعّل» as text', () => {
   assert.deepEqual(MODULES.map((m) => [m.id, m.nameAr, m.nameEn]), S1);
   for (const lang of ['ar', 'en']) {
     const h = html(React.createElement(ModuleMatrix, { selected: ['dashboard', 'users'], onChange: noop }), lang);
-    assert.equal((h.match(/role="switch"/g) || []).length, 13); assert.equal((h.match(/data-module="/g) || []).length, 13);
+    assert.equal((h.match(/role="switch"/g) || []).length, 14); assert.equal((h.match(/data-module="/g) || []).length, 14);
     let at = 0; for (const [id, ar, en] of S1) { const i = h.indexOf(`data-module="${id}"`); assert.ok(i > at, `${id} in order`); at = i; assert.ok(h.includes(esc(ar)) && h.includes(esc(en)), id); }
-    assert.equal((h.match(/aria-checked="true"/g) || []).length, 2); assert.equal((h.match(/aria-checked="false"/g) || []).length, 11);
+    assert.equal((h.match(/aria-checked="true"/g) || []).length, 2); assert.equal((h.match(/aria-checked="false"/g) || []).length, 12);
     assert.ok(h.includes(tt('common.on', lang)) && h.includes(tt('common.off', lang)), 'state as text'); assert.ok(h.includes(tt('mods.enableAll', lang)) && h.includes(tt('mods.disableAll', lang)));
     assert.ok(!/\.(view|export|upload|manage|followup)\b/.test(txt(h)), 'no action codes'); assert.ok(!/<ul[^>]*><li[^>]*><ul/.test(h), 'no nested tree'); assert.ok(!h.includes('⟦'));
   }
@@ -96,7 +98,7 @@ ok('module toggles: one, all, none, keeps catalog order; the Administrator keeps
   assert.deepEqual(L.setModule(['smart_reports'], 'dashboard', true), ['dashboard', 'smart_reports'], 'catalog order'); assert.deepEqual(L.setModule([], 'not_a_module', true), []);
   assert.deepEqual(L.setAllModules(true), MODULE_IDS); assert.deepEqual(L.setAllModules(false), []); assert.deepEqual(L.setAllModules(false, { protectedRole: true }), ['users', 'roles']);
   assert.deepEqual(L.setModule(['users', 'roles', 'dashboard'], 'users', false, { protectedRole: true }), ['dashboard', 'users', 'roles'], 'locked module cannot be switched off');
-  assert.deepEqual(L.moduleCountText(['dashboard', 'users']), { n: 2, total: 13 }); assert.deepEqual(L.orderModules(['roles', 'x', 'dashboard', 'dashboard']), ['dashboard', 'roles']);
+  assert.deepEqual(L.moduleCountText(['dashboard', 'users']), { n: 2, total: 14 }); assert.deepEqual(L.orderModules(['roles', 'x', 'dashboard', 'dashboard']), ['dashboard', 'roles']);
   const h = html(React.createElement(ModuleMatrix, { selected: MODULE_IDS, onChange: noop, protectedRole: true }), 'en');
   assert.equal((h.match(/disabled=""/g) || []).length >= 2, true); assert.ok(h.includes(esc(tt('mods.locked', 'en'))));
 });
@@ -118,7 +120,7 @@ ok('role form markup: names, optional descriptions, the matrix, ONE read-only ch
     for (const r of [null, role]) {
       const h = html(React.createElement(RoleForm, { role: r, canManage: true, onClose: noop, onSaved: noop }), lang);
       assert.equal((h.match(/type="checkbox"/g) || []).length, 1, 'ONE role-level checkbox'); assert.ok(h.includes(esc(tt('role.readOnly', lang))) && h.includes(esc(tt('role.readOnlyHelp', lang))));
-      assert.equal((h.match(/role="switch"/g) || []).length, 13); assert.equal((h.match(/<input/g) || []).length, 5, '4 text fields + the checkbox');
+      assert.equal((h.match(/role="switch"/g) || []).length, 14); assert.equal((h.match(/<input/g) || []).length, 5, '4 text fields + the checkbox');
       assert.ok(h.includes(tt('common.cancel', lang)) && h.includes(esc(tt(r ? 'common.save' : 'role.create', lang)))); assert.ok(h.includes('role="dialog"') && h.includes('aria-modal="true"')); assert.ok(!h.includes('⟦'));
     }
   }
@@ -136,7 +138,7 @@ ok('roles table: counts, tags, delete reasons, search; the Administrator cannot 
   for (const lang of ['ar', 'en']) {
     const h = html(React.createElement(RoleTable, { roles, users: null, canManage: true, onEdit: noop, onDelete: noop }), lang);
     for (const k of ['roles.name', 'roles.explain', 'roles.modulesCount', 'roles.userCount', 'roles.kind', 'roles.protected', 'roles.starter', 'roles.custom', 'roles.readOnlyTag']) assert.ok(h.includes(esc(tt(k, lang))), `${lang} ${k}`);
-    assert.ok(h.includes('13</td>') === false && h.includes('13'), 'module count of the Administrator'); assert.equal((h.match(/disabled=""/g) || []).length, 2, 'Administrator + role in use cannot be deleted'); assert.ok(!h.includes('⟦'));
+    assert.ok(h.includes('14</td>') === false && h.includes('14'), 'module count of the Administrator'); assert.equal((h.match(/disabled=""/g) || []).length, 2, 'Administrator + role in use cannot be deleted'); assert.ok(!h.includes('⟦'));
   }
 });
 
@@ -269,7 +271,7 @@ ok('user form markup: exactly name (AR + EN), username, e-mail, ONE role select,
     const me = U({ id: 'me', roleId: 'role-system-admin' }); const hs = html(React.createElement(UserForm, { user: me, roles, hier, me: { id: 'me' }, canManage: true, onClose: noop, onSaved: noop }), lang);
     assert.ok(hs.includes(esc(tt('user.selfWhy', lang))), 'why the own row cannot change its role / access'); const other = html(React.createElement(UserForm, { user: me, roles, hier, me: { id: 'someone-else' }, canManage: true, onClose: noop, onSaved: noop }), lang); assert.ok(!other.includes(esc(tt('user.selfWhy', lang))));
     const sp = html(React.createElement(SeePreview, { role: roles[2], scope: null }), lang); assert.ok(sp.includes(esc(tt('see.choose', lang)))); const sp2 = html(React.createElement(SeePreview, { role: roles[2], scope: { all: true } }), lang);
-    assert.ok(sp2.includes(esc(tt('see.modules', lang, { n: roles[2].modules.length, total: 13 }))) && sp2.includes(esc(L.moduleName(MODULES.find((m) => m.id === roles[2].modules[0]), lang))));
+    assert.ok(sp2.includes(esc(tt('see.modules', lang, { n: roles[2].modules.length, total: 14 }))) && sp2.includes(esc(L.moduleName(MODULES.find((m) => m.id === roles[2].modules[0]), lang))));
   }
   assert.deepEqual(L.previewFigures({ figures: { count: 1, net: 2, collected: 1, uncollected: 1 } }), { count: 1, net: 2, collected: 1, uncollected: 1 }); assert.equal(L.previewFigures({ figures: null }), null); assert.equal(L.previewFigures(null), null);
   assert.deepEqual(L.modulesOfRole(roles[2]).map((m) => m.id), roles[2].modules);
@@ -319,7 +321,7 @@ ok('roles through the handlers: create (a few modules, read-only off), list with
   assert.equal(mk.status, 201, mk.text); const id = mk.json.role.id; assert.deepEqual(mk.json.role.modules, ['dashboard', 'planning', 'smart_reports']); assert.equal(mk.json.role.readOnly, false); assert.equal(mk.json.role.moduleCount, 3); assert.equal(mk.json.role.userCount, 0);
   const upd = await call('PATCH', `/admin/roles/${id}`, L.roleForSave({ nameAr: 'دور واجهة', nameEn: 'UI test role', modules: ['dashboard', 'planning', 'smart_reports', 'contracts'], readOnly: true }), admin); assert.equal(upd.status, 200); assert.equal(upd.json.role.readOnly, true); assert.equal(upd.json.role.modules.length, 4);
   const dup = await call('POST', '/admin/roles', L.roleForSave({ nameAr: 'دور واجهة', nameEn: 'UI test role', modules: ['metrics'] }), admin); assert.equal(dup.status, 400); assert.ok(L.serverFieldErrors({ body: dup.json }, 'en').nameAr, 'duplicate name → message under the field');
-  const list = await call('GET', '/admin/roles', null, admin); const roles = list.json.roles.map(L.normalizeRole); assert.ok(roles.every((r) => Array.isArray(r.modules) && typeof r.userCount === 'number')); const prot = roles.find((r) => r.protected); assert.equal(prot.id, ADMIN_ROLE_ID); assert.equal(prot.modules.length, 13);
+  const list = await call('GET', '/admin/roles', null, admin); const roles = list.json.roles.map(L.normalizeRole); assert.ok(roles.every((r) => Array.isArray(r.modules) && typeof r.userCount === 'number')); const prot = roles.find((r) => r.protected); assert.equal(prot.id, ADMIN_ROLE_ID); assert.equal(prot.modules.length, 14);
   const holder = await mkUser('ui.holder', id, ALL_SCOPE); const used = await call('DELETE', `/admin/roles/${id}`, null, admin); assert.equal(used.status, 409); assert.equal(used.json.error, 'role_in_use'); assert.equal(used.json.users, 1);
   assert.ok(errorText(new AdminApiError(409, used.json), 'en').includes('1')); assert.equal(L.roleDeleteBlock(L.normalizeRole(mk.json.role), 1), 'roles.cantDeleteUsed');
   await call('PATCH', `/admin/users/${holder.id}`, { roleId: 'role-auditor' }, admin); assert.equal((await call('DELETE', `/admin/roles/${id}`, null, admin)).status, 200);

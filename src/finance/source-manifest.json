@@ -1,0 +1,307 @@
+{
+  "sourceRoot": "C:/Project/financial-imagination/src",
+  "copiedOn": "2026-12-07",
+  "files": [
+    {
+      "source": "index.css",
+      "target": "src/finance/tokens.css",
+      "sourceSha256": "866f403bc50c1b7b080a4701c6251e0bca81fc220a68825a6750d3214c4fc81a",
+      "copiedSha256": "adfdcc8cfef48a85c564393554c192bc32d34ab5aa2b2dbe27e5907a603ffcff",
+      "adapted": true
+    },
+    {
+      "source": "dga-theme.css",
+      "target": "src/finance/dga-theme.css",
+      "sourceSha256": "08b9a77fbe3a80171aa1e50ba2074d5e5f3a6eeb0da26a94898086c00279581f",
+      "copiedSha256": "08b9a77fbe3a80171aa1e50ba2074d5e5f3a6eeb0da26a94898086c00279581f",
+      "adapted": false
+    },
+    {
+      "source": "workspace-density.css",
+      "target": "src/finance/workspace-density.css",
+      "sourceSha256": "e45136dd921382ff322fdf179e35ad9d7d956cf45f46fdf5a8754f53c251bca8",
+      "copiedSha256": "e45136dd921382ff322fdf179e35ad9d7d956cf45f46fdf5a8754f53c251bca8",
+      "adapted": false
+    },
+    {
+      "source": "internal-components.css",
+      "target": "src/finance/internal-components.css",
+      "sourceSha256": "93a97af3485a3f093b13cc7d39790360fcd196bab4f2d8d449dd1662613b21c7",
+      "copiedSha256": "93a97af3485a3f093b13cc7d39790360fcd196bab4f2d8d449dd1662613b21c7",
+      "adapted": false
+    },
+    {
+      "source": "components/SystemIcon.jsx",
+      "target": "src/finance/components/SystemIcon.jsx",
+      "sourceSha256": "04914933d24a891b566779d9c80bc860c2d6ae0c2f88e99e4b5bcceb34841be8",
+      "copiedSha256": "04914933d24a891b566779d9c80bc860c2d6ae0c2f88e99e4b5bcceb34841be8",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/ai-beautify-stroke.svg",
+      "target": "src/finance/assets/platforms-code/ai-beautify-stroke.svg",
+      "sourceSha256": "f34ec61cfc47b788042cfca109307531c3670f3a6419e9cedef05fcb180df53c",
+      "copiedSha256": "f34ec61cfc47b788042cfca109307531c3670f3a6419e9cedef05fcb180df53c",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/alert-02-stroke.svg",
+      "target": "src/finance/assets/platforms-code/alert-02-stroke.svg",
+      "sourceSha256": "20d9f66513fde3dbc703ee47d6db790b9a80bf528288be8e98d33a28f82fe050",
+      "copiedSha256": "20d9f66513fde3dbc703ee47d6db790b9a80bf528288be8e98d33a28f82fe050",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/alert-circle-stroke.svg",
+      "target": "src/finance/assets/platforms-code/alert-circle-stroke.svg",
+      "sourceSha256": "4d47cbeebe4e2764a269f5e13b57cf18f924ce084775db7a5d5c89226c01e6d5",
+      "copiedSha256": "4d47cbeebe4e2764a269f5e13b57cf18f924ce084775db7a5d5c89226c01e6d5",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/arrow-down-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/arrow-down-01-stroke.svg",
+      "sourceSha256": "ca3f46d7d7971170cbe1e2f2af280f31ec36becec130f92f643c4b52e09cd756",
+      "copiedSha256": "ca3f46d7d7971170cbe1e2f2af280f31ec36becec130f92f643c4b52e09cd756",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/arrow-left-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/arrow-left-01-stroke.svg",
+      "sourceSha256": "14f7db05535bde72e219874616a3b445cbf756490af00a6a516502a428b4f40c",
+      "copiedSha256": "14f7db05535bde72e219874616a3b445cbf756490af00a6a516502a428b4f40c",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/arrow-right-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/arrow-right-01-stroke.svg",
+      "sourceSha256": "8df8a24b237478a60e308603a8637122e7b773c935453d1455193f24e6c5f8d5",
+      "copiedSha256": "8df8a24b237478a60e308603a8637122e7b773c935453d1455193f24e6c5f8d5",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/arrow-up-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/arrow-up-01-stroke.svg",
+      "sourceSha256": "8482cb5f68f38358b327ee9cdcf967e1357b00c2673040356b24e07a67aa8981",
+      "copiedSha256": "8482cb5f68f38358b327ee9cdcf967e1357b00c2673040356b24e07a67aa8981",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/arrow-up-right-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/arrow-up-right-01-stroke.svg",
+      "sourceSha256": "32313e0ba4dd8cd9cdb24d286de686d6a6bd59e226e15fa3b29fb27b172b2895",
+      "copiedSha256": "32313e0ba4dd8cd9cdb24d286de686d6a6bd59e226e15fa3b29fb27b172b2895",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/audit-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/audit-01-stroke.svg",
+      "sourceSha256": "6a5969f03a25b873957f9f2dc93a324427de1cd3c4d07c770cb35daee826d761",
+      "copiedSha256": "6a5969f03a25b873957f9f2dc93a324427de1cd3c4d07c770cb35daee826d761",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/building-03-stroke.svg",
+      "target": "src/finance/assets/platforms-code/building-03-stroke.svg",
+      "sourceSha256": "3e40a465d6c72be8549d671df158a56e4ddc8cd11d7fb770b5d37f90d954c5dc",
+      "copiedSha256": "3e40a465d6c72be8549d671df158a56e4ddc8cd11d7fb770b5d37f90d954c5dc",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/cancel-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/cancel-01-stroke.svg",
+      "sourceSha256": "c21e0c2a4db962c029e37a569eeea8d6a524a6806de5274783825a4754ca0b4a",
+      "copiedSha256": "c21e0c2a4db962c029e37a569eeea8d6a524a6806de5274783825a4754ca0b4a",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/chart-bar-line-stroke.svg",
+      "target": "src/finance/assets/platforms-code/chart-bar-line-stroke.svg",
+      "sourceSha256": "1a2b84f73adda2d84111ac1c9ec4be444ca999daee8216127fe265d9339e82bf",
+      "copiedSha256": "1a2b84f73adda2d84111ac1c9ec4be444ca999daee8216127fe265d9339e82bf",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/chart-increase-stroke.svg",
+      "target": "src/finance/assets/platforms-code/chart-increase-stroke.svg",
+      "sourceSha256": "1d5cd1c96652460c94c6afa5b6e3772b95cd6cc8c6e78fc5daa01ae88467de0d",
+      "copiedSha256": "1d5cd1c96652460c94c6afa5b6e3772b95cd6cc8c6e78fc5daa01ae88467de0d",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/checkmark-circle-02-stroke.svg",
+      "target": "src/finance/assets/platforms-code/checkmark-circle-02-stroke.svg",
+      "sourceSha256": "7df447230561847290b472c19591bc56f76fe635478b48137210a2305d0d8d17",
+      "copiedSha256": "7df447230561847290b472c19591bc56f76fe635478b48137210a2305d0d8d17",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/clock-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/clock-01-stroke.svg",
+      "sourceSha256": "aace3e0abd37d5b4b2ff2877fb1b5b48725ce2b7343d89a62e90fcb3b97c1dd5",
+      "copiedSha256": "aace3e0abd37d5b4b2ff2877fb1b5b48725ce2b7343d89a62e90fcb3b97c1dd5",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/dashboard-square-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/dashboard-square-01-stroke.svg",
+      "sourceSha256": "3374086d212e4c0243b57627775b2de059fbe8644d0c416d3af2e698c911bbc5",
+      "copiedSha256": "3374086d212e4c0243b57627775b2de059fbe8644d0c416d3af2e698c911bbc5",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/database-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/database-01-stroke.svg",
+      "sourceSha256": "b1e1ff12dab8ed2a7e22a233d062fb40fc344bf5c16a069d1d35babadadd1356",
+      "copiedSha256": "b1e1ff12dab8ed2a7e22a233d062fb40fc344bf5c16a069d1d35babadadd1356",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/delete-02-stroke.svg",
+      "target": "src/finance/assets/platforms-code/delete-02-stroke.svg",
+      "sourceSha256": "ad02e4b897b28a5d57dda45127c65e0e387162db6c15e5f9fc829f9ad8c23fec",
+      "copiedSha256": "ad02e4b897b28a5d57dda45127c65e0e387162db6c15e5f9fc829f9ad8c23fec",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/exchange-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/exchange-01-stroke.svg",
+      "sourceSha256": "ec7520d5826b44bc561fa328bb2f0e2d6a16905d9092c9a526fab1454ac6ee4e",
+      "copiedSha256": "ec7520d5826b44bc561fa328bb2f0e2d6a16905d9092c9a526fab1454ac6ee4e",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/file-02-stroke.svg",
+      "target": "src/finance/assets/platforms-code/file-02-stroke.svg",
+      "sourceSha256": "14c3703963242da3c906965b79810504c90d093694a4f2d8810c346cccb30103",
+      "copiedSha256": "14c3703963242da3c906965b79810504c90d093694a4f2d8810c346cccb30103",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/filter-horizontal-stroke.svg",
+      "target": "src/finance/assets/platforms-code/filter-horizontal-stroke.svg",
+      "sourceSha256": "34692fbd47e62d1f2868efe95558abd476e76e0d4d975f0de51f94444e5a112e",
+      "copiedSha256": "34692fbd47e62d1f2868efe95558abd476e76e0d4d975f0de51f94444e5a112e",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/folder-add-stroke.svg",
+      "target": "src/finance/assets/platforms-code/folder-add-stroke.svg",
+      "sourceSha256": "4e258023dfbff4d67fb198a3f5b59b076a82e3204b836fa363fcca87948a6581",
+      "copiedSha256": "4e258023dfbff4d67fb198a3f5b59b076a82e3204b836fa363fcca87948a6581",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/home-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/home-01-stroke.svg",
+      "sourceSha256": "5578f9a015a3ddcc6382650708c2b6965db1a50ba89b928ca662aa2a7ae0895f",
+      "copiedSha256": "5578f9a015a3ddcc6382650708c2b6965db1a50ba89b928ca662aa2a7ae0895f",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/information-circle-stroke.svg",
+      "target": "src/finance/assets/platforms-code/information-circle-stroke.svg",
+      "sourceSha256": "cec85d17791911c80fdde9b820445b57a9aea829c9122f7216dadb1aa8421466",
+      "copiedSha256": "cec85d17791911c80fdde9b820445b57a9aea829c9122f7216dadb1aa8421466",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/language-circle-stroke.svg",
+      "target": "src/finance/assets/platforms-code/language-circle-stroke.svg",
+      "sourceSha256": "3be03c49ed341a6d1d80f3a72a0752d024615f8c0697aac5db1de6d2f6792e56",
+      "copiedSha256": "3be03c49ed341a6d1d80f3a72a0752d024615f8c0697aac5db1de6d2f6792e56",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/logout-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/logout-01-stroke.svg",
+      "sourceSha256": "779bcd1fa2adf66176299a5944424161448ead9974161560838332a7c0a12fef",
+      "copiedSha256": "779bcd1fa2adf66176299a5944424161448ead9974161560838332a7c0a12fef",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/menu-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/menu-01-stroke.svg",
+      "sourceSha256": "078df51ebfe3809c85ebffebf293e101f15266af07d647fb4c56e867cf018fab",
+      "copiedSha256": "078df51ebfe3809c85ebffebf293e101f15266af07d647fb4c56e867cf018fab",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/money-receive-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/money-receive-01-stroke.svg",
+      "sourceSha256": "1c83e10210d14503d32fa1ee4c22b2dc86ca211527a99203c59a2dfae43f5c08",
+      "copiedSha256": "1c83e10210d14503d32fa1ee4c22b2dc86ca211527a99203c59a2dfae43f5c08",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/moon-02-stroke.svg",
+      "target": "src/finance/assets/platforms-code/moon-02-stroke.svg",
+      "sourceSha256": "ad450022cabc43c43ab13e533c1b190b40ca2fdaf917fcc14a92c9be869abcd7",
+      "copiedSha256": "ad450022cabc43c43ab13e533c1b190b40ca2fdaf917fcc14a92c9be869abcd7",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/pencil-edit-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/pencil-edit-01-stroke.svg",
+      "sourceSha256": "d138616c590bb3ed2ff8889048b5a73aa87cb0050ff0904a2f432f1bb8752913",
+      "copiedSha256": "d138616c590bb3ed2ff8889048b5a73aa87cb0050ff0904a2f432f1bb8752913",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/provenance.json",
+      "target": "src/finance/assets/platforms-code/provenance.json",
+      "sourceSha256": "fb1d52f3413e4e86af8b349f0613291165524321a51f729b76dcaf114d8b33dd",
+      "copiedSha256": "fb1d52f3413e4e86af8b349f0613291165524321a51f729b76dcaf114d8b33dd",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/search-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/search-01-stroke.svg",
+      "sourceSha256": "278dc329a830846911a3576d4d378c84c70263f83e4a9a2cf3216a929699877a",
+      "copiedSha256": "278dc329a830846911a3576d4d378c84c70263f83e4a9a2cf3216a929699877a",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/settings-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/settings-01-stroke.svg",
+      "sourceSha256": "77071ae634b7391af850055aa12e5450192a5284c7dc194527f9bfa94d539e8b",
+      "copiedSha256": "77071ae634b7391af850055aa12e5450192a5284c7dc194527f9bfa94d539e8b",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/sun-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/sun-01-stroke.svg",
+      "sourceSha256": "86116fedb364b2e33f7f71f78758fc22e1b3757ffab02b047a67e85f96f01076",
+      "copiedSha256": "86116fedb364b2e33f7f71f78758fc22e1b3757ffab02b047a67e85f96f01076",
+      "adapted": false
+    },
+    {
+      "source": "assets/platforms-code/wallet-01-stroke.svg",
+      "target": "src/finance/assets/platforms-code/wallet-01-stroke.svg",
+      "sourceSha256": "79c05a303e4698cf095c32e8df467014eafa60cdd78b321b11f7cf5ba5ef2746",
+      "copiedSha256": "79c05a303e4698cf095c32e8df467014eafa60cdd78b321b11f7cf5ba5ef2746",
+      "adapted": false
+    },
+    {
+      "source": "components/SystemHeader.jsx",
+      "target": "src/finance/components/SystemHeader.jsx",
+      "sourceSha256": "aa5a94cae46baa401a5f2b79039bcb2f9dd9da35fa04d351ace711d73d498826",
+      "copiedSha256": "7eb4a418d8ac9f207b1d13565f0bfd2b29a4d9f2a98ff8a1090efd1cfc9d4cfa",
+      "adapted": true
+    },
+    {
+      "source": "components/SystemFooter.jsx",
+      "target": "src/finance/components/SystemFooter.jsx",
+      "sourceSha256": "0ec5c3f7e2e9415c05e69a82a80389b9a516418195a3466d0333b066c38d8216",
+      "copiedSha256": "10b62298d254466215689762c793110cd6df650484de40a5739efa03bcc99479",
+      "adapted": true
+    },
+    {
+      "source": "components/BudgetNavigation.css",
+      "target": "src/finance/BudgetNavigation.css",
+      "sourceSha256": "faba161b4367f54d3c73eaf15d0fa92e018925413cad618a02f52eed7bb8ee89",
+      "copiedSha256": "faba161b4367f54d3c73eaf15d0fa92e018925413cad618a02f52eed7bb8ee89",
+      "adapted": false
+    }
+  ]
+}

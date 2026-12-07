@@ -1,0 +1,39 @@
+.login-card.account-login{display:flex;flex-direction:column;gap:18px;max-height:92vh;overflow-y:auto}
+.account-login h2{margin:0 0 12px}.account-login .lf{display:grid;gap:8px}.account-login .lf-input{margin:0}.account-login p{margin:0;line-height:1.7}
+.account-login .login-link{border:0;background:transparent;color:#197d55;font:inherit;cursor:pointer;text-align:start;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+.account-login .login-form-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.login .account-login-language{position:absolute;top:44px;left:60px;right:auto;height:78px;z-index:2;margin:0;border:0;background:transparent;color:#fff;padding:0;font:inherit;cursor:pointer}
+[dir=ltr] .login .account-login-language{left:auto;right:60px}
+@media(max-width:920px){.login .account-login-language{top:32px;left:20px}[dir=ltr] .login .account-login-language{left:auto;right:20px}.login:has(.account-login) .login-logo{align-self:flex-start}}
+.account-login .login-btn{margin:0}.account-login .login-alert{background:#fff0ed;color:#9b3029;padding:12px;border-radius:10px}.account-login .login-note{background:#edf7f2;padding:12px;border-radius:10px;color:#214d3a}
+.account-login .otp-input{text-align:center;letter-spacing:.4em;font-size:24px}.login-captcha{min-height:65px}.account-login button:disabled{opacity:.5;cursor:not-allowed}
+.session-warning{position:fixed;inset:12px 16px auto;z-index:10000;background:#fff4d6;color:#553d09;border:1px solid #cba849;box-shadow:0 8px 30px #0003;padding:16px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}.session-warning button{font:inherit;border:1px solid #9f7c2f;border-radius:8px;background:white;color:#553d09;padding:8px 16px;cursor:pointer}
+@media(max-width:600px){.account-login.login-card{max-height:none;gap:14px}.login-captcha{overflow-x:auto}}
+
+/* Public entry uses the same identity header, form surfaces and footer. */
+.public-system-shell { display:flex; flex-direction:column; min-height:100vh; }
+.public-system-shell .public-language { margin-inline-start:auto; }
+.public-system-shell .login { position:relative; inset:auto; flex:1; z-index:0; overflow:visible; padding:48px 0; }
+.public-system-shell .login-content { position:relative; min-height:0; padding:0 32px; max-width:1280px; margin:auto; gap:64px; }
+.public-system-shell .login-card { padding:32px; border:1px solid var(--line2); border-radius:16px; background:var(--panel); color:var(--text); box-shadow:none; max-height:none; }
+.public-system-shell .login-card h2 { font-size:24px; line-height:1.5; color:var(--text); }
+.public-system-shell .lf-input { border:1px solid var(--control-border); border-radius:4px; background:var(--panel); }
+.public-system-shell .lf-input input { color:var(--text); }
+.public-system-shell .login-btn { min-height:44px; border-radius:4px; box-shadow:none; }
+.public-system-shell .login-link { color:var(--mintT); min-height:32px; }
+.public-system-shell .login-alert { background:var(--error-bg); color:var(--badT); border:1px solid var(--error-border); border-radius:8px; }
+.public-system-shell .login-note { background:var(--info-bg); color:var(--infoT); border:1px solid var(--info-border); border-radius:8px; }
+.public-system-shell .login-btn:disabled { opacity:1; background:var(--disabled-bg); color:var(--disabled-text); }
+.public-system-footer .system-footer-bottom { margin-top:0; padding-top:0; border:0; }
+body:has(.public-system-shell) { padding:0; }
+@media(max-width:920px) {
+ .public-system-shell .login-content { padding-inline:24px; gap:32px; }
+ .public-system-shell .login-hero { padding:0; }
+ .public-system-shell .login-hero .login-logo { display:none; }
+}
+@media(max-width:600px) {
+ .public-system-shell .login { padding:24px 0; }
+ .public-system-shell .login-content { padding-inline:16px; }
+ .public-system-shell .login-hero h1 { font-size:24px; }
+ .public-system-shell .login-card { padding:24px; }
+}

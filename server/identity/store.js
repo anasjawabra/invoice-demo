@@ -4,11 +4,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { identityContext, sharedIdentityEnabled, runSharedIdentity } from './shared-store.js';
+import { administrationMode } from './admin-mode.js';
 import { STARTER_ROLES, ADMIN_ROLE_ID, AUDITOR_ROLE_ID, ADMIN_KEEP_MODULES, normalizeModules } from '../../src/data/permissions';
 import { ALL_SCOPE, normalizeGeoScope, EMPTY_SCOPE } from '../../src/data/geoScope';
 import { hashPassword, randomId, randomSecret } from './crypto';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 const AUDIT_CAP = 5000;
 
 // The three accounts of the original client-only login, migrated server-side (display names preserved — `usr-demo` has ONE verified display name, «Li Fangjun», kept in both language fields so every language shows the same person; the demo passwords are hashed here and no longer ship in the browser bundle).
@@ -42,7 +44,16 @@ function readFile(file) {
 function writeAtomic(file, db) {
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(tmp, JSON.stringify(db), { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  // Windows scanners/readers briefly lock the destination. Keep the atomic replace
+  // and retry sharing violations instead of silently abandoning durable sessions.
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try { fs.renameSync(tmp, file); break; } catch (e) {
+        if (process.platform !== 'win32' || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code) || attempt >= 5) throw e;
+        globalThis.Atomics.wait(new Int32Array(new globalThis.SharedArrayBuffer(4)), 0, 0, 10 * (attempt + 1));
+      }
+    }
+  } finally { if (fs.existsSync(tmp)) { try { fs.unlinkSync(tmp); } catch { /* preserve the original write failure */ } } }
 }
 
 const emptyDb = () => ({ schemaVersion: 0, accessVersion: 1, secret: null, users: [], roles: [], audit: [], activations: [] });
@@ -162,6 +173,9 @@ function backupOnce(file, db) {
 
 /** open (once) and return the live document; `ensure()` is cheap after the first call */
 export function ensure() {
+  const request = identityContext.getStore();
+  if (request) return request;
+  if (sharedIdentityEnabled()) throw Error('shared-identity-request-required');
   if (state) return state;
   const loc = chooseLocation(null);
   const db = readFile(loc.file) || emptyDb();
@@ -171,12 +185,13 @@ export function ensure() {
   return state;
 }
 export const getDb = () => ensure().db;
-export const storageInfo = () => { const s = ensure(); return { mode: s.mode, durable: s.mode === 'file' }; };
+export const storageInfo = () => { const s = ensure(); return { mode: s.mode, durable: ['file', 'redis'].includes(s.mode) }; };
 export const dbFile = () => ensure().file;
 
 /** write the document (atomic). A write failure downgrades to memory instead of failing the request. */
 export function persist() {
   const s = ensure(); s.dirty = false;
+  if (s.mode === 'redis') { if (s.closed) throw Error('identity-transaction-closed'); s.dirty = true; return; }
   if (!s.file) return;
   try { writeAtomic(s.file, s.db); } catch { s.mode = 'memory'; s.file = null; }
 }
@@ -186,11 +201,10 @@ export function commit() { const s = ensure(); s.db.accessVersion += 1; persist(
 export function markDirty() { ensure().dirty = true; }
 if (typeof process !== 'undefined' && process.on) process.on('beforeExit', () => { if (state && state.dirty) persist(); });
 
-/** the HMAC signing key: IIM_AUTH_SECRET; else on Vercel a key derived from the deployment (all instances agree); else a random key persisted in the (durable) store */
+/** The configured HMAC key, or a random key persisted in the identity store shared by the instances. Deployment identifiers are never signing secrets. */
 export function signingSecret() {
   if (process.env.IIM_AUTH_SECRET) return process.env.IIM_AUTH_SECRET;
   const s = ensure();
-  if (s.mode !== 'file' && process.env.VERCEL) return `vercel|${process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_PROJECT_ID || 'local'}|iim-identity`;
   if (!s.db.secret) { s.db.secret = randomSecret(); persist(); }
   return s.db.secret;
 }
@@ -208,4 +222,33 @@ export function resetStore(file) {
 export function reloadFromDisk() {
   const s = ensure(); const db = readFile(s.file) || emptyDb();
   state = { ...s, db, dirty: false }; backupOnce(s.file, db); if (migrate(db)) persist(); return state.db;
+}
+
+/** Commit identity changes before acknowledging them. Local file behavior is unchanged. */
+export async function withIdentityResponse(res, handler) {
+  if (!sharedIdentityEnabled() || identityContext.getStore()) return handler(res);
+  const pending = [], overrides = {}; let direct = false;
+  const methods = Object.fromEntries(['writeHead', 'setHeader', 'end', 'write'].filter(name => typeof res[name] === 'function').map(name => [name, res[name].bind(res)]));
+  const delayed = new Proxy(res, { get(target, property) {
+    if (Object.hasOwn(overrides, property)) return overrides[property];
+    if (property === 'startIdentityStream') return async () => { await identityContext.getStore().finish(); direct = true; for (const send of pending.splice(0)) send(); };
+    if (['writeHead', 'setHeader', 'end'].includes(property)) return (...args) => { if (direct) return methods[property](...args); pending.push(() => methods[property](...args)); return delayed; };
+    if (property === 'write') return (...args) => { if (!direct) throw Error('identity-stream-not-committed'); return methods.write(...args); };
+    const value = target[property]; return typeof value === 'function' ? value.bind(target) : value;
+  }, set(target, property, value) { overrides[property] = value; return true; } });
+  try {
+    const result = await runSharedIdentity(db => {
+      // Staging must migrate its existing accounts first. Never silently replace
+      // its users and permissions with the demo seed in an empty shared store.
+      if (!db && administrationMode() === 'live') throw Error('shared-identity-not-initialised');
+      const document = db || emptyDb(); migrate(document); return document;
+    }, () => handler(delayed));
+    for (const send of pending) send();
+    return result;
+  } catch {
+    // Never turn a shared-store failure into a fresh local identity database.
+    if (!res.headersSent) { res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '2' }); res.end(JSON.stringify({ error: 'identity_store_unavailable' })); }
+    else res.destroy?.();
+    return true;
+  }
 }

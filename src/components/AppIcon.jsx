@@ -1,12 +1,16 @@
 import React from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GlobalIcon } from '@hugeicons/core-free-icons';
+import { PrinterIcon } from '@hugeicons/core-free-icons';
+import { UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ArrowRightDoubleIcon } from '@hugeicons/core-free-icons';
 import { SignalZeroIcon, SignalLow02Icon, SignalMedium02Icon, SignalFull02Icon, DashedLineCircleIcon } from '@hugeicons/core-free-icons';
 import { Clock01Icon, ArrowUp01Icon, ArrowRight01Icon, ArrowLeft01Icon, ArrowDownDoubleIcon, MinusSignCircleIcon, PieChartIcon, ArrowReloadHorizontalIcon, Attachment01Icon, Search01Icon, FilterIcon, Calendar03Icon, SentIcon, Copy01Icon, Building03Icon, Layers01Icon, Table01Icon } from '@hugeicons/core-free-icons';
 import { Add01Icon, Alert02Icon, ArrowDown01Icon, ArrowLeftDoubleIcon, ArrowTurnBackwardIcon, BubbleChatIcon, Cancel01Icon, ChartIncreaseIcon, CircleIcon, DashboardSquare01Icon, Database01Icon, Delete02Icon, Edit02Icon, File01Icon, InformationCircleIcon, Invoice01Icon, JusticeScale01Icon, LockKeyIcon, Logout01Icon, Menu01Icon, MinusSignIcon, Moon02Icon, MoreHorizontalIcon, Settings01Icon, SlidersHorizontalIcon, StopIcon, Sun01Icon, Target01Icon, Tick02Icon, ViewIcon } from '@hugeicons/core-free-icons';
 
 const icons = {
+  print: PrinterIcon,
+  users: UserGroupIcon,
   language: GlobalIcon,
   'level-very-low': SignalZeroIcon, 'level-low': SignalLow02Icon,
   'level-medium': SignalMedium02Icon, 'level-high': SignalFull02Icon,

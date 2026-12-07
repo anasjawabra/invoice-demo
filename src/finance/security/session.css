@@ -1,0 +1,4 @@
+.iim-session-warning { position:fixed; inset:auto 16px 20px; z-index:2000; margin-inline:auto; width:fit-content; max-width:calc(100% - 32px); padding:16px 20px; display:flex; align-items:center; flex-wrap:wrap; gap:12px; background:var(--panel,#fff); color:var(--text,#161616); border:2px solid var(--brand,#1b8354); border-radius:12px; box-shadow:0 8px 32px #0003; }
+.iim-session-warning button { font:inherit; cursor:pointer; border:1px solid var(--brand,#1b8354); border-radius:8px; padding:8px 12px; background:var(--panel,#fff); color:var(--text,#161616); }
+.iim-session-warning button:first-of-type { background:var(--brand,#1b8354); color:#fff; }
+.iim-session-warning button:focus-visible { outline:3px solid var(--brand,#1b8354); outline-offset:3px; }

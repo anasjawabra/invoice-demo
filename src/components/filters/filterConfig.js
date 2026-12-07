@@ -13,6 +13,7 @@
 // are the agreed purpose-driven filters of that page (see docs/filters-redesign.md «Page configuration»).
 import { presetRange } from '../../data/periodPresets';
 import { MAIN_LIST, OTHER_CLASS, UNCLASSIFIED, PRODUCTS } from '../../data/iim';
+import { HQ_KEY } from '../../data/appropriations';
 import {
   FIELD_LABELS, GROUP_OF, STATUS_KEYS, STATUS_LABELS, DUE_POSITION_KEYS, ORIGIN_LABELS,
   periodIsDefault, permittedAmanahOptions, municipalityOptions, sourceOptions, mainClassLabel
@@ -59,7 +60,7 @@ export function buildScopeDefs(keys, ctx = {}) {
     } else if (key === 'municipality') {
       const none = (vals) => municipalityOptions(vals.amanah, access).length === 0;
       // disabled: the placeholder is the control's own (only) option, so it reads inside the control; a sector that is not an Amanah says so
-      const placeholder = (vals) => (vals.amanah === 'Housing Sector' ? { ar: 'لا بلديات لهذه الجهة', en: 'No municipalities for this entity' } : { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' });
+      const placeholder = (vals) => (['Housing Sector', HQ_KEY].includes(vals.amanah) ? { ar: 'لا بلديات لهذه الجهة', en: 'No municipalities for this entity' } : { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' });
       defs.push(field(key, 'select', {
         dependsOn: 'amanah', searchable: true, className: 'ft-field--muni', // searchable: an Amanah has up to 47 reference municipalities
         options: (vals) => (none(vals) ? [{ value: 'all', label: placeholder(vals) }] : [{ value: 'all', label: access && !access.all ? { ar: 'كل البلديات ضمن صلاحيتك', en: 'All municipalities within your access' } : { ar: 'كل البلديات', en: 'All municipalities' } }, ...municipalityOptions(vals.amanah, access)]),

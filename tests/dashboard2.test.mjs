@@ -1,0 +1,208 @@
+import { HQ_KEY, HQ_LABEL } from '../src/data/appropriations.js';
+import { ALL_SCOPE, geoScopeFromAmanahKeys } from '../src/data/geoScope.js';
+import { permittedAmanahOptions } from '../src/components/filters/filterLogic.js';
+import { buildScopeDefs } from '../src/components/filters/filterConfig.js';
+import { buildRegionalDataset } from '../src/data/regional/regionalPerformance.js';
+import { revenueTrendRows, revenueTrendScale } from '../src/data/revenueTrend.js';
+import assert from 'node:assert/strict';
+import { loadStore } from '../server/store.js';
+import { snapshot, series } from '../server/engine.js';
+import { DEFAULT_CONFIG } from '../src/data/revenueMetrics.js';
+import { loadComparison } from '../src/data/comparison.js';
+import { canOpenRoute, filterNav } from '../src/data/accessModel.js';
+import { dashboard2Model, timelineMode, ratioValue, forecastMonths, buildDashboardOutlook, loadDashboardOutlook, millionNumber, formatDashboardAmount, dashboardChartX, dashboardMapEncoding } from '../src/data/dashboard2.js';
+import { targetScopeIssue, dashboardPeriodPerformance, buildDashboardContributions, loadDashboardContributionPair, contributionRows } from '../src/data/dashboard2Performance.js';
+
+const cutoff = '2026-12-07';
+const store = loadStore(cutoff, { size: 'compact' });
+const cfg = { ...DEFAULT_CONFIG, cutoff };
+const full = { from: '2026-01-01', to: cutoff, amanah: 'all', source: 'all', muni: 'all', scopeType: 'all', status: 'all', product: [], mainClass: 'all' };
+const data = {
+  snapshot: async (scope, extra = {}) => snapshot(store, { scope, cfg, ...extra }),
+  series: async (scope, extra = {}) => series(store, { scope, cfg: { ...cfg, cutoff: extra.asOf || cutoff }, ...extra }),
+};
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < .01, `${actual} != ${expected}`);
+let passed = 0;
+async function test(name, run) { try { await run(); passed++; } catch (e) { e.message = `${name}: ${e.message}`; throw e; } }
+
+for (const selection of [{}, { amanah: 'Jeddah Amanah' }, { source: 'fines' }, { from: '2026-09-15', to: '2026-11-18' }, { org: { amanahKeys: ['Riyadh Amanah'] } }]) {
+  await test(`Reconcile source service ${JSON.stringify(selection)}`, async () => {
+    const scope = { ...full, ...selection };
+    const snap = await data.snapshot(scope);
+    const comparison = await loadComparison(data, scope, cfg, snap);
+    const model = dashboard2Model(snap, comparison.prev, comparison.comparison);
+    assert.equal(model.totals, snap.totals);
+    assert.ok(snap.totals.count > 0);
+    near(model.sources.reduce((sum, r) => sum + r.net, 0), snap.totals.net);
+    near(model.exclusions.reduce((sum, r) => sum + r.amount, 0), snap.totals.exclusions);
+    near(model.statuses.reduce((sum, r) => sum + r.count, 0), snap.totals.count);
+    const end = timelineMode(model.timeline, true).at(-1);
+    near(end.net, snap.totals.net);
+    near(end.collected, snap.totals.collected);
+    near(model.rate, snap.totals.collected / snap.totals.net);
+    near(snap.totals.gross - snap.totals.exclusions, snap.totals.net);
+    const outlook = await loadDashboardOutlook({ scopeEff: scope, cfg, data });
+    assert.ok(outlook.ready);
+    near(outlook.expectedYear, outlook.actual + outlook.remaining);
+    assert.equal(outlook.cutoff, scope.to);
+  });
+}
+
+await test('Unavailable ratios and comparisons stay unavailable', async () => {
+  assert.equal(ratioValue(0, 0), null);
+  assert.equal(ratioValue(undefined, 50), null);
+  assert.equal(ratioValue(0, 50), 0);
+  const snap = await data.snapshot(full);
+  const model = dashboard2Model(snap, null, null);
+  assert.equal(model.change, null);
+  assert.equal(model.rateChange, null);
+  assert.ok(timelineMode(model.timeline, true).every(r => r.previous === null));
+});
+
+await test('Missing months do not become a complete cumulative amount', () => {
+  const rows = [{ month: '2026-01', net: 10, collected: 3, previous: 2 }, { month: '2026-02', net: null, collected: null, previous: null }, { month: '2026-03', net: 15, collected: 7, previous: 4 }];
+  assert.equal(timelineMode(rows), rows);
+  assert.equal(timelineMode(rows, true).at(-1).collected, null);
+});
+
+await test('Calendar forecast handles leap years and year boundaries', () => {
+  near(forecastMonths('2028-02-01', '2028-02-29', 300), 300);
+  near(forecastMonths('2026-12-08', '2026-12-31', 310), 240);
+  near(forecastMonths('2027-01-01', '2026-12-31', 310), 0);
+  assert.equal(forecastMonths('2026-12-08', '2026-12-31', null), null);
+  const values = { months: ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03'], values: [300, 300, 300, 300, 300, 150] };
+  const result = buildDashboardOutlook(values, '2026-03-15');
+  near(result.monthlyRate, 300);
+  near(result.actual, 750);
+  near(result.remaining, 300 * (16 / 31 + 9));
+  near(result.expected90, 300 * (16 / 31 + 1 + 1 + 13 / 30));
+  assert.equal(result.through, '2026-06-13');
+});
+
+await test('Unavailable history is not zero; observed zero is valid', () => {
+  const absent = buildDashboardOutlook({ months: ['2026-01'], values: [300] }, '2026-01-20');
+  assert.equal(absent.ready, false);
+  assert.equal(absent.expectedYear, null);
+  assert.equal(absent.expected90, null);
+  const zero = buildDashboardOutlook({ months: ['2026-01', '2026-02', '2026-03', '2026-04'], values: [0, 0, 0, 0] }, '2026-04-15');
+  assert.equal(zero.ready, true);
+  assert.equal(zero.expectedYear, 0);
+});
+
+await test('Both dashboards share existing dashboard authorisation', () => {
+  for (const route of ['/insights', '/insights-2']) {
+    assert.equal(canOpenRoute(route, []), false);
+    assert.equal(canOpenRoute(route, ['invoices_collected']), false);
+    assert.equal(canOpenRoute(route, ['dashboard']), true);
+  }
+  const nav = filterNav(['dashboard']).flatMap(g => g.items).map(i => i.to);
+  assert.ok(nav.includes('/insights') && nav.includes('/insights-2'));
+});
+
+await test('Display unit is always millions, including zero and small amounts', () => {
+  assert.equal(millionNumber(9304006169), '9,304.0');
+  assert.equal(millionNumber(250000), '0.3');
+  assert.equal(millionNumber(0), '0.0');
+  assert.equal(millionNumber(null), '—');
+  assert.equal(formatDashboardAmount(250000, 'en'), '0.3 M SAR');
+});
+
+await test('Arabic months run from right to left, English from left to right', () => {
+  assert.ok(dashboardChartX(0, 12, true) > dashboardChartX(11, 12, true));
+  assert.ok(dashboardChartX(0, 12, false) < dashboardChartX(11, 12, false));
+  near(dashboardChartX(0, 12, true), dashboardChartX(11, 12, false));
+});
+
+await test('Amounts never colour polygons; circle area encodes magnitude', () => {
+  const small = dashboardMapEncoding('collected', 25, 100);
+  const large = dashboardMapEncoding('collected', 100, 100);
+  assert.equal(small.fill, large.fill);
+  near(large.radius ** 2 / small.radius ** 2, 4);
+  assert.equal(dashboardMapEncoding('uncollected', null, 100).radius, 0);
+  assert.equal(dashboardMapEncoding('uncollected', -25, 100).negative, true);
+  assert.equal(dashboardMapEncoding('rate', .8, 1).radius, 0);
+  assert.notEqual(dashboardMapEncoding('rate', .8, 1).fill, dashboardMapEncoding('rate', .2, 1).fill);
+});
+
+const targetFixture = {
+  reference: { state:'ok', targetState:'ok', period:{start:'2026-01-01',end:'2026-12-31'} },
+  scopeKind:'ministry', collectionAmountAnnual:{value:12000000}, monthlyCurve:{weights:Array(12).fill(1/12)}
+};
+await test('Target uses the selected payment period, its monthly curve and signed differences', () => {
+  const scope={...full,from:'2026-09-16',to:'2026-10-15'};
+  const p=dashboardPeriodPerformance({targets:targetFixture,scope,cutoff,series:{months:['2026-09','2026-10'],values:[400000,500000]},outlook:{year:'2026',cutoff:scope.to,expectedYear:11000000}});
+  near(p.target,1000000*(15/30+15/31)); near(p.actual,900000); near(p.gap,p.actual-p.target); near(p.achievement,p.actual/p.target); near(p.expectedGap,-1000000);
+  const q=dashboardPeriodPerformance({targets:targetFixture,scope:{...full,from:'2026-01-01',to:'2026-01-31'},cutoff,series:{months:['2026-01'],values:[2000000]}});
+  near(q.achievement,2); near(q.gap,1000000); assert.equal(q.expectedGap,null);
+});
+await test('Missing, zero, incompatible filters and stale outlook never fabricate target performance', () => {
+  const scope={...full,from:'2026-01-01',to:'2026-01-31'};
+  const compute=values=>dashboardPeriodPerformance({targets:targetFixture,scope,cutoff,series:{months:['2026-01'],values},outlook:{year:'2026',cutoff:'2026-12-07',expectedYear:1}});
+  assert.equal(compute([0]).achievement,0); near(compute([0]).gap,-1000000);
+  assert.equal(compute([null]).actual,null); assert.equal(compute([]).gap,null); assert.equal(compute([0]).expectedGap,null);
+  for(const patch of [{source:'fines'},{status:'collected'},{product:['p1']},{scopeType:'municipality'},{mainClass:'a'}]) assert.equal(targetScopeIssue(targetFixture,{...scope,...patch},cutoff),'unallocated_filter');
+  assert.equal(targetScopeIssue(targetFixture,{...scope,from:'2025-12-01'},cutoff),'period');
+  assert.equal(targetScopeIssue({...targetFixture,scopeKind:'plan_entities'},scope,cutoff),'entities');
+  assert.equal(targetScopeIssue({...targetFixture,collectionAmountAnnual:{value:null}},scope,cutoff),'target');
+  assert.equal(targetScopeIssue({...targetFixture,monthlyCurve:{weights:[1]}},scope,cutoff),'distribution');
+  const zeroMonth={...targetFixture,monthlyCurve:{weights:[0,...Array(11).fill(1/11)]}};
+  const p=dashboardPeriodPerformance({targets:zeroMonth,scope,cutoff,series:{months:['2026-01'],values:[0]}}); near(p.target,0); near(p.gap,0); assert.equal(p.achievement,null);
+});
+for(const selection of [{},{amanah:'Riyadh Amanah'},{source:'fines'},{from:'2026-09-15',to:'2026-11-18'}]) {
+  await test(`Contribution reconciliation at matched measurement dates ${JSON.stringify(selection)}`,async()=>{
+    const scope={...full,...selection};const snap=await data.snapshot(scope);const cmp=await loadComparison(data,scope,cfg,snap);
+    const pair=await loadDashboardContributionPair({data,cfg,scopeEff:scope,snapshot:snap,prevSnapshot:cmp.prev,comparison:cmp.comparison});
+    for(const dimension of ['amanah','source']) {
+      const result=buildDashboardContributions(pair.current,pair.previous,pair.comparison,dimension);
+      assert.equal(result.available,true);near(result.total,cmp.curr.totals.collected-cmp.prev.totals.collected);near(result.increases+result.decreases,result.total);
+      near(contributionRows(result.rows).reduce((s,r)=>s+r.change,0),result.total);
+    }
+  });
+}
+await test('Contributions preserve new and vanished entities, prior zero, negative and unavailable data',()=>{
+  const snap=rows=>({totals:{collected:rows.reduce((s,r)=>s+r.collected,0)},matrix:{amanahSource:rows}});
+  const cur=snap([{amanah:'new',source:'fees',collected:50}]);const old=snap([{amanah:'old',source:'fees',collected:80}]);
+  const p=buildDashboardContributions(cur,old,{comparable:true});near(p.total,-30);near(p.increases,50);near(p.decreases,-80);
+  assert.equal(p.rows.find(r=>r.key==='new').previous,0);assert.equal(p.rows.find(r=>r.key==='old').current,0);
+  assert.equal(buildDashboardContributions(cur,old,{comparable:false}).total,null);
+  assert.equal(buildDashboardContributions({...cur,totals:{collected:70}},old,{comparable:true}).available,false);
+});
+await test('Merged trend keeps issue-date collections separate from payment-date receipts and aligns months',()=>{
+  const rows=revenueTrendRows([{month:'2026-02',net:20,collected:8,previous:6},{month:'2026-01',net:10,collected:0,previous:null}],[{month:'2026-01',actual:3,target:5},{month:'2026-02',actual:12,target:7}]);
+  assert.deepEqual(rows.map(r=>r.month),['2026-01','2026-02']);assert.equal(rows[0].collected,0);assert.equal(rows[1].collected,8);assert.equal(rows[1].actual,12);
+  const cumulative=revenueTrendRows(rows,rows,true);assert.equal(cumulative[1].net,30);assert.equal(cumulative[1].collected,8);assert.equal(cumulative[1].actual,15);assert.equal(cumulative[1].target,12);assert.equal(cumulative[1].previous,null);
+});
+await test('Missing cash or target observations remain gaps, including in the cumulative reading',()=>{
+  const input=[{month:'2026-01',net:1,collected:1},{month:'2026-02',net:2,collected:2}];
+  const rows=revenueTrendRows(input,[{month:'2026-02',actual:0,target:0}],true);
+  assert.equal(rows[0].actual,null);assert.equal(rows[1].actual,null);assert.equal(rows[1].target,null);assert.equal(rows[1].collected,3);
+});
+await test('Headquarters selects the central revenue group without duplicating its Housing breakdown',async()=>{
+  const hq=await data.snapshot({...full,amanah:HQ_KEY}),housing=await data.snapshot({...full,amanah:'Housing Sector'});
+  near(hq.totals.collected,housing.totals.collected);assert.ok(hq.totals.count>0);
+  const both=await data.snapshot({...full,amanah:[HQ_KEY,'Housing Sector']});near(both.totals.net,hq.totals.net);
+  const national=await data.snapshot(full),regional=buildRegionalDataset({snapshot:national});
+  assert.equal(regional.unattributed.label.ar,HQ_LABEL.ar);assert.equal(regional.unattributed.central,true);
+  near(regional.unattributed.cur.collected,hq.totals.collected);
+  near(regional.regions.reduce((sum,r)=>sum+r.cur.collected,0)+hq.totals.collected,national.totals.collected);
+});
+await test('Headquarters filter respects geographic access and has no municipality choices',()=>{
+  assert.ok(permittedAmanahOptions(ALL_SCOPE).some(x=>x.key===HQ_KEY));
+  assert.ok(!permittedAmanahOptions(geoScopeFromAmanahKeys(['Riyadh Amanah'])).some(x=>x.key===HQ_KEY));
+  const defs=buildScopeDefs(['amanah','municipality'],{access:ALL_SCOPE,today:cutoff});
+  const muni=defs.find(d=>d.key==='municipality');assert.equal(muni.disabled({amanah:HQ_KEY}),true);
+  assert.equal(muni.options({amanah:HQ_KEY})[0].label.ar,'لا بلديات لهذه الجهة');
+  assert.equal(muni.disabled({amanah:'Riyadh Amanah'}),false);
+});
+await test('Year-end cash projection may be below net billing and reconciles to actual cash plus remaining inflows',async()=>{
+  const snap=await data.snapshot(full),outlook=await loadDashboardOutlook({scopeEff:full,cfg,data});
+  near(outlook.expectedYear,outlook.actual+outlook.remaining);
+  assert.ok(outlook.expectedYear>=outlook.actual);assert.ok(outlook.expectedYear<snap.totals.net);
+  assert.notEqual(outlook.actual,snap.totals.collected,'Cash by receipt date and collections on issued invoices are distinct');
+});
+await test('Readable chart ticks cover the original values and do not alter their precision',()=>{
+  const values=[2607100,1411800,null],scale=revenueTrendScale(values);
+  assert.equal(scale.max,3000000);assert.deepEqual(scale.ticks,[0,1000000,2000000,3000000]);
+  assert.deepEqual(values,[2607100,1411800,null]);assert.ok(revenueTrendScale([null,0]).max>0);
+});
+console.log(`Dashboard 2: ${passed} tests passed (reconciliation, forecasts, targets, contributions, access, units, RTL and map semantics).`);

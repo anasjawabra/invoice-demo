@@ -5,6 +5,7 @@
 // Amounts are in millions of riyals here and converted to riyals by `appropriationOf`. When the real workbook is loaded, only this table is replaced.
 export const APPROPRIATION_YEAR = 2026;
 export const HQ_KEY = '__HQ__';          // the Ministry headquarters: expenditure only, it collects no revenue of its own
+export const HQ_LABEL = { ar: 'الوزارة / الديوان', en: 'Ministry / headquarters' };
 const M = 1e6;
 const TABLE = {
   'Riyadh Amanah':           { revOriginal:  2065, revAdjusted:  2150, expOriginal:  4290, expAdjusted:  5010 },

@@ -1454,8 +1454,14 @@ await test('goal data: payments by month (payment date) equal the snapshot recei
   const sn = snapshot(st, { scope, cfg: approved }); const sr = series(st, { scope, cfg: approved });
   const R = sn.receivedInPeriod; assert.ok(Math.abs(sr.values.reduce((a, b) => a + b, 0) - R.total) < 0.5, 'chart and tile come from the same payments'); assert.equal(sn.totals.exclusionsUnapproved, 0);
   assert.ok(Math.abs(Object.values(R.byAmanah).reduce((a, b) => a + b, 0) - R.total) < 1, 'Amanah receipts add up to the national figure');
-  for (const a of amanahFilterOptions()) { const one = snapshot(st, { scope: { ...scope, amanah: a.key }, cfg: approved }).receivedInPeriod.total; assert.ok(Math.abs(one - (R.byAmanah[a.key] || 0)) < 0.5, a.key); }
-  assert.equal(amanahFilterOptions().length, amanahsG().length); assert.ok(!amanahFilterOptions().some((a) => a.key === 'Unassigned'), 'no "Unassigned" Amanah filter choice');
+  for (const a of amanahFilterOptions()) {
+    const one = snapshot(st, { scope: { ...scope, amanah: a.key }, cfg: approved }).receivedInPeriod.total;
+    // Headquarters is a parent filter for central revenue; source receipts keep
+    // their Housing Sector key rather than adding a second national total.
+    const expected = a.key === HQ_KEY ? (R.byAmanah[HQ_KEY] || 0) + (R.byAmanah['Housing Sector'] || 0) : (R.byAmanah[a.key] || 0);
+    assert.ok(Math.abs(one - expected) < 0.5, a.key);
+  }
+  assert.equal(amanahFilterOptions().length, amanahsG().length, 'client and service offer the same entity filters'); assert.equal(amanahFilterOptions().length, ENT_LIST.length + 1, 'headquarters adds a parent filter, not another source entity'); assert.ok(!amanahFilterOptions().some((a) => a.key === 'Unassigned'), 'no "Unassigned" Amanah filter choice');
 });
 await test('adjusted total = net billed everywhere: the DEFAULT configuration applies the exclusion reasons confirmed in the 18 Oct meeting (S6, automatic); switching them off is an explicit what-if that raises net billed', () => {
   const REASONS = ['CR-1', 'STY-1', 'OBJ-1', 'NOC-1', 'INC-1', 'EFA-1', 'EXE-1', 'SND-1'];
@@ -2223,18 +2229,20 @@ await test('Data Sources directory (/products): one card per source with its ser
   const lay = nodeFs.readFileSync('src/components/Layout.jsx', 'utf8'); assert.ok(lay.includes("'مصادر البيانات'") && lay.includes("'Data Sources'") && !lay.includes('إدارة المنتجات'), 'navigation item renamed');
 });
 
-await test('Navigation: a sidebar replaces the top bar and the «Operational Units» dropdown; grouped «Daily operations» (overview · collection management · planning & reports · data), every destination its own item, same routes', () => {
-  const lay = nodeFs.readFileSync('src/components/Layout.jsx', 'utf8'); const css = nodeFs.readFileSync('src/styles/global.css', 'utf8');
-  assert.ok(!/وحدات تشغيلية|tab-menu|className="tabbar"|opsTabs|opsOpen/.test(lay), 'no dropdown, no top tab bar');
-  // the destinations and group names live in the permission-aware navigation model (src/data/accessModel.js NAV_GROUPS); the Layout filters them by what the person may open and appends the settings item
-  const model = nodeFs.readFileSync('src/data/accessModel.js', 'utf8'); const navSrc = model.slice(model.indexOf('export const NAV_GROUPS'), model.indexOf('export const SETTINGS_ROUTES'));
-  const order = [...navSrc.matchAll(/\{ to: '(\/[a-z-]+)', icon: '([a-z-]+)'/g)].map((m) => m[1]); assert.deepEqual(order, ['/insights', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/smart-reports', '/products']);
-  assert.ok(lay.includes("to: '/settings', icon: 'settings'") && lay.includes('filterNav(access.can)'), 'the settings item follows the groups; the groups are filtered by permission');
-  for (const g of ['نظرة عامة', 'إدارة التحصيل', 'التخطيط والتقارير', "'البيانات'"]) assert.ok(navSrc.includes(g), `group «${g}»`);
-  assert.ok(!/<(a|button)[^>]*sb-group__label/.test(lay), 'group labels are headings, not controls');
-  assert.ok((lay.includes('aria-expanded={drawer}') || (lay.includes('drawerOpen={drawer}') && nodeFs.readFileSync('src/components/header/AppHeader.jsx', 'utf8').includes('aria-expanded={drawerOpen}'))) && lay.includes("e.key === 'Escape'") && lay.includes('aria-pressed={collapsed}'), 'drawer and collapse are keyboard-accessible');
-  assert.ok(!/margin-left|margin-right|padding-left|padding-right|text-align:\s*(left|right)/.test(css.slice(css.indexOf('Sidebar (main navigation)'))), 'sidebar CSS uses logical properties only (right in Arabic, left in English)');
-  assert.ok(css.includes('grid-template-columns: var(--sb-w, 264px) minmax(0, 1fr)') && css.includes('@media (max-width: 900px)') && css.includes('visibility: hidden'), 'grid layout; off-canvas drawer is not focusable while closed');
+await test('Navigation: Finance shell preserves permission-filtered destinations and accessible mobile navigation', () => {
+  const lay = nodeFs.readFileSync('src/components/Layout.jsx', 'utf8');
+  const header = nodeFs.readFileSync('src/finance/components/SystemHeader.jsx', 'utf8');
+  const workspace = nodeFs.readFileSync('src/finance/components/WorkspaceNavigation.jsx', 'utf8');
+  const model = nodeFs.readFileSync('src/data/accessModel.js', 'utf8');
+  const navSrc = model.slice(model.indexOf('export const NAV_GROUPS'), model.indexOf('export const SETTINGS_ROUTES'));
+  const destinations = [...navSrc.matchAll(/to: '(\/[^']+)'/g)].map(m => m[1]);
+  assert.deepEqual(destinations, ['/insights', '/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.ok(lay.includes('filterNav(access.can)') && lay.includes('canOpenSettings(access.can)'));
+  assert.ok(lay.includes('<WorkspaceNavigation') && workspace.includes('aria-current=') && workspace.includes('group.items.map'));
+  assert.ok(header.includes('aria-expanded={menuOpen}') && header.includes('aria-controls="system-navigation"') && header.includes("e.key==='Escape'") && header.includes('menuButton.current?.focus()'));
+  assert.ok(header.includes('href="#main-content"') && header.includes('setMenuOpen(false)'));
+  const css = nodeFs.readFileSync('src/finance/dga-theme.css', 'utf8');
+  assert.ok(/\.system-navigation\s*\{\s*display:none/.test(css) && css.includes('.system-navigation.is-open'), 'closed mobile menu is removed from keyboard navigation');
 });
 
 import { DIRECTORY as DIR_T, entryById as entryById_T, SCHEMA_STATES as SS_T } from '../src/data/dictionaryDirectory.js';
@@ -2253,7 +2261,7 @@ await test('Metrics and Glossary Dictionary: every metric and term has a card an
   const all = JSON.stringify([DIR_T.map((e) => e.sourceLabels), DIR_T.map((e) => e.schema.rows.map((r) => r.sources))]); assert.ok(!/makeen|incorta|databank|bayanat|بنك البيانات/i.test(all), 'no tool or technology is listed as a source system');
   const page = nodeFs.readFileSync('src/pages/Metrics.jsx', 'utf8'); assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"|DictionaryTabs/.test(page), 'no filters, no live snapshot values'); assert.equal((page.match(/<SearchBox\b/g) || []).length, 1, 'PD1: one shared dictionary text search (no financial filter)'); assert.equal((page.match(/<input\b/g) || []).length, 0, 'no additional inputs outside the shared SearchBox');
   assert.ok(page.includes("'قاموس المقاييس والمصطلحات'") && page.includes("'Metrics and Glossary Dictionary'") && page.includes("'View details'") && page.includes("'عرض التفاصيل'"));
-  const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); assert.ok(app.includes("page('settings/metrics/:id'"));
+  const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); assert.ok(app.includes("page('reference/metrics/:id'")); assert.ok(app.includes('path="settings/metrics/:id" element={<Redirect'), 'old dictionary detail links redirect');
   assert.ok(SS_T.none.ar === 'مخطط البيانات غير متاح حالياً' && SS_T.none.en === 'Data schema is not currently available');
 });
 

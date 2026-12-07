@@ -1,0 +1,22 @@
+/* Dashboard 2 visual semantics. Amounts use circles; ratios use a blue scale.
+   Categorical colours identify streams only, without assigning good/bad status. */
+.d2-page{
+  --d2-navy:#16375c;--d2-blue:#2563eb;--d2-on-primary:#fff;
+  --d2-primary-muted:#d0e1f0;--d2-primary-text:#dcebf7;--d2-primary-line:#ffffff30;
+  --d2-primary-positive:#a6ecc6;--d2-shadow:#173a5410;--d2-shadow-soft:#00000012;
+  --d2-billed:#c6d8ef;--d2-billed-active:#86a9d3;--d2-collected:#1b8354;--d2-reference:#8a91a7;
+  --d2-warning:#d5a34a;--d2-negative:#b5473b;--d2-detail-border:#b4ccd7;--d2-rank:#92bca9;
+  --d2-map-neutral:#e8edf1;--d2-amount-fill:#2563eb55;--d2-amount-stroke:#245ab8;
+  --d2-seq-1:#e5eff9;--d2-seq-2:#bdd6ed;--d2-seq-3:#83b1d8;--d2-seq-4:#4f87b5;--d2-seq-5:#24577e;
+  --d2-category-1:#1b8354;--d2-category-2:#2563eb;--d2-category-3:#65a7dc;--d2-category-4:#8599c5;
+  --d2-category-5:#8dbfaa;--d2-category-6:#b59a62;--d2-category-7:#8494a3;--d2-category-8:#a789b6;
+  --d2-aging-1:#88ac9e;--d2-aging-2:#a9bdd8;--d2-aging-3:#6e98c8;--d2-aging-4:#d2a159;--d2-aging-5:#bd6962;
+}
+:root[data-theme="dark"] .d2-page{
+  --d2-billed:#3c597e;--d2-billed-active:#7299c7;--d2-collected:#73cfa3;--d2-reference:#b0b9cd;
+  --d2-warning:#dfb561;--d2-negative:#f19a90;--d2-detail-border:#476276;--d2-rank:#71a48b;
+  --d2-map-neutral:#263543;--d2-amount-fill:#75afff55;--d2-amount-stroke:#87b9ff;
+  --d2-seq-1:#25394d;--d2-seq-2:#37577a;--d2-seq-3:#4c78a5;--d2-seq-4:#77a1cb;--d2-seq-5:#acd0ed;
+  --d2-category-1:#70caa2;--d2-category-2:#82adff;--d2-category-3:#77b2df;--d2-category-4:#a1afd9;
+  --d2-category-5:#8dbfaa;--d2-category-6:#d0b779;--d2-category-7:#a7b4bf;--d2-category-8:#c6a9d2;
+}

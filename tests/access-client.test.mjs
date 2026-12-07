@@ -1,4 +1,4 @@
-// Client side of access control — SIMPLIFIED model (13 module switches, ONE role, ONE geographic scope, role-level read-only):
+// Client side of access control — SIMPLIFIED model (14 module switches, ONE role, ONE geographic scope, role-level read-only):
 // route → module map, landing route, navigation, geographic narrowing, action gates, session / api-client behaviour with a fake fetch, source hygiene.
 // Run: npm run test:accessclient. Pure and synthetic: no server, no real storage, no real credentials.
 import assert from 'node:assert/strict';
@@ -35,8 +35,8 @@ const accOf = (me) => buildAccess(me);
 const canOf = (me) => buildAccess(me).can;
 
 /* ------------------------------------------------------------------ 0. the catalog the client relies on */
-ok('the client knows exactly the 13 module ids of the catalog; the data modules mirror the data service', () => {
-  assert.equal(MODULE_IDS.length, 13);
+ok('the client knows exactly the 14 module ids of the catalog; the data modules mirror the data service', () => {
+  assert.equal(MODULE_IDS.length, 14);
   for (const id of ['dashboard', 'invoices_collected', 'invoices_uncollected', 'enforcement', 'exclusions', 'contracts', 'planning', 'smart_reports', 'decisions', 'data_sources', 'metrics', 'users', 'roles']) assert.ok(MODULE_IDS.includes(id), id);
   assert.deepEqual([...DATA_MODULES].sort(), [...SERVER_DATA_MODULES].sort());
   assert.deepEqual(GEO_MODULES, [...DATA_MODULES, 'data_sources']);
@@ -74,7 +74,7 @@ ok('route → module table (S1)', () => {
   assert.deepEqual(need('/enforcement'), ['enforcement']); assert.deepEqual(need('/enforcement/violations/k'), ['enforcement']); assert.deepEqual(need('/enforcement-orders/55'), ['enforcement']);
   assert.deepEqual(need('/planning'), ['planning']); assert.deepEqual(need('/decisions'), ['decisions']); assert.deepEqual(need('/smart-reports'), ['smart_reports']);
   assert.deepEqual(need('/products'), ['data_sources']); assert.deepEqual(need('/products/foras'), ['data_sources']);
-  assert.deepEqual(need('/settings/metrics'), ['metrics']); assert.deepEqual(need('/settings/metrics/x'), ['metrics']);
+  assert.deepEqual(need('/reference/metrics'), ['metrics']); assert.deepEqual(need('/reference/metrics/x'), ['metrics']);
   assert.deepEqual(need('/settings/users'), ['users']); assert.deepEqual(need('/settings/roles'), ['roles']);
   // the invoice page opens for any module that lists invoice rows (the service's /invoice answers the same four)
   assert.deepEqual([...routeEntry('/invoices/177-1').any].sort(), ['enforcement', 'exclusions', 'invoices_collected', 'invoices_uncollected']);
@@ -97,7 +97,7 @@ ok('a module-less user opens no page; an administrator opens every page; a modul
 ok('the landing route is the first page the user may open', () => {
   assert.equal(firstAllowedRoute(canOf(ADMIN)), '/insights'); assert.equal(firstAllowedRoute(canOf(AUDITOR)), '/insights'); assert.equal(firstAllowedRoute(canOf(COLLECTOR)), '/insights');
   assert.equal(firstAllowedRoute(canOf(ENFORCER)), '/collection'); // no dashboard → the first permitted page of the sidebar order
-  assert.equal(firstAllowedRoute(canOf(ONLY_METRICS)), '/settings/metrics');
+  assert.equal(firstAllowedRoute(canOf(ONLY_METRICS)), '/reference/metrics');
   assert.equal(firstAllowedRoute(canOf(NOBODY)), null);
   assert.equal(firstAllowedRoute(canOf(meOf(['roles']))), '/settings/roles');
   assert.ok(LANDING_ORDER.every((p) => routeEntry(p).kind === 'page'));
@@ -106,20 +106,24 @@ ok('the landing route is the first page the user may open', () => {
 /* ------------------------------------------------------------------ 2. navigation */
 ok('navigation shows only the modules the user holds; empty groups disappear', () => {
   const flat = (me) => filterNav(canOf(me)).flatMap((g) => g.items.map((i) => i.to));
-  assert.deepEqual(flat(ADMIN), ['/insights', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/smart-reports', '/products']);
+  assert.deepEqual(flat(ADMIN), ['/insights', '/insights-2', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
   assert.ok(!flat(ADMIN).includes('/decisions')); // the Decision room is reached from the dashboard when the dashboard is allowed
   assert.deepEqual(flat(NOBODY), []); assert.deepEqual(filterNav(canOf(NOBODY)), []);
   assert.ok(!flat(COLLECTOR).includes('/planning') && flat(COLLECTOR).includes('/collection') && !flat(COLLECTOR).includes('/exclusions') && !flat(COLLECTOR).includes('/products'));
-  assert.deepEqual(flat(ENFORCER), ['/decisions', '/collection', '/invoices', '/enforcement', '/contracts', '/smart-reports']);
-  // a module switched off removes exactly its item
-  for (const [m, to] of [['dashboard', '/insights'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['smart_reports', '/smart-reports'], ['data_sources', '/products']]) {
-    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - 1 + (m === 'dashboard' ? 1 : 0), m); // without the dashboard the Decision room gets its own row
+  assert.deepEqual(flat(ENFORCER), ['/decisions', '/collection', '/invoices', '/enforcement', '/contracts', '/reference/metrics']);
+  // A module switched off removes its items; dashboard owns both dashboard views.
+  for (const [m, to] of [['dashboard', '/insights'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['data_sources', '/products']]) {
+    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - 1, m); // Removing two dashboard rows adds the Decision room row.
+    if (m === 'dashboard') assert.ok(!f.includes('/insights-2'));
   }
+  assert.equal(canOpenRoute('/assistant', canOf(ADMIN)), true);
+  assert.equal(canOpenRoute('/assistant', canOf(NOBODY)), false);
+  assert.equal(canOpenRoute('/smart-reports', canOf(NOBODY)), false);
   const onlyDecisions = meOf(['decisions']);
   assert.deepEqual(flat(onlyDecisions), ['/decisions']); // no dashboard → the Decision room gets its own row
   assert.deepEqual(filterNav(canOf(onlyDecisions)).map((g) => g.key), ['overview']);
-  assert.deepEqual(settingsPagesFor(canOf(ADMIN)), ['/settings/metrics', '/settings/users', '/settings/roles']);
-  assert.deepEqual(settingsPagesFor(canOf(COLLECTOR)), ['/settings/metrics']); assert.equal(canOpenSettings(canOf(NOBODY)), false); assert.equal(canOpenSettings(canOf(ONLY_METRICS)), true);
+  assert.deepEqual(settingsPagesFor(canOf(ADMIN)), ['/settings/security', '/settings/users', '/settings/roles']);
+  assert.deepEqual(settingsPagesFor(canOf(COLLECTOR)), []); assert.equal(canOpenSettings(canOf(NOBODY)), false); assert.equal(canOpenSettings(canOf(ONLY_METRICS)), false);
   assert.deepEqual(settingsPagesFor(canOf(meOf(['users']))), ['/settings/users']); assert.deepEqual(settingsPagesFor(canOf(meOf(['roles']))), ['/settings/roles']);
 });
 
@@ -133,7 +137,7 @@ ok('useAccess() shape: every documented member exists (buildAccess is what the p
   assert.equal(a.scopeSummary('ar'), 'كل الأمانات والبلديات'); assert.equal(a.scopeSummary('en'), 'All Amanahs and municipalities'); // derived from the one scope (the service's wording)
   assert.equal(buildAccess({ ...ADMIN, scope: undefined }).scopeSummary('en'), 'Summary', 'without a scope the service\'s own text is used');
   assert.equal(a.summary('ar'), 'دور · ملخص'); assert.equal(a.summary('en'), 'Role · Summary');
-  assert.ok(a.permissions instanceof Set && a.permissions.size === 13 && a.modules.length === 13); assert.equal(a.role.id, 'r'); assert.equal(a.readOnly, false);
+  assert.ok(a.permissions instanceof Set && a.permissions.size === 14 && a.modules.length === 14); assert.equal(a.role.id, 'r'); assert.equal(a.readOnly, false);
   assert.equal(buildAccess(AUDITOR).readOnly, true); assert.equal(buildAccess(null).readOnly, false);
   // `summary` falls back to role name + scope summary when the service did not send it
   const noSummary = { ...ADMIN, summary: undefined }; assert.equal(buildAccess(noSummary).summary('en'), 'Role · All Amanahs and municipalities');
@@ -245,7 +249,7 @@ ok('canReview is a documented derived convenience: true iff a module with someth
   assert.equal(deriveCanReview(accOf(ENFORCER)), true); assert.equal(deriveCanReview(accOf(COLLECTOR)), true); assert.equal(deriveCanReview(canOf(meOf(['exclusions']))), true);
   assert.equal(deriveCanReview(accOf(meOf(['dashboard', 'invoices_collected', 'invoices_uncollected', 'contracts', 'smart_reports', 'metrics']))), false, 'view-only modules change nothing');
   for (const m of REVIEW_MODULES) { assert.equal(deriveCanReview(canOf(meOf([m]))), true, m); assert.equal(deriveCanReview(accOf(meOf([m], ALL_SCOPE, { readOnly: true }))), false, `${m} read-only`); }
-  assert.deepEqual([...REVIEW_MODULES].sort(), ['data_sources', 'decisions', 'enforcement', 'exclusions', 'planning', 'roles', 'users']);
+  assert.deepEqual([...REVIEW_MODULES].sort(), ['data_sources', 'decisions', 'enforcement', 'exclusions', 'planning', 'roles', 'system_settings', 'users']);
   assert.equal(buildAccess(AUDITOR).canReview, false); assert.equal(buildAccess(ADMIN).canReview, true);
   assert.equal(buildAccess(meOf(MODULE_IDS, ALL_SCOPE, { readOnly: true })).canReview, false, 'read-only beats every module');
 });
@@ -288,7 +292,7 @@ ok('login stores token + me (never the password); bad password / inactive / not 
   assert.equal(h.calls.at(-1).body.username, 'demo'); // trimmed
   const stored = JSON.stringify(h.store.dump());
   assert.ok(!stored.includes('good-pass-123') && !stored.includes('wrong-pass'), 'the password is never stored');
-  assert.deepEqual(Object.keys(JSON.parse(h.store.getItem('ib_auth'))).sort(), ['me', 'token']);
+  assert.deepEqual(Object.keys(JSON.parse(h.store.getItem('ib_auth'))).sort(), ['me', 'session', 'token']);
   // a reload picks the session up and marks it to be re-validated
   session.__configure({ storage: h.store, fetch: globalThis.fetch }); assert.equal(session.getState().checking, true); assert.equal(session.getToken(), 'tok.A');
   // the retired client-only session key is discarded
@@ -456,7 +460,7 @@ ok('/planning/:planId: editing a plan is refused to a read-only role and to a sc
   const page = fs.readFileSync('src/pages/PlanDetail.jsx', 'utf8'); assert.ok(/readOnly = !!access\.readOnly/.test(page) && /access\.effectiveScope\('planning'\)/.test(page) && /canEditPlan\(plan, \{ geoScope: geo, readOnly \}\)/.test(page), 'the plan page decides editing from the read-only role and the planning scope');
   const g = (me) => allGates(accOf(me));
   assert.equal(g(ADMIN)['planning.update'].allowed, true); assert.equal(g(AUDITOR)['planning.update'].allowed, false); assert.deepEqual(g(AUDITOR)['planning.update'].reason, READ_ONLY_REASON); assert.equal(g(COLLECTOR)['planning.update'].allowed, false);
-  assert.equal(accOf(ADMIN).can('metrics'), true); assert.equal(accOf(ONLY_METRICS).can('metrics'), true); assert.equal(accOf(NOBODY).can('metrics'), false); assert.equal(canOpenRoute('/settings/metrics', canOf(NOBODY)), false, 'the link target is not reachable without the module');
+  assert.equal(accOf(ADMIN).can('metrics'), true); assert.equal(accOf(ONLY_METRICS).can('metrics'), true); assert.equal(accOf(NOBODY).can('metrics'), false); assert.equal(canOpenRoute('/reference/metrics', canOf(NOBODY)), false, 'the link target is not reachable without the module');
 });
 
 chain.then(() => { console.log(`access client (module model): ${n} test groups passed`); });

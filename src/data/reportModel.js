@@ -15,6 +15,8 @@ import { CATEGORY_LABELS, EXCLUSION_RULES, compareSnapshots } from './revenueMet
 import { fmtMoney, unitOfValues, unitLabel, scaled, fmtInt } from '../utils/money';
 import { BRIDGE_LABELS } from './bridgeLabels';
 import { amanahFilterOptions } from './revenueLedger';
+import { CENTRAL_REVENUE_KEYS } from './revenueEntityScope';
+import { HQ_LABEL } from './appropriations';
 import { grossToNetChart, collectedShareChart, cumulativeChart, agingChart } from './financialCharts';
 import { ncSections, ncHeadline, NC_TITLE, isNcAnalysis } from './ncReportModel';
 import { muniLabel, amanahOfMuniKey, MUNICIPALITY_DIRECT, MUNICIPALITY_OPTION_NONE, MUNICIPALITY_UNRESOLVED } from './municipalityModel';
@@ -215,7 +217,10 @@ export function buildReportModel({ spec, lang = 'ar', out, prev = null, compare 
       const byA = snapshot.byAmanah; const pA = comparable ? (prev?.byAmanah || []) : [];
       const sum = (rows, f) => rows.reduce((t, g) => t + (g[f] || 0), 0);
       const mapped = new Set(KSA_PROVINCES.flatMap((p) => p.amanahKeys));
-      const groups = [...KSA_PROVINCES.map((p) => ({ label: ar ? p.nameAr : p.nameEn, keys: p.amanahKeys })), { label: L('بدون إسناد جغرافي', 'No geographic attribution'), unmapped: true, keys: byA.map((g) => g.key).filter((k) => !mapped.has(k)) }]
+      const unmappedKeys = byA.map((g) => g.key).filter((k) => !mapped.has(k));
+      const central = unmappedKeys.length > 0 && unmappedKeys.every((k) => CENTRAL_REVENUE_KEYS.includes(k));
+      const unmappedLabel = central ? L(HQ_LABEL.ar, HQ_LABEL.en) : L('بدون إسناد جغرافي', 'No geographic attribution');
+      const groups = [...KSA_PROVINCES.map((p) => ({ label: ar ? p.nameAr : p.nameEn, keys: p.amanahKeys })), { label: unmappedLabel, unmapped: true, keys: unmappedKeys }]
         .map((g) => ({ ...g, cur: byA.filter((x) => g.keys.includes(x.key)), old: pA.filter((x) => g.keys.includes(x.key)) })).filter((g) => g.cur.length);
       if (!groups.length) return null;
       // the BAND column («نطاق أداء التحصيل»): the dashboard's own classification (regional/collectionBands.js) of the collection rate = Σ collected ÷ Σ net of the row's Amanahs — never an average of Amanah rates
@@ -223,7 +228,7 @@ export function buildReportModel({ spec, lang = 'ar', out, prev = null, compare 
       const rowOf = (g) => { const net = sum(g.cur, 'net'); const col = sum(g.cur, 'collected'); const pc = sum(g.old, 'collected'); const pn = sum(g.old, 'net'); return [g.label, g.cur.length, net, col, ratio(col, net), ...(comparable ? [pn > 0 ? pc / pn : null, pc > 0 ? col / pc - 1 : null] : []), bandOf(col, net)]; };
       return tbl('region', L('حسب المنطقة', 'By region'), [H(L('المنطقة', 'Region')), H(L('الأمانات', 'Amanahs'), 'count'), H(L('صافي المفوتر', 'Net billed'), 'money'), H(L('المحصّل', 'Collected'), 'money'), H(L('نسبة التحصيل', 'Collection rate'), 'pct'), ...(comparable ? [H(L('نسبة التحصيل في الفترة المماثلة', 'Collection rate, comparison period'), 'pct'), H(L('التغير في المحصّل', 'Change in collected'), 'pct')] : []), H(L('نطاق أداء التحصيل', 'Collection-performance band'))],
         groups.sort((a, b) => sum(b.cur, 'collected') - sum(a.cur, 'collected')).map(rowOf),
-        { total: [L('الإجمالي', 'Total'), byA.length, T.net, T.collected, ratio(T.collected, T.net), ...(comparable ? [ratio(prev.totals.collected, prev.totals.net), prev.totals.collected > 0 ? T.collected / prev.totals.collected - 1 : null] : []), bandOf(T.collected, T.net)], note: L('المنطقة تجمع الأمانات المصرّح بها ضمن مرشحات التقرير؛ ليست أمانة واحدة. الجهات التي بلا منطقة موثّقة (كقطاع الإسكان) في صف «بدون إسناد جغرافي» وتُحتسب في الإجمالي.', 'A region aggregates the authorised Amanahs inside the report filters; it is not one Amanah. Entities without a verified region (such as the Housing Sector) are in the «No geographic attribution» row and counted in the total.') + ' ' + L('نطاق أداء التحصيل: نسبة التحصيل = المحصّل ÷ صافي المفوتر مجمّعًا من المبالغ (لا متوسط نسب الأمانات): أحمر أقل من 40% · برتقالي 40% إلى أقل من 60% · أصفر 60% إلى أقل من 80% · أخضر 80% فأكثر · غير متاح = لا صافي مفوتر صالح.', 'Collection-performance band: collection rate = collected ÷ net invoiced from summed amounts (never an average of Amanah rates): red below 40% · orange 40% to under 60% · yellow 60% to under 80% · green 80% and above · not available = no valid net invoiced.') });
+        { total: [L('الإجمالي', 'Total'), byA.length, T.net, T.collected, ratio(T.collected, T.net), ...(comparable ? [ratio(prev.totals.collected, prev.totals.net), prev.totals.collected > 0 ? T.collected / prev.totals.collected - 1 : null] : []), bandOf(T.collected, T.net)], note: L(`المنطقة تجمع الأمانات المصرّح بها ضمن مرشحات التقرير؛ ليست أمانة واحدة. الجهات التي بلا منطقة موثّقة (كقطاع الإسكان) في صف «${unmappedLabel}» وتُحتسب في الإجمالي.`, `A region aggregates the authorised Amanahs inside the report filters; it is not one Amanah. Entities without a verified region (such as the Housing Sector) are in the «${unmappedLabel}» row and counted in the total.`) + ' ' + L('نطاق أداء التحصيل: نسبة التحصيل = المحصّل ÷ صافي المفوتر مجمّعًا من المبالغ (لا متوسط نسب الأمانات): أحمر أقل من 40% · برتقالي 40% إلى أقل من 60% · أصفر 60% إلى أقل من 80% · أخضر 80% فأكثر · غير متاح = لا صافي مفوتر صالح.', 'Collection-performance band: collection rate = collected ÷ net invoiced from summed amounts (never an average of Amanah rates): red below 40% · orange 40% to under 60% · yellow 60% to under 80% · green 80% and above · not available = no valid net invoiced.') });
     };
     const regionBlock = regionTable();
     const blocks = [

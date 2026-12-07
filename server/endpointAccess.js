@@ -42,6 +42,7 @@ const ID = (modules, note, write = false) => ({ kind: 'identity', modules, note,
 
 /** the machine-readable table (also what the tests iterate): [method, path, resolver(body) → requirement] */
 export const ENDPOINTS = [
+  ['POST', '/finance/performance', () => P(['dashboard'], 'Read calculated FBC budget and expenditure coverage for authorized geography')],
   ['POST', '/auth/login', () => ({ kind: 'public' })],
   ['POST', '/auth/activate', () => ({ kind: 'public' })],
   ['GET', '/auth/me', () => ({ kind: 'identity' })],

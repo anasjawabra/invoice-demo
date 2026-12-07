@@ -1,0 +1,36 @@
+:root, :root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f9fafb;--panel:#ffffff;--panel2:#ffffff;--surface-subtle:#f3f4f6;
+  --line:#e5e7eb;--line2:#d2d6db;--control-border:#6c737f;
+  --brand:#1b8354;--brand-hover:#166a45;--brand-pressed:#14573a;--brandL:#166a45;--mint:#1b8354;
+  --text:#161616;--muted:#4d5761;--muted2:#4d5761;
+  --ok:#067647;--warn:#b54708;--bad:#d92d20;--low:#6c737f;--okRGB:6,118,71;--warnRGB:181,71,8;--badRGB:217,45,32;
+  --strong:#0d121c;--text2:#384250;--mintT:#166a45;--badT:#b42318;--warnT:#93370d;--washRGB:13,18,28;
+  --onbrand:#ffffff;--onwarn:#ffffff;--onlow:#ffffff;--rev:#866427;--revT:#72521c;--revRGB:134,100,39;--logoink:#1b8354;
+  --info:#175cd3;--infoT:#1849a9;--info-bg:#eff8ff;--info-border:#b2ddff;
+  --success-bg:#ecfdf3;--success-border:#abefc6;--warning-bg:#fffaeb;--warning-border:#fedf89;--error-bg:#fef3f2;--error-border:#fecdca;
+  --brand-subtle:#dff6e7;--focus:#161616;--disabled-bg:#e5e7eb;--disabled-text:#4d5761;
+  --accent-gold:#866427;--accent-gold-wash:#fff6df;--accent-lavender:#69439b;--accent-lavender-wash:#f3ecfc;
+  --shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow-lg:0 12px 24px -8px rgba(16,24,40,.16);
+  --chat:#ffffff;--chatsub:#f9fafb;--chatfoot:#f3f4f6;--chatempty:#f3fcf6;
+  --appbg:radial-gradient(ellipse at 100% 0%,#e8f6ee 0%,transparent 48%),var(--bg);
+  --num:'IBM Plex Mono','IBM Plex Sans Arabic',ui-monospace,monospace;
+  --ar:'IBM Plex Sans Arabic','Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0d121c;--panel:#161f2c;--panel2:#1f2a37;--surface-subtle:#263342;
+  --line:#384250;--line2:#4d5761;--control-border:#9da4ae;
+  --brand:#1b8354;--brand-hover:#166a45;--brand-pressed:#14573a;--brandL:#88d8ad;--mint:#88d8ad;
+  --text:#f9fafb;--muted:#d2d6db;--muted2:#b3bac4;
+  --ok:#75e0a7;--warn:#fec84b;--bad:#fda29b;--low:#9da4ae;--okRGB:117,224,167;--warnRGB:254,200,75;--badRGB:253,162,155;
+  --strong:#ffffff;--text2:#e5e7eb;--mintT:#88d8ad;--badT:#fda29b;--warnT:#fedf89;--washRGB:255,255,255;
+  --onbrand:#ffffff;--onwarn:#0d121c;--onlow:#0d121c;--rev:#e8ca8e;--revT:#e8ca8e;--revRGB:232,202,142;--logoink:#ffffff;
+  --info:#84caff;--infoT:#b2ddff;--info-bg:#142a43;--info-border:#315b85;
+  --success-bg:#123327;--success-border:#2b6b4c;--warning-bg:#352a18;--warning-border:#826426;--error-bg:#3b2427;--error-border:#88504e;
+  --brand-subtle:#16392c;--focus:#f9fafb;--disabled-bg:#384250;--disabled-text:#d2d6db;
+  --accent-gold:#e8ca8e;--accent-gold-wash:#342c1d;--accent-lavender:#d6bbfb;--accent-lavender-wash:#2b223d;
+  --appbg:radial-gradient(ellipse at 100% 0%,#15392c 0%,transparent 48%),var(--bg);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.16);--shadow-lg:0 12px 24px -8px rgba(0,0,0,.4);
+  --chat:#161f2c;--chatsub:#1f2a37;--chatfoot:#263342;--chatempty:#16392c;
+}

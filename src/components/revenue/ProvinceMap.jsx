@@ -7,13 +7,13 @@ import AppIcon from '../AppIcon';
 //   labelFor(p) → { name, value?, x?, y? } | null; compact name and optional percentage
 //   isInert(p)  → true for a region with no data of the viewer's scope: drawn muted, not focusable, no tooltip
 //   defs        → extra <defs> children (e.g. the hatch pattern of an unavailable value)      height → optional CSS height of the drawing
-export default function ProvinceMap({ provinces, viewBox, fillFor, selectedIso, onSelect, titleFor, labelFor, onHover, isInert, defs, height, label }) {
+export default function ProvinceMap({ provinces, viewBox, fillFor, selectedIso, onSelect, titleFor, labelFor, onHover, isInert, inertFill, defs, overlay, height, label }) {
   const inert = (p) => !!(isInert && isInert(p));
   return (
     <svg viewBox={viewBox} style={{ width: '100%', height: height || 'auto', display: 'block' }} role="group" aria-label={label}>
       {defs ? <defs>{defs}</defs> : null}
       {provinces.map((p) => (inert(p) ? (
-        <path key={p.iso} d={p.path} fill="var(--surface-2, #F3F4F6)" stroke="var(--line-strong)" strokeWidth={1} strokeLinejoin="round" aria-hidden="true" />
+        <path key={p.iso} d={p.path} fill={inertFill || 'var(--surface-2, #F3F4F6)'} stroke="var(--line-strong)" strokeWidth={1} strokeLinejoin="round" aria-hidden="true" />
       ) : (
         <path
           key={p.iso}
@@ -38,6 +38,7 @@ export default function ProvinceMap({ provinces, viewBox, fillFor, selectedIso, 
           <title>{titleFor(p)}</title>
         </path>
       )))}
+      {overlay}
       {labelFor && provinces.map((p) => { if (inert(p)) return null; const t = labelFor(p); return t ? (
         <MapLabel key={`l-${p.iso}`} province={p} label={t} />) : null; })}
     </svg>

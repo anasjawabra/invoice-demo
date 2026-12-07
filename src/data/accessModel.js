@@ -16,7 +16,7 @@ export const DATA_MODULES = ['dashboard', 'invoices_collected', 'invoices_uncoll
 /** the modules whose scope is geographic: the data modules + the data sources (administration and the metrics dictionary show no figures) */
 export const GEO_MODULES = [...DATA_MODULES, 'data_sources'];
 /** the modules with something to CHANGE (uploads, confirmations, follow-up flags, plan edits, user / role writes): a read-only role cannot use them */
-export const MUTATING_MODULES = ['decisions', 'exclusions', 'enforcement', 'planning', 'data_sources', 'users', 'roles'];
+export const MUTATING_MODULES = ['decisions', 'exclusions', 'enforcement', 'planning', 'data_sources', 'users', 'roles', 'system_settings'];
 
 const nameOfModule = (m, lang) => (lang === 'en' ? (m.en ?? m.nameEn) : (m.ar ?? m.nameAr)) || m.id;
 /** the name of a module in a language ('ar' | 'en'); an unknown id returns the id */
@@ -28,13 +28,16 @@ export const moduleName = (id, lang = 'ar') => { const m = (MODULES || []).find(
 export const ROUTE_PERMISSIONS = [
   { pattern: '', kind: 'landing' },
   { pattern: 'insights', kind: 'page', any: ['dashboard'] },
+  { pattern: 'insights-2', kind: 'page', any: ['dashboard'] },
   { pattern: 'planning', kind: 'page', any: ['planning'] },
   { pattern: 'planning/:planId', kind: 'page', any: ['planning'] },
-  { pattern: 'smart-reports', kind: 'page', any: ['smart_reports'] },
+  { pattern: 'smart-reports', kind: 'redirect', any: ['smart_reports'] },
+  { pattern: 'assistant', kind: 'page', any: ['smart_reports'] },
   { pattern: 'decisions', kind: 'page', any: ['decisions'] },
   { pattern: 'settings', kind: 'landing-settings' },
-  { pattern: 'settings/metrics', kind: 'page', any: ['metrics'] },
-  { pattern: 'settings/metrics/:id', kind: 'page', any: ['metrics'] },
+  { pattern: 'reference/metrics', kind: 'page', any: ['metrics'] },
+  { pattern: 'reference/metrics/:id', kind: 'page', any: ['metrics'] },
+  { pattern: 'settings/security', kind: 'page', any: ['system_settings'] },
   { pattern: 'settings/users', kind: 'page', any: ['users'] },
   { pattern: 'settings/roles', kind: 'page', any: ['roles'] },
   { pattern: 'contracts', kind: 'page', any: ['contracts'] },
@@ -51,7 +54,7 @@ export const ROUTE_PERMISSIONS = [
   { pattern: 'enforcement/violations/:key', kind: 'page', any: ['enforcement'] },
   { pattern: 'enforcement-orders/:enforceNum', kind: 'page', any: ['enforcement'] },
   // superseded addresses (the guard of the destination applies)
-  ...['executive', 'dashboard', 'reports', 'assistant', 'strategic', 'decision-room', 'what-if', 'noncollection', 'settings/data-sources', 'settings/data-quality', 'data-sources', 'metrics', 'risk', 'enforcement-orders', 'sanad-orders', 'sanad-orders/:enforceNum', 'investment-invoices', 'investment-invoices/:id']
+  ...['executive', 'dashboard', 'reports', 'strategic', 'decision-room', 'what-if', 'noncollection', 'settings/metrics', 'settings/metrics/:id', 'settings/data-sources', 'settings/data-quality', 'data-sources', 'metrics', 'risk', 'enforcement-orders', 'sanad-orders', 'sanad-orders/:enforceNum', 'investment-invoices', 'investment-invoices/:id']
     .map((pattern) => ({ pattern, kind: 'redirect' })),
   { pattern: 'not-authorised', kind: 'open' },
   { pattern: '*', kind: 'open' }
@@ -59,8 +62,8 @@ export const ROUTE_PERMISSIONS = [
 export const ROUTE_MODULES = ROUTE_PERMISSIONS;
 
 /** the first pages offered to a user landing on «/», in the order of the sidebar */
-export const LANDING_ORDER = ['/insights', '/collection', '/invoices', '/exclusions', '/contracts', '/enforcement', '/planning', '/decisions', '/smart-reports', '/products', '/settings/metrics', '/settings/users', '/settings/roles'];
-export const SETTINGS_LANDING_ORDER = ['/settings/metrics', '/settings/users', '/settings/roles'];
+export const LANDING_ORDER = ['/insights', '/collection', '/invoices', '/exclusions', '/contracts', '/enforcement', '/planning', '/decisions', '/assistant', '/products', '/reference/metrics', '/settings/security', '/settings/users', '/settings/roles'];
+export const SETTINGS_LANDING_ORDER = ['/settings/security', '/settings/users', '/settings/roles'];
 
 const segs = (p) => String(p || '').split('/').filter(Boolean);
 /** does a route pattern (react-router style, no wildcards except the final «*») match a pathname? */
@@ -93,10 +96,10 @@ const toReadOnly = (ctx) => isCtxObject(ctx) && ctx.readOnly === true;
 export function canOpenRoute(pathname, canOrSet) {
   const can = toCan(canOrSet); const e = routeEntry(pathname);
   if (!e) return true;
-  if (e.kind === 'page') return e.any.some(can);
+  if (e.any) return e.any.some(can);
   return true;
 }
-export const routeModules = (pathname) => { const e = routeEntry(pathname); return e && e.kind === 'page' ? e.any : []; };
+export const routeModules = (pathname) => routeEntry(pathname)?.any || [];
 export const routePermissions = routeModules;
 /** the first page (sidebar order) the user may open, or null when they hold nothing that opens a page */
 export function firstAllowedRoute(canOrSet, order = LANDING_ORDER) {
@@ -107,13 +110,13 @@ export function firstAllowedRoute(canOrSet, order = LANDING_ORDER) {
 /* ---------------------------------------------------------------- navigation ---------------------------------------------------------------- */
 /** the sidebar: groups → items; `filterNav` keeps only the items whose module the user holds and drops empty groups */
 export const NAV_GROUPS = [
-  { key: 'overview', ar: 'نظرة عامة', en: 'Overview', items: [{ to: '/insights', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room', onlyWithout: '/insights' }] },
+  { key: 'overview', ar: 'نظرة عامة', en: 'Overview', items: [{ to: '/insights', icon: 'dashboard' }, { to: '/insights-2', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room', onlyWithout: '/insights' }] },
   { key: 'collection', ar: 'إدارة التحصيل', en: 'Collection management', items: [{ to: '/collection', icon: 'invoice-open' }, { to: '/invoices', icon: 'invoice-paid' }, { to: '/enforcement', icon: 'enforcement' }, { to: '/exclusions', icon: 'risk' }, { to: '/contracts', icon: 'contracts' }] },
-  { key: 'planning', ar: 'التخطيط والتقارير', en: 'Planning & reports', items: [{ to: '/planning', icon: 'decision-room' }, { to: '/smart-reports', icon: 'smart-reports' }] },
+  { key: 'planning', ar: 'التخطيط والتقارير', en: 'Planning & reports', items: [{ to: '/planning', icon: 'decision-room' }, { to: '/reference/metrics', icon: 'data-sources' }] },
   { key: 'data', ar: 'البيانات', en: 'Data', items: [{ to: '/products', icon: 'data-sources' }] }
 ];
 /** the «إعدادات النظام» pages (SettingsNav) */
-export const SETTINGS_ROUTES = ['/settings/metrics', '/settings/users', '/settings/roles'];
+export const SETTINGS_ROUTES = ['/settings/security', '/settings/users', '/settings/roles'];
 export function filterNav(canOrSet, groups = NAV_GROUPS) {
   const can = toCan(canOrSet);
   return groups
@@ -237,7 +240,7 @@ export function userOf(me) {
   if (!me) return null;
   const roleAr = roleName(me, 'ar'); const roleEn = roleName(me, 'en');
   // ONE identity (utils/identity.js): the name in each language is the account's own value for that language, else the other language's value of the SAME record; initials come from the displayed name (a stored `avatar` is ignored)
-  return { id: me.id, user: me.username, name: displayName(me, 'en'), nameEn: displayName(me, 'en'), nameAr: displayName(me, 'ar'), role: roleEn || roleAr, roleEn: roleEn || roleAr, roleAr: roleAr || roleEn, avatar: initialsFor(me, 'en'), email: me.email || null };
+  return { id: me.id, user: me.username, name: displayName(me, 'en'), nameEn: displayName(me, 'en'), nameAr: displayName(me, 'ar'), role: roleEn || roleAr, roleEn: roleEn || roleAr, roleAr: roleAr || roleEn, avatar: initialsFor(me, 'en'), totpEnrolled: !!me.totpEnrolled, email: me.email || null };
 }
 /** the error a signed-in call can get from the data service, in plain words (AR / EN); `code` = the body's error (`read_only_role` gets its own text) */
 export function accessErrorText(status, code, lang = 'ar') {
@@ -251,6 +254,14 @@ export function accessErrorText(status, code, lang = 'ar') {
 export function authErrorText(code, lang = 'ar') {
   const ar = lang !== 'en';
   const M = {
+    'try-later': ['محاولات كثيرة. حاول بعد 15 دقيقة.', 'Too many attempts. Try again in 15 minutes.'],
+    'invalid-code': ['الرمز غير صحيح أو انتهت صلاحيته.', 'The code is invalid or expired.'],
+    'resend-too-soon': ['انتظر قبل طلب رمز جديد.', 'Wait before requesting another code.'],
+    'mail-delivery-failed': ['تعذر إرسال الرمز. تواصل مع مدير النظام.', 'Could not send the code. Contact your administrator.'],
+    'captcha-required': ['أكمل التحقق أولًا.', 'Complete verification first.'],
+    'captcha-failed': ['لم ينجح التحقق. أعد المحاولة.', 'Verification failed. Please retry.'],
+    'reset-disabled': ['استعادة كلمة المرور غير مفعلة.', 'Password recovery is not enabled.'],
+    'totp-not-enrolled': ['يجب ربط تطبيق المصادقة. تواصل مع مدير النظام.', 'An authenticator must be linked. Contact your administrator.'],
     invalid_credentials: ['اسم المستخدم أو كلمة المرور غير صحيحة.', 'The username or password is incorrect.'],
     account_inactive: ['هذا الحساب موقوف. تواصل مع مسؤول النظام.', 'This account is deactivated. Contact the system administrator.'],
     account_not_activated: ['لم يُفعَّل هذا الحساب بعد. استخدم رمز التفعيل الذي أعطاك إياه مسؤول النظام.', 'This account is not activated yet. Use the activation code your administrator gave you.'],

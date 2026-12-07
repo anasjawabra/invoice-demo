@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useAccess } from '../../context/AuthContext';
+import AccessDesign from '../AccessDesign';
 import { adminApi } from '../../api/adminClient';
 import SettingsNav from '../../components/settings/SettingsNav';
 import { Dialog, useTx, useLoad, useAdminSession, useAdminCatalog, Notice, ErrorNotice, AIcon } from '../../components/admin/adminBits';
@@ -13,6 +15,11 @@ import '../../components/admin/admin.css';
    The form is Name · Username / e-mail · ONE role · Geographic access (three options) · Account status. Endpoints: GET /admin/catalog|users|roles|audit, POST /admin/users, PATCH /admin/users/:id,
    POST /admin/users/:id/activation, POST /admin/preview. */
 export default function UserManagement() {
+  const { me } = useAccess();
+  return me?.administrationMode === 'live' ? <UserManagementCurrent /> : <AccessDesign />;
+}
+
+function UserManagementCurrent() {
   const { tx, lang } = useTx();
   const session = useAdminSession(); const catalog = useAdminCatalog();
   const users = useLoad((signal) => adminApi.users({ signal }), []);

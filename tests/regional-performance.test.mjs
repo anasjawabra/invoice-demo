@@ -1,3 +1,4 @@
+import { HQ_LABEL } from '../src/data/appropriations.js';
 // «الأداء حسب المنطقة» — the data / semantic layer of /insights (docs/insights-redesign-spec.md «Implementation notes — S (decoupling)»; src/data/regional/*). INVOICE-BASED ONLY: no collection plan, target or budget is read.
 // The four metrics (value ↔ text ↔ colour ↔ legend), the collection-performance bands (39.9 / 40 / 59.9 / 60 / 79.9 / 80 boundaries), the rate from SUMMED amounts (never an average of entity percentages), the comparison metrics
 // (adverse / favourable / unavailable), the unavailable states, reconciliation on the REAL data service (Ministry scope AND narrower scopes), authorisation, the performance summary (≤ 3, invoice-based gap, plan items excluded),
@@ -224,12 +225,12 @@ await ok('unavailable states carry a coded reason, never 0: zero denominator · 
 
 /* ================================================================================================ 2. the scope-true dataset on the real data service */
 const scopes = [];
-await ok('reconciliation on the real data service — the Ministry scope: Σ regions + unattributed = the total = the KPI figures (collected, net, uncollected, invoice count); Housing Sector is «بدون إسناد جغرافي»', async () => {
+await ok('reconciliation on the real data service — the Ministry scope: Σ regions + unattributed = the total = the KPI figures (collected, net, uncollected, invoice count); Housing Sector belongs to the Ministry / headquarters group', async () => {
   const page = await pageOf(); const ds = await loadRegionalDataset(page);
   assert.ok(ds.reconciliation.ok, JSON.stringify(ds.reconciliation.checks)); assert.equal(ds.reconciliation.authorisationFiltered, false);
   const T0 = page.snapshot.totals;
   assert.ok(near(regionSums(ds, (c) => c.collected), T0.collected) && near(regionSums(ds, (c) => c.net), T0.net) && near(regionSums(ds, (c) => c.uncollected), T0.outstanding) && regionSums(ds, (c) => c.count) === T0.count);
-  assert.ok(ds.unattributed && ds.unattributed.entityKeys.includes('Housing Sector') && ds.unattributed.label.ar === UNATTRIBUTED_LABEL.ar && ds.unattributed.level === 'unattributed');
+  assert.ok(ds.unattributed && ds.unattributed.entityKeys.includes('Housing Sector') && ds.unattributed.label.ar === HQ_LABEL.ar && ds.unattributed.level === 'unattributed');
   assert.ok(ds.regions.every((r) => r.entityKeys.every((k) => REGION_OF[k] === r.key)), 'a region holds only entities of its verified region');
   assert.ok(!ds.regions.some((r) => r.entityKeys.includes('Housing Sector')), 'the Housing Sector is never put in an invented region');
   assert.ok(near(ds.total.cur.gross - ds.total.cur.exclusions, ds.total.cur.net, 1), 'gross − exclusions = net (approved identity)');
@@ -373,7 +374,7 @@ await ok('regionDetail: the side panel data — entities, revenue sources, munic
   assert.ok(d.trend.length > 0 && near(d.trend.reduce((t, m) => t + m.collected, 0), reg.cur.collected, 1), 'the monthly trend adds up to the region');
   const e = regionDetail(ds, { level: 'entity', key: 'Jeddah Amanah' }); assert.equal(e.levelLabel.ar, 'الأمانة'); assert.deepEqual(e.entities, []); assert.ok(e.municipalities.length > 0 && e.municipalities.every((m) => m.key.startsWith('Jeddah Amanah|')));
   assert.ok(near(e.municipalities.reduce((t, m) => t + m.cur.collected, 0), e.row.cur.collected), 'municipalities add up to the Amanah (every invoice is in exactly one group)');
-  const u = regionDetail(ds, { level: 'unattributed', key: 'unattributed' }); assert.equal(u.levelLabel.ar, UNATTRIBUTED_LABEL.ar); assert.equal(regionDetail(ds, { level: 'region', key: 'SA-XX' }), null);
+  const u = regionDetail(ds, { level: 'unattributed', key: 'unattributed' }); assert.equal(u.levelLabel.ar, HQ_LABEL.ar); assert.equal(regionDetail(ds, { level: 'region', key: 'SA-XX' }), null);
   const iso = new Set(KSA_PROVINCES.map((p) => p.iso)); assert.ok(ds.regions.every((r) => iso.has(r.key)));
   for (const col of REGIONAL_METRICS) assert.ok(columnsFor(col)[0].primary && columnsFor(col)[0].id === col);
   assert.ok(!('plan' in ds) && ds.regions.every((r) => !('plan' in r)) && ds.entities.every((r) => !('plan' in r)), 'the dataset carries no plan');

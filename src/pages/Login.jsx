@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../context/I18nContext';
 import { useAuth } from '../context/AuthContext';
 import { authErrorText } from '../data/accessModel';
-import LanguageSwitch from '../components/header/LanguageSwitch';
-import BrandMark from '../components/BrandMark';
+import PublicLoginShell from '../finance/components/PublicLoginShell';
+import LoginCaptcha from '../finance/security/LoginCaptcha';
+import { authRequest, finishEnrollment } from '../api/session';
 
 export default function Login() {
   const { t, lang } = useI18n();
@@ -12,7 +13,19 @@ export default function Login() {
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const code = sp.get('activate') || ''; // /login?activate=<one-time code>: set the first password (or a new one) with the code an administrator gave you
-  const activating = !!code;
+  const [mode, setMode] = useState('login');
+  const activating = !!code && mode === 'login';
+  const [security, setSecurity] = useState(null), [statusError, setStatusError] = useState(false);
+  const [recovery, setRecovery] = useState(null);
+  const [challenge, setChallenge] = useState(null), [verificationCode, setVerificationCode] = useState(''), [email, setEmail] = useState('');
+  const [captchaToken, setCaptchaToken] = useState(''), [captchaKey, setCaptchaKey] = useState(0), [clock, setClock] = useState(Date.now());
+  const L = (ar, en) => lang === 'en' ? en : ar;
+  const captchaNeeded = security?.captchaEnabled && ['login', 'forgot'].includes(mode);
+  const wait = challenge ? Math.max(0, Math.ceil((challenge.resendAt - clock) / 1000)) : 0;
+  async function loadStatus() { setStatusError(false); try { const r = await authRequest('status'); setSecurity(r.security); } catch { setStatusError(true); } }
+  useEffect(() => { loadStatus(); const timer = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  function acceptChallenge(r) { setChallenge({ ...r, resendAt: Date.now() + (r.resendAfter || 0) * 1000 }); setVerificationCode(''); }
+  function move(next) { setMode(next); setRecovery(null); setChallenge(null); setErrCode(''); setPassword(''); setPassword2(''); setVerificationCode(''); setCaptchaToken(''); setCaptchaKey(k => k + 1); }
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -30,6 +43,17 @@ export default function Login() {
   async function onSubmit(e) {
     e.preventDefault();
     setErrCode(''); clearNotice();
+    if (['forgot', 'reset', 'otp', 'totp', 'enroll'].includes(mode)) {
+      if (mode === 'reset' && password !== password2) { setErrCode('password_mismatch'); return; }
+      setBusy(true);
+      try {
+        if (mode === 'forgot') { acceptChallenge(await authRequest('reset/request', { email, captchaToken })); setMode('reset'); }
+        else if (mode === 'reset') { await authRequest('reset/confirm', { challengeId: challenge.challengeId, code: verificationCode, password }); move('done'); }
+        else if (mode === 'enroll') { const result = await authRequest('totp/enroll/confirm', { challengeId: challenge.challengeId, code: verificationCode }, { deferSession: true }); setRecovery(result); setChallenge(null); setVerificationCode(''); setMode('recovery'); }
+        else { await authRequest(`${mode}/verify`, { challengeId: challenge.challengeId, code: verificationCode }); nav('/', { replace: true }); }
+      } catch (e) { setErrCode(e.message); } finally { setBusy(false); setCaptchaToken(''); setCaptchaKey(k => k + 1); }
+      return;
+    }
     const missing = activating ? {} : { ...(!username.trim() ? { username: true } : {}), ...(!password ? { password: true } : {}) };
     setRequiredErrors(missing);
     if (Object.keys(missing).length) { document.getElementById(missing.username ? 'login-user' : 'login-pass')?.focus(); return; }
@@ -40,50 +64,36 @@ export default function Login() {
     setBusy(true);
     let r;
     try {
-      r = activating ? await activate(code, password) : await login(username.trim(), password);
+      r = activating ? await activate(code, password, { captchaToken }) : await login(username.trim(), password, { captchaToken });
     } catch { r = { ok: false, error: 'network' }; }
     if (!alive.current) return;
-    setBusy(false); setPassword(''); setPassword2('');
+    setBusy(false); setPassword(''); setPassword2(''); setCaptchaToken(''); setCaptchaKey(k => k + 1);
     if (!r.ok) { setErrCode(r.error || 'invalid_credentials'); return; }
     if (activating) setSp({}, { replace: true });
+    if (r.otpRequired || r.totpRequired || r.totpEnrollmentRequired) { acceptChallenge(r); setMode(r.totpEnrollmentRequired ? 'enroll' : r.totpRequired ? 'totp' : 'otp'); return; }
     nav('/', { replace: true });
   }
 
+  async function resend() { setBusy(true); setErrCode(''); try { acceptChallenge(await authRequest('otp/resend', { challengeId: challenge.challengeId })); } catch (e) { setErrCode(e.message); } finally { setBusy(false); } }
+
   return (
-    <main className="login-wrap">
-      <div className="bg-fx" />
-      <div className="bg-grid" />
+    <PublicLoginShell>
+      <form className="login-card account-login" onSubmit={onSubmit}>
+          <h2>{mode === 'login' ? (activating ? L('تفعيل الحساب', 'Activate your account') : t('welcome')) : mode === 'forgot' ? L('نسيت كلمة المرور', 'Forgot password') : mode === 'reset' ? L('إعادة تعيين كلمة المرور', 'Reset password') : mode === 'done' ? L('تم تغيير كلمة المرور', 'Password changed') : L('التحقق من الدخول', 'Sign-in verification')}</h2>
+          {mode === 'login' && <div className="login-note">{activating ? (lang === 'en' ? 'Choose your password to finish. The activation code works once.' : 'اختر كلمة المرور لإكمال التفعيل. رمز التفعيل يُستخدم مرة واحدة.') : t('login_lead')}</div>}
+          {noticeText ? <div className="login-note" role="status" style={{ marginBlock: 8 }}>{noticeText}</div> : null}
 
-      <section className="login-hero">
-        <div>
-          <div className="hero-title" dangerouslySetInnerHTML={{ __html: t('hero_title') }} />
-          <p className="hero-sub">{t('hero_sub')}</p>
-        </div>
-      </section>
-
-      <section className="login-panel">
-        <div className="card login-card">
-          <div className="brand-row">
-            <div className="brand-left">
-              <BrandMark className="brand-logo" />
-              <div className="brand-name">
-                <b>INTELLIBILL</b>
-                <small>{t('brand_tagline')}</small>
-              </div>
-            </div>
-
-            <LanguageSwitch />
-          </div>
-
-          <h1 style={{ fontSize: 20, fontWeight: 700 }}>{activating ? (lang === 'en' ? 'Activate your account' : 'تفعيل الحساب') : t('welcome')}</h1>
-          <div className="lead">{activating ? (lang === 'en' ? 'Choose your password to finish. The activation code works once.' : 'اختر كلمة المرور لإكمال التفعيل. رمز التفعيل يُستخدم مرة واحدة.') : t('login_lead')}</div>
-          {noticeText ? <div className="rv-callout rv-callout--warn" role="status" style={{ marginBlock: 8 }}>{noticeText}</div> : null}
-
-          <form onSubmit={onSubmit} noValidate>
+          {statusError && <div role="alert"><p>{L('تعذر تحميل إعدادات الدخول.', 'Could not load sign-in settings.')}</p><button type="button" onClick={loadStatus}>{L('إعادة المحاولة', 'Retry')}</button></div>}
+            {mode === 'done' && <p role="status">{L('تم إغلاق الجلسات السابقة. استخدم كلمة المرور الجديدة للدخول.', 'Previous sessions were closed. Sign in with your new password.')}</p>}
+            {mode === 'forgot' && <div className="field lf"><p>{L('إذا كان الحساب نشطًا ويمكن إرسال البريد، سيصلك رمز الاستعادة.', 'If the account is active and mail is available, a recovery code will arrive.')}</p><label htmlFor="recovery-email">{L('البريد الإلكتروني المسجل', 'Registered email')}</label><div className="lf-input"><input id="recovery-email" className="input" type="email" dir="ltr" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email"/></div></div>}
+            {mode === 'enroll' && <div className="field lf"><p>{L('اربط تطبيق المصادقة بهذا المفتاح، ثم أدخل رمز التطبيق لإكمال الدخول.', 'Add this key to your authenticator, then enter its code to complete sign-in.')}</p><label htmlFor="enrollment-secret">{L('مفتاح الإعداد', 'Setup key')}</label><div className="lf-input"><input id="enrollment-secret" className="input" dir="ltr" readOnly value={challenge?.secret || ''}/></div></div>}
+            {mode === 'recovery' && <div role="status"><p>{L('احفظ رموز الاسترداد في مكان آمن. تظهر مرة واحدة فقط.', 'Store these recovery codes safely. They are shown only once.')}</p><ul dir="ltr">{recovery?.recoveryCodes.map(code => <li key={code}><code>{code}</code></li>)}</ul><button type="button" className="login-btn" onClick={() => { finishEnrollment(recovery); setRecovery(null); nav('/', { replace: true }); }}>{L('حفظت الرموز — متابعة', 'I saved the codes — continue')}</button></div>}
+            {['otp','totp','reset','enroll'].includes(mode) && <div className="field lf"><label htmlFor="verification-code">{mode === 'enroll' ? L('رمز تطبيق المصادقة', 'Authenticator code') : mode === 'totp' ? L('رمز تطبيق المصادقة أو رمز استرداد', 'Authenticator or recovery code') : L('رمز التحقق المرسل إلى بريدك', 'Verification code sent to your email')}</label><div className="lf-input"><input id="verification-code" className="input" required dir="ltr" autoComplete="one-time-code" maxLength={mode === 'totp' ? 24 : 6} inputMode={mode === 'totp' ? 'text' : 'numeric'} value={verificationCode} onChange={e => setVerificationCode(e.target.value.trim())}/></div></div>}
+            {['login', 'reset'].includes(mode) && <>
             <div className="row">
-              {!activating && <div className="field">
+              {!activating && mode === 'login' && <div className="field lf">
                 <label htmlFor="login-user">{t('label_user')}</label>
-                <input
+                <div className="lf-input"><input
                   id="login-user"
                   className="input"
                   value={username}
@@ -93,12 +103,12 @@ export default function Login() {
                   aria-describedby={requiredErrors.username ? 'login-user-error' : undefined}
                   placeholder={t('placeholder_user')}
                   autoComplete="username"
-                />
+                /></div>
                 {requiredErrors.username && <div className="field-error" id="login-user-error">{lang === 'en' ? 'Enter your username.' : 'أدخل اسم المستخدم.'}</div>}
               </div>}
-              <div className="field">
-                <label htmlFor="login-pass">{activating ? (lang === 'en' ? 'New password' : 'كلمة المرور الجديدة') : t('label_pass')}</label>
-                <input
+              <div className="field lf">
+                <label htmlFor="login-pass">{activating || mode === 'reset' ? (lang === 'en' ? 'New password' : 'كلمة المرور الجديدة') : t('label_pass')}</label>
+                <div className="lf-input"><input
                   id="login-pass"
                   className="input"
                   value={password}
@@ -108,26 +118,30 @@ export default function Login() {
                   aria-describedby={requiredErrors.password ? 'login-pass-error' : undefined}
                   placeholder={t('placeholder_pass')}
                   type="password"
-                  autoComplete={activating ? 'new-password' : 'current-password'}
-                />
+                  required minLength={activating || mode === 'reset' ? 8 : undefined} maxLength={128} autoComplete={activating || mode === 'reset' ? 'new-password' : 'current-password'}
+                /></div>
                 {requiredErrors.password && <div className="field-error" id="login-pass-error">{lang === 'en' ? 'Enter your password.' : 'أدخل كلمة المرور.'}</div>}
               </div>
-              {activating && <div className="field">
+              {(activating || mode === 'reset') && <div className="field lf">
                 <label htmlFor="login-pass2">{lang === 'en' ? 'Confirm the password' : 'تأكيد كلمة المرور'}</label>
-                <input id="login-pass2" className="input" value={password2} onChange={(e) => setPassword2(e.target.value)} type="password" autoComplete="new-password" />
+                <div className="lf-input"><input id="login-pass2" required minLength={8} className="input" value={password2} onChange={(e) => setPassword2(e.target.value)} type="password" autoComplete="new-password" /></div>
               </div>}
             </div>
 
-            <div className="field">
-              <button className="btn btn-primary" style={{ width: '100%', height: 40 }} disabled={busy} type="submit">
-                {busy ? t('logging_in') : activating ? (lang === 'en' ? 'Activate and sign in' : 'تفعيل الحساب ودخول') : t('btn_login')}
-              </button>
+            </>}
+            {captchaNeeded && <><LoginCaptcha siteKey={security.captchaSiteKey} onToken={setCaptchaToken} resetKey={captchaKey}/><button type="button" className="login-link" onClick={() => setCaptchaKey(k => k + 1)}>{L('إعادة تحميل التحقق', 'Reload verification')}</button></>}
+            <div className="field lf">
+              {!['done','recovery'].includes(mode) && <button className="login-btn" disabled={busy || !security || (captchaNeeded && !captchaToken)} type="submit">
+                {busy ? t('logging_in') : mode === 'forgot' ? L('إرسال رمز الاستعادة', 'Send recovery code') : mode === 'reset' ? L('حفظ كلمة المرور الجديدة', 'Save new password') : ['otp','totp','enroll'].includes(mode) ? L('تأكيد الرمز', 'Verify code') : activating ? (lang === 'en' ? 'Activate and sign in' : 'تفعيل الحساب ودخول') : t('btn_login')}
+              </button>}
+              {mode === 'login' && !activating && security?.resetEnabled && <button type="button" className="login-link" disabled={busy} onClick={() => move('forgot')}>{L('نسيت كلمة المرور؟', 'Forgot password?')}</button>}
+              {mode === 'otp' && <button type="button" className="login-link" disabled={busy || wait > 0} onClick={resend}>{wait ? L('إعادة الإرسال بعد ', 'Resend in ') + wait : L('إعادة إرسال الرمز', 'Resend code')}</button>}
+              {mode === 'reset' && <button type="button" className="login-link" disabled={busy || wait > 0} onClick={() => move('forgot')}>{wait ? L('طلب رمز جديد بعد ', 'Request a new code in ') + wait : L('طلب رمز جديد', 'Request a new code')}</button>}
+              {mode !== 'login' && <button type="button" className="login-link" disabled={busy} onClick={() => move('login')}>{L('العودة لتسجيل الدخول', 'Back to sign in')}</button>}
               <div className="login-err" role="alert" aria-live="assertive">{err}</div>
-              {activating && <div style={{ marginTop: 8 }}><button type="button" className="rv-link" onClick={() => { setSp({}, { replace: true }); setErrCode(''); }}>{lang === 'en' ? 'Back to sign in' : 'العودة إلى تسجيل الدخول'}</button></div>}
+              {activating && <div style={{ marginTop: 8 }}><button type="button" className="login-link" onClick={() => { setSp({}, { replace: true }); setErrCode(''); }}>{lang === 'en' ? 'Back to sign in' : 'العودة إلى تسجيل الدخول'}</button></div>}
             </div>
-          </form>
-        </div>
-      </section>
-    </main>
+      </form>
+    </PublicLoginShell>
   );
 }

@@ -1,0 +1,59 @@
+/* ===== Login page (MoMAH unified login) ===== */
+.login{position:fixed;inset:0;background-size:cover;background-position:center;overflow:auto;z-index:100}
+.login-overlay{position:absolute;inset:0;background:linear-gradient(105deg,rgba(20,58,40,.78) 0%,rgba(24,66,46,.6) 42%,rgba(20,58,40,.42) 100%)}
+.login-content{position:relative;z-index:1;display:flex;align-items:stretch;gap:40px;min-height:100vh;max-width:1280px;margin:0 auto;padding:44px 60px;box-sizing:border-box}
+
+/* Hero side */
+.login-hero{flex:1;display:flex;flex-direction:column;color:#fff;min-width:0}
+.login-logo{align-self:flex-start;height:78px;width:auto;object-fit:contain}
+.login-hero-main{margin:auto 0;max-width:640px;align-self:flex-start;text-align:start}
+.login-hero-main h1{font-family:var(--ar);font-size:clamp(30px,3.4vw,52px);font-weight:700;line-height:1.25;margin:0 0 26px;text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.login-hero-main p{font-size:clamp(15px,1.3vw,20px);line-height:1.9;color:rgba(255,255,255,.9);margin:0;max-width:560px}
+.login-copy{font-size:13px;color:rgba(255,255,255,.72);align-self:flex-start}
+
+/* Card */
+.login-card{width:452px;flex-shrink:0;align-self:center;background:#fff;border-radius:22px;padding:40px 36px;box-shadow:0 30px 90px rgba(0,0,0,.32);color:#1f2f27}
+.login-card h2{text-align:center;font-size:28px;font-weight:700;color:#1f3b2e;margin:0 0 30px}
+.lf{margin-bottom:20px}
+.lf-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:15px;font-weight:600;color:#2b3a33}
+.lf-label .req{color:#dc3545}
+.lf-label a{color:var(--brand);font-size:13px;font-weight:500;text-decoration:none}
+.lf-label a:hover{text-decoration:underline}
+.lf-input{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:1px solid var(--text2);border-radius:10px;background:#fff;transition:border-color .15s}
+.lf-input:focus-within{border-color:var(--brand)}
+.lf-input svg{color:var(--muted);flex-shrink:0}
+.lf-input input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-family:var(--ar);font-size:15px;color:#1f2f27}
+.lf-input input::placeholder{color:var(--muted)}
+.lf-input select{flex:1;min-width:0;border:none;outline:none;background:transparent;font-family:var(--ar);font-size:15px;color:#1f2f27;appearance:none;-webkit-appearance:none;cursor:pointer}
+.lf-input.err{border-color:#dc3545}
+.lf-eye{display:flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--muted);cursor:pointer;flex-shrink:0}
+.lf-eye:hover{color:var(--brand)}
+.lf-err{color:#dc3545;font-size:13px;margin-top:7px}
+
+.login-btn{width:100%;height:52px;margin-top:4px;background:#3a9d64;color:#fff;border:none;border-radius:10px;font-family:var(--ar);font-size:17px;font-weight:600;cursor:pointer;transition:background .15s}
+.login-btn:hover{background:#2f8654}
+
+.login-or{display:flex;align-items:center;color:var(--muted);font-size:14px;margin:22px 0 16px}
+.login-or::before,.login-or::after{content:'';flex:1;height:1px;background:var(--text2)}
+.login-or span{padding:0 14px}
+
+.login-nafath-t{text-align:center;font-weight:600;font-size:14px;color:#2b3a33;margin-bottom:12px}
+.login-nafath{display:flex;justify-content:center;align-items:center;width:100%;height:66px;border:1px solid var(--text2);border-radius:10px;background:#fff;cursor:pointer;transition:border-color .15s}
+.login-nafath:hover{border-color:var(--brand)}
+.login-nafath img{height:40px;width:auto;object-fit:contain}
+
+.login-signup{text-align:center;margin-top:22px;font-size:14px;color:#2b3a33}
+.login-signup a{color:var(--brand);font-weight:600;text-decoration:none}
+.login-signup a:hover{text-decoration:underline}
+
+.login-lang{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:24px;color:#5a6b62;font-size:14px;cursor:pointer;direction:ltr}
+.login-lang:hover{color:var(--brand)}
+
+@media (max-width:920px){
+  .login-content{flex-direction:column;padding:32px 20px;gap:28px}
+  [dir=ltr] .login-content{flex-direction:column}
+  .login-hero{flex:none;align-items:center;text-align:center}
+  .login-logo,.login-hero-main,.login-copy{align-self:center}
+  .login-hero-main{margin:0;text-align:center}
+  .login-card{width:100%;max-width:452px;align-self:center}
+}

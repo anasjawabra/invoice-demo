@@ -1,6 +1,8 @@
 import FilterToolbar from '../../components/filters/FilterToolbar';
 import { SearchBox } from '../../components/filters/FilterBar';
 import React, { useEffect, useState } from 'react';
+import { useAccess } from '../../context/AuthContext';
+import AccessDesign from '../AccessDesign';
 import { adminApi } from '../../api/adminClient';
 import SettingsNav from '../../components/settings/SettingsNav';
 import { Dialog, useTx, useLoad, useAdminSession, Notice, ErrorNotice, AIcon } from '../../components/admin/adminBits';
@@ -12,6 +14,11 @@ import '../../components/admin/admin.css';
 /* «الأدوار والصلاحيات» — /settings/roles. A compact roles table, «إنشاء دور» and ONE form: names, a short description, one On/Off switch per module and the single «Read-only» checkbox.
    Delete a custom role only when no user holds it (the server's role_in_use answer is shown). Endpoints: GET /admin/roles, GET /admin/users (counts), POST /admin/roles, PATCH|DELETE /admin/roles/:id. */
 export default function RolesPermissions() {
+  const { me } = useAccess();
+  return me?.administrationMode === 'live' ? <RolesPermissionsCurrent /> : <AccessDesign initialTab="roles" />;
+}
+
+function RolesPermissionsCurrent() {
   const { tx, lang } = useTx();
   const session = useAdminSession();
   const rolesQ = useLoad((signal) => adminApi.roles({ signal }), []);

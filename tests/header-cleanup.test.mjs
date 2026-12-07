@@ -66,8 +66,10 @@ await ok('the organisation switcher, the notification bell / badge and their ses
 await ok('no hardcoded red «5» badge and no placeholder notification in the header sources; the header has the demo-data badge, language, theme and the account menu', () => {
   const h = read('src/components/header/AppHeader.jsx');
   assert.ok(!/bell|notif|badge\b/i.test(h.replace(/\/\/[^\n]*/g, '').replace(/demoBadge|DemoBadge|hd-demo/g, '')), 'no bell / notification in AppHeader');
-  for (const c of ['DemoBadge', 'LanguageSwitch', 'ThemeToggle', 'UserMenu', 'UserBlock']) assert.ok(h.includes(c), c);
-  assert.ok(!/OrgSelect/.test(h) && (h.replace(/\/\/[^\n]*/g, '').match(/<header/g) || []).length === 1);
+  const shell = read('src/finance/components/SystemHeader.jsx');
+  assert.ok(h.includes('<SystemHeader') && h.includes('DemoBadge'));
+  for (const c of ['UserMenu', 'setLang', 'onClick={toggle}', 'useTheme', 'useLang']) assert.ok(shell.includes(c), c);
+  assert.ok(!/OrgSelect/.test(h + shell) && (shell.match(/<header/g) || []).length === 1);
   const css = read('src/styles/global.css'); assert.ok(!/\.hd-(bell|org|tip)/.test(css));
   const icons = read('src/components/header/HeaderIcons.jsx'); assert.ok(!/case 'bell'|case 'building'/.test(icons));
 });
@@ -79,8 +81,8 @@ await ok('the login page has no organisation selector and no «data isolation by
 await ok('the session stores the token and the account only (no organisation / persona), and an older stored session with orgId / orgScoped is read without them', async () => {
   const st = store(); st.setItem('ib_auth', JSON.stringify({ token: 'tok.old', me: ME.demo, orgId: 'riyadh', orgScoped: true }));
   session.__configure({ storage: st, fetch: async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ me: ME.demo }) }) });
-  assert.deepEqual(Object.keys(session.getState()).sort(), ['checking', 'me', 'notice', 'token']);
-  await session.refreshMe(); assert.deepEqual(Object.keys(JSON.parse(st.getItem('ib_auth'))).sort(), ['me', 'token']);
+  assert.deepEqual(Object.keys(session.getState()).sort(), ['checking', 'me', 'notice', 'session', 'token']);
+  await session.refreshMe(); assert.deepEqual(Object.keys(JSON.parse(st.getItem('ib_auth'))).sort(), ['me', 'session', 'token']);
 });
 
 /* ---------------- 2. the user menu shows the REAL account: name + role (from the account, not a persona) ---------------- */

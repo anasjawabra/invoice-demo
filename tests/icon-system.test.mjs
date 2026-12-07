@@ -24,7 +24,17 @@ function scan(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) scan(file);
-    else if (file.endsWith('.jsx') && !file.endsWith('ProvinceMap.jsx')) assert(!/<svg\b/.test(fs.readFileSync(file, 'utf8')), `${file}: use AppIcon for interface icons`);
+    else if (file.endsWith('.jsx') && !file.endsWith('ProvinceMap.jsx')) {
+      const source = fs.readFileSync(file, 'utf8');
+      const chartTags = [...source.matchAll(/<svg\b[^>]*>/g)].map(m => m[0]);
+      const chartPattern = {
+        'Dashboard2.jsx': /className="d2-(timeline|donut|ring|area-key)"/,
+        'RevenueExecutive.jsx': /className="rm-mini-ring"/,
+        'RevenueSources.jsx': /className="rm-source-donut"/,
+        'RevenueTrends.jsx': /className="rm-trend-plot"/,
+      }[path.basename(file)];
+      for (const tag of chartTags) assert(chartPattern?.test(tag) && /aria-(label|hidden)=/.test(tag), file + ': interface icons use AppIcon; only labeled data charts may use SVG');
+    }
     else if (file.endsWith('.css')) assert(!/\bcontent\s*:\s*['"]\s*[✓✕×!ⓘ•–▾▸›‹◂←→]/u.test(fs.readFileSync(file, 'utf8')), `${file}: use shared vector assets for pseudo-element icons`);
   }
 }
@@ -35,7 +45,8 @@ assert(fs.readFileSync('index.html', 'utf8').includes('/branding/nhci-green.svg'
 assert(fs.existsSync('public/branding/nhci-white.svg'));
 const brand = renderToStaticMarkup(React.createElement(BrandMark));
 assert(brand.includes('aria-label="NHCI"') && brand.includes('/branding/nhci-green.svg') && brand.includes('/branding/nhci-white.svg'));
-for (const file of ['src/components/Layout.jsx', 'src/pages/Login.jsx', 'src/components/header/AppHeader.jsx']) {
+assert(fs.readFileSync('src/pages/Login.jsx', 'utf8').includes('<PublicLoginShell'), 'login uses the shared branded public shell');
+for (const file of ['src/finance/components/PublicLoginShell.jsx', 'src/finance/components/SystemHeader.jsx']) {
   const source = fs.readFileSync(file, 'utf8');
   assert(source.includes('<BrandMark') && !/>IB</.test(source), file);
 }

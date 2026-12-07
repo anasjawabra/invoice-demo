@@ -13,14 +13,14 @@ const STATUS = { 'Business-confirmed': { ar: 'مؤكد من الأعمال', en:
 export default function MetricDetail() {
   const { id } = useParams(); const e = entryById(id);
   const { L, B, ar } = useL();
-  if (!e) return <Navigate to="/settings/metrics" replace />;
+  if (!e) return <Navigate to="/reference/metrics" replace />;
   const sc = e.schema; const sec = (key, title, body) => <section className="gl-sec" aria-labelledby={`gl-d-${key}`}><h2 className="gl-sec__h" id={`gl-d-${key}`}>{title}</h2>{body}</section>;
   const rules = e.rules ? exclusionDocs() : [];
-  const cat = e.category && CATEGORIES[e.category] ? e.category : null; const back = cat ? `/settings/metrics?category=${cat}` : '/settings/metrics'; // a planning definition goes back to its category page
+  const cat = e.category && CATEGORIES[e.category] ? e.category : null; const back = cat ? `/reference/metrics?category=${cat}` : '/reference/metrics'; // a planning definition goes back to its category page
   return (
     <div className="rv-page gl-detail">
       <nav className="rp-crumbs" aria-label={L('Breadcrumb', 'مسار التنقل')}><ol>
-        <li><Link to="/settings/metrics">{L('Metrics and Glossary Dictionary', 'قاموس المقاييس والمصطلحات')}</Link></li>
+        <li><Link to="/reference/metrics">{L('Metrics and Glossary Dictionary', 'قاموس المقاييس والمصطلحات')}</Link></li>
         {cat && <li><Link to={back}>{B(CATEGORIES[cat])}</Link></li>}
         <li><span aria-current="page">{B(e.name)}</span></li>
       </ol></nav>

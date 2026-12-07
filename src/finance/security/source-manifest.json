@@ -1,0 +1,83 @@
+{
+  "sourceProject": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend",
+  "transferred": "2026-12-07",
+  "files": [
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\src\\pages\\SystemSettings.jsx",
+      "target": "src/finance/security/SystemSettings.jsx",
+      "sourceSha256": "8bbb41ac555d01e0f1d4b07eaf6a4144d9c41028f4089fc80ee9351deadc7c69",
+      "targetSha256": "dbbaf10a4d4a8e18d88e30eccee5444bde1a2a51f050d512065716cfb66c338b"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\src\\pages\\SystemAdmin.css",
+      "target": "src/finance/security/SystemAdmin.css",
+      "sourceSha256": "650187d4564bb9bfaa00d8c31baf017cad785810667581fab297d85d9ce5eba4",
+      "targetSha256": "650187d4564bb9bfaa00d8c31baf017cad785810667581fab297d85d9ce5eba4"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\src\\components\\AuthenticatorSetup.jsx",
+      "target": "src/finance/security/AuthenticatorSetup.jsx",
+      "sourceSha256": "1a7d575b2eda5e2c6b3c7deb39ba62780b96087cfc46cdfcbc86978ed3654052",
+      "targetSha256": "ff74d86b56a4206a71195d22ea2bfba849634a824e3847049298fd3a4cb35f0a"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\src\\components\\LoginCaptcha.jsx",
+      "target": "src/finance/security/LoginCaptcha.jsx",
+      "sourceSha256": "39f9451dedd6ccfd6abcaf381a9345d2e3916506b6e959038b0648e1d0df3d67",
+      "targetSha256": "73d498e89108a46add861f572d6b9975db1fc3e210de3ef382cfbf3371702abe"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\src\\auth.jsx",
+      "target": "src/finance/security/SessionMonitor.jsx",
+      "sourceSha256": "c44752dd71c34db4003bb103f7df2ea5dffdb38a26f42ef0ed64424cc8459f8d",
+      "targetSha256": "d37d76fade92bf2f509c17ccefc8d98d2230af7322ec8b2528569bdb9a76f069"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\tools\\login-security.js",
+      "target": "server/security/login-security.js",
+      "sourceSha256": "c99bca8cc41382aff76383668f6b20768379ab74c9032423291299ad020f2a17",
+      "targetSha256": "f1afff51199419c45dc6fa8c9eaa10efe15c727038f591da42e1b79aeace5218"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\tools\\totp-security.js",
+      "target": "server/security/totp-security.js",
+      "sourceSha256": "504eea7268d2f9fadc5235b1ea5e3b5ab69ef5252a031346fe5e6df8edbadb56",
+      "targetSha256": "560a6740f92a0a68260a6a1ffa37879955724122b3f9a67a25f109aa46317526"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\tools\\secret-key.js",
+      "target": "server/security/secret-key.js",
+      "sourceSha256": "b6b49edb3235b0325c83cc0b2a1ec4102383444c2a3247d210362c41deb3c8d8",
+      "targetSha256": "b6b49edb3235b0325c83cc0b2a1ec4102383444c2a3247d210362c41deb3c8d8"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\tools\\session-store.js",
+      "target": "server/security/sessions.js",
+      "sourceSha256": "415287a9ad957ef65741fc26ffe2fe10b8d85801899c77225e6d658db5b981e9",
+      "targetSha256": "e392f1077f23cf25a42b8eddb953863343ca566cbe2ab87e0f4ba7134eba5cbf"
+    },
+    {
+      "source": "C:\\Project\\financial-imagination\\.local-data\\FBC-frontend\\src\\auth.jsx",
+      "target": "src/api/session.js",
+      "sourceSha256": "c44752dd71c34db4003bb103f7df2ea5dffdb38a26f42ef0ed64424cc8459f8d",
+      "targetSha256": "3278c15ad087872a596efaf6909a283b5d99d88eeaa8759c11beea5392c68b24"
+    }
+  ],
+  "adaptations": [
+    "IIM bearer sessions and permissions; persisted server deadlines, trusted activity and revocation.",
+    "System settings now lives at /settings/security; dictionary moved to /reference/metrics with legacy redirects.",
+    "IIM username login, activation and geographic permissions retained.",
+    "Finance machine-specific backup and monitoring paths are not part of this sign-in settings transfer.",
+    "SMTP, email OTP, password recovery and CAPTCHA are disabled until configured; no Finance credentials or runtime data copied.",
+    "Corrected the initial older Finance source to FBC-frontend 0856054, including rolling-session fixes from 07e82b0.",
+    "Positive whole-minute durations have no product ceiling; trusted activity renews both deadlines. Local expiry revalidates against the server instead of revoking the session.",
+    "IIM retains its durable local/shared identity store and bearer sessions; sessionStorage remains tab-only, while persistent sign-in uses localStorage. Explicit logout requires server acknowledgement and clears both stores."
+  ],
+  "verification": {
+    "automated": "tests/system-security.test.mjs; tests/security-regressions.test.mjs; tests/shared-security.test.mjs; identity/access/admin/authorization/header suites",
+    "browser": "scripts/system-settings-review.mjs; scripts/session-lifecycle-review.mjs (save, restart, logged-out phases), isolated identity store and persistent Edge profile",
+    "externalServices": "Mail delivery and CAPTCHA provider simulated; local key encryption exercised separately"
+  },
+  "sourceCommit": "0856054",
+  "sessionFixCommit": "07e82b0"
+}

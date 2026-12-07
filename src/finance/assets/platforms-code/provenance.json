@@ -1,0 +1,145 @@
+{
+  "sourcePackage": "@platformscode/icons",
+  "version": "0.0.11",
+  "officialDeveloperGuide": "https://design.dga.gov.sa/developing",
+  "registryLicenseField": "UNLICENSED",
+  "transformation": "None; exact SVG copies. CSS masks supply currentColor.",
+  "files": [
+    {
+      "file": "ai-beautify-stroke.svg",
+      "sha256": "f34ec61cfc47b788042cfca109307531c3670f3a6419e9cedef05fcb180df53c"
+    },
+    {
+      "file": "alert-02-stroke.svg",
+      "sha256": "20d9f66513fde3dbc703ee47d6db790b9a80bf528288be8e98d33a28f82fe050"
+    },
+    {
+      "file": "alert-circle-stroke.svg",
+      "sha256": "4d47cbeebe4e2764a269f5e13b57cf18f924ce084775db7a5d5c89226c01e6d5"
+    },
+    {
+      "file": "arrow-down-01-stroke.svg",
+      "sha256": "ca3f46d7d7971170cbe1e2f2af280f31ec36becec130f92f643c4b52e09cd756"
+    },
+    {
+      "file": "arrow-left-01-stroke.svg",
+      "sha256": "14f7db05535bde72e219874616a3b445cbf756490af00a6a516502a428b4f40c"
+    },
+    {
+      "file": "arrow-right-01-stroke.svg",
+      "sha256": "8df8a24b237478a60e308603a8637122e7b773c935453d1455193f24e6c5f8d5"
+    },
+    {
+      "file": "arrow-up-01-stroke.svg",
+      "sha256": "8482cb5f68f38358b327ee9cdcf967e1357b00c2673040356b24e07a67aa8981"
+    },
+    {
+      "file": "arrow-up-right-01-stroke.svg",
+      "sha256": "32313e0ba4dd8cd9cdb24d286de686d6a6bd59e226e15fa3b29fb27b172b2895"
+    },
+    {
+      "file": "audit-01-stroke.svg",
+      "sha256": "6a5969f03a25b873957f9f2dc93a324427de1cd3c4d07c770cb35daee826d761"
+    },
+    {
+      "file": "building-03-stroke.svg",
+      "sha256": "3e40a465d6c72be8549d671df158a56e4ddc8cd11d7fb770b5d37f90d954c5dc"
+    },
+    {
+      "file": "cancel-01-stroke.svg",
+      "sha256": "c21e0c2a4db962c029e37a569eeea8d6a524a6806de5274783825a4754ca0b4a"
+    },
+    {
+      "file": "chart-bar-line-stroke.svg",
+      "sha256": "1a2b84f73adda2d84111ac1c9ec4be444ca999daee8216127fe265d9339e82bf"
+    },
+    {
+      "file": "chart-increase-stroke.svg",
+      "sha256": "1d5cd1c96652460c94c6afa5b6e3772b95cd6cc8c6e78fc5daa01ae88467de0d"
+    },
+    {
+      "file": "checkmark-circle-02-stroke.svg",
+      "sha256": "7df447230561847290b472c19591bc56f76fe635478b48137210a2305d0d8d17"
+    },
+    {
+      "file": "dashboard-square-01-stroke.svg",
+      "sha256": "3374086d212e4c0243b57627775b2de059fbe8644d0c416d3af2e698c911bbc5"
+    },
+    {
+      "file": "database-01-stroke.svg",
+      "sha256": "b1e1ff12dab8ed2a7e22a233d062fb40fc344bf5c16a069d1d35babadadd1356"
+    },
+    {
+      "file": "exchange-01-stroke.svg",
+      "sha256": "ec7520d5826b44bc561fa328bb2f0e2d6a16905d9092c9a526fab1454ac6ee4e"
+    },
+    {
+      "file": "file-02-stroke.svg",
+      "sha256": "14c3703963242da3c906965b79810504c90d093694a4f2d8810c346cccb30103"
+    },
+    {
+      "file": "filter-horizontal-stroke.svg",
+      "sha256": "34692fbd47e62d1f2868efe95558abd476e76e0d4d975f0de51f94444e5a112e"
+    },
+    {
+      "file": "folder-add-stroke.svg",
+      "sha256": "4e258023dfbff4d67fb198a3f5b59b076a82e3204b836fa363fcca87948a6581"
+    },
+    {
+      "file": "home-01-stroke.svg",
+      "sha256": "5578f9a015a3ddcc6382650708c2b6965db1a50ba89b928ca662aa2a7ae0895f"
+    },
+    {
+      "file": "information-circle-stroke.svg",
+      "sha256": "cec85d17791911c80fdde9b820445b57a9aea829c9122f7216dadb1aa8421466"
+    },
+    {
+      "file": "language-circle-stroke.svg",
+      "sha256": "3be03c49ed341a6d1d80f3a72a0752d024615f8c0697aac5db1de6d2f6792e56"
+    },
+    {
+      "file": "logout-01-stroke.svg",
+      "sha256": "779bcd1fa2adf66176299a5944424161448ead9974161560838332a7c0a12fef"
+    },
+    {
+      "file": "menu-01-stroke.svg",
+      "sha256": "078df51ebfe3809c85ebffebf293e101f15266af07d647fb4c56e867cf018fab"
+    },
+    {
+      "file": "money-receive-01-stroke.svg",
+      "sha256": "1c83e10210d14503d32fa1ee4c22b2dc86ca211527a99203c59a2dfae43f5c08"
+    },
+    {
+      "file": "moon-02-stroke.svg",
+      "sha256": "ad450022cabc43c43ab13e533c1b190b40ca2fdaf917fcc14a92c9be869abcd7"
+    },
+    {
+      "file": "search-01-stroke.svg",
+      "sha256": "278dc329a830846911a3576d4d378c84c70263f83e4a9a2cf3216a929699877a"
+    },
+    {
+      "file": "settings-01-stroke.svg",
+      "sha256": "77071ae634b7391af850055aa12e5450192a5284c7dc194527f9bfa94d539e8b"
+    },
+    {
+      "file": "sun-01-stroke.svg",
+      "sha256": "86116fedb364b2e33f7f71f78758fc22e1b3757ffab02b047a67e85f96f01076"
+    },
+    {
+      "file": "wallet-01-stroke.svg",
+      "sha256": "79c05a303e4698cf095c32e8df467014eafa60cdd78b321b11f7cf5ba5ef2746"
+    },
+    {
+      "file": "pencil-edit-01-stroke.svg",
+      "sha256": "d138616c590bb3ed2ff8889048b5a73aa87cb0050ff0904a2f432f1bb8752913"
+    },
+    {
+      "file": "delete-02-stroke.svg",
+      "sha256": "ad02e4b897b28a5d57dda45127c65e0e387162db6c15e5f9fc829f9ad8c23fec"
+    },
+    {
+      "file": "clock-01-stroke.svg",
+      "sha256": "aace3e0abd37d5b4b2ff2877fb1b5b48725ce2b7343d89a62e90fcb3b97c1dd5"
+    }
+  ]
+}
