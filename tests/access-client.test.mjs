@@ -67,7 +67,8 @@ ok('every <Route path> of src/App.jsx has an entry in ROUTE_PERMISSIONS, and eve
 });
 ok('route → module table (S1)', () => {
   const need = (p) => routeEntry(p).any;
-  assert.deepEqual(need('/insights'), ['dashboard']);
+  assert.deepEqual(need('/insights-2'), ['dashboard']);
+  assert.equal(routeEntry('/insights').kind, 'redirect');
   assert.deepEqual(need('/invoices'), ['invoices_collected']);
   assert.deepEqual(need('/collection'), ['invoices_uncollected']); assert.deepEqual(need('/analysis/abc'), ['invoices_uncollected']);
   assert.deepEqual(need('/exclusions'), ['exclusions']); assert.deepEqual(need('/contracts'), ['contracts']); assert.deepEqual(need('/contracts/12'), ['contracts']);
@@ -88,14 +89,14 @@ ok('a module-less user opens no page; an administrator opens every page; a modul
   // the read-only Auditor holds every module: it opens every page (reading), including the two administration pages
   for (const p of pages) assert.equal(canOpenRoute(p, canOf(AUDITOR)), true, `auditor ${p}`);
   assert.equal(canOpenRoute('/settings/users', canOf(COLLECTOR)), false); assert.equal(canOpenRoute('/planning', canOf(COLLECTOR)), false); assert.equal(canOpenRoute('/exclusions', canOf(COLLECTOR)), false);
-  assert.equal(canOpenRoute('/enforcement', canOf(ENFORCER)), true); assert.equal(canOpenRoute('/insights', canOf(ENFORCER)), false);
+  assert.equal(canOpenRoute('/enforcement', canOf(ENFORCER)), true); assert.equal(canOpenRoute('/insights-2', canOf(ENFORCER)), false);
   // module off ⇒ the direct URL is closed, whichever other module is held
   assert.equal(canOpenRoute('/exclusions', canOf(meOf(MODULE_IDS.filter((m) => m !== 'exclusions')))), false);
   assert.equal(canOpenRoute('/invoices/x', canOf(meOf(['exclusions']))), true); assert.equal(canOpenRoute('/invoices', canOf(meOf(['exclusions']))), false);
   assert.equal(canOpenRoute('/not-authorised', canOf(NOBODY)), true); assert.equal(canOpenRoute('/whatever', canOf(NOBODY)), true);
 });
 ok('the landing route is the first page the user may open', () => {
-  assert.equal(firstAllowedRoute(canOf(ADMIN)), '/insights'); assert.equal(firstAllowedRoute(canOf(AUDITOR)), '/insights'); assert.equal(firstAllowedRoute(canOf(COLLECTOR)), '/insights');
+  assert.equal(firstAllowedRoute(canOf(ADMIN)), '/insights-2'); assert.equal(firstAllowedRoute(canOf(AUDITOR)), '/insights-2'); assert.equal(firstAllowedRoute(canOf(COLLECTOR)), '/insights-2');
   assert.equal(firstAllowedRoute(canOf(ENFORCER)), '/collection'); // no dashboard → the first permitted page of the sidebar order
   assert.equal(firstAllowedRoute(canOf(ONLY_METRICS)), '/reference/metrics');
   assert.equal(firstAllowedRoute(canOf(NOBODY)), null);
@@ -106,14 +107,15 @@ ok('the landing route is the first page the user may open', () => {
 /* ------------------------------------------------------------------ 2. navigation */
 ok('navigation shows only the modules the user holds; empty groups disappear', () => {
   const flat = (me) => filterNav(canOf(me)).flatMap((g) => g.items.map((i) => i.to));
-  assert.deepEqual(flat(ADMIN), ['/insights', '/insights-2', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.deepEqual(flat(ADMIN), ['/insights-2', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.ok(!flat(ADMIN).includes('/insights'));
   assert.ok(!flat(ADMIN).includes('/decisions')); // the Decision room is reached from the dashboard when the dashboard is allowed
   assert.deepEqual(flat(NOBODY), []); assert.deepEqual(filterNav(canOf(NOBODY)), []);
   assert.ok(!flat(COLLECTOR).includes('/planning') && flat(COLLECTOR).includes('/collection') && !flat(COLLECTOR).includes('/exclusions') && !flat(COLLECTOR).includes('/products'));
   assert.deepEqual(flat(ENFORCER), ['/decisions', '/collection', '/invoices', '/enforcement', '/contracts', '/reference/metrics']);
-  // A module switched off removes its items; dashboard owns both dashboard views.
-  for (const [m, to] of [['dashboard', '/insights'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['data_sources', '/products']]) {
-    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - 1, m); // Removing two dashboard rows adds the Decision room row.
+  // Removing Revenue Management exposes Decision room only for users who hold that module.
+  for (const [m, to] of [['dashboard', '/insights-2'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['data_sources', '/products']]) {
+    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - (m === 'dashboard' ? 0 : 1), m);
     if (m === 'dashboard') assert.ok(!f.includes('/insights-2'));
   }
   assert.equal(canOpenRoute('/assistant', canOf(ADMIN)), true);

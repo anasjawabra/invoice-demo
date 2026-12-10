@@ -7,7 +7,7 @@ import { PLANNING_METRICS } from './planningMetricDocs';
 
 const BI = (ar, en) => ({ ar, en });
 const P = {
-  dash: { to: '/insights', label: BI('لوحة المعلومات والتقارير', 'Dashboards & Reports') },
+  dash: { to: '/insights-2', label: BI('إدارة الإيرادات', 'Revenue Management') },
   coll: { to: '/collection', label: BI('قائمة الفواتير غير المحصّلة', 'Uncollected invoices list') },
   inv: { to: '/invoices', label: BI('قائمة الفواتير المحصّلة', 'Collected invoices list') },
   plan: { to: '/planning', label: BI('تخطيط إيرادات التحصيل', 'Collection Revenue Planning') },

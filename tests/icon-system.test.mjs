@@ -29,7 +29,8 @@ function scan(dir) {
       const chartTags = [...source.matchAll(/<svg\b[^>]*>/g)].map(m => m[0]);
       const chartPattern = {
         'Dashboard2.jsx': /className="d2-(timeline|donut|ring|area-key)"/,
-        'RevenueExecutive.jsx': /className="rm-mini-ring"/,
+        'RevenueExecutive.jsx': /viewBox="0 0 110 67"/,
+        'RevenueBreakdowns.jsx': /viewBox="0 0 160 160"/,
         'RevenueSources.jsx': /className="rm-source-donut"/,
         'RevenueTrends.jsx': /className="rm-trend-plot"/,
       }[path.basename(file)];

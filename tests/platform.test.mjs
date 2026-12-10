@@ -2236,7 +2236,7 @@ await test('Navigation: Finance shell preserves permission-filtered destinations
   const model = nodeFs.readFileSync('src/data/accessModel.js', 'utf8');
   const navSrc = model.slice(model.indexOf('export const NAV_GROUPS'), model.indexOf('export const SETTINGS_ROUTES'));
   const destinations = [...navSrc.matchAll(/to: '(\/[^']+)'/g)].map(m => m[1]);
-  assert.deepEqual(destinations, ['/insights', '/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.deepEqual(destinations, ['/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
   assert.ok(lay.includes('filterNav(access.can)') && lay.includes('canOpenSettings(access.can)'));
   assert.ok(lay.includes('<WorkspaceNavigation') && workspace.includes('aria-current=') && workspace.includes('group.items.map'));
   assert.ok(header.includes('aria-expanded={menuOpen}') && header.includes('aria-controls="system-navigation"') && header.includes("e.key==='Escape'") && header.includes('menuButton.current?.focus()'));

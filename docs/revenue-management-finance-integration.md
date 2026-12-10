@@ -1,6 +1,6 @@
 # ربط إدارة الإيرادات بسلوشن المالية
 
-الشاشة `/insights-2` اسمها **إدارة الإيرادات**، وتعرض كل المؤشرات والتحليلات في صفحة واحدة متصلة دون تبويبات تفصل المحتوى. تبدأ بتحقيق مستهدف التحصيل، ونسبة التحصيل من الفوترة، والاعتماد السنوي، والتغير عن الفترة المقارنة. يليها غير المحصّل والمتأخرات وفجوة المستهدف والتوقع السنوي، ثم كفاءة تغطية الميزانية والمصروفات. تعرض الصفحة بعدها التحليل الشهري والتوقعات، ومساهمات الجهات والمصادر والخريطة، ثم تفاصيل الفوترة والاستبعادات وأعمار الرصيد والمتابعة. اللوحة الأصلية `/insights` مستقلة.
+الشاشة `/insights-2` اسمها **إدارة الإيرادات**، وتعرض كل المؤشرات والتحليلات في صفحة واحدة متصلة دون تبويبات تفصل المحتوى. تبدأ بتحقيق مستهدف التحصيل، ونسبة التحصيل من الفوترة، والاعتماد السنوي، والتغير عن الفترة المقارنة. يليها غير المحصّل والمتأخرات وفجوة المستهدف والتوقع السنوي، ثم كفاءة تغطية الميزانية والمصروفات. تعرض الصفحة بعدها التحليل الشهري والتوقعات، ومساهمات الجهات والمصادر والخريطة، ثم تفاصيل الفوترة والاستبعادات وأعمار الرصيد والمتابعة. أُلغيت الشاشة القديمة `/insights` كواجهة مستقلة بطلب المستخدم في 9 ديسمبر 2026. أصبحت «إدارة الإيرادات» مدخل لوحة المؤشرات؛ وتحوّل العناوين القديمة إليها مع الاحتفاظ بمعلمات النطاق. لم تُنقل وظائف إضافية من الشاشة القديمة. تبقى صلاحية `dashboard` كما هي، وروابط التقارير الذكية القديمة تتجه إلى المساعد.
 
 المقبوض النقدي يحتسب بتاريخ السداد؛ التحصيل من الفوترة يحتسب على فواتير الفترة بعد الاستبعادات. اعتماد الإيراد السنوي منفصل عن مستهدف الخطة ولا يُجزَّأ شهريًا. اعتمادات IIM الحالية توضيحية؛ لم يتم نسخ بيانات DS022 أو ربطها بالفعل.
 
@@ -101,7 +101,55 @@ FBC_PERFORMANCE_TOKEN=<service-token>
 التحقق المحلي: `npm run test:finance-performance` و`npm run test:dashboard2`، ثم اختبارات الفلاتر واللوحة الأصلية وبناء التطبيق.
 
 
-## Visual revision — 7 December 2026
+## Visual revisions
+
+### Finance direction alignment without layout changes — 11 December 2026
+
+Reviewed the latest cockpit chat directions and the current Finance `LeadershipCompactInstrument.jsx`, `LeadershipDetailDensity.css` and `LeadershipCockpitPalette.css`. Adapted visible actual/reference readings, explicit comparison years and accessible details to IIM. The user's subsequent instruction preserves the current screen spacing and arrangement: no sections, chart sizes or grid layouts were replaced.
+
+The period-target card now shows cash receipts and the period target directly beside attainment; the existing gap and expandable definition remain. The collection comparison and monthly chart legends identify the actual comparison year from the snapshot scope, retaining current/prior-period labels when the comparison is not year-on-year. Revenue mix switches between exact M SAR amounts and percentage shares, without changing its composition chart or filtering behavior. No calculations, data integrations or Finance files were changed.
+
+Browser review covered Arabic/light and English/dark at 1440px, plus 390px mobile. Amount/share switching, source filtering, unavailable source-specific targets and selected-month navigation worked. The Arabic finance row remained 126px and the overview row 365px at 1440px, matching the pre-edit measurements. No page overflow or browser errors were observed.
+
+### Pace and concentration chart redesign — 9 December 2026
+
+The daily pace comparison now uses two distinct markers on a shared zero-based scale instead of progress bars. Exact recent and required rates stay above the plot, with matching colors and marker shapes; the year-end gap and forecast references remain visible. Uncollected concentration uses a 100-tile grid, with fractional boundary tiles, alongside each leading entity's exact amount and share and the remaining entities' balance. Entity selection still applies the dashboard filter. Calculations, units and data scope are unchanged.
+
+Reviewed Arabic/light at 1920px, 1440px and 390px, English/dark at 1440px, and headquarters filtering (100% concentration in the selected entity). No page or card horizontal overflow was observed. All 34 dashboard tests, the undefined-identifier check and production build passed; existing build warnings remain unchanged.
+
+### Readability and Finance presentation alignment — 9 December 2026
+
+The pace card now puts the required and recent daily collection figures side by side with their labels, a shared M SAR/day unit, a common bar scale and the exact pace multiple. It no longer repeats the required rate as a separate headline. The expected year-end gap, forecast and annual target remain together above the detailed analysis. Formula, scope and forecast methodology are unchanged.
+
+The presentation was compared with the latest local FBC `ExecutiveOverview.jsx`, `ExecutiveOverview.css` and `visual-tokens.css` in `C:\Project\financial-imagination`, together with the latest cockpit chat guidance. Actual, target and prior-period accents, number/unit alignment and compact reference readings were adapted to IIM. This is presentation alignment, not a new data integration; Finance chapter 1–3 coverage still requires the configured service.
+
+Readable supporting text replaces the earlier 9–11px styling. Major figures, chart labels, entity amounts, aging buckets, review cards and selected-month readings now share a consistent hierarchy. Headline cards wrap at intermediate widths, and the pace/concentration row stacks before either card becomes cramped. The entity/source matrix opts out of the app's automatic stacked-table conversion so its column labels and figures stay aligned on mobile; scrolling is confined to the matrix and entity names stay pinned.
+
+Browser review covered Arabic/light at 1920px, 1440px, 1024px and 390px, plus English/dark at 1440px. Checked pace comparisons, matrix selection, exclusions, entity figures and page overflow. No page-level horizontal overflow or browser errors were observed. Dashboard tests (34), undefined-identifier and whitespace checks and the production build passed. The build retains the previously documented bundle-size, mixed-import and export-model warnings.
+
+### Latest measures and chart replacements — 9 December 2026
+
+The first overview now includes the expected year-end shortfall/surplus, required daily cash-collection pace and top-three-entity concentration of uncollected period invoices. Required pace uses the remaining annual target after year-to-date cash receipts, divided by calendar days after the measurement date. Its reference is the actual daily average of the last three complete months. A closed year with an unmet target has no required daily rate; missing or mismatched targets and incomplete reference history remain unavailable. Forecast calculations are unchanged, and scope-keyed loading prevents a prior filter's forecast from appearing in a new scope.
+
+The full-width entity/source matrix shows collection rate and uncollected amount in every populated cell, ordered by entity uncollected balance. Color encodes the collection rate on a fixed 0–100% scale, not an invented performance threshold. Selecting a cell exposes net billed, collected and uncollected values and offers an explicit shared-filter action. Ministry/headquarters is consolidated once; permissions and source filters come from the authorized regional read model. Empty intersections are distinct from a real zero collection rate.
+
+The rejected exclusions treemap is replaced with a categorical ring plus exact amounts and shares, with all reasons expandable. Aging now uses a horizontal dot plot on a common zero-based scale, with every bucket's amount and share visible beside its label. Both retain the existing palette and underlying values. These replacements supersede the earlier treemap/column presentation described below.
+
+Validation: 34 dashboard tests, undefined-identifier check, diff whitespace check and production build passed. Browser review covered Arabic/light and English/dark desktop, 390px mobile, ring selection, all 18 matrix rows and matrix-driven headquarters/source filtering. The white-land/headquarters selection reconciled to 2,557.4 M SAR net, 769.1 M SAR collected and 1,788.3 M SAR uncollected; its unavailable source-level target stayed unavailable. No page-level horizontal overflow or browser errors were observed. The build retains existing bundle-size, mixed-import and export-model `node:fs` warnings.
+
+### Updated executive composition — 9 December 2026
+
+The user requested the consultant artifact's dense executive presentation. The initial view now places seven headline figures above three adjacent panels: revenue-mix donut, a compact monthly invoice trend with numerical readings, and existing prioritized reviews. A compact financial band and invoice-status tiles complete the initial overview. The next section combines exclusion bars, a ranked entity table and aging bars; the readable full-width monthly invoice/cash/target analysis follows, then contributions, geography, attention items and the cash outlook. The earlier full-width chart remains available in the same screen.
+
+The compact trend reuses the detailed plot and invoice series; its details link leads to the full monthly analysis. The entity table uses the authorized regional dataset, includes Ministry / headquarters once, and filters the shared scope when a row is selected. No source data, monetary calculation, forecast method, access policy or Finance connection was changed. Priority chips use the Decision Room's existing priority.
+
+Validation: dashboard suite (26), Finance contract suite (12), undefined-identifier check and frontend build passed. Browser review covered Arabic/light and English/dark desktop, laptop and mobile layouts; the headquarters table selection returned the same 769.1 million collected amount, forecast details retained actual plus remaining receipts, and all source/municipality filters and detailed chart controls remain present. No document-level horizontal overflow or browser errors were observed.
+
+The follow-up polish retains this composition and improves label contrast, category-specific icon accents, source-share bars, ranked entity rows and an age-composition strip using the existing stock buckets. The compact trend has previous/next month controls and a persistent selected-month reading: hovering alone no longer changes the overview values. The detailed chart retains hover exploration. The assistant launcher is compact on this dashboard and expands on hover or keyboard focus, reducing overlap with figures.
+
+The subsequent visual-forms revision replaces the entity table with ranked comparison cards: each bar's total length represents net billing on a common scale and its segments represent collected and uncollected amounts. All three figures and the collection rate remain visible. Exclusions now use a proportional treemap of the four largest reasons and their remainder, with all reasons accessible in the numeric details. Aging uses five columns on a common zero baseline, direct value labels and shares. Monthly billing uses paired columns with the prior-period line; payment-date cash receipts use columns and individual target markers. Selected-month figures, cumulative mode, shared filters and the monthly numeric table are retained. Treemap area conservation, non-overlap, source immutability and invalid-input handling are covered in the dashboard suite (28 passing tests). Browser checks covered central-entity filtering, all-reason details, cumulative totals, mobile layout and English/dark rendering.
+
+### Previous composition — 7 December 2026
 
 The dashboard remains one continuous Revenue Management screen. Seven compact headline figures precede a financial band (period-target progress, annual-appropriation ring, comparable-period change and the two incoming FBC coverage measures). The combined invoice/receipt trend panel occupies its own full-width row, with equal-height plots side by side on wide screens and stacked on narrower screens. The revenue mix and permission-scoped reviews share the next row. Invoice status tiles, contribution bars, regional analysis, exclusions, aging and the outlook follow below. The selected month's numerical reading is always visible; formula details and the full monthly table expand in place. Source, period, municipality and entity filters remain active.
 

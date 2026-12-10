@@ -4,7 +4,6 @@ import { useAuth } from './context/AuthContext';
 import { RequireRoute, LandingRedirect, SettingsLanding, NotAuthorisedPage } from './components/access/AccessGuards';
 import Login from './pages/Login';
 import Layout from './components/Layout';
-import InsightsHub from './pages/InsightsHub';
 import Dashboard2 from './pages/Dashboard2';
 import SmartReportsPage from './pages/SmartReportsPage';
 import DecisionRoom from './pages/DecisionRoom';
@@ -46,19 +45,28 @@ const page = (pattern, element) => <Route key={pattern} path={pattern} element={
 
 function Redirect({ make }) { const p = useParams(), location = useLocation(); return <Navigate to={make(p) + location.search + location.hash} replace />; }
 
+// Retired dashboard bookmarks keep their scope; old smart-report links still open the assistant.
+function InsightsRedirect() {
+  const location = useLocation();
+  const search = new URLSearchParams(location.search);
+  const destination = search.get('view') === 'smart' ? '/assistant' : '/insights-2';
+  search.delete('view');
+  return <Navigate to={`${destination}${search.size ? `?${search}` : ''}${location.hash}`} replace />;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<LandingRedirect />} />
-        {page('insights', <InsightsHub />)}
+        <Route path="insights" element={<InsightsRedirect />} />
         {page('insights-2', <Dashboard2 />)}
         {page('planning', <Plans />)}
         {page('planning/:planId', <PlanDetail />)}
-        <Route path="executive" element={<Navigate to="/insights?view=dashboard" replace />} />
-        <Route path="dashboard" element={<Navigate to="/insights?view=dashboard" replace />} />
-        <Route path="reports" element={<Navigate to="/insights" replace />} />
+        <Route path="executive" element={<InsightsRedirect />} />
+        <Route path="dashboard" element={<InsightsRedirect />} />
+        <Route path="reports" element={<InsightsRedirect />} />
         {page('assistant', <SmartReportsPage />)}
         <Route path="smart-reports" element={<Redirect make={() => '/assistant'} />} />
         {page('decisions', <DecisionRoom />)}
@@ -80,7 +88,7 @@ export default function App() {
         {page('contracts', <FurasContracts />)}
         <Route path="metrics" element={<Navigate to="/reference/metrics" replace />} />
         {page('invoices', <Invoices />)}
-        <Route path="risk" element={<Navigate to="/insights" replace />} />
+        <Route path="risk" element={<InsightsRedirect />} />
         {page('collection', <Collection />)}
         {page('exclusions', <Exclusions />)}
         {page('products', <Products />)}

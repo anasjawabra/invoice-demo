@@ -1,3 +1,5 @@
+@import './navigation-layout.css';
+
 /* DGA Platforms Code v4 adaptation for the existing FBC workspace.
    Loaded after page styles. Tokens live in index.css; domain layouts and charts
    keep their geometry, meaning, hatching and source disclosures. */

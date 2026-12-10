@@ -109,12 +109,12 @@ export default function AnalysisResultPage() {
   const { taskId: raw } = useParams(); const id = decodeURIComponent(raw || '');
   const rev = useRevenue(); const nc = useNcStore();
   const { L, B } = useL();
-  const ret0 = useReturnTarget({ path: '/insights', label: L('Dashboards and reports', 'لوحة المعلومات والتقارير') });
+  const ret0 = useReturnTarget({ path: '/insights-2', label: L('Revenue Management', 'إدارة الإيرادات') });
   const retNc = useReturnTarget({ path: '/collection', label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة') });
   const task = rev.tasks.find((t) => t.id === id);
   const stored = useMemo(() => nc.store.load(nc.uk, id, nc.viewer), [nc.store, nc.uk, nc.viewer, id, nc.ver]); // eslint-disable-line react-hooks/exhaustive-deps
   const ncCrumbs = [{ label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة'), to: '/collection' }, { label: L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل') }];
-  const crumbs = [{ label: L('Dashboards and reports', 'لوحة المعلومات والتقارير'), to: '/insights' }, { label: L('Analysis result', 'نتيجة التحليل') }];
+  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: L('Analysis result', 'نتيجة التحليل') }];
 
   if (stored.ok) return <SavedAnalysis key={id} id={id} record={stored.record} crumbs={ncCrumbs} ret={retNc} />;
   if (stored.error === 'forbidden') return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} heading={L('This analysis is outside your access scope', 'هذا التحليل خارج نطاق صلاحيتك')} body={L('It covers Amanahs that your organisation is not allowed to see.', 'يغطي أمانات لا يُسمح لجهتك برؤيتها.')} />;

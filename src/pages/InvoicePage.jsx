@@ -65,7 +65,7 @@ export default function InvoicePage() {
   const [msg, setMsg] = useState(null); const [text, setText] = useState(''); const [ev, setEv] = useState(0);
   const notes = rev.notes?.[id] || [];
 
-  const crumbs = [{ label: L('Dashboards and reports', 'لوحة المعلومات والتقارير'), to: '/insights' }, { label: ret.label, to: ret.path }, { label: id, ltr: true }];
+  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: ret.label, to: ret.path }, { label: id, ltr: true }];
   if (!rec && error?.status === 409 && error.body?.error === 'invoice_ambiguous') {
     // several invoices carry this number (it can repeat across Amanahs / GFS codes): the person chooses — nothing is opened silently
     const cs = error.body.candidates || [];

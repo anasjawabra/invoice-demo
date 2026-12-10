@@ -9,7 +9,7 @@ import { describeGeoScope, normalizeGeoScope } from './geoScope';
 const M = (id, group, nameAr, nameEn, routes, descriptionAr, descriptionEn, scoped = true) => ({ id, group, nameAr, nameEn, ar: nameAr, en: nameEn, routes, descriptionAr, descriptionEn, scoped });
 
 export const MODULES = [
-  M('dashboard', 'revenue', 'لوحة المعلومات والتقارير', 'Dashboard', ['/insights'],
+  M('dashboard', 'revenue', 'إدارة الإيرادات', 'Revenue Management', ['/insights-2'],
     'المؤشرات والرسوم والأرقام الإجمالية وتصدير تقرير اللوحة.', 'The indicators, charts and totals, and the dashboard report export.'),
   M('invoices_collected', 'revenue', 'الفواتير المحصّلة', 'Collected Invoices', ['/invoices', '/invoices/:id'],
     'سجل الفواتير المحصّلة وصفحة الفاتورة ومستنداتها وتصدير القوائم.', 'The collected-invoice register, the invoice page and its documents, and the list export.'),

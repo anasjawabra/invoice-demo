@@ -41,7 +41,7 @@ function LayoutInner() {
   const access = useAccess();
   const groups = useMemo(() => {
     const labels = {
-      '/insights': t('nav_insights'), '/insights-2': lang === 'ar' ? 'إدارة الإيرادات' : 'Revenue Management', '/decisions': lang === 'ar' ? 'غرفة القرارات' : 'Decision room',
+      '/insights-2': t('nav_insights'), '/decisions': lang === 'ar' ? 'غرفة القرارات' : 'Decision room',
       '/collection': t('nav_collection_worklist'), '/invoices': t('invoices'), '/enforcement': lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement orders management',
       '/exclusions': lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusions management', '/contracts': t('nav_contracts'),
       '/planning': t('nav_planning'), '/smart-reports': lang === 'ar' ? 'التقارير الذكية' : 'Smart reports', '/products': lang === 'ar' ? 'مصادر البيانات' : 'Data Sources', '/reference/metrics': t('nav_metrics')
@@ -54,7 +54,7 @@ function LayoutInner() {
 
   // an invoice page keeps the menu item of the list it was opened from (the exclusion register, the uncollected list); opened any other way it stays under the collected list
   const fromList = loc.pathname.startsWith('/invoices/') && ['/exclusions', '/collection'].includes(loc.state?.from?.path) ? loc.state.from.path : null;
-  const isActive = (tab, a) => fromList ? tab.to === fromList : a || (tab.to === '/enforcement' && loc.pathname.startsWith('/enforcement-orders')) || (tab.to === '/insights' && loc.pathname.startsWith('/decisions') && access.can('dashboard'));
+  const isActive = (tab, a) => fromList ? tab.to === fromList : a || (tab.to === '/enforcement' && loc.pathname.startsWith('/enforcement-orders')) || (tab.to === '/insights-2' && loc.pathname.startsWith('/decisions') && access.can('dashboard'));
   const itemActive = tab => isActive(tab, loc.pathname === tab.to || loc.pathname.startsWith(tab.to + '/'));
   const activeGroup = groups.find(group => group.items.some(itemActive));
   const groupIcons = { overview: 'overview', collection: 'revenue', planning: 'planning', data: 'data', reference: 'data' };
