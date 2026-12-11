@@ -71,7 +71,7 @@ export default function EefaaViolationPage() {
   const asked = useMemo(() => (g ? g.sadadNumbers.map((v) => ({ kind: 'sadad_no', value: String(v) })) : []), [g]);
   const askKey = asked.map((x) => x.value).join('|');
   const { data: resolved } = useAsync(() => (asked.length ? rev.enforcement.resolve(asked) : Promise.resolve({ results: [] })), [askKey, rev.dataVersion]);
-  const crumbs = [{ label: L('Dashboards and reports', 'لوحة المعلومات والتقارير'), to: '/insights' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement?view=eefaa' }, { label: g?.violationNo || key, ltr: true }];
+  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement?view=eefaa' }, { label: g?.violationNo || key, ltr: true }];
   if (!sr.ready) return <div className="rp"><RecordHeader crumbs={crumbs} title={key} ret={ret} /><RecordState loading kind={L('Eefaa violation', 'مخالفة إيفاء')} /></div>;
   if (!g) return <div className="rp"><RecordHeader crumbs={crumbs} title={key} ret={ret} /><RecordState notFound kind={L('Eefaa violation', 'مخالفة إيفاء')} backTo={{ path: '/enforcement?view=eefaa', label: L('Back to Eefaa violations', 'العودة إلى مخالفات إيفاء') }} /></div>;
 

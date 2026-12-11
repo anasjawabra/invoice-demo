@@ -100,7 +100,7 @@ export default function EnforcementOrderPage() {
   const byInvoice = useMemo(() => { const m = new Map(); for (const r of resolved?.results || []) for (const k of r.candidates) if (!m.has(k.invoiceId)) m.set(k.invoiceId, k); return m; }, [resolved]);
   const files = useDocFiles(docs.map((d) => d.id), tick);
 
-  const crumbs = [{ label: L('Dashboards and reports', 'لوحة المعلومات والتقارير'), to: '/insights' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement' }, { label: c?.source?.requestNo || enforceNum, ltr: true }];
+  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement' }, { label: c?.source?.requestNo || enforceNum, ltr: true }];
   if (!c) return <div className="rp ed"><RecordHeader crumbs={crumbs} title={enforceNum} ret={ret} /><RecordState notFound kind={L('Enforcement order', 'أمر التنفيذ')} backTo={{ path: ordersListPath, label: L('Back to enforcement management', 'العودة إلى إدارة أوامر التنفيذ') }} /></div>;
 
   const status = orderStatusOf(c); const comp = orderCompleteness(c); const rec = comp.reconciliation;

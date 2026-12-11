@@ -1,0 +1,22 @@
+/* Shared Finance / IIM navigation correction. Narrow desktop panes keep
+   visible horizontal tabs; the disclosure button is reserved for phones. */
+@media (min-width:701px) and (max-width:1399px) {
+  .system-header-inner:has(>.system-navigation) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    column-gap:16px; row-gap:0;
+  }
+  .system-header-inner:has(>.system-navigation)>.system-brand { min-height:72px; }
+  .system-header-inner:has(>.system-navigation)>.system-header-actions { grid-column:2; grid-row:1; }
+  .system-header .system-navigation,
+  .system-header .system-navigation.is-open {
+    display:flex; flex-direction:row; flex-wrap:nowrap;
+    grid-column:1 / -1; grid-row:2; width:100%; min-width:0;
+    order:0; margin:0; padding:0; border-top:1px solid var(--line);
+  }
+  .system-header .system-navigation>a {
+    flex:1 1 0; min-width:0; min-height:48px; justify-content:center;
+    text-align:center; line-height:1.5;
+  }
+  .system-header .system-navigation>a>span:not(.system-icon) { min-width:0; overflow-wrap:anywhere; }
+  .system-header .system-menu-toggle { display:none; }
+}

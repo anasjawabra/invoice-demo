@@ -56,7 +56,7 @@ export function usePageLabel() {
   if (p.startsWith('/settings')) return L('System settings', 'إعدادات النظام');
   if (p.startsWith('/planning')) return L('Planning', 'التخطيط');
   if (p.startsWith('/analysis')) return L('Analysis result', 'نتيجة التحليل');
-  return L('Dashboards and reports', 'لوحة المعلومات والتقارير');
+  return L('Revenue Management', 'إدارة الإيرادات');
 }
 
 // a link to a record page that remembers where the reader came from

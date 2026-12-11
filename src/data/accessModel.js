@@ -27,7 +27,7 @@ export const moduleName = (id, lang = 'ar') => { const m = (MODULES || []).find(
 // `pattern` is the react-router path relative to the layout route ('' = the index route). Every <Route path> of src/App.jsx has an entry here (tests/access-client.test.mjs checks it).
 export const ROUTE_PERMISSIONS = [
   { pattern: '', kind: 'landing' },
-  { pattern: 'insights', kind: 'page', any: ['dashboard'] },
+  { pattern: 'insights', kind: 'redirect' },
   { pattern: 'insights-2', kind: 'page', any: ['dashboard'] },
   { pattern: 'planning', kind: 'page', any: ['planning'] },
   { pattern: 'planning/:planId', kind: 'page', any: ['planning'] },
@@ -62,7 +62,7 @@ export const ROUTE_PERMISSIONS = [
 export const ROUTE_MODULES = ROUTE_PERMISSIONS;
 
 /** the first pages offered to a user landing on «/», in the order of the sidebar */
-export const LANDING_ORDER = ['/insights', '/collection', '/invoices', '/exclusions', '/contracts', '/enforcement', '/planning', '/decisions', '/assistant', '/products', '/reference/metrics', '/settings/security', '/settings/users', '/settings/roles'];
+export const LANDING_ORDER = ['/insights-2', '/collection', '/invoices', '/exclusions', '/contracts', '/enforcement', '/planning', '/decisions', '/assistant', '/products', '/reference/metrics', '/settings/security', '/settings/users', '/settings/roles'];
 export const SETTINGS_LANDING_ORDER = ['/settings/security', '/settings/users', '/settings/roles'];
 
 const segs = (p) => String(p || '').split('/').filter(Boolean);
@@ -110,7 +110,7 @@ export function firstAllowedRoute(canOrSet, order = LANDING_ORDER) {
 /* ---------------------------------------------------------------- navigation ---------------------------------------------------------------- */
 /** the sidebar: groups → items; `filterNav` keeps only the items whose module the user holds and drops empty groups */
 export const NAV_GROUPS = [
-  { key: 'overview', ar: 'نظرة عامة', en: 'Overview', items: [{ to: '/insights', icon: 'dashboard' }, { to: '/insights-2', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room', onlyWithout: '/insights' }] },
+  { key: 'overview', ar: 'نظرة عامة', en: 'Overview', items: [{ to: '/insights-2', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room', onlyWithout: '/insights-2' }] },
   { key: 'collection', ar: 'إدارة التحصيل', en: 'Collection management', items: [{ to: '/collection', icon: 'invoice-open' }, { to: '/invoices', icon: 'invoice-paid' }, { to: '/enforcement', icon: 'enforcement' }, { to: '/exclusions', icon: 'risk' }, { to: '/contracts', icon: 'contracts' }] },
   { key: 'planning', ar: 'التخطيط والتقارير', en: 'Planning & reports', items: [{ to: '/planning', icon: 'decision-room' }, { to: '/reference/metrics', icon: 'data-sources' }] },
   { key: 'data', ar: 'البيانات', en: 'Data', items: [{ to: '/products', icon: 'data-sources' }] }

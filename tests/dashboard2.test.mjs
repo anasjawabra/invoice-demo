@@ -1,9 +1,11 @@
+import {revenuePace,revenueConcentration,revenueMatrix,revenueEntityRows} from '../src/data/revenueOpportunities.js';
 import { HQ_KEY, HQ_LABEL } from '../src/data/appropriations.js';
 import { ALL_SCOPE, geoScopeFromAmanahKeys } from '../src/data/geoScope.js';
 import { permittedAmanahOptions } from '../src/components/filters/filterLogic.js';
 import { buildScopeDefs } from '../src/components/filters/filterConfig.js';
 import { buildRegionalDataset } from '../src/data/regional/regionalPerformance.js';
 import { revenueTrendRows, revenueTrendScale } from '../src/data/revenueTrend.js';
+import { revenueTreemap } from '../src/data/revenueVisuals.js';
 import assert from 'node:assert/strict';
 import { loadStore } from '../server/store.js';
 import { snapshot, series } from '../server/engine.js';
@@ -89,14 +91,14 @@ await test('Unavailable history is not zero; observed zero is valid', () => {
   assert.equal(zero.expectedYear, 0);
 });
 
-await test('Both dashboards share existing dashboard authorisation', () => {
-  for (const route of ['/insights', '/insights-2']) {
+await test('Revenue Management retains dashboard authorisation and replaces the old navigation entry', () => {
+  for (const route of ['/insights-2']) {
     assert.equal(canOpenRoute(route, []), false);
     assert.equal(canOpenRoute(route, ['invoices_collected']), false);
     assert.equal(canOpenRoute(route, ['dashboard']), true);
   }
   const nav = filterNav(['dashboard']).flatMap(g => g.items).map(i => i.to);
-  assert.ok(nav.includes('/insights') && nav.includes('/insights-2'));
+  assert.ok(!nav.includes('/insights') && nav.includes('/insights-2'));
 });
 
 await test('Display unit is always millions, including zero and small amounts', () => {
@@ -204,5 +206,69 @@ await test('Readable chart ticks cover the original values and do not alter thei
   const values=[2607100,1411800,null],scale=revenueTrendScale(values);
   assert.equal(scale.max,3000000);assert.deepEqual(scale.ticks,[0,1000000,2000000,3000000]);
   assert.deepEqual(values,[2607100,1411800,null]);assert.ok(revenueTrendScale([null,0]).max>0);
+});
+await test('Exclusion mosaic preserves monetary proportions and tiles the available area without overlaps',()=>{
+  for(const values of [[891.5,718.3,614.3,350.3,745.8],[99,1],[0,20,0,10],[1],[.001,1000000,9]]){
+    const source=values.map((amount,i)=>({key:String(i),amount})),saved=JSON.stringify(source);
+    const tiles=revenueTreemap(source),total=values.reduce((s,v)=>s+v,0);
+    near(tiles.reduce((s,r)=>s+r.w*r.h,0),7800);
+    for(const t of tiles){near(t.w*t.h/7800,t.amount/total);assert.ok(t.x>=0&&t.y>=0&&t.x+t.w<=100.00001&&t.y+t.h<=78.00001);}
+    for(let i=0;i<tiles.length;i++)for(let j=i+1;j<tiles.length;j++){
+      const a=tiles[i],b=tiles[j];const overlapW=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),overlapH=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+      assert.ok(overlapW<1e-8||overlapH<1e-8);
+    }
+    assert.equal(JSON.stringify(source),saved);
+  }
+});
+await test('Exclusion mosaic keeps zero, missing and signed amounts out of positive area encoding',()=>{
+  assert.deepEqual(revenueTreemap([]),[]);assert.deepEqual(revenueTreemap([{amount:0}]),[]);
+  assert.deepEqual(revenueTreemap([{amount:10},{amount:-1}]),[]);
+  assert.deepEqual(revenueTreemap([{amount:null}]),[]);
+});
+await test('Required pace uses year-to-date cash, actual calendar days and complete history',()=>{
+  const target={annualTarget:1000,through:'2028-03-01',year:'2028'};
+  const outlook={cutoff:target.through,year:'2028',actual:100,expectedYear:500,window:[{month:'2027-12',value:310},{month:'2028-01',value:310},{month:'2028-02',value:290}]};
+  const pace=revenuePace({target,cash:999},outlook);
+  assert.equal(pace.daysLeft,305);assert.equal(pace.historyDays,91);near(pace.recentDaily,10);
+  near(pace.requiredDaily,900/305);near(pace.expectedGap,-500);near(pace.multiplier,90/305);
+  assert.deepEqual(pace.months,['2027-12','2028-01','2028-02']);
+});
+await test('Pace never fabricates rates for unavailable targets, stale periods or missing receipts',()=>{
+  const target={annualTarget:1000,through:cutoff,year:'2026'},o={cutoff,year:'2026',actual:200,expectedYear:null,window:[]};
+  for(const targetIssue of ['no_access','unallocated_filter','period'])assert.equal(revenuePace({target,targetIssue},o).available,false);
+  assert.equal(revenuePace({target},{...o,cutoff:'2026-11-30'}).available,false);
+  assert.equal(revenuePace({target},{...o,actual:null}).available,false);
+  const p=revenuePace({target},o);assert.equal(p.recentDaily,null);assert.equal(p.multiplier,null);assert.equal(p.expectedGap,null);assert.ok(p.requiredDaily>0);
+});
+await test('Year-end, exceeded targets and zero recent receipts are separate states',()=>{
+  const target={annualTarget:1000,through:'2026-12-31',year:'2026'},o={cutoff:target.through,year:'2026',actual:900,expectedYear:900,window:['09','10','11'].map(m=>({month:`2026-${m}`,value:0}))};
+  const ended=revenuePace({target},o);assert.equal(ended.daysLeft,0);assert.equal(ended.requiredDaily,null);assert.equal(ended.recentDaily,0);assert.equal(ended.multiplier,null);near(ended.expectedGap,-100);
+  const exceeded=revenuePace({target},{...o,actual:1100,expectedYear:1100});assert.equal(exceeded.requiredDaily,0);near(exceeded.expectedGap,100);
+  const zeroHistory=revenuePace({target:{...target,through:cutoff}},{...o,cutoff});assert.ok(zeroHistory.requiredDaily>0);assert.equal(zeroHistory.multiplier,null);
+});
+await test('Concentration and matrix reconcile central revenue exactly once and retain source cells',async()=>{
+  const snap=await data.snapshot(full),dataset=buildRegionalDataset({snapshot:snap}),c=revenueConcentration(dataset),matrix=revenueMatrix(dataset);
+  assert.equal(c.available,true);near(c.total,snap.totals.outstanding);near(c.amount+c.remainder,c.total);near(c.share,c.amount/c.total);
+  assert.equal(revenueEntityRows(dataset).filter(r=>r.key===HQ_KEY).length,1);
+  assert.ok(!revenueEntityRows(dataset).some(r=>r.key==='Housing Sector'));
+  near(matrix.rows.reduce((sum,row)=>sum+row.cur.uncollected,0),c.total);
+  for(const row of matrix.rows){near(row.sources.reduce((sum,s)=>sum+s.cur.uncollected,0),row.cur.uncollected);near(row.sources.reduce((sum,s)=>sum+s.cur.net,0),row.cur.net);}
+  assert.equal(new Set(matrix.columns.map(c=>c.key)).size,matrix.columns.length);
+});
+await test('Concentration and matrix retain source filters and authorisation',async()=>{
+  const snap=await data.snapshot(full),dataset=buildRegionalDataset({snapshot:snap,authorisedKeys:['Riyadh Amanah']});
+  const c=revenueConcentration(dataset),matrix=revenueMatrix(dataset);
+  assert.equal(matrix.rows.length,1);assert.equal(matrix.rows[0].key,'Riyadh Amanah');near(c.share,1);
+  const filtered=buildRegionalDataset({snapshot:await data.snapshot({...full,source:'fines'})});
+  assert.deepEqual(revenueMatrix(filtered).columns.map(c=>c.key),['fines']);
+  near(revenueConcentration(filtered).total,filtered.total.cur.uncollected);
+});
+await test('Zero, missing, negative and unreconciled concentration are never misleading percentages',()=>{
+  const ds={entities:[],total:{cur:{uncollected:0}},reconciliation:{ok:true}};
+  assert.equal(revenueConcentration(ds).available,true);assert.equal(revenueConcentration(ds).share,null);assert.deepEqual(revenueMatrix(ds).rows,[]);
+  assert.equal(revenueConcentration({...ds,total:{cur:{uncollected:null}}}).available,false);
+  assert.equal(revenueConcentration({...ds,total:{cur:{uncollected:10}}}).available,false);
+  assert.equal(revenueConcentration({...ds,reconciliation:{ok:false}}).available,false);
+  assert.equal(revenueConcentration({...ds,entities:[{cur:{uncollected:-10}}],total:{cur:{uncollected:-10}}}).available,false);
 });
 console.log(`Dashboard 2: ${passed} tests passed (reconciliation, forecasts, targets, contributions, access, units, RTL and map semantics).`);

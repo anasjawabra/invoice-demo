@@ -66,7 +66,7 @@ ok('setup: sign in as the seeded administrator; the catalog carries the 14 modul
 
 /* ------------------------------------------------------------------ 1. the 14 module rows */
 const S1 = [
-  ['dashboard', 'لوحة المعلومات والتقارير', 'Dashboard'], ['invoices_collected', 'الفواتير المحصّلة', 'Collected Invoices'], ['invoices_uncollected', 'الفواتير غير المحصّلة', 'Uncollected Invoices'],
+  ['dashboard', 'إدارة الإيرادات', 'Revenue Management'], ['invoices_collected', 'الفواتير المحصّلة', 'Collected Invoices'], ['invoices_uncollected', 'الفواتير غير المحصّلة', 'Uncollected Invoices'],
   ['enforcement', 'إدارة أوامر التنفيذ', 'Enforcement Management'], ['exclusions', 'إدارة الاستبعادات', 'Exclusions Management'], ['contracts', 'العقود الاستثمارية', 'Investment Contracts'],
   ['planning', 'تخطيط التحصيل', 'Collection Planning'], ['smart_reports', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant'], ['decisions', 'غرفة القرارات', 'Decision Room'],
   ['data_sources', 'مصادر البيانات', 'Data Sources'], ['metrics', 'قاموس المقاييس', 'Metrics Dictionary'], ['users', 'إدارة المستخدمين', 'User Management'], ['roles', 'الأدوار والصلاحيات', 'Roles and Permissions'],

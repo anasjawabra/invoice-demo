@@ -12,3 +12,4 @@ server/.data/
 # Internal source documents and temporary extraction artifacts.
 docs/project-reference-20261206/
 scratch/project_intake_20261206/
+tmp/

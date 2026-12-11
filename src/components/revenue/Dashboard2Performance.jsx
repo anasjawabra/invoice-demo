@@ -10,6 +10,7 @@ import { allowedEntityKeys } from '../../data/reportAccess';
 import { geoScopeKey } from '../../data/geoScope';
 import { fmtRangeText } from '../../data/clock';
 import { targetScopeIssue, dashboardPeriodPerformance, buildDashboardContributions, loadDashboardContributionPair, contributionRows } from '../../data/dashboard2Performance';
+import AppIcon from '../AppIcon';
 
 const pct = v => Number.isFinite(v) ? `${(v*100).toFixed(1)}%` : '—';
 const signed = v => v > 0 ? '+' : '';
@@ -73,13 +74,16 @@ export function ChangeContributions({ Panel, Money, Segments }) {
   const model=pair.loading||pair.error?null:buildDashboardContributions(pair.data?.current,pair.data?.previous,pair.data?.comparison,dimension);
   const rows=model?.available?(all?model.rows:contributionRows(model.rows)):[];
   const max=Math.max(1,...rows.map(r=>Math.abs(r.change)));
+  const largestIncrease=model?.rows?.filter(r=>r.change>0).reduce((best,r)=>!best||r.change>best.change?r:best,null);
+  const largestDecrease=model?.rows?.filter(r=>r.change<0).reduce((best,r)=>!best||r.change<best.change?r:best,null);
   const select=r=>{if(r.remainder){setAll(true);return;} if(dimension==='amanah')rev.setAmanah(r.key);else rev.setSource(r.key)};
   const previous=rev.prevSnapshot?.scope;
   return <Panel title={L('المساهمة في تغير التحصيل','Contribution to collection change')} subtitle={L('الزيادة والانخفاض حسب فواتير فترتين متقارنتين','Increases and decreases across comparable invoice periods')} icon="chart" className="rm-contributions" actions={<Segments label={L('تحليل التغير حسب','Break down change by')} value={dimension} options={[["amanah",L('الأمانات والجهات','Amanahs & entities')],["source",L('مصادر الإيراد','Revenue streams')]]} onChange={v=>{setDimension(v);setAll(false)}}/>}>
     {pair.loading?<p className="d2-note" role="status">{L('جارٍ تحليل التغير…','Analysing change…')}</p>:!model?.available?<p className="d2-note">{L('لا تتوفر مقارنة مكتملة لهذه الفترة.','A complete comparison is unavailable for this period.')}</p>:<>
-      <div className="d2-change-summary"><span>{L('صافي التغير','Net change')} <strong><bdi>{signed(model.total)}</bdi><Money value={model.total}/></strong></span><span className="d2-positive">{L('زيادات','Increases')} <bdi>+</bdi><Money value={model.increases}/></span><span className="d2-negative">{L('انخفاضات','Decreases')} <Money value={model.decreases}/></span></div>
+      <div className="rm-change-overview"><div className={`rm-change-net ${model.total<0?'is-negative':''}`}><span>{L('صافي التغير في التحصيل','Net collection change')}</span><strong dir="ltr"><bdi>{signed(model.total)}</bdi><Money value={model.total}/></strong></div><div className="rm-change-components"><span className="d2-positive"><AppIcon name="chart" size={16}/>{L('زيادات','Increases')}<strong dir="ltr"><bdi>+</bdi><Money value={model.increases}/></strong></span><span className="d2-negative"><AppIcon name="down" size={16}/>{L('انخفاضات','Decreases')}<strong dir="ltr"><Money value={model.decreases}/></strong></span></div></div>
+      <div className="rm-contribution-axis" dir="ltr"><span>{L('انخفاض','Decrease')}</span><bdi>0</bdi><span>{L('زيادة','Increase')}</span></div>
       <div className="d2-contributions">{rows.map((r,index)=><button key={r.key} type="button" className="d2-contribution" onClick={()=>select(r)} title={`${L('السابق','Previous')}: ${r.previous.toLocaleString('en-US')} · ${L('الحالي','Current')}: ${r.current.toLocaleString('en-US')}`}>
-        <span className="d2-contribution-name"><small>{r.remainder?'…':String(index+1).padStart(2,'0')}</small>{r.label[lang]||r.label.ar}</span><span className="d2-diverging" dir="ltr" aria-hidden="true"><i className={r.change<0?'is-negative':''} style={{left:r.change<0?`${50-Math.abs(r.change)/max*50}%`:'50%',width:`${Math.abs(r.change)/max*50}%`}}/></span><strong className={r.change<0?'d2-negative':'d2-positive'}><bdi>{signed(r.change)}</bdi><Money value={r.change}/></strong>
+        <span className="d2-contribution-name"><small>{r.remainder?'…':String(index+1).padStart(2,'0')}</small>{r.label[lang]||r.label.ar}{r.key===largestIncrease?.key&&<em>{L('أكبر زيادة','Largest rise')}</em>}{r.key===largestDecrease?.key&&<em className="is-negative">{L('أكبر انخفاض','Largest fall')}</em>}</span><span className="d2-diverging" dir="ltr" aria-hidden="true"><i className={r.change<0?'is-negative':''} style={{left:r.change<0?`${50-Math.abs(r.change)/max*50}%`:'50%',width:`${Math.abs(r.change)/max*50}%`}}/></span><strong className={r.change<0?'d2-negative':'d2-positive'}><bdi>{signed(r.change)}</bdi><Money value={r.change}/></strong>
       </button>)}</div>
       {model.rows.length>6&&<button type="button" className="d2-text-button" onClick={()=>setAll(v=>!v)}>{all?L('عرض أقل','Show less'):L('عرض جميع المساهمات','Show all contributions')}</button>}
       <p className="d2-footnote">{previous&&<>{L('مقارنة مع','Compared with')} {fmtRangeText(previous.from,previous.to,lang)}. </>}{L('القياس عند نهاية كل فترة. مجموع المساهمات يساوي صافي التغير؛ اضغط على عنصر لتصفيته.','Measured at each period end. Contributions sum to the net change; select an item to filter.')}</p>

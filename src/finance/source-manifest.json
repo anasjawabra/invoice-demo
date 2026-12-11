@@ -12,9 +12,9 @@
     {
       "source": "dga-theme.css",
       "target": "src/finance/dga-theme.css",
-      "sourceSha256": "08b9a77fbe3a80171aa1e50ba2074d5e5f3a6eeb0da26a94898086c00279581f",
-      "copiedSha256": "08b9a77fbe3a80171aa1e50ba2074d5e5f3a6eeb0da26a94898086c00279581f",
-      "adapted": false
+      "sourceSha256": "2c8775a9911b263bb9674f885e7312e2eace6220e15924ac807793fd8b6275aa",
+      "copiedSha256": "7e932350fd8ba92f431e85f51486ae6f135b8c798cb48926f60a520a117846f4",
+      "adapted": true
     },
     {
       "source": "workspace-density.css",
@@ -285,8 +285,8 @@
     {
       "source": "components/SystemHeader.jsx",
       "target": "src/finance/components/SystemHeader.jsx",
-      "sourceSha256": "aa5a94cae46baa401a5f2b79039bcb2f9dd9da35fa04d351ace711d73d498826",
-      "copiedSha256": "7eb4a418d8ac9f207b1d13565f0bfd2b29a4d9f2a98ff8a1090efd1cfc9d4cfa",
+      "sourceSha256": "77cfeb509ae5e8ab035480b573b37c27702cd87b461639e4c6a94acb1758a8d9",
+      "copiedSha256": "1ea7371ea38cb2795dd8cded6e5cc36f60b2e68e4fb478e28ab5ef004ba7fee5",
       "adapted": true
     },
     {
@@ -302,6 +302,15 @@
       "sourceSha256": "faba161b4367f54d3c73eaf15d0fa92e018925413cad618a02f52eed7bb8ee89",
       "copiedSha256": "faba161b4367f54d3c73eaf15d0fa92e018925413cad618a02f52eed7bb8ee89",
       "adapted": false
+    },
+    {
+      "source": "navigation-layout.css",
+      "target": "src/finance/navigation-layout.css",
+      "sourceSha256": "2b6a0313914c7c06393c8fcbe1b97d9000b833ed898abb743da49b9915199204",
+      "copiedSha256": "2b6a0313914c7c06393c8fcbe1b97d9000b833ed898abb743da49b9915199204",
+      "adapted": false,
+      "copiedOn": "2026-12-09"
     }
-  ]
+  ],
+  "updatedOn": "2026-12-09"
 }
