@@ -13,7 +13,7 @@ export default function HeatmapDialog({ dataset, open, onClose, onSelectEntity }
   const { L, lang } = useAr(); const [measure, setMeasure] = useState('rate');
   const m = useMemo(() => (open ? heatmapModel(dataset, measure, lang) : null), [open, dataset, measure, lang]);
   if (!open || !m) return null;
-  const names = { rate: L('نسبة التحصيل', 'Collection rate'), change: L('التغير في المحصّل (%)', 'Change in collected (%)'), share: L('مساهمة المصدر في الأمانة', 'Source share of the Amanah') };
+  const names = { rate: L('نسبة التحصيل', 'Collection rate'), change: L('التغير في المحصل (%)', 'Change in collected (%)'), share: L('مساهمة المصدر في الأمانة', 'Source share of the Amanah') };
   const legend = m.legend ? legendItems({ legend: m.legend, metric: { id: m.metricId } }) : null;
   return (
     <Overlay open onClose={onClose} title={L('مقارنة متقدمة: الأمانات × مصادر الإيراد', 'Advanced comparison: Amanahs × revenue sources')} closeLabel={L('إغلاق', 'Close')} id="ins-heat" className="ins-ov__box--wide">
@@ -21,7 +21,7 @@ export default function HeatmapDialog({ dataset, open, onClose, onSelectEntity }
         <div className="ins-seg" role="group" aria-label={L('مقياس المصفوفة', 'Matrix measure')}>
           {HEAT_MEASURES.map((k) => <button key={k} type="button" className={`ins-seg__b${measure === k ? ' is-on' : ''}`} aria-pressed={measure === k} onClick={() => setMeasure(k)}>{names[k]}</button>)}
         </div>
-        <small className="muted">{L('من بيانات الصفحة نفسها (المرشحات والجهات المصرّح بها). الرمادي المتدرج للمساهمة وليس تقييماً.', 'From the same page data (filters and authorised entities). Graded grey is a share, not a rating.')}</small>
+        <small className="muted">{L('من بيانات الصفحة نفسها (خيارات التصفية والجهات المصرح بها). الرمادي المتدرج للمساهمة وليس تقييما.', 'From the same page data (filters and authorised entities). Graded grey is a share, not a rating.')}</small>
         {m.rows.length === 0 ? <div className="rv-empty" role="status">{L('لا بيانات.', 'No data.')}</div> : (
           <div className="rv-table-wrap" tabIndex={0}>
             <table className="rv-table ins-heat__t" aria-label={names[measure]}>
@@ -35,7 +35,7 @@ export default function HeatmapDialog({ dataset, open, onClose, onSelectEntity }
             </table>
           </div>
         )}
-        {legend ? <ul className="ins-legend__list">{legend.map((it) => <li key={it.index}><i className="ins-sw" style={{ background: it.color, color: inkOn(it.color) }} aria-hidden="true"><PerformanceIcon glyph={it.glyph} /></i><span><b>{pick(it.name, lang)}</b> <small className="muted"><bdi>{pick(it.label, lang)}</bdi></small></span></li>)}<li><i className="ins-sw ins-sw--na" aria-hidden="true" /><span>{L('غير متاح (ليس صفراً)', 'Not available (not zero)')}</span></li></ul> : null}
+        {legend ? <ul className="ins-legend__list">{legend.map((it) => <li key={it.index}><i className="ins-sw" style={{ background: it.color, color: inkOn(it.color) }} aria-hidden="true"><PerformanceIcon glyph={it.glyph} /></i><span><b>{pick(it.name, lang)}</b> <small className="muted"><bdi>{pick(it.label, lang)}</bdi></small></span></li>)}<li><i className="ins-sw ins-sw--na" aria-hidden="true" /><span>{L('غير متاح (ليس صفرا)', 'Not available (not zero)')}</span></li></ul> : null}
       </div>
     </Overlay>
   );

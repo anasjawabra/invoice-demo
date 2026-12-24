@@ -22,11 +22,11 @@ export default function SourceRecordSection({ sr }) {
     <div className="idd-section" data-testid="source-record">
       <div className="idd-section__head">
         <div className="idd-section__title">{L('Source record and links', 'السجل المصدري والروابط')} <span className="rv-badge rv-badge--sm rv-badge--demo">{L('Demo data', 'بيانات تجريبية')}</span></div>
-        <div className="idd-section__sub">{L('Revenue source (activity) is separate from the supplying system and from the import version. One unified invoice, counted once.', 'مصدر الإيراد (النشاط) منفصل عن النظام المورّد وعن نسخة الاستيراد. فاتورة موحدة واحدة تُحتسب مرة.')}</div>
+        <div className="idd-section__sub">{L('Revenue source (activity) is separate from the supplying system and from the import version. One unified invoice, counted once.', 'مصدر الإيراد (النشاط) منفصل عن النظام المورد وعن نسخة الاستيراد. فاتورة موحدة واحدة تحتسب مرة.')}</div>
       </div>
       <div className="rv-kvgrid">
         <div className="rv-kv"><span className="rv-kv__k">{L('Revenue source', 'مصدر الإيراد')}</span><span className="rv-kv__v">{sr.sourceLabel ? B(sr.sourceLabel) : sr.family} · {ar ? sr.item.ar : sr.item.en}</span></div>
-        <div className="rv-kv"><span className="rv-kv__k">{L('Supplying system', 'النظام المورّد')}</span><span className="rv-kv__v" dir="auto">{sr.providingSystem}</span></div>
+        <div className="rv-kv"><span className="rv-kv__k">{L('Supplying system', 'النظام المورد')}</span><span className="rv-kv__v" dir="auto">{sr.providingSystem}</span></div>
         <div className="rv-kv"><span className="rv-kv__k">{L('Import version', 'نسخة الاستيراد')}</span><span className="rv-kv__v" dir="ltr">v{sr.importVersion}</span></div>
         <div className="rv-kv"><span className="rv-kv__k">{L('Record level', 'مستوى السجل')}</span><span className="rv-kv__v" dir="auto">{sr.level ? B(sr.level) : '—'}</span></div>
       </div>
@@ -78,7 +78,7 @@ export default function SourceRecordSection({ sr }) {
               <tbody>{sr.revenueLines.map((l) => <tr key={l.DETAIL_ID}><td dir="ltr">{l.DETAIL_ID}</td><td dir="ltr">{l.ACCOUNT_NO}</td><td dir="auto">{l.GFS_MAIN_CODE} · {l.GFS_NAME}</td><td className="num" dir="ltr">{sar(l.DETAIL_AMOUNT)}</td><td className="num muted" dir="ltr">{sar(l.TOTAL_AMOUNT)}</td><td>{l.PAYMENT_STATUS}</td></tr>)}</tbody>
             </table></div>
           )}
-          <small className="muted">{L('TOTAL_AMOUNT repeats on every line (it is the invoice total, counted once); the sum of DETAIL_AMOUNT equals the invoice value.', 'يتكرر TOTAL_AMOUNT على كل بند (هو إجمالي الفاتورة ويُحتسب مرة)؛ ومجموع DETAIL_AMOUNT يساوي قيمة الفاتورة.')}</small>
+          <small className="muted">{L('TOTAL_AMOUNT repeats on every line (it is the invoice total, counted once); the sum of DETAIL_AMOUNT equals the invoice value.', 'يتكرر TOTAL_AMOUNT على كل بند (هو إجمالي الفاتورة ويحتسب مرة)؛ ومجموع DETAIL_AMOUNT يساوي قيمة الفاتورة.')}</small>
         </div>
       )}
 

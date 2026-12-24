@@ -161,7 +161,7 @@ test('tree: additive to the SAR at every node; root = net billed; Amanah level =
   const tm = resolveAlt(amanahBlock(MA), 'treemap'); const sb = resolveAlt(amanahBlock(MA), 'sunburst');
   treeCheck(tm.tree); near(tm.tree.value, T.net, 0.5); assert.deepEqual(sb.tree, tm.tree); assert.equal(sb.kind, 'sunburst'); assert.equal(tm.kind, 'treemap');
   for (const a of tm.tree.children) { const g = NAT.snap.byAmanah.find((x) => x.key === a.key); near(a.value, g.net, 0.5, a.key); }
-  const labels = all(tm.tree.children.flatMap((a) => a.children)); assert.ok(labels.some((l) => l.includes('مباشر على الأمانة') || l.includes('بلا بلدية') || l.includes('تحتاج مراجعة')), 'the explicit groups appear');
+  const labels = all(tm.tree.children.flatMap((a) => a.children)); assert.ok(labels.some((l) => l.includes('مباشر على الأمانة') || l.includes('بلا بلدية') || l.includes('تحتاج إلى مراجعة')), 'the explicit groups appear');
   assert.ok(tm.levels.length === 2 || tm.levels.length === 3); assert.equal(treeProblem(tm.tree, 0.5), null, 'accepted by the renderer’s own additivity check'); assert.ok(/مجموع أبنائه/.test(tm.note));
   // one Amanah selected: the 3-level tree Amanah → municipality → source from the distributions cells
   const W = world(SC({ amanah: JD })); const M1 = model(W, 'en'); const t1 = resolveAlt(amanahBlock(M1), 'treemap');
@@ -174,7 +174,7 @@ test('tree: additive to the SAR at every node; root = net billed; Amanah level =
 
 /* ---------------------------------------------------------------- 7. bullet: only against an APPROVED target */
 test('bullet: no approved target → no bullet and the reason is listed; an approved national target → the actual weighted rate; a narrowed or restricted scope → none', () => {
-  const sh = shareBlock(MA); assert.ok(!sh.alts?.bullet); assert.ok(sh.altsNotes.bullet.ar.includes('لا يُرسم') && /illustrative|not drawn/.test(shareBlock(ME).altsNotes.bullet.en));
+  const sh = shareBlock(MA); assert.ok(!sh.alts?.bullet); assert.ok(sh.altsNotes.bullet.ar.includes('لا يرسم') && /illustrative|not drawn/.test(shareBlock(ME).altsNotes.bullet.en));
   assert.ok(!monthly(MA).alts?.bullet && monthly(MA).altsNotes.bullet, 'the amount bullet also needs an approved annual target');
   const approved = { ...DEFAULT_TARGETS, collectionRate: { ...DEFAULT_TARGETS.collectionRate, value: 0.7, status: 'approved' } };
   const r = bulletRateAlt({ targets: approved, T, scope: NAT.scope, snapScope: NAT.snap.scope, lang: 'en' }).alts.bullet;
@@ -191,7 +191,7 @@ test('bullet: no approved target → no bullet and the reason is listed; an appr
 /* ---------------------------------------------------------------- 8. dimension alternatives */
 test('dimension alternatives reconcile with the block: same measures by another dimension, rows add up to the scope total (Other row included)', () => {
   const am = amanahBlock(MA); const so = am.alts.bySource; near(sum(so.series[0].values), T.net); near(sum(so.series[1].values), T.collected); assert.equal(so.dim.dimension, 'source'); assert.deepEqual(so.dim.measures.map((x) => x.key), ['net', 'collected']);
-  const pr = am.alts.byProduct; near(sum(pr.series[0].values), T.net); const mu = am.alts.byMunicipality; near(sum(mu.series[0].values), T.net); near(sum(mu.series[1].values), T.collected); assert.ok(mu.labels.some((l) => l.includes('كل الأمانات')), 'national: the explicit groups are summed over the Amanahs');
+  const pr = am.alts.byProduct; near(sum(pr.series[0].values), T.net); const mu = am.alts.byMunicipality; near(sum(mu.series[0].values), T.net); near(sum(mu.series[1].values), T.collected); assert.ok(mu.labels.some((l) => l.includes('جميع الأمانات')), 'national: the explicit groups are summed over the Amanahs');
   near(sum(sourceBlock(MA).alts.byAmanah.series[0].values), T.net);
   const ag = agingBlock(MA).alts.byAmanah; near(sum(ag.series[0].values), NAT.snap.stock.netUncollected); assert.equal(ag.dim.additive, true);
   const ex = exclBlock(MA).alts.byAmanah; near(sum(ex.series[0].values), T.exclusions);

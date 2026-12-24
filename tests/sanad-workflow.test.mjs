@@ -52,9 +52,9 @@ ok('a) number matches uniquely AND the amount matches → «رقم الفاتو�
   assert.equal(a.entries[0].origins[0], 'structured');
 });
 
-ok('b) number present but no such invoice → «رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج مراجعة» (never «wrong»): extraction offered, manual search available', () => {
+ok('b) number present but no such invoice → «رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج إلى مراجعة» (never «wrong»): extraction offered, manual search available', () => {
   const a = assess(caseOf(8));
-  assert.equal(a.scenario, 'not_found'); assert.equal(a.banner.ar, 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج مراجعة'); assert.ok(!/خاطئ|خطأ/.test(a.banner.ar));
+  assert.equal(a.scenario, 'not_found'); assert.equal(a.banner.ar, 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج إلى مراجعة'); assert.ok(!/خاطئ|خطأ/.test(a.banner.ar));
   assert.equal(a.structured.matched.length, 0); assert.equal(a.structured.unmatched.length, 1); assert.equal(a.offerExtraction, true); assert.equal(a.manualAvailable, true); assert.equal(a.mode, 'document_first');
 });
 
@@ -72,8 +72,8 @@ ok('d) no number in Sanad → document extraction offered, manual entry / search
 });
 
 ok('banner texts are exact', () => {
-  assert.equal(BANNER.match.ar, 'رقم الفاتورة والقيمة متطابقان'); assert.equal(BANNER.not_found.ar, 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج مراجعة'); assert.equal(BANNER.amount_diff.ar, 'اختلاف بين قيمة الفواتير وقيمة أمر التنفيذ');
-  const src = fs.readFileSync('src/components/revenue/OrderJourney.jsx', 'utf8'); for (const t of ['تأكيد ربط الفواتير المحددة بأمر التنفيذ', 'التأكيد وحده هو ما يطبّق الاستبعاد؛ الاستخراج أو الربط المقترح لا يؤثر في أي مبلغ']) assert.ok(src.includes(t), t);
+  assert.equal(BANNER.match.ar, 'رقم الفاتورة والقيمة متطابقان'); assert.equal(BANNER.not_found.ar, 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج إلى مراجعة'); assert.equal(BANNER.amount_diff.ar, 'اختلاف بين قيمة الفواتير وقيمة أمر التنفيذ');
+  const src = fs.readFileSync('src/components/revenue/OrderJourney.jsx', 'utf8'); for (const t of ['تأكيد ربط الفواتير المحددة بأمر التنفيذ', 'التأكيد وحده هو ما يطبق الاستبعاد؛ الاستخراج أو الربط المقترح لا يؤثر في أي مبلغ']) assert.ok(src.includes(t), t);
 });
 
 ok('amount basis: the invoice amount is the BILLED value, never the outstanding balance; each invoice counts once however many references name it; a number matching several invoices is never chosen', () => {

@@ -1,3 +1,4 @@
+import TahseelQuality from './TahseelQuality';
 import AppIcon from '../AppIcon';
 import GlyphIcon from '../GlyphIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -52,13 +53,13 @@ export function DefinitionButton({ metric }) {
   const comp = entry.completeness;
   return (
     <span className="rv-def" ref={ref}>
-      <button type="button" className="rv-def__btn" aria-expanded={open} aria-controls={popId} aria-label={L('How is this calculated?', 'كيف يُحتسب هذا؟')} onClick={() => setOpen((o) => !o)}><AppIcon name="info" size={16} /></button>
+      <button type="button" className="rv-def__btn" aria-expanded={open} aria-controls={popId} aria-label={L('How is this calculated?', 'كيف يحتسب هذا؟')} onClick={() => setOpen((o) => !o)}><AppIcon name="info" size={16} /></button>
       {open && (
         <div id={popId} role="dialog" className="rv-def__pop">
           <b>{B(entry.label)}</b>
           <dl>
             <dt>{L('What is it?', 'ما هو؟')}</dt><dd>{B(entry.definition)}</dd>
-            <dt>{L('How is it calculated?', 'كيف يُحسب؟')}</dt><dd>{B(entry.formula).replace(/Σ\s*/g, ar ? 'مجموع ' : 'sum of ')}</dd>
+            <dt>{L('How is it calculated?', 'كيف يحسب؟')}</dt><dd>{B(entry.formula).replace(/Σ\s*/g, ar ? 'مجموع ' : 'sum of ')}</dd>
             {entry.caveat && (<><dt>{L('What it does not mean', 'ما الذي لا يعنيه؟')}</dt><dd>{B(entry.caveat)}</dd></>)}
           </dl>
           <details className="rv-def__more">
@@ -103,7 +104,7 @@ export function PpDelta({ change, comparable = true, label }) {
   const v = change.value;
   const dir = v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
   return (
-    <div className={`rv-delta rv-delta--${dir}`} dir="auto" title={L('Each period is measured at its own end date (same age), so the comparison is like for like.', 'تُقاس كل فترة عند نهايتها (العمر نفسه) فالمقارنة مماثلة.')}>
+    <div className={`rv-delta rv-delta--${dir}`} dir="auto" title={L('Each period is measured at its own end date (same age), so the comparison is like for like.', 'تقاس كل فترة عند نهايتها (العمر نفسه) فالمقارنة مماثلة.')}>
       {v > 0 ? <GlyphIcon glyph="▲" /> : v < 0 ? <GlyphIcon glyph="▼" /> : <GlyphIcon glyph="■" />} {v > 0 ? '+' : ''}{v.toFixed(1)} {L('pp', 'نقطة مئوية')} {label ? <span className="rv-delta__lbl">{label}</span> : null}
     </div>
   );
@@ -156,8 +157,8 @@ export function ToDateFigure({ snapshot }) {
   const money = (v) => fmtMoney(v, { lang });
   return (
     <div className="rv-todate">
-      <button type="button" className="btn btn-sm btn-ghost" aria-expanded={on} onClick={() => setOn((v) => !v)}>{on ? L('Hide collections up to today', 'إخفاء التحصيل حتى اليوم') : L('Also show collections up to today', 'إظهار التحصيل حتى اليوم أيضاً')}</button>
-      {on && (err ? <span className="muted">{L('Could not load.', 'تعذّر التحميل.')}</span> : !res ? <span className="muted">{L('Loading…', 'جارٍ التحميل…')}</span> : (
+      <button type="button" className="btn btn-sm btn-ghost" aria-expanded={on} onClick={() => setOn((v) => !v)}>{on ? L('Hide collections up to today', 'إخفاء التحصيل حتى اليوم') : L('Also show collections up to today', 'إظهار التحصيل حتى اليوم أيضا')}</button>
+      {on && (err ? <span className="muted">{L('Could not load.', 'تعذر التحميل.')}</span> : !res ? <span className="muted">{L('Loading…', 'جار التحميل…')}</span> : (
         <div className="rv-callout" role="note"><b>{basisLabel(scope, BASIS.TO_DATE, rev.cfg.cutoff, lang)}:</b> <bdi dir="ltr">{fmt(res.totals)}</bdi> — {L('for the same invoices; the headline above is', 'للفواتير نفسها؛ والرقم الرئيسي أعلاه هو')} {basisLabel(scope, BASIS.PERIOD_END, rev.cfg.cutoff, lang)}: <bdi dir="ltr">{fmt(snapshot.totals)}</bdi></div>
       ))}
     </div>
@@ -166,11 +167,11 @@ export function ToDateFigure({ snapshot }) {
 
 /* ---------- Data status: the figures on screen are being refreshed, or the refresh failed and they belong to the PREVIOUS selection ---------- */
 export function DataStatus() {
-  const { loading, loadError, retryLoad } = useRevenue();
-  const { L } = useL();
-  if (loadError) return <div className="rv-callout rv-callout--bad" role="alert">{L('The figures could not be refreshed for this selection; what is shown belongs to the previous selection.', 'تعذّر تحديث الأرقام لهذا الاختيار؛ المعروض يخص الاختيار السابق.')} <button type="button" className="btn btn-sm" onClick={retryLoad}>{L('Retry', 'إعادة المحاولة')}</button></div>;
-  if (loading) return <div className="rv-callout" role="status">{L('Updating the figures for this selection…', 'جارٍ تحديث الأرقام لهذا الاختيار…')}</div>;
-  return null;
+  const { loading, loadError, retryLoad, snapshot } = useRevenue();
+  const { L, ar } = useL();
+  if (loadError) return <div className="rv-callout rv-callout--bad" role="alert">{L('The figures could not be refreshed for this selection; what is shown belongs to the previous selection.', 'تعذر تحديث الأرقام لهذا الاختيار؛ المعروض يخص الاختيار السابق.')} <button type="button" className="btn btn-sm" onClick={retryLoad}>{L('Retry', 'إعادة المحاولة')}</button></div>;
+  if (loading) return <div className="rv-callout" role="status">{L('Updating the figures for this selection…', 'جار تحديث الأرقام لهذا الاختيار…')}</div>;
+  return <TahseelQuality report={snapshot?.quality?.tahseelReconciliation} ar={ar} />;
 }
 
 /* ---------- Scope bar (shared by every revenue screen) ---------- */
@@ -179,7 +180,7 @@ export function ProductPicker({ value, onChange }) {
   const { L, lang } = useL();
   const keys = Object.keys(PRODUCTS);
   const toggle = (k) => onChange(value.includes(k) ? value.filter((x) => x !== k) : [...value, k]);
-  const text = value.length === 0 ? L('All products', 'كل المنتجات') : value.map((k) => (lang === 'ar' ? PRODUCTS[k].ar : PRODUCTS[k].en)).join('، ');
+  const text = value.length === 0 ? L('All products', 'جميع المنتجات') : value.map((k) => (lang === 'ar' ? PRODUCTS[k].ar : PRODUCTS[k].en)).join('، ');
   return (
     <details className="rv-multi">
       <summary className="select" aria-label={L('Product', 'اسم المنتج')}><span className="rv-scope__lbl" style={{ marginInlineEnd: 8 }}>{L('Product', 'اسم المنتج')}</span>{text}</summary>
@@ -226,12 +227,12 @@ export function DataStatusStrip() {
         <div className="rv-status__cell">
           <span>{L('Freshness', 'الحداثة')}</span>
           <b dir="ltr">{snapshot.cutoff}</b>
-          <small>{L('Reference date of the loaded reports. A refresh adds a version.', 'التاريخ المرجعي للتقارير المحمّلة. والتحديث يضيف إصداراً.')}</small>
+          <small>{L('Reference date of the loaded reports. A refresh adds a version.', 'التاريخ المرجعي للتقارير المحملة. والتحديث يضيف إصدارا.')}</small>
         </div>
         <div className="rv-status__cell">
           <span>{L('Source of figures', 'مصدر الأرقام')}</span>
           <b>{L('Demo data (periodic upload stand-in)', 'بيانات تجريبية (تحل محل الرفع الدوري)')}</b>
-          <small>{L(`${count(q.records)} records · labelled demo — not the Ministry\'s figures`, `${count(q.records)} سجلاً · موسومة تجريبية — وليست أرقام الوزارة`)}</small>
+          <small>{L(`${count(q.records)} records · labelled demo — not the Ministry\'s figures`, `${count(q.records)} سجلا · موسومة تجريبية — وليست أرقام الوزارة`)}</small>
         </div>
         {items.map((i) => (
           <Link key={i.k} to={i.to} className={`rv-status__cell rv-status__cell--${i.tone}`}>

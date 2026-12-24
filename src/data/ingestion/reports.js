@@ -3,7 +3,7 @@
 // Identifier fields are candidates only: nothing here asserts that two identifiers in different reports denote the same thing, or that an identifier is unique.
 export const SOURCES = {
   sanad: { id: 'sanad', ar: 'سند', en: 'Sanad' },
-  eefaa: { id: 'eefaa', ar: 'إيفاء', en: 'Eefaa' },
+  eefaa: { id: 'eefaa', ar: 'إيفاء', en: 'Efaa' },
   mumtathil: { id: 'mumtathil', ar: 'ممتثل', en: 'Mumtathil' }
 };
 // ingestion METHOD is separate from the business source. Production: the records are READ DIRECTLY FROM THE DATA BANK (no file upload). In the demo, synthetic records stand in for that read (labelled as such).
@@ -61,12 +61,12 @@ const MUMTATHIL = [
 
 export const REPORTS = [
   { id: 'sanad.qadaya_view', source: 'sanad', version: 1, label: { ar: 'عرض قضايا سند (طلبات التنفيذ)', en: 'Sanad enforcement-requests view' }, key: 'requestNo', fields: SANAD,
-    note: 'رقم طلب التنفيذ هو المفتاح المقترح؛ «رقم الانفاذ» يُحفظ بتسميته الأصلية ولا يُفترض أنه رقم الحالة نفسها في أي نظام آخر.' },
-  { id: 'eefaa.executed_against', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المنفذ ضده', en: 'Eefaa — executed-against report' }, key: 'violationNo', fields: EEFAA_EXECUTED, evidence: 'execution' },
-  { id: 'eefaa.referable', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المخالفات القابلة للتنفيذ', en: 'Eefaa — referable-to-execution report' }, key: 'violationNo', fields: EEFAA_REFERABLE, evidence: 'listed' },
-  { id: 'eefaa.incomplete_notices', source: 'eefaa', version: 1, label: { ar: 'إيفاء — إشعارات المطالبة بالأداء غير المكتملة', en: 'Eefaa — incomplete claim notices' }, key: 'violationNo', fields: EEFAA_INCOMPLETE, evidence: 'listed' },
-  { id: 'eefaa.general', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المخالفات العام', en: 'Eefaa — general violations report' }, key: 'violationNo', altKey: 'businessRef', fields: EEFAA_GENERAL },
-  { id: 'eefaa.v2_tahseel', source: 'eefaa', version: 1, label: { ar: 'إيفاء v2 — الحالة كما في تحصيل', en: 'Eefaa v2 — status as in Tahseel' }, key: 'violationNo', altKey: 'sadadNo', fields: EEFAA_V2 },
+    note: 'رقم طلب التنفيذ هو المفتاح المقترح؛ «رقم الانفاذ» يحفظ بتسميته الأصلية ولا يفترض أنه رقم الحالة نفسها في أي نظام آخر.' },
+  { id: 'eefaa.executed_against', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المنفذ ضده', en: 'Efaa — report on parties subject to enforcement' }, key: 'violationNo', fields: EEFAA_EXECUTED, evidence: 'execution' },
+  { id: 'eefaa.referable', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المخالفات القابلة للتنفيذ', en: 'Efaa — referable-to-execution report' }, key: 'violationNo', fields: EEFAA_REFERABLE, evidence: 'listed' },
+  { id: 'eefaa.incomplete_notices', source: 'eefaa', version: 1, label: { ar: 'إيفاء — إشعارات المطالبة بالأداء غير المكتملة', en: 'Efaa — incomplete claim notices' }, key: 'violationNo', fields: EEFAA_INCOMPLETE, evidence: 'listed' },
+  { id: 'eefaa.general', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المخالفات العام', en: 'Efaa — general violations report' }, key: 'violationNo', altKey: 'businessRef', fields: EEFAA_GENERAL },
+  { id: 'eefaa.v2_tahseel', source: 'eefaa', version: 1, label: { ar: 'إيفاء v2 — الحالة كما في تحصيل', en: 'Efaa v2 — status as in Tahseel' }, key: 'violationNo', altKey: 'sadadNo', fields: EEFAA_V2 },
   { id: 'mumtathil.report', source: 'mumtathil', version: 1, label: { ar: 'تقرير منصة ممتثل', en: 'Mumtathil platform report' }, key: 'caseId', fields: MUMTATHIL }
 ];
 export const reportById = (id) => REPORTS.find((r) => r.id === id) || null;

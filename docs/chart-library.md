@@ -93,32 +93,32 @@ Status words — **implemented**: the renderer, the AR + EN drawing, the table t
 <!-- matrix:start -->
 | Type | Status | Data it depends on | Screen AR / EN | Table | PDF | PowerPoint | Offered in (real charts of the demo) |
 |---|---|---|---|---|---|---|---|
-| `bar` | **implemented** | category × series | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart Reports |
-| `hbar` | **implemented** | category × series | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart Reports |
-| `stacked_col` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `stacked_hbar` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `stacked100_col` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `stacked100_hbar` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `line` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `line_markers` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `area` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
+| `bar` | **implemented** | category × series | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart reports |
+| `hbar` | **implemented** | category × series | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart reports |
+| `stacked_col` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `stacked_hbar` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `stacked100_col` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `stacked100_hbar` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `line` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `line_markers` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `area` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
 | `stacked_area` | **unavailable-in-demo** | parts of one whole | yes | yes | yes (vector) | native | — (This axis has no meaningful order (categories such as Amanahs are not a time sequence or a scale), so a line or area would imply a trend that does not exist.) |
-| `combo` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Smart Reports |
-| `waterfall` | **data-dependent** | alts.waterfall | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `pie` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart Reports |
-| `donut` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart Reports |
-| `treemap` | **data-dependent** | alts.treemap | yes | yes | yes (vector) | vector-image | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart Reports |
-| `sunburst` | **data-dependent** | alts.sunburst | yes | yes | yes (vector) | vector-image | Non-collection, Smart Reports |
-| `heatmap` | **data-dependent** | alts.heatmap | yes | yes | yes (vector) | table | Non-collection, Smart Reports |
-| `scatter` | **data-dependent** | alts.scatter | yes | yes | yes (vector) | native | Smart Reports |
-| `bubble` | **data-dependent** | alts.bubble | yes | yes | yes (vector) | native | Smart Reports |
-| `histogram` | **data-dependent** | alts.histogram | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart Reports |
-| `box` | **data-dependent** | alts.box | yes | yes | yes (vector) | vector-image | Dashboard, Non-collection, Smart Reports |
-| `pareto` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart Reports |
+| `combo` | **implemented** | ordered axis | yes | yes | yes (vector) | native | Smart reports |
+| `waterfall` | **data-dependent** | alts.waterfall | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `pie` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart reports |
+| `donut` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart reports |
+| `treemap` | **data-dependent** | alts.treemap | yes | yes | yes (vector) | vector-image | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart reports |
+| `sunburst` | **data-dependent** | alts.sunburst | yes | yes | yes (vector) | vector-image | Non-collection, Smart reports |
+| `heatmap` | **data-dependent** | alts.heatmap | yes | yes | yes (vector) | table | Non-collection, Smart reports |
+| `scatter` | **data-dependent** | alts.scatter | yes | yes | yes (vector) | native | Smart reports |
+| `bubble` | **data-dependent** | alts.bubble | yes | yes | yes (vector) | native | Smart reports |
+| `histogram` | **data-dependent** | alts.histogram | yes | yes | yes (vector) | native | Dashboard, Non-collection, Smart reports |
+| `box` | **data-dependent** | alts.box | yes | yes | yes (vector) | vector-image | Dashboard, Non-collection, Smart reports |
+| `pareto` | **implemented** | parts of one whole | yes | yes | yes (vector) | native | Dashboard, Exclusions, Invoice summaries, Non-collection, Smart reports |
 | `bullet` | **unavailable-in-demo** | alts.bullet | yes | yes | yes (vector) | vector-image | — (The bullet is not drawn: no approved collection-rate target (the current input is illustrative).) |
-| `sankey` | **data-dependent** | alts.sankey | yes | yes | yes (vector) | vector-image | Dashboard, Non-collection, Smart Reports |
+| `sankey` | **data-dependent** | alts.sankey | yes | yes | yes (vector) | vector-image | Dashboard, Non-collection, Smart reports |
 
-Counts: implemented 13 · unavailable-in-demo 2 · data-dependent 9 (24 types). Pages measured: Smart Reports: 16 charts, picker full · Dashboard: 3 charts, picker full · Non-collection: 7 charts, picker full · Exclusions: 1 chart, picker full · Invoice summaries: 2 charts, picker compact.
+Counts: implemented 13 · unavailable-in-demo 2 · data-dependent 9 (24 types). Pages measured: Smart reports: 16 charts, picker full · Dashboard: 3 charts, picker full · Non-collection: 7 charts, picker full · Exclusions: 1 chart, picker full · Invoice summaries: 2 charts, picker compact.
 <!-- matrix:end -->
 
 ## Hierarchy and flow renderers (module `src/utils/chartDrawHier.js`, helpers `src/data/chartTree.js`)

@@ -5,7 +5,7 @@ import * as rules from '../../data/plans/planRules';
 import { isCalendarYear } from '../../data/plans/planMath';
 import { mutateDecision } from '../../data/plans/planAccess';
 const { normalizeContent } = rules;
-import { ENTITIES } from '../../data/catalog';
+import { targetEntityLabel } from '../../data/plans/monthlyTargets';
 import { HQ_KEY } from '../../data/appropriations';
 
 export const bi = (ar, en) => ({ ar, en });
@@ -26,7 +26,7 @@ export const UNSAVED = bi('تغييرات غير محفوظة', 'Unsaved changes
 /** the bilingual name of an entity key (the catalog's own names; the headquarters row has its own label) */
 export function entityNameOf(key) {
   if (key === HQ_KEY) return bi('ديوان عام الوزارة (المقر)', 'Ministry headquarters');
-  const e = ENTITIES.find((x) => x.en === key); return e ? bi(e.ar, e.en) : bi(String(key), String(key));
+  return targetEntityLabel(key);
 }
 
 /* ------------------------------------------------------------------------------------------------ people */
@@ -40,7 +40,7 @@ export function userText(u) {
 
 /* ------------------------------------------------------------------------------------------------ scope / period text */
 export function scopeText(scope, nameOf, { max = 3 } = {}) {
-  if (!scope || scope.kind === 'ministry') return bi('الوزارة (كل الجهات)', 'The Ministry (all entities)');
+  if (!scope || scope.kind === 'ministry') return bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)');
   const keys = scope.entityKeys || []; const ar = keys.slice(0, max).map((k) => pickL(nameOf(k), 'ar')); const en = keys.slice(0, max).map((k) => pickL(nameOf(k), 'en'));
   const more = keys.length - max;
   return bi(`${keys.length} جهة: ${ar.join('، ')}${more > 0 ? ` و${more} أخرى` : ''}`, `${keys.length} ${keys.length === 1 ? 'entity' : 'entities'}: ${en.join(', ')}${more > 0 ? ` and ${more} more` : ''}`);
@@ -103,8 +103,8 @@ export function selectorRows(plans, defaults, { query = '', nameOf = entityNameO
 export function saveMode(plan, { canEdit = false, readOnly = false, isNew = false } = {}) {
   if (readOnly) return { mode: 'none', reason: bi('دورك للقراءة فقط ولا يسمح بحفظ الخطط', 'Your role is read-only and cannot save plans') };
   if (isNew || !plan) return { mode: 'create', reason: null };
-  if (plan.isSystem) return { mode: 'create', reason: bi('الخطة الافتراضية للنظام لا تُعدَّل؛ يُحفظ تعديلك كخطة جديدة باسمك', 'The system default plan is never overwritten; your changes are saved as a new plan of yours') };
-  if (!canEdit) return { mode: 'create', reason: bi('لا تملك صلاحية تعديل هذه الخطة؛ يُحفظ تعديلك كخطة جديدة باسمك', 'You may not edit this plan; your changes are saved as a new plan of yours') };
+  if (plan.isSystem) return { mode: 'create', reason: bi('الخطة الافتراضية للنظام لا تعدل؛ يحفظ تعديلك كخطة جديدة باسمك', 'The system default plan is never overwritten; your changes are saved as a new plan of yours') };
+  if (!canEdit) return { mode: 'create', reason: bi('لا تملك صلاحية تعديل هذه الخطة؛ يحفظ تعديلك كخطة جديدة باسمك', 'You may not edit this plan; your changes are saved as a new plan of yours') };
   return { mode: 'update', reason: null };
 }
 /** may this person edit THIS plan in place? (the server enforces the same rule: 403) */
@@ -117,9 +117,9 @@ export function canEditPlan(plan, { geoScope, readOnly = false } = {}) {
 export function nameProblem(name, plans, exceptId = null) {
   const t = String(name || '').trim();
   if (!t) return { code: 'name_required', text: bi('اكتب اسم الخطة', 'Enter the plan name') };
-  if (t.length > 80) return { code: 'name_too_long', text: bi('اسم الخطة 80 حرفاً كحد أقصى', 'The plan name is 80 characters at most') };
+  if (t.length > 80) return { code: 'name_too_long', text: bi('اسم الخطة 80 حرفا كحد أقصى', 'The plan name is 80 characters at most') };
   const taken = (plans || []).find((p) => p.id !== exceptId && String(p.name || savedContentOf(p)?.name || '').trim().toLowerCase() === t.toLowerCase());
-  return taken ? { code: 'name_taken', text: bi('يوجد خطة بهذا الاسم؛ اختر اسماً آخر', 'A plan with this name exists; choose another name') } : null;
+  return taken ? { code: 'name_taken', text: bi('يوجد خطة بهذا الاسم؛ اختر اسما آخر', 'A plan with this name exists; choose another name') } : null;
 }
 /** the save validation shown BEFORE the request (the server is the authority): hard errors of the draft rules + the failed save checks. → [{ id, text:{ar,en}, params }] */
 export function clientSaveProblems(content, ctx0 = {}) {
@@ -139,16 +139,16 @@ export function requestProblems(e) {
   if (e.errors?.length) return e.errors.map((x) => bi(x.ar || x.code, x.en || x.code));
   if (e.checks?.length) { const f = e.checks.filter((c) => !c.ok); if (f.length) return f.map((c) => c.label || bi(c.id, c.id)); }
   const m = {
-    system_plan_readonly: bi('الخطة الافتراضية للنظام لا تُعدَّل. احفظ كخطة جديدة.', 'The system default plan cannot be changed. Save as a new plan.'),
+    system_plan_readonly: bi('الخطة الافتراضية للنظام لا تعدل. احفظ كخطة جديدة.', 'The system default plan cannot be changed. Save as a new plan.'),
     read_only_role: bi('دورك للقراءة فقط ولا يسمح بحفظ الخطط.', 'Your role is read-only and cannot save plans.'),
     forbidden: bi('نطاق صلاحيتك لا يغطي كل جهات هذه الخطة.', 'Your access scope does not cover every entity of this plan.'),
-    name_taken: bi('يوجد خطة بهذا الاسم؛ اختر اسماً آخر.', 'A plan with this name exists; choose another name.'),
+    name_taken: bi('يوجد خطة بهذا الاسم؛ اختر اسما آخر.', 'A plan with this name exists; choose another name.'),
     name_required: bi('اكتب اسم الخطة.', 'Enter the plan name.'),
     plan_not_found: bi('الخطة لم تعد متاحة لك.', 'The plan is no longer available to you.'),
     reference_not_eligible: bi('هذه الخطة لا تغطي العام المختار.', 'This plan does not cover the chosen year.'),
-    network: bi('تعذّر الاتصال بخدمة البيانات.', 'Could not reach the data service.')
+    network: bi('تعذر الاتصال بخدمة البيانات.', 'Could not reach the data service.')
   };
-  return [m[e.code] || (e.reason && m[e.reason]) || bi(`تعذّر تنفيذ الطلب (${e.code || 'خطأ'}).`, `The request failed (${e.code || 'error'}).`)];
+  return [m[e.code] || (e.reason && m[e.reason]) || bi(`تعذر تنفيذ الطلب (${e.code || 'خطأ'}).`, `The request failed (${e.code || 'error'}).`)];
 }
 export const isConflict = (e) => !!e && e.code === 'revision_conflict';
 export const municipalOnlyViewer = (plan) => !!(plan?.municipalOnlyEntityKeys && plan.municipalOnlyEntityKeys.length);

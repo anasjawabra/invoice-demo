@@ -27,8 +27,8 @@ export function invoiceSearchHref(scope = {}) {
 }
 
 export const INVOICE_LOOKUP_LIMIT = {
-  ar: 'لم يُجب هذا الطلب عن رقم الفاتورة أو مبلغها. التقارير الذكية الحالية تلخّص الإيرادات والتحصيل ولا تحدّد فاتورة بعينها. افتح قائمة الفواتير غير المحصّلة، وراجع نطاق التصفية ثم رتّب حسب المبلغ غير المحصّل من الأعلى إلى الأقل. يفتح الرابط أدناه البحث خلال الفترة والمصدر المحددين؛ وتبقى صلاحياتك مطبّقة.',
-  en: 'This request has not answered the invoice number or amount. Smart reports currently summarise revenue and collection and cannot identify an individual invoice. Open the uncollected invoices list, check its filters and sort by unpaid amount, highest first. The link below opens the search for the selected period and source; your access permissions still apply.'
+  ar: 'لم يجب هذا الطلب عن رقم الفاتورة أو مبلغها. التقارير الذكية الحالية تلخص الإيرادات والتحصيل ولا تحدد فاتورة بعينها. افتح قائمة الفواتير غير المحصلة، وراجع نطاق التصفية ثم رتب حسب المبلغ غير المحصل من الأعلى إلى الأقل. يفتح الرابط أدناه البحث خلال الفترة والمصدر المحددين؛ وتبقى صلاحياتك مطبقة.',
+  en: 'This request did not return an invoice number or amount. Smart reports summarize revenue and collections and cannot identify individual invoices. Open the list of uncollected invoices, check the filters and sort by uncollected amount from highest to lowest. The link below opens the search for the selected period and source. Your access permissions still apply.'
 };
 
 // Invoice lookup is handled before chart/report follow-ups. Ranking words are

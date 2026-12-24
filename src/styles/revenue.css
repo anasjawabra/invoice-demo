@@ -1037,6 +1037,11 @@
 .nc-tab:hover { color: var(--heading); }
 .nc-tab.is-active { color: var(--heading); border-bottom-color: var(--primary); }
 .nc-tab:focus-visible, .nc-kpi:focus-visible, .nc-linkbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 800px) {
+  .nc-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; border-bottom: 0; }
+  .nc-tabs .nc-tab { white-space: normal; text-wrap: balance; line-height: 1.5; padding: 8px 6px; }
+  .nc-tabs .nc-tab.is-active { background: var(--brand-subtle); }
+}
 .nc-panel { min-width: 0; outline: none; }
 .nc-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .nc-grid2 { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1138,7 +1143,7 @@
 .ft-ctl[aria-invalid="true"] { border-color: var(--danger-text); }
 .ft-ctl--select { appearance: none; -webkit-appearance: none; padding-inline-end: 32px; text-overflow: ellipsis; }
 .ft-ctl--input { padding-inline-end: 32px; }
-.ft-ctl--search { padding-inline-start: 36px; padding-inline-end: 12px; }
+.ft-searchwrap > input.ft-ctl--search { padding-inline: 38px 12px !important; text-overflow: ellipsis; }
 .ft-selectwrap, .ft-combo, .ft-searchwrap { position: relative; }
 .ft-chev { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--txt-mute); }
 .ft-searchwrap > svg { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); color: var(--txt-mute); pointer-events: none; }
@@ -1395,6 +1400,12 @@
 /* ================= Invoice lists redesign (Collected /invoices · Uncollected /collection) — .il-* ================= */
 .il-page { display: grid; gap: 16px; min-width: 0; }
 .il-page > * { min-width: 0; }
+.il-picker-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; font-size: 14px; font-weight: 500; }
+.il-picker-status nav { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; gap: 3px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
+.il-picker-status nav > * { display: grid; place-items: center; min-height: 38px; padding: 4px 18px; border-radius: 5px; color: var(--text); text-decoration: none; }
+.il-picker-status nav > [aria-current] { background: var(--brand); color: var(--onbrand, #fff); font-weight: 600; }
+.il-picker-status nav > a:hover { background: var(--brand-subtle); color: var(--mintT); }
+.il-picker-status nav > a:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .il-head-act { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .il-head-link { font-size: 13px; font-weight: 700; color: var(--primary); text-decoration: none; } .il-head-link:hover { text-decoration: underline; }
 /* KPI strip */
@@ -1465,6 +1476,33 @@
 .il-table td.il-c-act { display: table-cell; }
 .il-more { background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 12px; font-weight: 700; color: var(--primary); cursor: pointer; display: inline-flex; gap: 4px; align-items: center; min-height: 24px; }
 .il-more:hover { text-decoration: underline; }
+.il-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.il-row-actions .il-summary-toggle { justify-content: center; width: 36px; min-height: 36px; border: 1px solid var(--line2); border-radius: 6px; }
+.il-summary-toggle:is(:hover,[aria-expanded="true"]) { background: var(--brand-subtle); }
+.il-summary-toggle .il-more__chev { display: flex; }
+
+body:has(.record-dialog[open]) { overflow: hidden; }
+.record-dialog {
+  box-sizing: border-box; width: min(1180px, 94vw); height: 90dvh; max-width: none; max-height: none;
+  padding: 0; margin: auto; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--bg); color: var(--text); box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.record-dialog[open] { display: flex; flex-direction: column; }
+.record-dialog::backdrop { background: rgba(13, 22, 32, .55); }
+.record-dialog-bar { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.record-dialog-bar strong { margin-inline-end: auto; font-size: 18px; }
+.record-dialog-bar .iim-assistant-launch { position: static; min-height: 40px; padding: 8px 12px; box-shadow: none; }
+.record-dialog-bar .record-dialog-close { flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; }
+.record-dialog-body { overflow: auto; overscroll-behavior: contain; padding: 20px 24px; min-height: 0; }
+.record-dialog-body .rp { padding-block-end: 0; }
+@media (max-width: 700px) {
+  .record-dialog { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  .record-dialog-bar { padding: 8px 12px; gap: 8px; }
+  .record-dialog-bar strong { font-size: 16px; }
+  .record-dialog-bar .iim-assistant-launch { font-size: 12px; padding: 6px 8px; gap: 4px; }
+  .record-dialog-body { padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .record-dialog-body .ip-nav { position: static; }
+}
 .il-row.is-open td { background: var(--surface-2, rgba(0, 0, 0, .02)); }
 .il-detail td { background: var(--surface-2, #f9fafb); padding: 4px 16px 12px; }
 .il-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 24px; }
@@ -1632,4 +1670,71 @@ body.cp-open { overflow: hidden; }
 /* Shared presentation for the invoice and enforcement registers. */
 @media (max-width: 720px) {
   .il-listcard .il-table tr.il-row td { padding: 0; }
+}
+
+/* Put the register in the first viewport. Keep its interactive charts reachable below the rows. */
+.portal-main .il-page { gap:12px; }
+.portal-main .il-page > .page-head { padding:0; margin:0; align-items:center; flex-wrap:wrap; gap:8px 18px; }
+.portal-main .il-page .il-picker-heading { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; flex:1 1 460px; }
+.portal-main .il-picker-heading .page-title { margin:0; }
+.portal-main .il-page .il-picker-heading .page-sub { order:3; flex:1 1 300px; width:auto; }
+.il-picker-heading .il-picker-status { margin:0; }
+.il-page .il-head-act { flex-flow:row-reverse wrap; align-items:center; gap:8px 16px; }
+.il-page .il-head-link, .il-kpis--compact .il-kpi__act { color:var(--mintT); }
+.portal-main .il-page > .ft-bar { padding:10px 14px; gap:6px; }
+.portal-main .il-page .ft-bar .ft-row { gap:8px; }
+.portal-main .il-page .ft-row .ft-field--period { min-width:0; }
+.portal-main .il-page .ft-field--period .ft-pop-wrap { min-width:0; }
+.portal-main .il-page .ft-field--period .ft-trigger { min-width:0; padding-inline-end:32px; }
+.portal-main .il-page .il-listcard { padding:10px 14px; gap:8px; }
+.portal-main .il-page .il-tools__ctl .il-select { padding-inline:8px 30px; min-width:76px; }
+/* Keep the shared select indicator visible under the compact workspace theme. */
+.portal-main :is(.il-page,.rs-page,.iim-workspace-bar) select.ui-select:not(.ui-select--list) {
+  background-image:url('/icons/chevron-down.svg') !important;
+  background-repeat:no-repeat !important;
+  background-position:right 9px center !important;
+  background-size:16px 16px !important;
+  padding-inline-end:32px !important;
+}
+[dir="rtl"] .portal-main :is(.il-page,.rs-page,.iim-workspace-bar) select.ui-select:not(.ui-select--list) { background-position:left 9px center !important; }
+.portal-main:has(.il-page) .iim-page-context { margin-bottom:8px; }
+.il-page .il-kpis--compact { gap:0; background:var(--panel); border:1px solid var(--line2); border-radius:12px; padding-block:8px; }
+.portal-main .il-kpis--compact .il-kpi { display:flex; align-items:center; flex-flow:row wrap; align-content:center; gap:3px 12px; padding:0 16px; border:0; border-radius:0; background:none; }
+.il-kpis--compact .il-kpi + .il-kpi { border-inline-start:1px solid var(--line2); }
+.il-kpis--compact .il-kpi__label { width:100%; display:flex; gap:6px; align-items:center; color:var(--muted); }
+.il-kpis--compact .il-kpi__value { font-size:20px; line-height:1.4; }
+.il-kpis--compact .il-kpi--collected .il-kpi__value { color:var(--mintT); }
+.il-kpis--compact .il-kpi__act { margin-inline-start:auto; margin-top:0; }
+.il-page .il-regnote { margin:-4px 2px; }
+.il-page .il-tools, .il-page .il-tools__ctl, .il-page .il-tools__f { align-items:center; }
+.il-page .il-tools__f { display:flex; gap:8px; }
+.il-page .il-viz { scroll-margin-block-start:16px; }
+@media (max-width:840px) {
+  .il-page .il-kpis--compact { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:10px; }
+  .il-kpis--compact .il-kpi:nth-child(odd) { border:0; }
+  .il-kpis--compact .il-kpi:last-child:nth-child(odd) { grid-column:1/-1; border-top:1px solid var(--line2); padding-top:6px; }
+  .portal-main .il-kpis--compact .il-kpi { padding-inline:10px; gap:2px 6px; }
+  .il-kpis--compact .il-kpi__value { font-size:17px; }
+  .il-page .il-head-act { flex-direction:row; }
+  .il-page .il-tools__ctl { gap:6px; }
+}
+
+.portal-main .il-page .il-tools__f > span { white-space:nowrap; }
+.portal-main .il-page .il-kpis--compact .il-tip__btn { min-height:24px; min-width:24px; padding:2px; }
+.portal-main .il-page .il-kpis--compact .il-kpi__act { min-height:28px; padding:2px 4px; }
+.portal-main .il-page .il-table thead th { padding-block:4px; }
+.portal-main .il-page .il-table .il-th { min-height:40px; padding:4px; }
+@media (min-width:1250px) and (max-width:1650px) {
+  .portal-main .il-page .ft-row .ft-field { width:clamp(148px,11.7vw,190px); }
+  .portal-main .il-page .ft-row .ft-field--period { width:clamp(302px, calc(100vw - 1020px), 340px); }
+  .portal-main .il-page .ft-row .ft-field--search { width:clamp(182px,15vw,240px); }
+  .portal-main .il-page .ft-row:has(.ft-field--period) .ft-field--sort { width:140px; }
+}
+@media (max-width:840px) {
+  .portal-main .il-page .il-picker-heading { flex-basis:100%; }
+  .portal-main .il-page .il-head-act { width:100%; }
+  .portal-main .il-page .ft-row .ft-field--sort { flex:1 1 140px; }
+  .portal-main .il-page .ft-bar.is-mobile .ft-search-slot { flex:1 0 100%; }
+  .portal-main .il-page .ft-bar.is-mobile .ft-field--search { width:100%; }
+  .il-page .il-picker-status nav > * { padding-inline:10px; }
 }

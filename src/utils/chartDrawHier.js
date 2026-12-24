@@ -41,7 +41,7 @@ function treeSummary(name, b, lang) {
   if (!rows.length) return `${name}: ${b.title ? `${b.title}. ` : ''}${ar ? 'لا بيانات.' : 'no data.'}`;
   const leaves = rows.filter((e) => e.leaf && e.depth > 0); const groups = rows.filter((e) => !e.leaf && e.depth === 1); const top = largestOf(rows.filter((e) => e.depth === 1)); const tot = rows[0].value;
   const unit = unitText ? ` ${unitText}` : '';
-  return `${name}: ${b.title ? `${b.title}. ` : ''}${ar ? `${groups.length || leaves.length} ${groups.length ? 'مجموعة' : 'بنداً'}${groups.length ? ` و${leaves.length} بنداً` : ''}، الإجمالي ${tot == null ? '—' : cu.tick(tot)}${unit}${top ? `؛ الأكبر: ${top.label} (${pct(top.value, tot)})` : ''}.` : `${groups.length || leaves.length} ${groups.length ? 'groups' : 'items'}${groups.length ? `, ${leaves.length} items` : ''}, total ${tot == null ? '—' : cu.tick(tot)}${unit}${top ? `; largest: ${top.label} (${pct(top.value, tot)})` : ''}.`}`;
+  return `${name}: ${b.title ? `${b.title}. ` : ''}${ar ? `${groups.length || leaves.length} ${groups.length ? 'مجموعة' : 'بندا'}${groups.length ? ` و${leaves.length} بندا` : ''}، الإجمالي ${tot == null ? '—' : cu.tick(tot)}${unit}${top ? `؛ الأكبر: ${top.label} (${pct(top.value, tot)})` : ''}.` : `${groups.length || leaves.length} ${groups.length ? 'groups' : 'items'}${groups.length ? `, ${leaves.length} items` : ''}, total ${tot == null ? '—' : cu.tick(tot)}${unit}${top ? `; largest: ${top.label} (${pct(top.value, tot)})` : ''}.`}`;
 }
 function treeTable(b, lang) {
   const ar = lang === 'ar'; const { tree, missing } = treeSource(b); const rows = flattenTree(tree); const plain = !!b.plain;
@@ -78,7 +78,7 @@ registerChartFormat('sankey', {
   summary: (b, lang) => {
     const ar = lang === 'ar'; const { cu, unitText } = infoFor(flowTotals(b), b, lang); const nodes = b.nodes || []; const links = b.links || []; const name = (id) => nodes.find((n) => n.id === id)?.label ?? id;
     const big = links.reduce((m, l) => (isNum(l.value) && (!m || l.value > m.value) ? l : m), null); const unit = unitText ? ` ${unitText}` : '';
-    return `${KN.sankey[ar ? 0 : 1]}: ${b.title ? `${b.title}. ` : ''}${ar ? `${nodes.length} عقدة و${links.length} تدفقاً${big ? `؛ الأكبر: من ${name(big.from)} إلى ${name(big.to)} ${cu.tick(big.value)}${unit}` : ''}.` : `${nodes.length} nodes, ${links.length} flows${big ? `; largest: ${name(big.from)} → ${name(big.to)} ${cu.tick(big.value)}${unit}` : ''}.`}`;
+    return `${KN.sankey[ar ? 0 : 1]}: ${b.title ? `${b.title}. ` : ''}${ar ? `${nodes.length} عقدة و${links.length} تدفقا${big ? `؛ الأكبر: من ${name(big.from)} إلى ${name(big.to)} ${cu.tick(big.value)}${unit}` : ''}.` : `${nodes.length} nodes, ${links.length} flows${big ? `; largest: ${name(big.from)} → ${name(big.to)} ${cu.tick(big.value)}${unit}` : ''}.`}`;
   },
   table: (b, lang) => {
     const ar = lang === 'ar'; const nodes = b.nodes || []; const name = (id) => String(nodes.find((n) => n.id === id)?.label ?? id); const plain = !!b.plain;
@@ -95,9 +95,9 @@ function refuse(c, code, ar, en) { // the «No data» drawing (never a wrong cha
 }
 const REASON = {
   negative: ['قيم سالبة — لا يصلح هذا النوع من المخططات', 'Negative values — this chart type cannot show them'],
-  sum: ['المجموع لا يساوي مجموع الأجزاء — لم يُرسم المخطط', 'A total does not equal the sum of its parts — not drawn'],
-  missing: ['قيمة غير متوفرة — لم يُرسم المخطط', 'A value is missing — not drawn'],
-  imbalance: ['التدفق لا يتطابق عند إحدى العقد — لم يُرسم المخطط', 'The flow does not reconcile at a node — not drawn'],
+  sum: ['المجموع لا يساوي مجموع الأجزاء — لم يرسم المخطط', 'A total does not equal the sum of its parts — not drawn'],
+  missing: ['تعذر رسم المخطط لعدم توفر قيمة', 'A value is missing — not drawn'],
+  imbalance: ['التدفق لا يتطابق عند إحدى العقد — لم يرسم المخطط', 'The flow does not reconcile at a node — not drawn'],
   zero: ['', ''], empty: ['', ''], flat: ['لا مستوى تحت الإجمالي — لا شيء لعرضه', 'No level below the total — nothing to show']
 };
 const why = (code) => REASON[code] || ['البيانات لا تصلح لهذا المخطط', 'The data does not fit this chart'];
@@ -211,7 +211,7 @@ function treemap(c) {
   const vals = leaves.map((e) => e.value); const vmin = Math.min(...vals); const vmax = Math.max(...vals);
   const leafFill = (e, k) => { if (mode === 'value') return rampAt(vmax === vmin ? 0.6 : 0.12 + 0.82 * ((e.value - vmin) / (vmax - vmin)), b.series?.[0]?.role || b.colorRole); const base = colOfTop.get(topOf(rows, e).index) || HPAL[0]; return k % 2 ? mix(base, '#ffffff', 0.16) : base; };
   const narrow = w < 520; const nL = leaves.length; const plotNat = Math.min(540, (narrow ? Math.min(400, Math.max(280, w * 0.95)) : Math.min(470, Math.max(280, w * 0.52))) + (nL > 20 ? Math.min(120, (nL - 20) * 2.5) : 0));
-  const notes = [zeros.length ? L(`${zeros.length} بنداً قيمته صفر لا يُرسم ويظهر في الجدول.`, `${zeros.length} item(s) equal to zero are not drawn; they are in the table.`) : '', missing.length ? L(`${missing.length} بنداً بلا بيانات (ليس صفراً): ${missing.slice(0, 4).map((x) => x.label).join('، ')}`, `${missing.length} item(s) without data (not zero): ${missing.slice(0, 4).map((x) => x.label).join(', ')}`) : ''];
+  const notes = [zeros.length ? L(`${zeros.length} بندا قيمته صفر لا يرسم ويظهر في الجدول.`, `${zeros.length} item(s) equal to zero are not drawn; they are in the table.`) : '', missing.length ? L(`${missing.length} بندا بلا بيانات (ليس صفرا): ${missing.slice(0, 4).map((x) => x.label).join('، ')}`, `${missing.length} item(s) without data (not zero): ${missing.slice(0, 4).map((x) => x.label).join(', ')}`) : ''];
   const np = notePlan(c, notes); const top = 30;
   let lg = { h: 0, draw: () => '' };
   if (showG(b)) {
@@ -289,7 +289,7 @@ function sankey(c) {
   const narrow = w < 520; const nodeW = narrow ? 10 : 14; const top = 32; const maxCnt = Math.max(...cols.map((q) => q.length)); const gap = maxCnt > 12 ? 3 : 12; const MINH = 4; const MINW = 1.5;
   const maxLab = (ci) => Math.max(0, ...cols[ci].map((n) => Math.min(24, String(n.label).length))); const labW = (ci) => Math.min(w * 0.3, Math.max(64, maxLab(ci) * 6.7 + 26));
   const ML = labW(0); const MR = labW(nc - 1); const step = (w - ML - MR - nodeW) / Math.max(1, nc - 1); const X = (ci) => ML + ci * step;
-  const notes = [ns.filter((n) => n.value === 0).length ? L(`${ns.filter((n) => n.value === 0).length} عقدة قيمتها صفر لا تُرسم وتظهر في الجدول.`, `${ns.filter((n) => n.value === 0).length} zero-value node(s) are not drawn; flows are in the table.`) : '']; const np = notePlan(c, notes);
+  const notes = [ns.filter((n) => n.value === 0).length ? L(`${ns.filter((n) => n.value === 0).length} عقدة قيمتها صفر لا ترسم وتظهر في الجدول.`, `${ns.filter((n) => n.value === 0).length} zero-value node(s) are not drawn; flows are in the table.`) : '']; const np = notePlan(c, notes);
   const plotNat = Math.max(Math.min(520, Math.max(230, maxCnt * 44 + 30)), maxCnt * (MINH + gap) + 20); const ph = c.height(top + np.h + 14, plotNat);
   const thick = (l, ky) => Math.max(MINW, l.value * ky);
   const nodeH = (n, ky) => Math.max(MINH, n.value * ky, dl.filter((l) => l.s === n).reduce((t, l) => t + thick(l, ky), 0), dl.filter((l) => l.t === n).reduce((t, l) => t + thick(l, ky), 0));

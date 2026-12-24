@@ -33,7 +33,7 @@ function DecisionsFeed({ children }) { const D = useDashboardDecisions(); return
 class FeedBoundary extends React.Component {
   constructor(p) { super(p); this.state = { failed: false }; }
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(e) { console.error('[insights] the Decision Room feed failed:', e); }
+  componentDidCatch(e) { console.error('[insights] the Decision room feed failed:', e); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
@@ -70,7 +70,7 @@ function Body({ items, decisionsReady, canDecide }) {
   const closeDetail = useCallback(() => setDetail(null), []);
   const closeHeat = useCallback(() => setHeat(false), []);
 
-  if (T.count === 0) return <div className="rv-empty" role="status"><b>{L('لا فواتير في هذا الاختيار.', 'There are no invoices in this selection.')}</b><div>{L('البيانات غير متاحة لهذه التصفية؛ وسّع الفترة أو أزل مرشحاً. لا تُعرض أصفار بدلاً من الغياب.', 'No data for these filters — widen the period or remove a filter. Absence is not shown as zero.')}</div><button type="button" className="btn btn-sm btn-ghost" style={{ marginTop: 8 }} onClick={rev.resetScope}>{L('مسح الفلاتر', 'Clear filters')}</button></div>;
+  if (T.count === 0) return <div className="rv-empty" role="status"><b>{L('لا توجد فواتير ضمن هذا النطاق.', 'There are no invoices in this selection.')}</b><div>{L('لا تتوفر بيانات لهذه التصفية. وسع الفترة أو أزل أحد خيارات التصفية. لا نعرض القيم المفقودة على أنها أصفار.', 'No data for these filters — widen the period or remove a filter. Absence is not shown as zero.')}</div><button type="button" className="btn btn-sm btn-ghost" style={{ marginTop: 8 }} onClick={rev.resetScope}>{L('مسح التصفية', 'Clear filters')}</button></div>;
 
   /* ---- the ONE KPI strip ---- */
   const u = unitOfValues([T.gross, T.exclusions, T.net, T.collected, T.outstanding]); const unit = unitLabel(u, lang); const val = (v) => scaled(v, u);
@@ -82,9 +82,9 @@ function Body({ items, decisionsReady, canDecide }) {
     { key: 'gross', label: L('إجمالي المفوتر', 'Gross billed'), value: val(T.gross), unit, info: L('إجمالي فواتير الفترة قبل الاستبعادات.', 'All invoices of the period before exclusions.') },
     { key: 'exclusions', label: L('الاستبعادات', 'Exclusions'), value: val(T.exclusions), unit, sub: `${L('من الإجمالي', 'of gross')} ${pct(T.exclusionRate.calculable ? T.exclusionRate.value : null, na)}`, info: L('المبالغ المستبعدة من الإجمالي وفق قواعد الاستبعاد المعتمدة.', 'Amounts excluded from gross under the approved exclusion rules.') },
     { key: 'net', label: L('صافي المفوتر', 'Net billed'), value: val(T.net), unit, info: L('الإجمالي − الاستبعادات.', 'Gross − exclusions.') },
-    { key: 'collected', label: L('المحصّل', 'Collected'), value: val(T.collected), unit, tone: 'collected', info: <>{L('المحصّل من صافي فواتير الفترة.', 'Collected on the period’s net billed.')} <b>{cutoffInfo}</b></> },
-    { key: 'uncollected', label: L('غير المحصّل', 'Uncollected'), value: val(T.outstanding), unit, tone: 'unpaid', info: L('الصافي − المحصّل.', 'Net − collected.') },
-    { key: 'rate', label: L('نسبة التحصيل', 'Collection rate'), value: pct(T.collectedOverNet.calculable ? T.collectedOverNet.value : null, na), sub: <PpDelta change={comparison?.collectedOverNetPp} comparable={comparable} label={cmpLabel} />, info: <>{L('المحصّل ÷ صافي المفوتر.', 'Collected ÷ net billed.')} <b>{cutoffInfo}</b></> }
+    { key: 'collected', label: L('المحصل', 'Collected'), value: val(T.collected), unit, tone: 'collected', info: <>{L('المحصل من صافي فواتير الفترة.', 'Collected on the period’s net billed.')} <b>{cutoffInfo}</b></> },
+    { key: 'uncollected', label: L('غير المحصل', 'Uncollected'), value: val(T.outstanding), unit, tone: 'unpaid', info: L('الصافي − المحصل.', 'Net − collected.') },
+    { key: 'rate', label: L('نسبة التحصيل', 'Collection rate'), value: pct(T.collectedOverNet.calculable ? T.collectedOverNet.value : null, na), sub: <PpDelta change={comparison?.collectedOverNetPp} comparable={comparable} label={cmpLabel} />, info: <>{L('المحصل ÷ صافي المفوتر.', 'Collected ÷ net billed.')} <b>{cutoffInfo}</b></> }
   ];
   const bundleState = { ...bundle, data: bundle.data, loading: bundle.loading };
 

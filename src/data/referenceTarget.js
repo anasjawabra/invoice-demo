@@ -60,12 +60,12 @@ export function referenceNotice(ref, lang = 'ar') {
   }
   const list = (ref.candidates || []).map((c) => nm(c));
   const m = {
-    ambiguous: bi(`لا خطة مرجعية محددة لعام ${y} وهناك أكثر من خطة محفوظة مؤهلة (${list.join('، ')}): لا يُعرض مستهدف ولا يُختار أحدها تلقائيًا. حدّد الخطة المرجعية من صفحة «خطط الإيرادات» (${REFERENCE_LINK}).`,
+    ambiguous: bi(`لا خطة مرجعية محددة لعام ${y} وهناك أكثر من خطة محفوظة مؤهلة (${list.join('، ')}): لا يعرض مستهدف ولا يختار أحدها تلقائيا. حدد الخطة المرجعية من صفحة «خطط الإيرادات» (${REFERENCE_LINK}).`,
       `No reference plan is set for ${y} and more than one saved plan is eligible (${list.join(', ')}): no target is shown and none is picked automatically. Set the reference plan on the revenue plans page (${REFERENCE_LINK}).`),
-    none: bi(`لا توجد خطة محفوظة لعام ${y}: المستهدف غير متاح (وليس صفرًا). أنشئ خطة واحفظها من صفحة «خطط الإيرادات» (${REFERENCE_LINK}).`, `There is no saved plan for ${y}: the target is unavailable (not zero). Create and save a plan on the revenue plans page (${REFERENCE_LINK}).`),
-    reference_invalid: bi(`الخطة المرجعية المحددة لعام ${y} لم تعد صالحة (${(REF_REASON[ref.reason] || bi(ref.reason || '—', ref.reason || '—')).ar}): المستهدف غير متاح ولا يُستبدل بخطة أخرى. راجع ${REFERENCE_LINK}.`,
+    none: bi(`لا توجد خطة محفوظة لعام ${y}: المستهدف غير متاح (وليس صفرا). أنشئ خطة واحفظها من صفحة «خطط الإيرادات» (${REFERENCE_LINK}).`, `There is no saved plan for ${y}: the target is unavailable (not zero). Create and save a plan on the revenue plans page (${REFERENCE_LINK}).`),
+    reference_invalid: bi(`الخطة المرجعية المحددة لعام ${y} لم تعد صالحة (${(REF_REASON[ref.reason] || bi(ref.reason || '—', ref.reason || '—')).ar}): المستهدف غير متاح ولا يستبدل بخطة أخرى. راجع ${REFERENCE_LINK}.`,
       `The reference plan set for ${y} is no longer valid (${(REF_REASON[ref.reason] || bi(ref.reason || '—', ref.reason || '—')).en}): the target is unavailable and no other plan is substituted. See ${REFERENCE_LINK}.`),
-    not_loaded: bi('خطط الإيرادات لم تُحمَّل بعد في هذه الجلسة: المستهدف غير متاح مؤقتًا (وليس صفرًا).', 'The revenue plans are not loaded in this session yet: the target is temporarily unavailable (not zero).'),
+    not_loaded: bi('خطط الإيرادات لم تحمل بعد في هذه الجلسة: المستهدف غير متاح مؤقتا (وليس صفرا).', 'The revenue plans are not loaded in this session yet: the target is temporarily unavailable (not zero).'),
     no_access: bi('لا صلاحية لقراءة الخطة المرجعية (وحدة التخطيط): المستهدف غير متاح لك.', 'You do not have access to read the reference plan (planning module): the target is unavailable to you.')
   }[ref.state];
   return m ? pick(m) : null;
@@ -85,7 +85,7 @@ export function targetSourceText(targets, lang = 'ar') {
 export function targetUnavailableText(targets, lang = 'ar') {
   const ref = targets?.reference; if (!ref) return null;
   if (ref.state !== 'ok') return referenceNotice(ref, lang);
-  if (targets.collectionAmountAnnual?.value == null || ref.targetState === 'no_target') return `${referenceLine(ref, lang)} — ${referenceNotice(ref, lang) || (lang === 'ar' ? 'لا مستهدف لهذا النطاق' : 'no target for this scope')}`;
+  if (targets.collectionAmountAnnual?.value == null || ref.targetState === 'no_target') return `${referenceLine(ref, lang)} — ${referenceNotice(ref, lang) || (lang === 'ar' ? 'لا يوجد مستهدف لهذا النطاق' : 'no target for this scope')}`;
   return null;
 }
 /** what an item / report / export carries about its source plan */
@@ -100,7 +100,7 @@ function unavailable(ref, year, extra = {}) {
 const restrictedOf = (b, masked) => !!b.restricted || !!masked;
 const profileOf = (view) => {
   const p = view?.content?.distribution?.profile ?? null;
-  return { kind: p, assumption: p === 'equal', label: p === 'equal' ? bi('توزيع متساوٍ — افتراض', 'Equal distribution — an assumption') : p === 'manual' ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يُحدَّد توزيع شهري', 'No monthly distribution chosen') };
+  return { kind: p, assumption: p === 'equal', label: p === 'equal' ? bi('توزيع متساو — افتراض', 'Equal distribution — an assumption') : ['manual', 'amounts'].includes(p) ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يحدد توزيع شهري', 'No monthly distribution chosen') };
 };
 
 function compute(year, entityKeys, viewScope, { muniGroup = false } = {}) {

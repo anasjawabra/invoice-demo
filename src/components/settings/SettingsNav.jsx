@@ -7,7 +7,7 @@ import { canOpenRoute } from '../../data/accessModel';
 // The sub-navigation of «إعدادات النظام»: system configuration and administration, kept apart from the daily operational pages.
 export const SETTINGS_PAGES = [
   { to: '/settings/security', en: 'Sign-in & security', ar: 'الدخول والأمان', hintEn: 'Session, inactivity and sign-in verification', hintAr: 'مدة الجلسة والخمول والتحقق من الدخول' },
-  { to: '/settings/users', en: 'User management', ar: 'إدارة المستخدمين', hintEn: 'Accounts, roles and geographic access', hintAr: 'الحسابات والأدوار والنطاق الجغرافي' },
+  { to: '/settings/users', en: 'User management', ar: 'إدارة المستخدمين', hintEn: 'Accounts, roles and geographic scope', hintAr: 'الحسابات والأدوار والنطاق الجغرافي' },
   { to: '/settings/roles', en: 'Roles and permissions', ar: 'الأدوار والصلاحيات', hintEn: 'What each role may do', hintAr: 'ما يسمح به كل دور' }
 ];
 

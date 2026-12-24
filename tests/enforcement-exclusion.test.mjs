@@ -33,8 +33,8 @@ ok('a PROPOSED link, a withdrawn link and no link change nothing: not one exclus
 });
 ok('confirmation excludes the invoice: Net invoiced = Gross invoiced − Exclusions, gross unchanged, the identities hold, the invoice counted once', () => {
   const s = snap({ [A]: 'open', [B]: 'open', [C]: 'open' });
-  assert.equal(s.totals.gross, base.totals.gross, 'gross invoiced is untouched'); assert.equal(s.totals.exclusions - base.totals.exclusions, 9478590 + 9524400 + 45152220); assert.equal(s.totals.excludedCount - base.totals.excludedCount, 3);
-  assert.equal(s.totals.net, s.totals.gross - s.totals.exclusions, 'Net invoiced = Gross invoiced − Exclusions'); assert.ok(s.equation.ok); assert.equal(s.totals.outstanding, base.totals.outstanding - (9478590 + 9524400 + 45152220));
+  assert.equal(s.totals.gross, base.totals.gross, 'gross billed is untouched'); assert.equal(s.totals.exclusions - base.totals.exclusions, 9478590 + 9524400 + 45152220); assert.equal(s.totals.excludedCount - base.totals.excludedCount, 3);
+  assert.equal(s.totals.net, s.totals.gross - s.totals.exclusions, 'Net billed = Gross billed − Exclusions'); assert.ok(s.equation.ok); assert.equal(s.totals.outstanding, base.totals.outstanding - (9478590 + 9524400 + 45152220));
 });
 ok('amount basis is explicit and consistent: the UNCOLLECTED REMAINDER (billed − received); the partly paid part stays collected and the payment record is untouched', () => {
   const b = det(F).derived; const d = det(F, { [F]: 'open' }).derived;
@@ -77,14 +77,14 @@ ok('the exclusion shows in the invoice list (still listed, with its exclusion am
   assert.equal(stats.primaryCount - b.primaryCount, 2); assert.equal(stats.primaryAmount - b.primaryAmount, 9478590 + 9524400);
   const rows = list(st, { scope: sc, cfg, filters: { search: A, allPeriods: true }, links, page: 0, pageSize: 5 }).rows; const r = rows.find((x) => x.id === A); assert.ok(r, 'the excluded invoice stays visible in the list'); assert.equal(r.exclusionAmount, 9478590); assert.ok(r.enforcement >= 2, 'with its enforcement status');
 });
-ok('a source-CANCELLED invoice with a confirmed order is flagged «تعارض بين المصدر والتنفيذ — يحتاج مراجعة»; no amount, payment record or source status changes by the flag', () => {
+ok('a source-CANCELLED invoice with a confirmed order is flagged «تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة»; no amount, payment record or source status changes by the flag', () => {
   const b = det(H).derived; assert.equal(b.sourceCancelled, true); assert.equal(b.enfConflict, false, 'no order → no conflict');
   const d = det(H, { [H]: 'open' }).derived; assert.equal(d.sourceCancelled, true, 'the source status is kept'); assert.equal(d.enfConflict, true); assert.equal(d.received, b.received); assert.ok(snap({ [H]: 'open' }).equation.ok);
   assert.equal(det(H, { [H]: 'candidate' }).derived.enfConflict, false, 'a proposal raises no conflict'); assert.equal(det(H, { [H]: 'closed' }).derived.enfConflict, true, 'closing does not clear it');
   const rows = list(st, { scope: sc, cfg, filters: { exec: 'conflict', allPeriods: true }, links: { [H]: 'open' }, page: 0, pageSize: 50 }).rows; assert.ok(rows.some((x) => x.id === H), 'listed for review');
 });
 ok('the rule applies to confirmed SANAD links only: an Eefaa invoice link (a reviewer decision kept apart from the order store) never reaches the data service', () => {
-  const ctxSrc = fs.readFileSync('src/context/RevenueContext.jsx', 'utf8'); assert.ok(!/eefaa|invoice_link|SourceRecords\(\)\.reviews|\.reviews/.test(ctxSrc.replace(/useSourceRecords\(\); \/\/[^\n]*/, '')), 'the revenue context reads no Eefaa review');
+  const ctxSrc = fs.readFileSync('src/context/RevenueContext.jsx', 'utf8'); assert.ok(!/eefaa|invoice_link|SourceRecords\(\)\.reviews|\.reviews/.test(ctxSrc.replace(/useSourceRecords\(\); \/\/[^\n]*/, '')), 'the revenue context reads no Efaa review');
   assert.deepEqual(invoiceStatusMap([{ enforceNum: 'X', requestStatus: 'قيد التنفيذ', links: [] }]), {}, 'links come from Sanad orders only');
 });
 
@@ -96,8 +96,8 @@ ok('AMOUNT BASIS consistency (an implementation assumption, not a confirmed busi
     if (D.excluded) { excludedN += 1; assert.equal(D.exclusionAmount, Math.max(0, D.billed - D.received), 'excluded value = billed − received'); assert.equal(D.outstanding, 0); assert.equal(D.collected, D.received, 'what was collected stays collected'); if (D.received > 0 && D.received < D.billed) { partly += 1; assert.ok(D.exclusionAmount < D.billed); } }
     assert.equal(D.exclTotal, D.billed - D.net, 'every exclusion leaves gross exactly once');
   }
-  assert.ok(partly >= 1, 'the ledger holds partly paid excluded invoices (F among them)'); assert.equal(sumExcl, s.totals.exclusions, 'Σ exclusions of the invoices = the dashboard exclusions'); assert.equal(sumExclusionAmount + sumCancelled, s.totals.exclusions, 'rule exclusions + cancelled = exclusions');
-  assert.equal(excludedN, s.totals.excludedCount); assert.equal(gross, s.totals.billedAfterAdj, 'gross invoiced (after approved adjustments)'); assert.equal(s.totals.grossBeforeAdjustments + s.totals.adjustments, s.totals.gross, 'totals.gross is already after approved adjustments'); assert.equal(net, s.totals.net); assert.equal(net, gross - sumExcl, 'Net invoiced = Gross invoiced − Exclusions'); assert.equal(outstanding, s.totals.outstanding); assert.ok(s.equation.ok);
+  assert.ok(partly >= 1, 'the ledger holds partially paid excluded invoices (F among them)'); assert.equal(sumExcl, s.totals.exclusions, 'Σ exclusions of the invoices = the dashboard exclusions'); assert.equal(sumExclusionAmount + sumCancelled, s.totals.exclusions, 'rule exclusions + cancelled = exclusions');
+  assert.equal(excludedN, s.totals.excludedCount); assert.equal(gross, s.totals.billedAfterAdj, 'gross billed (after approved adjustments)'); assert.equal(s.totals.grossBeforeAdjustments + s.totals.adjustments, s.totals.gross, 'totals.gross is already after approved adjustments'); assert.equal(net, s.totals.net); assert.equal(net, gross - sumExcl, 'Net billed = Gross billed − Exclusions'); assert.equal(outstanding, s.totals.outstanding); assert.ok(s.equation.ok);
   assert.ok(Math.abs(collected + outstanding - net) < 1, 'net = collected + uncollected (approved identity) with the links applied');
 });
 ok('exports agree with the dashboard and the invoice: the CSV export carries the excluded value, the net and the state; its totals equal the snapshot', () => {

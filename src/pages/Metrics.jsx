@@ -20,7 +20,7 @@ function Card({ e }) {
       <div className="gl-card__top"><h3 className="gl-card__name">{B(e.name)}</h3><span className="gl-card__type">{e.type === 'metric' ? L('Metric', 'مقياس') : L('Term', 'مصطلح')}</span></div>
       <p className="gl-card__def">{B(e.brief)}</p>
       {e.formula && <p className="gl-card__formula" dir="auto"><span className="gl-card__formula-h">{L('Formula', 'المعادلة')}</span>{B(e.formula)}</p>}
-      <p className="gl-card__src"><span className="gl-card__src-h">{L('Sources', 'المصادر')}</span>{e.sourceLabels.length ? e.sourceLabels.map((s) => B(s)).join(ar ? '، ' : ', ') : <span className="muted">{L('Defined in the application', 'معرَّف في التطبيق')}</span>}</p>
+      <p className="gl-card__src"><span className="gl-card__src-h">{L('Sources', 'المصادر')}</span>{e.sourceLabels.length ? e.sourceLabels.map((s) => B(s)).join(ar ? '، ' : ', ') : <span className="muted">{L('Defined in the application', 'معرف في التطبيق')}</span>}</p>
       <div className="gl-card__foot">
         <SchemaBadge state={e.schema.state} />
         <Link className="gl-card__link" to={`/reference/metrics/${e.id}`} aria-label={`${L('View details', 'عرض التفاصيل')} — ${B(e.name)}`}>{L('View details', 'عرض التفاصيل')}<span aria-hidden="true" className="gl-card__arrow"><GlyphIcon glyph="→" /></span></Link>
@@ -52,8 +52,8 @@ export default function Metrics() {
     <div className="rv-page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">{L('Metrics and Glossary Dictionary', 'قاموس المقاييس والمصطلحات')}</h1>
-          <div className="page-sub">{L('What each metric and term means, how it is calculated and where its data comes from. Reference only: no live figures.', 'ما يعنيه كل مقياس ومصطلح، وكيف يُحسب، ومن أين تأتي بياناته. مرجع فقط: دون أرقام حيّة.')}</div>
+          <h1 className="page-title">{L('Metrics and glossary', 'قاموس المقاييس والمصطلحات')}</h1>
+          <div className="page-sub">{L('What each metric and term means, how it is calculated and where its data comes from. Reference only: no live figures.', 'ما يعنيه كل مقياس ومصطلح، وكيف يحسب، ومن أين تأتي بياناته. مرجع فقط: دون أرقام حية.')}</div>
         </div>
       </div>
       <div className="gl-tools">

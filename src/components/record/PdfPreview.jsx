@@ -28,32 +28,32 @@ export function RestoreDocument({ doc, onRestored, compact = false }) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const hash = await sha256Hex(bytes);
-      if (hash !== doc.id) { setMsg({ bad: true, t: L(`Not the same document: the file's SHA-256 (${hash.slice(0, 10)}…) differs from the recorded one (${doc.id.slice(0, 10)}…). It was NOT associated. To use a different file, add it as a new document on the order.`, `ليس المستند نفسه: بصمة الملف (${hash.slice(0, 10)}…) تختلف عن المسجّلة (${doc.id.slice(0, 10)}…). لم يُربط. لاستخدام ملف مختلف أضفه كمستند جديد على الأمر.`) }); return; }
+      if (hash !== doc.id) { setMsg({ bad: true, t: L(`Not the same document: the file's SHA-256 (${hash.slice(0, 10)}…) differs from the recorded one (${doc.id.slice(0, 10)}…). It was NOT associated. To use a different file, add it as a new document on the order.`, `ليس المستند نفسه: بصمة الملف (${hash.slice(0, 10)}…) تختلف عن المسجلة (${doc.id.slice(0, 10)}…). لم يربط. لاستخدام ملف مختلف أضفه كمستند جديد على الأمر.`) }); return; }
       const ok = await putFile(doc.id, { name: file.name, size: file.size, type: file.type || 'application/octet-stream', bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), at: Date.now() });
-      if (!ok) { setMsg({ bad: true, t: L('The browser could not store the file.', 'تعذّر على المتصفح حفظ الملف.') }); return; }
-      setMsg({ bad: false, t: L('Identity confirmed (same SHA-256). The original file is available again.', 'تأكدت الهوية (البصمة نفسها). عاد الملف الأصلي متاحاً.') });
+      if (!ok) { setMsg({ bad: true, t: L('The browser could not store the file.', 'تعذر على المتصفح حفظ الملف.') }); return; }
+      setMsg({ bad: false, t: L('Identity confirmed (same SHA-256). The original file is available again.', 'تأكدت الهوية (البصمة نفسها). عاد الملف الأصلي متاحا.') });
       onRestored?.(file.name);
     } finally { if (ref.current) ref.current.value = ''; }
   };
   // a prepared demo sample can be restored from the catalogue (its identity is still checked against the recorded SHA-256)
   const restoreSample = async () => {
     try {
-      const sample = (await loadPreparedSamples()).find((x) => x.id === doc.sampleId); if (!sample) { setMsg({ bad: true, t: L('The prepared sample is not in the catalogue.', 'العينة المعدّة غير موجودة في القائمة.') }); return; }
+      const sample = (await loadPreparedSamples()).find((x) => x.id === doc.sampleId); if (!sample) { setMsg({ bad: true, t: L('The prepared sample is not in the catalogue.', 'العينة المعدة غير موجودة في القائمة.') }); return; }
       const bytes = new Uint8Array(await (await fetch(`/samples/prepared/${sample.file}`)).arrayBuffer()); const hash = await sha256Hex(bytes.slice());
-      if (hash !== doc.id) { setMsg({ bad: true, t: L('The catalogue file is not the recorded document (SHA-256 differs). It was NOT associated.', 'ملف القائمة ليس المستند المسجّل (البصمة تختلف). لم يُربط.') }); return; }
+      if (hash !== doc.id) { setMsg({ bad: true, t: L('The catalogue file is not the recorded document (SHA-256 differs). It was NOT associated.', 'ملف القائمة ليس المستند المسجل (البصمة تختلف). لم يربط.') }); return; }
       const ok = await putFile(doc.id, { name: sample.file, size: bytes.length, type: 'application/pdf', bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), at: Date.now() });
-      if (!ok) { setMsg({ bad: true, t: L('The browser could not store the file.', 'تعذّر على المتصفح حفظ الملف.') }); return; }
-      setMsg({ bad: false, t: L('Identity confirmed (same SHA-256). The prepared sample is available again.', 'تأكدت الهوية (البصمة نفسها). عادت العينة المعدّة متاحة.') }); onRestored?.(sample.file);
-    } catch { setMsg({ bad: true, t: L('Could not restore the sample.', 'تعذّر استعادة العينة.') }); }
+      if (!ok) { setMsg({ bad: true, t: L('The browser could not store the file.', 'تعذر على المتصفح حفظ الملف.') }); return; }
+      setMsg({ bad: false, t: L('Identity confirmed (same SHA-256). The prepared sample is available again.', 'تأكدت الهوية (البصمة نفسها). عادت العينة المعدة متاحة.') }); onRestored?.(sample.file);
+    } catch { setMsg({ bad: true, t: L('Could not restore the sample.', 'تعذر استعادة العينة.') }); }
   };
   return (
     <div className="rp-limit rp-limit--warn" role="group" aria-label={L('Original file unavailable', 'الملف الأصلي غير متاح')}>
       <b>{L('The original file is not available in this browser', 'الملف الأصلي غير متاح في هذا المتصفح')}</b>
       {!compact && <div>{L('The extracted references, page numbers, evidence and the confirmed-link history are kept; only the file itself is missing (backups do not include the document files).', 'تبقى المراجع المستخرجة وأرقام الصفحات والأدلة وسجل الروابط المؤكدة؛ والمفقود هو الملف نفسه فقط (النسخ الاحتياطية لا تتضمن ملفات المستندات).')}</div>}
-      <label style={{ display: 'inline-grid', gap: 4, marginTop: 8 }}>{L('Add the file again (its identity is checked)', 'أعد إضافة الملف (يُتحقق من هويته)')}
+      <label style={{ display: 'inline-grid', gap: 4, marginTop: 8 }}>{L('Add the file again (its identity is checked)', 'أعد إضافة الملف (يتحقق من هويته)')}
         <input ref={ref} className="input" type="file" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.tif,.tiff" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
-      {doc.sampleId && <div style={{ marginTop: 8 }}><button type="button" className="btn btn-sm" onClick={restoreSample}>{L('Restore the prepared sample from the catalogue', 'استعادة العينة المعدّة من القائمة')}</button></div>}
+      {doc.sampleId && <div style={{ marginTop: 8 }}><button type="button" className="btn btn-sm" onClick={restoreSample}>{L('Restore the prepared sample from the catalogue', 'استعادة العينة المعدة من القائمة')}</button></div>}
       {msg && <div role="status" className={msg.bad ? 'rp-bad' : 'rp-ok'} style={{ marginTop: 4 }}>{msg.t}</div>}
     </div>
   );
@@ -75,7 +75,7 @@ function UnreadPreview({ doc, fmt, onRestored, tick = 0 }) {
   return (
     <div className="rp-pdf">
       <div className="rp-pdf__bar"><b dir="ltr" style={{ overflowWrap: 'anywhere' }}>{doc.name}</b><span className="rv-tag">{B(FORMAT_LABEL[fmt] || FORMAT_LABEL.unknown)}</span></div>
-      <div className="rp-limit rp-limit--warn" role="alert"><b>{B(UNREAD_REASON[reason])}</b><div>{L('The file is kept with the order, but nothing was read from it. Its invoice references stay unidentified until a person reads it or supplies its text.', 'يبقى الملف محفوظاً مع الأمر لكن لم يُقرأ منه شيء. تبقى مراجع الفواتير فيه غير محددة حتى يقرأه شخص أو يُزوَّد نصه.')}</div></div>
+      <div className="rp-limit rp-limit--warn" role="alert"><b>{B(UNREAD_REASON[reason])}</b><div>{L('The file is kept with the order, but nothing was read from it. Its invoice references stay unidentified until a person reads it or supplies its text.', 'يبقى الملف محفوظا مع الأمر لكن لم يقرأ منه شيء. تبقى مراجع الفواتير فيه غير محددة حتى يقرأه شخص أو يزود نصه.')}</div></div>
       {files[doc.id] === false && <RestoreDocument doc={doc} onRestored={onRestored} compact />}
     </div>
   );
@@ -108,10 +108,10 @@ function DocxPreview({ doc, page = 1, onRestored, tick = 0 }) {
           <button type="button" className="btn btn-sm" disabled={pg >= n} onClick={() => setPg((x) => x + 1)} aria-label={L('Next page', 'الصفحة التالية')}><GlyphIcon glyph="›" /></button>
         </span>
       </div>
-      {state.status === 'loading' && <div role="status" className="muted">{L('Reading the Word file…', 'جارٍ قراءة ملف Word…')}</div>}
-      {state.status === 'error' && <div role="alert" className="rp-bad">{L('The Word file could not be read.', 'تعذّرت قراءة ملف Word.')} {state.msg}</div>}
+      {state.status === 'loading' && <div role="status" className="muted">{L('Reading the Word file…', 'جار قراءة ملف Word…')}</div>}
+      {state.status === 'error' && <div role="alert" className="rp-bad">{L('The Word file could not be read.', 'تعذرت قراءة ملف Word.')} {state.msg}</div>}
       {cur && <pre dir="auto" tabIndex={0} aria-label={`${doc.name} — ${L('page', 'صفحة')} ${Math.min(pg, n)}`} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: 13, margin: 0, padding: 12, border: '1px solid var(--line)', borderRadius: 6, maxHeight: 460, overflow: 'auto' }}>{cur.text}</pre>}
-      <div className="muted" style={{ fontSize: 12 }}>{L('Text and tables as read from the Word file. A Word file has no exact page numbers (Word paginates when it displays), so evidence names the table / row or paragraph.', 'النص والجداول كما قُرئت من ملف Word. لا يوجد في ملف Word ترقيم صفحات دقيق (يرقّم Word الصفحات عند العرض)، لذا يذكر الدليل الجدول/الصف أو الفقرة.')}</div>
+      <div className="muted" style={{ fontSize: 12 }}>{L('Text and tables as read from the Word file. A Word file has no exact page numbers (Word paginates when it displays), so evidence names the table / row or paragraph.', 'النص والجداول كما قرئت من ملف Word. لا يوجد في ملف Word ترقيم صفحات دقيق (يرقم Word الصفحات عند العرض)، لذا يذكر الدليل الجدول/الصف أو الفقرة.')}</div>
     </div>
   );
 }
@@ -152,8 +152,8 @@ function PdfCanvas({ doc, page = 1, onRestored, tick = 0 }) {
           <button type="button" className="btn btn-sm" disabled={state.pages ? pg >= state.pages : false} onClick={() => setPg((x) => x + 1)} aria-label={L('Next page', 'الصفحة التالية')}><GlyphIcon glyph="›" /></button>
         </span>
       </div>
-      {state.status === 'loading' && <div role="status" className="muted">{L('Drawing the page…', 'جارٍ عرض الصفحة…')}</div>}
-      {state.status === 'error' && <div role="alert" className="rp-bad">{L('The PDF could not be drawn.', 'تعذّر عرض ملف PDF.')} {state.msg}</div>}
+      {state.status === 'loading' && <div role="status" className="muted">{L('Drawing the page…', 'جار عرض الصفحة…')}</div>}
+      {state.status === 'error' && <div role="alert" className="rp-bad">{L('The PDF could not be drawn.', 'تعذر عرض ملف PDF.')} {state.msg}</div>}
       <canvas ref={canvas} role="img" aria-label={`${doc.name} — ${L('page', 'صفحة')} ${pg}`} style={{ display: state.status === 'ready' ? 'block' : 'none' }} />
     </div>
   );

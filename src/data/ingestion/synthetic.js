@@ -45,7 +45,7 @@ export function syntheticTables({ sadadPool = DEFAULT_SADAD_POOL } = {}) {
   // ---- Eefaa: executed-against (execution evidence)
   mk('eefaa.executed_against', [
     { entity: ENTITY, identityNo: IDN(1), violationNo: vNo(1), serialNo: 'S-9000001', amount: 1500, executionRequestStatus: 'طلب تنفيذ قائم', executionNo: 990000001, referralDate: serial('2026-03-02 10:15'), executionDate: '---' },
-    { entity: ENTITY, identityNo: IDN(3), violationNo: vNo(3), serialNo: 'S-9000003', amount: 3200, executionRequestStatus: 'طلب تنفيذ منتهٍ', executionNo: 990000003, referralDate: serial('2026-02-11 09:30'), executionDate: serial('2026-04-20') },
+    { entity: ENTITY, identityNo: IDN(3), violationNo: vNo(3), serialNo: 'S-9000003', amount: 3200, executionRequestStatus: 'طلب تنفيذ منته', executionNo: 990000003, referralDate: serial('2026-02-11 09:30'), executionDate: serial('2026-04-20') },
     { entity: ENTITY, identityNo: IDN(5), violationNo: vNo(5), serialNo: 'S-9000005', amount: 2000, executionRequestStatus: 'طلب تنفيذ قائم', executionNo: 990000005, referralDate: serial('2026-05-05 14:00'), executionDate: '---' }
   ]);
   // ---- Eefaa: referable-to-execution (listed; says nothing about execution)

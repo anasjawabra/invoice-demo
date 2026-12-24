@@ -14,12 +14,38 @@ export const DIFFERENCES_SHARE = 14; // % of tobacco / accommodation invoices th
 /** the municipality fields of row i (see src/data/municipalityModel.js): the reference municipality + its status + the source value and system. Fixtures keep the text their source gave; generated invoices carry the SYNTHETIC stand-in. */
 export function municipalityOfRow(st, i) {
   const fx = i >= st.nGen ? st.fixtures.get(i) : null;
+  if (fx?.tahseel) {
+    const values = new Set(fx.lineItems.map(l => l.sourceOwner || l.baladyaKey).filter(Boolean));
+    const fields = municipalityFields({ ent: st.ent[i], code: st.mref[i], sourceValue: [...values].join(' / '), synthetic: false });
+    fields.municipalitySource.system = fields.municipalitySourceSystem = fx.provenance.system;
+    fields.municipalitySource.field = fx.tahseel.fallback ? 'verified_full_owner' :
+      [...new Set(fx.lineItems.map(l => l.sourceOwner ? 'Beneficiary Government Entity' : 'verified_baladya_key'))].join(' / ');
+    return fields;
+  }
   const sourceValue = fx ? (fx.municipalitySourceValues ? fx.municipalitySourceValues.join(' / ') : fx.municipalityAr || null) : null;
   return municipalityFields({ ent: st.ent[i], code: st.mref[i], sourceKey: SOURCES[st.src[i]].key, sourceValue, synthetic: !fx });
 }
 export function iimFields(st, i) {
   const fx = i >= st.nGen ? st.fixtures.get(i) : null;
   const ent = st.ent[i]; const sc = st.scope[i];
+  if (fx?.tahseel) {
+    const t = fx.tahseel;
+    const origin = originOf(fx.billerId);
+    const pk = productOf(fx.revenueSource, fx.revenueItem.key, sc);
+    const cls = classOfRow(st.gfs[i], sc);
+    const ck = compositeKey({ invoiceId:fx.invoiceNo, gfsCode:fx.gfsCode, amanahId:t.fbc, municipalityId:t.municipality });
+    return {
+      invoiceNo:fx.invoiceNo, sadadNo:fx.sadadNo, billerId:fx.billerId, billerAr:t.agency, billerEn:t.agency,
+      amanahId:t.fbc, municipalityId:t.municipality || null, compositeKey:ck.key, keyComplete:ck.complete, keyMissing:ck.missing,
+      ...municipalityOfRow(st,i), origin, originAr:ORIGIN_AR[origin], originIdx:sc,
+      productKey:pk, productAr:PRODUCTS[pk].ar, productEn:PRODUCTS[pk].en,
+      gfsCode:fx.gfsCode, gfsSub:fx.revenueItem.ar, mainClass:fx.revenueSource === 'other_revenue' ? MAIN.other : cls.main,
+      gfsIdx:st.gfs[i], invoiceKind:null, entityType:entityTypeOf(ent), entityTypeAr:ENTITY_TYPE_AR[entityTypeOf(ent)],
+      primarySource:'TAHSEEL', paymentChannel:t.payment?.channel || null, paymentMethod:t.payment?.method || null,
+      paymentDate:t.payment?.date || null, reconciliationDate:t.payment?.reconciliationDate || null,
+      enrichmentSources:[...new Set(t.evidence.map(r => r.source))]
+    };
+  }
   const b = fx?.billerId ? { id: fx.billerId, ar: billerOf(ent, sc).ar, en: billerOf(ent, sc).en } : billerOf(ent, sc);
   const origin = originOf(b.id); const oIdx = originIdxOf(ent, sc);
   const sourceKey = SOURCES[st.src[i]].key; const pk = productOf(sourceKey, ITEMS[st.item[i]].key, oIdx);
@@ -62,10 +88,10 @@ void ENTITIES; void gfsCodeAt;
 
 // the investment-invoice outcomes (IIM-16): internal → an information note (never a deviation); central and found in Furas → linked; central and NOT found → a flag with the possible causes
 export const INVESTMENT_NO_CONTRACT_CAUSES = [
-  { ar: 'فاتورة شاشة إلكترونية صادرة يدويًا', en: 'An electronic-screen invoice issued manually' },
+  { ar: 'فاتورة شاشة إلكترونية صادرة يدويا', en: 'An electronic-screen invoice issued manually' },
   { ar: 'استغلال الموقع بعد انتهاء العقد', en: 'Use of the site after the contract ended' },
   { ar: 'احتمال خطأ في التصنيف', en: 'A possible classification error' },
-  { ar: 'عقد منتهٍ دون تجديد', en: 'A contract that expired without renewal' }
+  { ar: 'عقد منته دون تجديد', en: 'A contract that expired without renewal' }
 ];
 export function investmentOutcome(st, i, im) {
   if (im.mainClass !== MAIN.investment) return null;
@@ -77,6 +103,9 @@ export function investmentOutcome(st, i, im) {
 // everything the invoice page adds to a record: ids, classification, beneficiary, dates, disclosure and contract details (all fictional in the demo)
 export function iimDetail(st, i, rec, D) {
   const im = iimFields(st, i); const fx = i >= st.nGen ? st.fixtures.get(i) : null;
+  if (rec.tahseel) return { ...im, exclusion:exclusionOf(D), referenceNo:rec.subscriptionNo,
+    requestNo:rec.tahseel.request, beneficiary:null, paidDate:im.paymentDate, settlementDate:im.reconciliationDate,
+    cancelDate:rec.cancelled?.date || null, revenueAmount:rec.grossAmount, disclosure:null, investment:null };
   const idKey = st.idKey[i]; const gen = !fx;
   const pk = im.productKey; const company = gen ? st.payer[i] < 10000 : true;
   const last = rec.payments?.length ? rec.payments.reduce((m, p) => (p.date > m ? p.date : m), '') : null;

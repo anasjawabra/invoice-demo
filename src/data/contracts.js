@@ -21,10 +21,10 @@ export const CR_CHAIN_LABELS = {
 // The state of ONE scheduled installment. Eight come from an invoice linked to the contract; three describe an installment that has no linked invoice to read.
 export const INSTALLMENT_STATES = {
   paid: { ar: 'مسددة', en: 'Paid', tone: 'ok' },
-  partial: { ar: 'مسددة جزئياً', en: 'Partly paid', tone: 'warn' },
+  partial: { ar: 'مسددة جزئيا', en: 'Partially paid', tone: 'warn' },
   overdue: { ar: 'متأخرة', en: 'Overdue', tone: 'bad' },
   not_due: { ar: 'مفوترة — لم يحن استحقاقها', en: 'Invoiced — not yet due', tone: 'info' },
-  future: { ar: 'قادمة — لم تُفوتر بعد', en: 'Upcoming — not invoiced yet', tone: 'info' },
+  future: { ar: 'قادمة — لم تفوتر بعد', en: 'Upcoming — not invoiced yet', tone: 'info' },
   unlinked: { ar: `${UNLINKED_RULE.label.ar} · ${PROPOSED_RULE.ar}`, en: `${UNLINKED_RULE.label.en} · ${PROPOSED_RULE.en}`, tone: 'warn' }, // «Proposed rule — requires confirmation», over the generated demo ledger (src/data/contractRules.js)
   history: { ar: 'قبل نطاق البيانات', en: 'Before the data range', tone: 'mute' },
   cancelled: { ar: 'ملغاة', en: 'Cancelled', tone: 'mute' },
@@ -32,15 +32,15 @@ export const INSTALLMENT_STATES = {
 };
 // one line for each state, shown as the legend under the timeline
 export const INSTALLMENT_STATE_HELP = {
-  paid: { ar: 'سُدّدت الفاتورة كاملة.', en: 'The invoice is fully paid.' },
-  partial: { ar: 'سُدّد جزء من الفاتورة وتجاوزت موعد الاستحقاق.', en: 'Part of the invoice is paid and it is past its due date.' },
-  overdue: { ar: 'فاتورة تجاوزت موعد الاستحقاق ولم يُسدَّد منها شيء.', en: 'An invoice past its due date with nothing paid.' },
-  not_due: { ar: 'فاتورة صادرة لم يحن موعد استحقاقها.', en: 'An invoice issued whose due date has not come.' },
+  paid: { ar: 'سددت الفاتورة كاملة.', en: 'The invoice is fully paid.' },
+  partial: { ar: 'سدد جزء من الفاتورة وتجاوزت موعد الاستحقاق.', en: 'Part of the invoice is paid and it is past its due date.' },
+  overdue: { ar: 'فاتورة تجاوزت موعد الاستحقاق ولم يسدد منها شيء.', en: 'An invoice past its due date with nothing paid.' },
+  not_due: { ar: 'فاتورة صادرة لم يحن استحقاقها.', en: 'An invoice issued whose due date has not come.' },
   future: { ar: 'موعد استحقاقها بعد التاريخ المرجعي ولا فاتورة بعد — ليست متأخرات.', en: 'Due after the reference date and not invoiced yet — never arrears.' },
   unlinked: { ar: `${UNLINKED_RULE.statement.ar} المتطلبات المسبقة: ${unlinkedPrerequisitesText('ar')}.`, en: `${UNLINKED_RULE.statement.en} Prerequisites: ${unlinkedPrerequisitesText('en')}.` },
-  history: { ar: 'استحقاقها قبل بداية البيانات المسجلة: لا تتوفر فاتورة ولا تحصيل (غير معروف، وليس صفراً).', en: 'Due before the recorded data starts: no invoice or collection is available (unknown, not zero).' },
+  history: { ar: 'استحقاقها قبل بداية البيانات المسجلة: لا تتوفر فاتورة ولا تحصيل (غير معروف، وليس صفرا).', en: 'Due before the recorded data starts: no invoice or collection is available (unknown, not zero).' },
   cancelled: { ar: 'فاتورة ملغاة في المصدر.', en: 'An invoice cancelled in the source.' },
-  excluded: { ar: 'فاتورة مستبعدة بقاعدة؛ تبقى ظاهرة ولا تُحسب في الصافي.', en: 'An invoice excluded by a rule; it stays visible and is not counted in net invoiced.' }
+  excluded: { ar: 'فاتورة مستبعدة بقاعدة؛ تبقى ظاهرة ولا تحسب في الصافي.', en: 'An invoice excluded by a rule; it stays visible and is not counted in net billed.' }
 };
 // how the list of installments is cut (the page's main section)
 export const TIMELINE_SEGMENTS = [

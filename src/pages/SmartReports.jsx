@@ -1,3 +1,4 @@
+import { targetsForPeriod } from '../data/viewerTargets';
 import { SearchBox } from '../components/filters/FilterBar';
 import GlyphIcon from '../components/GlyphIcon';
 import AppIcon from '../components/AppIcon';
@@ -68,9 +69,9 @@ const noteOf = (n, ar) => (n && typeof n === 'object' ? (ar ? n.ar : n.en) || n.
 const SUGGESTIONS = [
   { ar: 'أنشئ تقرير الإيرادات لهذا الشهر', en: 'Create the revenue report for this month' },
   { ar: 'قارن أداء التحصيل بين الأمانات', en: 'Compare collection performance between Amanahs' },
-  { ar: 'حلّل المتأخرات حسب مصدر الإيراد', en: 'Analyse overdue balances by revenue source' }
+  { ar: 'حلل المتأخرات حسب مصدر الإيراد', en: 'Analyze overdue balances by revenue source' }
 ];
-const STEPS = { scope: ['أحدد النطاق والتصفية', 'Setting the scope and filters'], read: ['أقرأ بيانات الفواتير والتحصيل', 'Reading invoice and collection data'], compare: ['أحسب المقارنة بالفترة المكافئة', 'Computing the equivalent-period comparison'], build: ['أُعدّ الجداول والرسوم والنتائج', 'Preparing tables, charts and findings'], check: ['أراجع المطابقة المالية', 'Checking the financial reconciliation'] };
+const STEPS = { scope: ['أحدد النطاق والتصفية', 'Setting the scope and filters'], read: ['أقرأ بيانات الفواتير والتحصيل', 'Reading invoice and collection data'], compare: ['أحسب المقارنة بالفترة المكافئة', 'Computing the equivalent-period comparison'], build: ['أعد الجداول والرسوم والنتائج', 'Preparing tables, charts and findings'], check: ['أراجع المطابقة المالية', 'Checking the financial reconciliation'] };
 
 // The editor of a report's scope (opened by «تعديل» on the scope line): the SAME shared filter components as every page (FieldsForm / PeriodSelect / FilterField), with its own draft and an explicit Apply.
 // It changes nothing by itself: «تطبيق» hands { compare, scope } to applyFilters(), which builds the new report exactly as before.
@@ -91,7 +92,7 @@ function FilterPanel({ spec, today, ar, L, onApply, onCancel, access, beforeRequ
       <div className="ft-panel__foot">
         <button type="button" className="btn btn-primary btn-sm ft-btn" disabled={!dirty} onClick={() => onApply({ compare: d.comparison, scope: { from: d.period.from, to: d.period.to, amanah: d.amanah === '__multi' ? sc.amanah : d.amanah, muni: d.municipality, source: d.source, status: d.status, scopeType: sc.scopeType || 'all' } })}>{beforeRequest ? L('تطبيق النطاق', 'Apply scope') : L('تطبيق وتحديث التقرير', 'Apply and update the report')}</button>
         {onCancel && <button type="button" className="btn btn-ghost btn-sm ft-btn" onClick={onCancel}>{L('إلغاء', 'Cancel')}</button>}
-        <span className="muted" style={{ fontSize: 12 }}>{beforeRequest ? L('يُطبَّق على طلبك التالي، دون إنشاء تقرير الآن.', 'Applies to your next request; no report is generated now.') : L('التقارير الجديدة تستخدم هذا النطاق حتى تغيّره.', 'New reports keep using this scope until you change it.')}</span>
+        <span className="muted" style={{ fontSize: 12 }}>{beforeRequest ? L('يطبق على طلبك التالي، دون إنشاء تقرير الآن.', 'Applies to your next request; no report is generated now.') : L('التقارير الجديدة تستخدم هذا النطاق حتى تغيره.', 'New reports keep using this scope until you change it.')}</span>
       </div>
     </div>
   );
@@ -104,8 +105,8 @@ function InterpretationSummary({ msg, chips, L, editable, editing, onEdit, panel
   const changed = new Set(msg.changeKeys || []); const keyOf = { period: ['period'], amanah: ['amanah', 'muni'], source: ['source'], status: ['status', 'scopeType'], cmp: ['compare'] };
   const secs = msg.spec?.sections || sections || [];
   const sc0 = msg.spec?.scope; const inherited = (g) => !!sc0 && ((g === 'amanah' && (sc0.amanah !== 'all' || sc0.muni !== 'all')) || (g === 'source' && sc0.source !== 'all') || (g === 'status' && ((sc0.status || 'all') !== 'all' || (sc0.scopeType || 'all') !== 'all')));
-  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية لوحة المعلومات', 'from the dashboard filter')) : null);
-  const allMuni = L('كل البلديات', 'All municipalities'); const allMuni2 = L('كل البلديات ضمن صلاحيتك', 'All municipalities within your access'); const allStatus = L('كل الحالات', 'All statuses');
+  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية قمرة القيادة', 'from the executive dashboard filters')) : null);
+  const allMuni = L('جميع البلديات', 'All municipalities'); const allMuni2 = L('جميع البلديات ضمن صلاحيتك', 'All municipalities you can access'); const allStatus = L('جميع الحالات', 'All statuses');
   const parts = [
     ['period', by.period?.value],
     ['amanah', [by.amanah?.value, by.muni?.value && by.muni.value !== allMuni && by.muni.value !== allMuni2 ? by.muni.value : null].filter(Boolean).join(' · ')],
@@ -116,7 +117,7 @@ function InterpretationSummary({ msg, chips, L, editable, editing, onEdit, panel
   const rows = [
     { label: L('أساس القياس', 'Reporting basis'), value: by.basis?.value },
     ...(secs.length ? [{ label: L('أقسام التقرير', 'Report sections'), value: secs.map((k) => (SECTION_META[k] ? L(SECTION_META[k].ar, SECTION_META[k].en) : k)).join(L('، ', ', ')) }] : []),
-    { label: L('ملاحظة', 'Note'), value: pending ? L('هذا ما سأطبّقه إن أكّدت. عدّله إن لم يطابق ما قصدته.', 'This is what I will apply if you confirm. Edit it if it is not what you meant.') : L('هذا ما طُبّق على التقرير. وما لا أستطيع تطبيقه أسألك عنه قبل الإعداد.', 'This is what was applied to the report. Anything I cannot apply I ask about before generating.') }
+    { label: L('ملاحظة', 'Note'), value: pending ? L('هذا ما سأطبقه إن أكدت. عدله إن لم يطابق ما قصدته.', 'This is what I will apply if you confirm. Edit it if it is not what you meant.') : L('هذا ما طبق على التقرير. وما لا أستطيع تطبيقه أسألك عنه قبل الإعداد.', 'This is what was applied to the report. Anything I cannot apply I ask about before generating.') }
   ];
   return (
     <div className="sr-interp ft-interp" role="group" aria-label={L('نطاق التقرير', 'Report scope')}>
@@ -151,7 +152,7 @@ function FilePreview({ f, ar, L }) {
   );
 }
 function FileChip({ f, ar, L, open, onToggle, onRemove }) {
-  const state = f.reading ? L('جارٍ القراءة…', 'Reading…') : f.status === 'ready' ? L('جاهز', 'Ready') : f.status === 'partial' ? L('قُرئ جزئياً', 'Partly read') : f.kind === 'image' ? L('معاينة فقط', 'Preview only') : L('لم يُقرأ', 'Not read');
+  const state = f.reading ? L('جار القراءة…', 'Reading…') : f.status === 'ready' ? L('جاهز', 'Ready') : f.status === 'partial' ? L('قرئ جزئيا', 'Partly read') : f.kind === 'image' ? L('معاينة فقط', 'Preview only') : L('لم يقرأ', 'Not read');
   return (
     <div className={`sr-file sr-file--${f.reading ? 'busy' : f.status}`} role="listitem">
       <span className="sr-file__ico" aria-hidden="true">{f.kind === 'image' && f.preview ? <img src={f.preview} alt="" /> : ICON[f.kind] || '?'}</span>
@@ -349,9 +350,9 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       // bins + quartiles (never rows) for the histogram / box / 3-level tree companions of the chart picker; measured at the SAME cut-off as the snapshot (`atEnd`), otherwise the model refuses the payload. A failure only removes those companions.
       rev.data.distributions(ncScope, atEnd).catch(() => null)
     ]);
-    const inputs = { spec: sp, out, prev, compare: sp.compare, prevScope: prevSc, cash, bridge, targets: rev.targets, cases: rev.cases, meta: rev.meta, ncAnalysis, dist, access: coverageGeo(sp, token.access) }; // the model builder states the scope the report COVERS (request ∩ the user's access) in the report and its files
+    const inputs = { spec: sp, out, prev, compare: sp.compare, prevScope: prevSc, cash, bridge, targets: targetsForPeriod(rev.targets, sc), cases: rev.cases, meta: rev.meta, ncAnalysis, dist, access: coverageGeo(sp, token.access) }; // the model builder states the scope the report COVERS (request ∩ the user's access) in the report and its files
     const generatedAt = new Date(); // ONE moment for both language models: they hold the same figures
-    const warn = { ar: 'تعذّر تحقق إحدى علاقات المطابقة المالية لهذا الاختيار؛ راجع قسم اكتمال البيانات والمطابقة.', en: 'One financial reconciliation identity did not hold for this selection; see the completeness and reconciliation section.' };
+    const warn = { ar: 'تعذر تحقق إحدى علاقات المطابقة المالية لهذا الاختيار؛ راجع قسم اكتمال البيانات والمطابقة.', en: 'One financial reconciliation identity did not hold for this selection; see the completeness and reconciliation section.' };
     const build = (l) => { const m = buildReportModel({ ...inputs, lang: l, generatedAt }); if (!m.equationOk) m.sections.unshift({ key: 'warn', title: l === 'ar' ? 'تنبيه' : 'Warning', purpose: '', blocks: [{ type: 'callout', tone: 'warn', text: warn[l] }] }); return m; };
     await step('build');
     const model = { models: { ar: build('ar'), en: build('en') }, generatedAt: generatedAt.toISOString(), cutoff, access: token.access, av: token.av };
@@ -395,7 +396,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const stop = () => { if (!busy) return; if (busy.step === 'think') { busy.token.finish?.(); return; } busy.token.cancelled = true; if (busy.token.taskId) rev.cancelTask(busy.token.taskId); };
 
   /* ---------------- attached files: read, match with the system data, answer ---------------- */
-  const scopeTextOf = useCallback((sp) => { const sc = sp.scope; const am = sc.amanah === 'all' ? (access.all ? L('كل الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); return [fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en'), am, sc.source !== 'all' ? (ar ? sourceAr(sc.source) : sourceEn(sc.source)) : null].filter(Boolean).join(' · '); }, [L, ar, labelOfAmanah, viewer.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scopeTextOf = useCallback((sp) => { const sc = sp.scope; const am = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs and entities') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); return [fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en'), am, sc.source !== 'all' ? (ar ? sourceAr(sc.source) : sourceEn(sc.source)) : null].filter(Boolean).join(' · '); }, [L, ar, labelOfAmanah, viewer.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const buildAttModel = useCallback((data, { groupTerm = null, question = '' } = {}) => buildAttachmentModel({ atts: data.recs, refs: data.refs, resolved: data.resolved, snapshot: data.snapshot, scopeText: data.scopeText, lang, groupTerm, cutoff: today, question }), [lang, today]);
 
   const runAttach = useCallback(async (convId, msgId, recs, { groupTerm = null, question = '', sp }) => {
@@ -418,7 +419,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       patchConv(convId, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === msgId ? { ...m, status: 'done', title: model.title } : m)) }));
     } catch (e) {
       const stopped = token.cancelled || e.stopped;
-      if (!stopped) console.error('[smart-reports] the attachments could not be analysed:', e);
+      if (!stopped) console.error('[smart-reports] the attachments could not be analyzed:', e);
       patchMsg(convId, msgId, { status: stopped ? 'stopped' : 'error' });
     } finally { setBusy((b) => (b && b.msgId === msgId ? null : b)); }
   }, [rev, scopeTextOf, buildAttModel, patchConv, patchMsg, addRecord, lang, viewer, today]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -430,13 +431,13 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     setFiles((cur) => {
       const room = MAX_FILES - cur.length; const take = []; const notes = [];
       for (const f of incoming) {
-        if (cur.some((x) => x.name === f.name && x.size === f.size) || take.some((x) => x.name === f.name && x.size === f.size)) { notes.push(L(`«${f.name}» مُرفق بالفعل.`, `“${f.name}” is already attached.`)); continue; }
+        if (cur.some((x) => x.name === f.name && x.size === f.size) || take.some((x) => x.name === f.name && x.size === f.size)) { notes.push(L(`«${f.name}» مرفق بالفعل.`, `“${f.name}” is already attached.`)); continue; }
         if (take.length >= room) { notes.push(L(`الحد الأقصى ${MAX_FILES} ملفات في الرسالة الواحدة.`, `At most ${MAX_FILES} files per message.`)); break; }
         take.push(f);
       }
       if (notes.length) setFileNote([...new Set(notes)].join(' '));
       const placeholders = take.map((f) => ({ id: uid(), name: f.name, size: f.size, kind: 'unknown', status: 'unread', reading: true, note: null, _file: f }));
-      placeholders.forEach((p) => { readAttachment(p._file).then((rec) => setFiles((fs) => fs.map((x) => (x.id === p.id ? { ...rec, id: p.id, reading: false } : x)))).catch(() => setFiles((fs) => fs.map((x) => (x.id === p.id ? { ...x, reading: false, note: { ar: 'تعذّرت قراءة الملف.', en: 'The file could not be read.' } } : x)))); });
+      placeholders.forEach((p) => { readAttachment(p._file).then((rec) => setFiles((fs) => fs.map((x) => (x.id === p.id ? { ...rec, id: p.id, reading: false } : x)))).catch(() => setFiles((fs) => fs.map((x) => (x.id === p.id ? { ...x, reading: false, note: { ar: 'تعذرت قراءة الملف.', en: 'The file could not be read.' } } : x)))); });
       return [...cur, ...placeholders];
     });
   }, [L]);
@@ -458,7 +459,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     const q0 = (text || '').trim();
     const sendFiles = fresh || override ? [] : files.filter((f) => !f.reading);
     if ((!q0 && !sendFiles.length) || busy || (!fresh && !override && readingAny)) return;
-    const q = q0 || L('حلّل الملفات المرفقة مع بيانات النظام', 'Analyse the attached files together with the system data');
+    const q = q0 || L('حلل الملفات المرفقة مع بيانات النظام', 'Analyze the attached files together with the system data');
     let c = fresh ? null : conv; // a request that arrives through a link starts its own conversation
     if (!c) { c = { id: uid(), title: q.slice(0, 48), createdAt: Date.now(), updatedAt: Date.now(), spec: composeSpec, messages: [] }; }
     const lr = fresh ? null : latest;
@@ -488,12 +489,12 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       else if (chat.type === 'chart') {
         const r = applyView(lr.model, { chartKind: chat.kind }); const nm = CHART_NAME[chat.kind][ar ? 'ar' : 'en'];
         const why = skippedLine(r.skippedList, lang); // each chart that stayed as it was, with ITS reason (a reconciliation, a part-of-whole bar, a running total, a type the data cannot take)
-        if (r.changed) aMsg = { id: asId, role: 'assistant', kind: 'view', baseId: lr.rootId, view: mergeView(lr.view, { chartKind: chat.kind }), undo: cleanView(lr.view || NO_VIEW), note: `${L(`غيّرتُ ${r.changed === 1 ? 'الرسم' : `${r.changed} رسوم`} إلى ${nm}.`, `Changed ${r.changed === 1 ? 'the chart' : `${r.changed} charts`} to ${nm}.`)}${why ? ` ${why}` : ''}`, status: 'done' };
-        else aMsg = r.skippedList.length ? say(`لم أغيّر أي رسم إلى ${nm}. ${why} جرّب نوعاً آخر، أو افتح «تغيير الرسم» فوق الرسم لترى ما يناسب بياناته.`, `No chart was changed to ${nm}. ${why} Try another type, or open “Change chart” above the chart to see what its data supports.`) : say(`الرسم ${nm} بالفعل.`, `The chart is already a ${nm} chart.`);
+        if (r.changed) aMsg = { id: asId, role: 'assistant', kind: 'view', baseId: lr.rootId, view: mergeView(lr.view, { chartKind: chat.kind }), undo: cleanView(lr.view || NO_VIEW), note: `${L(`غيرت ${r.changed === 1 ? 'الرسم' : `${r.changed} رسوم`} إلى ${nm}.`, `Changed ${r.changed === 1 ? 'the chart' : `${r.changed} charts`} to ${nm}.`)}${why ? ` ${why}` : ''}`, status: 'done' };
+        else aMsg = r.skippedList.length ? say(`لم أغير أي رسم إلى ${nm}. ${why} جرب نوعا آخر، أو افتح «تغيير الرسم» فوق الرسم لترى ما يناسب بياناته.`, `No chart was changed to ${nm}. ${why} Try another type, or open “Change chart” above the chart to see what its data supports.`) : say(`الرسم ${nm} بالفعل.`, `The chart is already a ${nm} chart.`);
       } else if (chat.type === 'only') {
         const want = chat.only; const none = (want === 'tables' && !hasTables(lr.model)) || (want === 'charts' && !hasCharts(lr.model));
         if (none) aMsg = say(`لا ${want === 'tables' ? 'جداول' : 'رسوم'} في هذه النتيجة لأعرضها.`, `There are no ${want === 'tables' ? 'tables' : 'charts'} in this result to show.`);
-        else aMsg = { id: asId, role: 'assistant', kind: 'view', baseId: lr.rootId, view: mergeView(lr.view, { only: want === 'all' ? null : want }), note: want === 'all' ? L('أعدتُ عرض كل أقسام النتيجة.', 'Showing every part of the result again.') : L(`عرضتُ ${want === 'tables' ? 'الجداول' : want === 'charts' ? 'الرسوم' : 'المؤشرات'} فقط. اكتب «اعرض الكل» للعودة.`, `Showing the ${want === 'tables' ? 'tables' : want === 'charts' ? 'charts' : 'indicators'} only. Say “show everything” to go back.`), status: 'done' };
+        else aMsg = { id: asId, role: 'assistant', kind: 'view', baseId: lr.rootId, view: mergeView(lr.view, { only: want === 'all' ? null : want }), note: want === 'all' ? L('أعدت عرض كل أقسام النتيجة.', 'Showing every part of the result again.') : L(`عرضت ${want === 'tables' ? 'الجداول' : want === 'charts' ? 'الرسوم' : 'المؤشرات'} فقط. اكتب «اعرض الكل» للعودة.`, `Showing the ${want === 'tables' ? 'tables' : want === 'charts' ? 'charts' : 'indicators'} only. Say “show everything” to go back.`), status: 'done' };
       } else if (chat.type === 'export') {
         if (!viewer.canExport) aMsg = say(REOPEN_MSG.exportDenied.ar, REOPEN_MSG.exportDenied.en);
         else if (lr.model.empty) aMsg = say('النتيجة الحالية لا تحتوي بيانات لأضعها في ملف.', 'The current result holds no data to put in a file.');
@@ -501,7 +502,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       } else if (chat.type === 'summary') aMsg = { id: asId, role: 'assistant', kind: 'text', plain: summarize(lr.model), status: 'done' };
       else if (chat.type === 'regroup') {
         const data = attData.current[lr.rootId];
-        if (!data) aMsg = say('لإعادة التجميع أحتاج الملف نفسه، ولم يعد محتواه محفوظاً بعد إعادة فتح المحادثة. أرفقه من جديد.', 'To regroup I need the file itself, and its content is not kept after the conversation is reopened. Attach it again.');
+        if (!data) aMsg = say('لإعادة التجميع أحتاج الملف نفسه، ولم يعد محتواه محفوظا بعد إعادة فتح المحادثة. أرفقه من جديد.', 'To regroup I need the file itself, and its content is not kept after the conversation is reopened. Attach it again.');
         else {
           const model = buildAttModel(data, { groupTerm: chat.term, question: q }); attData.current[asId] = data;
           addRecord(makeRecord({ msgId: asId, convId: c.id, kind: 'attachments', requestId: userMsg.id, generatedAt: new Date().toISOString(), cutoff: today, lang: lang === 'ar' ? 'ar' : 'en', spec: c.spec || sharedSpec, org: viewer, models: { [lang === 'ar' ? 'ar' : 'en']: model }, access: viewerRef.current.geo, owner: uk, accessVersion: viewerRef.current.accessVersion }));
@@ -542,7 +543,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   // «تراجع»: the view that was open before this change comes back as a new view message (and the chip then offers the way forward again)
   const undoView = (m) => {
     if (!conv || busy || !m.undo) return;
-    const back = { id: uid(), role: 'assistant', kind: 'view', baseId: m.baseId, view: m.undo, note: m.undone ? { ar: 'أعدتُ التغيير الذي تراجعتَ عنه.', en: 'Re-applied the change you had undone.' } : { ar: 'تراجعتُ عن آخر تغيير؛ عاد العرض كما كان. الأرقام لم تتغيّر.', en: 'Undid the last change; the view is back as it was. The figures were never changed.' }, undo: cleanView(m.view), undone: !m.undone, chartId: m.chartId || null, status: 'done' };
+    const back = { id: uid(), role: 'assistant', kind: 'view', baseId: m.baseId, view: m.undo, note: m.undone ? { ar: 'أعدت التغيير الذي تراجعت عنه.', en: 'Re-applied the change you had undone.' } : { ar: 'تراجعت عن آخر تغيير؛ عاد العرض كما كان. الأرقام لم تتغير.', en: 'Undid the last change; the view is back as it was. The figures were never changed.' }, undo: cleanView(m.view), undone: !m.undone, chartId: m.chartId || null, status: 'done' };
     pendingChart.current = m.chartId ? { id: m.chartId, focus: false } : null;
     patchConv(conv.id, (c) => ({ ...c, updatedAt: Date.now(), messages: [...c.messages, back] }));
   };
@@ -581,7 +582,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     const root = conv?.messages.find((x) => x.id === rootId); if (!root?.spec || busy) return;
     const rolled = presetRange(root.spec.preset, today); const moved = rolled && (rolled.from !== root.spec.scope.from || rolled.to !== root.spec.scope.to);
     const sp = moved ? { ...JSON.parse(JSON.stringify(root.spec)), scope: { ...root.spec.scope, ...rolled } } : root.spec;
-    send(L('حدّث التقرير ببيانات اليوم', 'Refresh the report with current data'), { spec: sp, changes: moved ? [{ key: 'period', value: `${rolled.from} → ${rolled.to}` }] : [], refreshOf: rootId });
+    send(L('حدث التقرير ببيانات اليوم', 'Refresh the report with current data'), { spec: sp, changes: moved ? [{ key: 'period', value: `${rolled.from} → ${rolled.to}` }] : [], refreshOf: rootId });
   };
 
   const applyFilters = (patch, baseSpec = null) => {
@@ -593,7 +594,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     for (const k of ['amanah', 'muni', 'source', 'status', 'scopeType']) if (patch.scope && JSON.stringify(patch.scope[k]) !== undefined && JSON.stringify(patch.scope[k]) !== JSON.stringify(base.scope[k])) changes.push({ key: k, value: patch.scope[k] });
     if (patch.compare && patch.compare !== base.compare) changes.push({ key: 'compare', value: patch.compare });
     if (!changes.length) return;
-    send(L('طبّق التصفية: ', 'Apply filters: ') + changes.map((c) => describeChange(c, lang, { amanahLabel: labelOfAmanah, spec: next, access })).join('، '), { spec: next, changes });
+    send(L('طبق التصفية: ', 'Apply filters: ') + changes.map((c) => describeChange(c, lang, { amanahLabel: labelOfAmanah, spec: next, access })).join('، '), { spec: next, changes });
   };
 
   // download the file of a result: the SAME model and view the conversation shows
@@ -616,15 +617,15 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) send(input); } };
 
   /* ---------------- pieces ---------------- */
-  const sourceName = (k) => (k === 'all' ? L('كل المصادر', 'All sources') : ar ? sourceAr(k) : sourceEn(k));
+  const sourceName = (k) => (k === 'all' ? L('جميع المصادر', 'All sources') : ar ? sourceAr(k) : sourceEn(k));
   const specChips = useCallback((sp) => {
     const sc = sp.scope;
-    const amLabel = sc.amanah === 'all' ? (access.all ? L('كل الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); // «all» under a restricted access = everything the access allows (never a wider reading)
+    const amLabel = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs and entities') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); // «all» under a restricted access = everything the access allows (never a wider reading)
     const mu = (sc.muni || 'all') === 'all' ? allMunicipalitiesLabel(access, sc.amanah, ar ? 'ar' : 'en') : muniLabel(sc.muni, ar ? 'ar' : 'en'); // the reference name (or the explicit group), never an internal id
-    const st = { all: L('كل الحالات', 'All statuses'), collected: L('محصّلة', 'Collected'), open: L('قائمة', 'Open'), overdue: L('متأخرة', 'Overdue'), partial: L('جزئية', 'Partial'), not_due: L('لم تستحق', 'Not due'), cancelled: L('ملغاة', 'Cancelled'), excluded: L('مستبعدة', 'Excluded') }[sc.status || 'all'];
+    const st = { all: L('جميع الحالات', 'All statuses'), collected: L('محصلة', 'Collected'), open: L('قائمة', 'Open'), overdue: L('متأخرة', 'Overdue'), partial: L('جزئية', 'Partial'), not_due: L('لم تستحق', 'Not due'), cancelled: L('ملغاة', 'Cancelled'), excluded: L('مستبعدة', 'Excluded') }[sc.status || 'all'];
     const cmp = { none: null, prev_month: L('مقارنة بالشهر الماضي', 'vs last month'), prev_year: L('مقارنة بالعام الماضي', 'vs last year') }[sp.compare];
     return [
-      { k: 'period', label: L('الفترة', 'Period'), value: fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en') }, { k: 'amanah', label: L('الأمانة / الجهة', 'Amanah'), value: amLabel }, { k: 'muni', label: L('البلدية', 'Municipality'), value: mu },
+      { k: 'period', label: L('الفترة', 'Period'), value: fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en') }, { k: 'amanah', label: L('الأمانة / الجهة', 'Amanah / entity'), value: amLabel }, { k: 'muni', label: L('البلدية', 'Municipality'), value: mu },
       { k: 'source', label: L('المصدر', 'Source'), value: sourceName(sc.source) }, { k: 'status', label: L('الحالة', 'Status'), value: st },
       ...(sc.scopeType && sc.scopeType !== 'all' ? [{ k: 'st', label: L('النطاق', 'Scope'), value: sc.scopeType === 'internal' ? L('داخلي', 'Internal') : L('مركزي', 'Central') }] : []),
       { k: 'basis', label: L('الأساس', 'Basis'), value: L(`فواتير الفترة · التحصيل حتى ${fmtDateText(sc.to < today ? sc.to : today, 'ar')}`, `Period invoices · collections to ${fmtDateText(sc.to < today ? sc.to : today, 'en')}`) }, ...(cmp ? [{ k: 'cmp', label: L('المقارنة', 'Comparison'), value: cmp }] : [])
@@ -638,12 +639,12 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const followUps = useMemo(() => {
     if (!latest) return [];
     const out = [];
-    const chartChip = latest.view?.chartKind === 'line' ? { ar: 'غيّر الرسم إلى أعمدة', en: 'Change the chart to a bar chart' } : { ar: 'غيّر الرسم إلى خطي', en: 'Change the chart to a line chart' };
+    const chartChip = latest.view?.chartKind === 'line' ? { ar: 'غير الرسم إلى أعمدة', en: 'Change the chart to a bar chart' } : { ar: 'غير الرسم إلى خطي', en: 'Change the chart to a line chart' };
     if (latest.rootKind === 'attachments') {
       if (hasCharts(latest.model)) out.push(chartChip);
-      out.push({ ar: 'لخّص النتيجة', en: 'Summarise the result' });
+      out.push({ ar: 'لخص النتيجة', en: 'Summarize the result' });
       if (hasTables(latest.model)) out.push({ ar: 'اعرض الجداول فقط', en: 'Show the tables only' });
-      out.push({ ar: 'حوّله إلى عرض تقديمي', en: 'Turn it into a presentation' }, { ar: 'حوّله إلى Excel', en: 'Export it to Excel' });
+      out.push({ ar: 'حوله إلى عرض تقديمي', en: 'Turn it into a presentation' }, { ar: 'حوله إلى Excel', en: 'Export it to Excel' });
     } else {
       const root = conv?.messages.find((x) => x.id === latest.rootId); // a report: suggestions come from what it contains
       out.push(...suggestionsFor(latest.model, root?.spec));
@@ -660,11 +661,11 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     return Object.values(recsRef.current).filter((r) => r.convId === conv.id && canView(r.coverage, viewer)).sort((a, b) => String(b.generatedAt).localeCompare(String(a.generatedAt))).map((r) => {
       const view = viewOf(r.msgId); const mk = (l) => { if (!r.models[l]) return null; const m = applyView(modelOfRecord(r, l), view).model; if (r.spec) Object.defineProperty(m, '_inputs', { value: { spec: r.spec }, enumerable: false }); return m; }; // `_inputs.spec` only keeps the file name's period (the exporters read it); the language models are the saved ones
       const models = { ar: mk('ar'), en: mk('en') }; const one = r.kind === 'attachments';
-      const langReason = one ? L('هذا تحليل لملفاتك المرفقة؛ الملفات لا تُحفظ، فلا يمكن إعادة كتابته بلغة أخرى. أرفق الملفات من جديد للحصول على اللغة الأخرى.', 'This is an analysis of your attached files; the files are never stored, so it cannot be rewritten in the other language. Attach the files again to get the other language.')
-        : r.prune?.language ? L('حُذفت نسخة اللغة الأخرى من هذا الإصدار لتوفير مساحة التخزين في هذا المتصفح، فلا يمكن التحويل.', 'The other-language copy of this version was removed to save storage space in this browser, so the language cannot be switched.') : null;
-      const meta = metaOf(r); const noExport = !viewer.canExport ? L(REOPEN_MSG.exportDenied.ar, REOPEN_MSG.exportDenied.en) : null; const blocked = noExport || r.prune?.detail ? noExport || L('حُذفت تفاصيل هذا الإصدار (الجداول والرسوم) لتوفير مساحة التخزين؛ لا يمكن تصديره. افتح إصداراً أحدث أو حدّث التقرير.', 'The details of this version (tables and charts) were removed to save storage space; it cannot be exported. Open a newer version or refresh the report.') : null;
+      const langReason = one ? L('هذا تحليل لملفاتك المرفقة؛ الملفات لا تحفظ، فلا يمكن إعادة كتابته بلغة أخرى. أرفق الملفات من جديد للحصول على اللغة الأخرى.', 'This is an analysis of your attached files; the files are never stored, so it cannot be rewritten in the other language. Attach the files again to get the other language.')
+        : r.prune?.language ? L('حذفت نسخة اللغة الأخرى من هذا الإصدار لتوفير مساحة التخزين في هذا المتصفح، فلا يمكن التحويل.', 'The other-language copy of this version was removed to save storage space in this browser, so the language cannot be switched.') : null;
+      const meta = metaOf(r); const noExport = !viewer.canExport ? L(REOPEN_MSG.exportDenied.ar, REOPEN_MSG.exportDenied.en) : null; const blocked = noExport || r.prune?.detail ? noExport || L('حذفت تفاصيل هذا الإصدار (الجداول والرسوم) لتوفير مساحة التخزين؛ لا يمكن تصديره. افتح إصدارا أحدث أو حدث التقرير.', 'The details of this version (tables and charts) were removed to save storage space; it cannot be exported. Open a newer version or refresh the report.') : null;
       const title = (models.ar || models.en)?.title || '';
-      const scopeNote = (models.ar || models.en)?.access ? L(`نطاق الصلاحية الذي أُعدّ ضمنه التقرير: ${(models.ar || models.en).access.summary.ar}`, `Access scope this report was prepared within: ${(models.ar || models.en).access.summary.en}`) : null; // the file names the authorized scope it holds
+      const scopeNote = (models.ar || models.en)?.access ? L(`نطاق الصلاحية الذي أعد ضمنه التقرير: ${(models.ar || models.en).access.summary.ar}`, `Access scope this report was prepared within: ${(models.ar || models.en).access.summary.en}`) : null; // the file names the authorized scope it holds
       return { id: r.msgId, label: one ? title : `v${r.version} — ${title} — ${when(r.generatedAt)}`, meta: one ? { ...meta, version: null } : meta, models, langReason, exportable: !blocked && !((models.ar || models.en)?.empty), blocked, scopeNote };
     });
   }, [conv, tick, viewer, ar, viewer.canExport]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -689,7 +690,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     <div className={`sr-page${empty ? ' is-empty' : ' has-messages'}${drag ? ' is-drag' : ''}`} dir={ar ? 'rtl' : 'ltr'} onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDrag(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false); }} onDrop={onDrop}>
       <AssistantActivity busy={busy} stages={activityStages} title={L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')} L={L} onStop={stop}/>
       <div className="sr-top">
-        {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')}</h1><p className="sr-top__sub">{L('اسأل عن الفواتير والتحصيل، حلّل البيانات، أو أنشئ تقريرًا ضمن صلاحياتك.', 'Ask about invoices and collection, analyse data, or create a report within your access.')}</p></div>}
+        {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')}</h1><p className="sr-top__sub">{L('اسأل عن الفواتير والتحصيل، حلل البيانات، أو أنشئ تقريرا ضمن صلاحياتك.', 'Ask about invoices and collection, analyze data, or create a report within your access.')}</p></div>}
         <div className="sr-top__actions">
           <button type="button" className="btn btn-sm btn-primary" onClick={newConv} disabled={!!busy}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button>
           <button type="button" ref={histBtnRef} className="btn btn-sm" aria-haspopup="dialog" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>{L('سجل المحادثات', 'Conversation history')}{convs.length > 0 && <span className="sr-top__count" aria-label={L(`${convs.length} محادثة`, `${convs.length} conversations`)}>{convs.length}</span>}</button>
@@ -719,7 +720,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
                   <div key={c.id} className={`sr-history__item ${c.id === activeId ? 'is-active' : ''}${locked ? ' is-locked' : ''}`} aria-current={c.id === activeId ? 'true' : undefined}>
                     {confirmDel === c.id ? (
                       <div className="sr-history__confirm" role="alertdialog" aria-label={L('تأكيد حذف المحادثة', 'Confirm deleting the conversation')}>
-                        <span>{L('حذف هذه المحادثة وكل إصدارات تقاريرها المحفوظة نهائياً؟', 'Delete this conversation and all its saved report versions permanently?')}</span>
+                        <span>{L('حذف هذه المحادثة وكل إصدارات تقاريرها المحفوظة نهائيا؟', 'Delete this conversation and all its saved report versions permanently?')}</span>
                         <button type="button" className="btn btn-sm btn-danger" onClick={() => removeConv(c.id)}>{L('حذف', 'Delete')}</button>
                         <button type="button" className="btn btn-sm btn-ghost" autoFocus onClick={() => setConfirmDel(null)}>{L('إلغاء', 'Cancel')}</button>
                       </div>
@@ -737,16 +738,16 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           </aside></div>);
       })()}
 
-      {spec && scopeDiffers && <div className="sr-note" role="note">{L('لهذه المحادثة نطاقها الخاص، وهو يختلف عن تصفية لوحة المعلومات الحالية؛ لن يتغير نطاقها تلقائياً.', 'This conversation keeps its own scope, which differs from the current dashboard filters; it never changes automatically.')} <button type="button" className="sr-link" onClick={() => applyFilters({ scope: sharedSpec.scope })}>{L('مزامنة نطاق المحادثة مع لوحة المعلومات', 'Sync the conversation scope with the dashboard')}</button></div>}
+      {spec && scopeDiffers && <div className="sr-note" role="note">{L('لهذه المحادثة نطاقها الخاص، وهو يختلف عن تصفية قمرة القيادة الحالية؛ لن يتغير نطاقها تلقائيا.', 'This conversation keeps its own scope, which differs from the current dashboard filters; it never changes automatically.')} <button type="button" className="sr-link" onClick={() => applyFilters({ scope: sharedSpec.scope })}>{L('مزامنة نطاق المحادثة مع قمرة القيادة', 'Sync the conversation scope with the dashboard')}</button></div>}
 
 
-      {!restricted && saveFail && <div className="sr-warn" role="alert">{L('تعذّر حفظ تقارير هذه المحادثة في هذا المتصفح (مساحة التخزين ممتلئة أو غير متاحة). تبقى معروضة حتى تغلق الصفحة ولن تكون في السجل بعد إعادة التحميل. احذف محادثات قديمة من السجل ثم حدّث التقرير.', 'The reports of this conversation could not be saved in this browser (storage is full or unavailable). They stay on screen until you close the page and will not be in the history after a reload. Delete old conversations from the history, then refresh the report.')}</div>}
-      {!restricted && prunedNow.length > 0 && <div className="sr-note" role="note">{L('لتوفير مساحة التخزين في هذا المتصفح حُذف جزء من الإصدارات القديمة: ', 'To save storage space in this browser, part of the older versions was removed: ')}{prunedNow.map((r) => `v${r.version} (${r.prune.detail ? L('الجداول والرسوم', 'tables and charts') : L('نسخة اللغة الأخرى', 'the other language')})`).join(L('، ', ', '))}. {L('الإصدار الأحدث كامل.', 'The newest version is complete.')}</div>}
+      {!restricted && saveFail && <div className="sr-warn" role="alert">{L('تعذر حفظ تقارير هذه المحادثة في هذا المتصفح (مساحة التخزين ممتلئة أو غير متاحة). تبقى معروضة حتى تغلق الصفحة ولن تكون في السجل بعد إعادة التحميل. احذف محادثات قديمة من السجل ثم حدث التقرير.', 'The reports of this conversation could not be saved in this browser (storage is full or unavailable). They stay on screen until you close the page and will not be in the history after a reload. Delete old conversations from the history, then refresh the report.')}</div>}
+      {!restricted && prunedNow.length > 0 && <div className="sr-note" role="note">{L('لتوفير مساحة التخزين في هذا المتصفح حذف جزء من الإصدارات القديمة: ', 'To save storage space in this browser, part of the older versions was removed: ')}{prunedNow.map((r) => `v${r.version} (${r.prune.detail ? L('الجداول والرسوم', 'tables and charts') : L('نسخة اللغة الأخرى', 'the other language')})`).join(L('، ', ', '))}. {L('الإصدار الأحدث كامل.', 'The newest version is complete.')}</div>}
       {!restricted && versions.length > 0 && (
         <nav className="sr-vers" aria-label={L('إصدارات التقرير', 'Report versions')}>
           <span className="sr-vers__lbl">{L('الإصدارات:', 'Versions:')}</span>
           {versions.map((r) => { const on = latest?.rootId === r.msgId; return (
-            <button key={r.msgId} type="button" className={`sr-vers__btn${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!!busy && !on} onClick={() => pickVersion(r.msgId)} title={`${L('الإصدار', 'Version')} ${r.version} · ${L('أُنشئ', 'generated')} ${when(r.generatedAt)} · ${L('بيانات حتى', 'data to')} ${r.cutoff}${r.prune ? ` · ${L('حُذف جزء منه لتوفير المساحة', 'part removed to save space')}` : ''}`}>
+            <button key={r.msgId} type="button" className={`sr-vers__btn${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!!busy && !on} onClick={() => pickVersion(r.msgId)} title={`${L('الإصدار', 'Version')} ${r.version} · ${L('أنشئ', 'generated')} ${when(r.generatedAt)} · ${L('بيانات حتى', 'data to')} ${r.cutoff}${r.prune ? ` · ${L('حذف جزء منه لتوفير المساحة', 'part removed to save space')}` : ''}`}>
               <b>v{r.version}</b><small dir="ltr">{when(r.generatedAt).slice(5)}</small><small>{L('حتى', 'to')} <bdi dir="ltr">{r.cutoff.slice(5)}</bdi></small>{r.prune ? <i aria-hidden="true"><GlyphIcon glyph="⚠" /></i> : null}
             </button>); })}
         </nav>)}
@@ -755,7 +756,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
         {restricted && (
           <div className="sr-restricted" role="alert">
             <h2><AppIcon name="lock" size={16} /> {L(REOPEN_MSG.scope.ar.split('،')[0], REOPEN_MSG.scope.en.split(',')[0])}</h2>
-            <p>{L(REOPEN_MSG.scope.ar.split('، ').slice(1).join('، '), REOPEN_MSG.scope.en.split(', ').slice(1).join(', ').replace(/^./, (c) => c.toUpperCase()))} {L('بدّل إلى جهة تشمل ذلك النطاق، أو أعد الإنشاء ضمن صلاحياتك، أو احذف المحادثة من السجل.', 'Switch to an organisation that covers that scope, regenerate within your access, or delete the conversation from the history.')}</p>
+            <p>{L(REOPEN_MSG.scope.ar.split('، ').slice(1).join('، '), REOPEN_MSG.scope.en.split(', ').slice(1).join(', ').replace(/^./, (c) => c.toUpperCase()))} {L('بدل إلى جهة تشمل ذلك النطاق، أو أعد الإنشاء ضمن صلاحياتك، أو احذف المحادثة من السجل.', 'Switch to an organisation that covers that scope, regenerate within your access, or delete the conversation from the history.')}</p>
             <div><button type="button" className="btn btn-sm btn-primary" disabled={!!busy || !canRegenerate(conv)} onClick={() => regenerateWithin(conv)}><GlyphIcon glyph="↻" /> {L('إعادة الإنشاء ضمن صلاحياتي الحالية', 'Regenerate within my current access')}</button> <button type="button" className="btn btn-sm" onClick={newConv}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button> <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmDel(conv.id) || setShowHistory(true)}>{L('حذف هذه المحادثة', 'Delete this conversation')}</button></div>
           </div>
         )}
@@ -780,50 +781,50 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
               <div className="sr-avatar" aria-hidden="true"><AppIcon name="assistant" size={20} /></div>
               <div className="sr-ai">
                 {m.kind === 'clarify' && <div className="sr-bubble sr-bubble--ai"><b><Typewriter text={m.question[ar ? 'ar' : 'en']} animate={fresh} onTick={tick} /></b><div className="sr-suggest sr-suggest--inline">{(m.options || []).map((o) => <button key={o.text} type="button" className="sr-suggest__btn" disabled={!!busy} onClick={() => send(o.text)}>{o.label[ar ? 'ar' : 'en']}</button>)}</div></div>}
-                {m.kind === 'unsupported' && <div className="sr-bubble sr-bubble--ai"><b><Typewriter text={m.question ? m.question[ar ? 'ar' : 'en'] : L('لم أفهم الطلب. جرّب مثلاً:', 'I did not understand the request. Try for example:')} animate={fresh} onTick={tick} /></b>{m.searchHref && <p><Link className="action-link" to={m.searchHref}>{L('فتح بحث الفواتير غير المحصّلة', 'Open uncollected invoice search')}</Link></p>}<div className="sr-suggest sr-suggest--inline">{SUGGESTIONS.slice(0, 3).map((x) => <button key={x.ar} type="button" className="sr-suggest__btn" disabled={!!busy} onClick={() => send(x[ar ? 'ar' : 'en'])}>{x[ar ? 'ar' : 'en']}</button>)}</div></div>}
+                {m.kind === 'unsupported' && <div className="sr-bubble sr-bubble--ai"><b><Typewriter text={m.question ? m.question[ar ? 'ar' : 'en'] : L('لم أفهم الطلب. جرب مثلا:', 'I did not understand the request. Try for example:')} animate={fresh} onTick={tick} /></b>{m.searchHref && <p><Link className="action-link" to={m.searchHref}>{L('فتح بحث الفواتير غير المحصلة', 'Open uncollected invoice search')}</Link></p>}<div className="sr-suggest sr-suggest--inline">{SUGGESTIONS.slice(0, 3).map((x) => <button key={x.ar} type="button" className="sr-suggest__btn" disabled={!!busy} onClick={() => send(x[ar ? 'ar' : 'en'])}>{x[ar ? 'ar' : 'en']}</button>)}</div></div>}
                 {m.kind === 'text' && <div className="sr-bubble sr-bubble--ai" style={{ whiteSpace: 'pre-line' }}><Typewriter text={m.plain} animate={fresh} onTick={tick} /></div>}
                 {m.kind === 'confirm' && (
                   <div className="sr-bubble sr-bubble--ai" role="group" aria-label={L('تأكيد فهم الطلب', 'Confirm how the request was read')}>
-                    <b>{L('قبل أن أُعدّ التقرير: هل هذا ما قصدته؟', 'Before I build the report: is this what you meant?')}</b>
+                    <b>{L('قبل أن أعد التقرير: هل هذا ما قصدته؟', 'Before I build the report: is this what you meant?')}</b>
                     <div className="muted" style={{ fontSize: 13 }}>{L('يستدعي التأكيد: ', 'Needs confirmation: ')}{m.confirm.map((c) => (ar ? c.ar : c.en)).join(L('؛ ', '; '))}.</div>
                     <InterpretationSummary pending sections={m.pending.spec.sections} msg={{ changeKeys: m.pending.changeKeys, firstReport: m.pending.firstReport }} chips={specChips(m.pending.spec)} L={L} editable={m.status === 'pending' && !busy} editing={m.status === 'pending' && editPendingId === m.id} onEdit={() => setEditPendingId((v) => (v === m.id ? null : m.id))} panel={<FilterPanel key={`${m.id}${JSON.stringify(m.pending.spec.scope)}`} spec={m.pending.spec} today={today} ar={ar} L={L} onCancel={() => setEditPendingId(null)} access={access} onApply={(p) => { setEditPendingId(null); applyFilters(p, m.pending.spec); }} />} />
                     {m.status === 'pending' && <div className="sr-suggest sr-suggest--inline"><button type="button" className="btn btn-sm btn-primary" disabled={!!busy} onClick={() => confirmPending(m)}>{L('تأكيد وإعداد التقرير', 'Confirm and build the report')}</button><button type="button" className="btn btn-sm btn-ghost" onClick={() => cancelPending(m)}>{L('إلغاء', 'Cancel')}</button></div>}
-                    {m.status === 'cancelled' && <div className="muted">{L('أُلغي الطلب ولم يُعدّ تقرير.', 'Cancelled — no report was built.')}</div>}
-                    {m.status === 'superseded' && <div className="muted">{L('حلّ محلّه طلب أحدث.', 'Replaced by a newer request.')}</div>}
+                    {m.status === 'cancelled' && <div className="muted">{L('ألغي الطلب ولم يعد تقرير.', 'Cancelled — no report was built.')}</div>}
+                    {m.status === 'superseded' && <div className="muted">{L('حل محله طلب أحدث.', 'Replaced by a newer request.')}</div>}
                   </div>
                 )}
                 {m.kind === 'view' && <div className="sr-bubble sr-bubble--ai"><Typewriter text={noteOf(m.note, ar)} animate={fresh} onTick={tick} />{m.undo && isLast && <div className="sr-undo"><button type="button" className="btn btn-sm btn-ghost" disabled={!!busy} onClick={() => undoView(m)}>{m.undone ? `↷ ${L('إعادة التطبيق', 'Redo')}` : `↶ ${L('تراجع', 'Undo')}`}</button></div>}</div>}
                 {m.kind === 'export' && (
                   <div className="sr-bubble sr-bubble--ai sr-filecard" role="group" aria-label={L('ملف النتيجة', 'The result file')}>
-                    {m.status === 'working' && <div className="sr-progress" role="status"><TypingDots label={L('أُجهّز الملف', 'Preparing the file')} /> {L('أُجهّز الملف…', 'Preparing the file…')}</div>}
+                    {m.status === 'working' && <div className="sr-progress" role="status"><TypingDots label={L('أجهز الملف', 'Preparing the file')} /> {L('أجهز الملف…', 'Preparing the file…')}</div>}
                     {m.status === 'done' && res && <>
-                      <div><b>{m.format === 'pdf' ? L('جاهز للطباعة / الحفظ PDF', 'Ready to print / save as PDF') : L('أنشأتُ الملف ونزّلته', 'The file was created and downloaded')}</b></div>
+                      <div><b>{m.format === 'pdf' ? L('جاهز للطباعة / الحفظ PDF', 'Ready to print / save as PDF') : L('أنشأت الملف ونزلته', 'The file was created and downloaded')}</b></div>
                       <div className="sr-filecard__row"><span className="sr-file__ico" aria-hidden="true">{m.format.toUpperCase()}</span><bdi>{m.fileName || reportFileName(res.model, m.format)}</bdi>
                         <button type="button" className="btn btn-sm" disabled={!!exporting} onClick={() => doExport(m.format, res.model)}>{L('تنزيل مرة أخرى', 'Download again')}</button></div>
-                      <div className="muted" style={{ fontSize: 12 }}>{m.format === 'pdf' ? L('فُتح مربع الطباعة: اختر «حفظ بصيغة PDF». ', 'The print dialog opened: choose “Save as PDF”. ') : ''}{L('يحتوي الملف النتيجة المعروضة الآن كما هي (بما فيها نوع الرسم والأجزاء المعروضة).', 'The file holds the result exactly as it is shown now (including the chart type and the parts shown).')}</div>
+                      <div className="muted" style={{ fontSize: 12 }}>{m.format === 'pdf' ? L('فتح مربع الطباعة: اختر «حفظ بصيغة PDF». ', 'The print dialog opened: choose “Save as PDF”. ') : ''}{L('يحتوي الملف النتيجة المعروضة الآن كما هي (بما فيها نوع الرسم والأجزاء المعروضة).', 'The file holds the result exactly as it is shown now (including the chart type and the parts shown).')}</div>
                     </>}
-                    {m.status === 'error' && <div className="sr-warn" role="alert">{L('تعذّر إنشاء الملف.', 'The file could not be created.')} {res && <button type="button" className="btn btn-sm" disabled={!!exporting} onClick={() => { patchMsg(conv.id, m.id, { status: 'working' }); runExport(conv.id, m.id, m.format, res.model); }}>{L('إعادة المحاولة', 'Retry')}</button>}</div>}
-                    {!res && m.status !== 'working' && m.status !== 'error' && <div className="muted">{L('النتيجة التي بُني منها هذا الملف لم تعد محملة؛ اطلب التقرير من جديد.', 'The result this file was built from is no longer loaded; ask for the report again.')}</div>}
+                    {m.status === 'error' && <div className="sr-warn" role="alert">{L('تعذر إنشاء الملف.', 'The file could not be created.')} {res && <button type="button" className="btn btn-sm" disabled={!!exporting} onClick={() => { patchMsg(conv.id, m.id, { status: 'working' }); runExport(conv.id, m.id, m.format, res.model); }}>{L('إعادة المحاولة', 'Retry')}</button>}</div>}
+                    {!res && m.status !== 'working' && m.status !== 'error' && <div className="muted">{L('النتيجة التي بني منها هذا الملف لم تعد محملة؛ اطلب التقرير من جديد.', 'The result this file was built from is no longer loaded; ask for the report again.')}</div>}
                   </div>
                 )}
                 {m.kind === 'attachments' && (
                   <div className="sr-bubble sr-bubble--ai">
-                    {m.regroup ? <b>{L('أعدتُ تجميع النتيجة:', 'Regrouped the result:')}</b> : <b>{L('حلّلتُ المرفقات مع بيانات النظام:', 'Analysed the attachments together with the system data:')}</b>}
+                    {m.regroup ? <b>{L('أعدت تجميع النتيجة:', 'Regrouped the result:')}</b> : <b>{L('حللت المرفقات مع بيانات النظام:', 'Analyzed the attachments together with the system data:')}</b>}
                     {shown?.summaryText && <div style={{ lineHeight: 1.9 }}><Typewriter text={shown.summaryText} animate={fresh} onTick={tick} /></div>}
                     {isBusy && <AgentSteps order={ATT_ORDER} current={busy.step} textOf={stepText} L={L} onStop={stop} />}
-                    {m.status === 'stopped' && <div className="sr-warn">{L('أُوقف التحليل. أرفق الملفات من جديد للمحاولة.', 'The analysis was stopped. Attach the files again to retry.')}</div>}
-                    {(m.status === 'error' || (m.status === 'working' && !isBusy && !model)) && <div className="sr-warn" role="alert">{L('تعذّر تحليل المرفقات أو انقطع قبل اكتماله. أرفق الملفات من جديد.', 'The attachments could not be analysed, or the analysis was interrupted. Attach the files again.')}</div>}
+                    {m.status === 'stopped' && <div className="sr-warn">{L('أوقف التحليل. أرفق الملفات من جديد للمحاولة.', 'The analysis was stopped. Attach the files again to retry.')}</div>}
+                    {(m.status === 'error' || (m.status === 'working' && !isBusy && !model)) && <div className="sr-warn" role="alert">{L('تعذر تحليل المرفقات أو انقطع قبل اكتماله. أرفق الملفات من جديد.', 'The attachments could not be analyzed, or the analysis was interrupted. Attach the files again.')}</div>}
                   </div>
                 )}
                 {(m.kind === 'report' || m.kind === 'question') && m.kind !== 'attachments' && (
                   <div className="sr-bubble sr-bubble--ai">
-                    {m.kind === 'question' ? L('الإجابة:', 'Answer:') : m.refreshOf ? L('أعددتُ إصداراً جديداً بالبيانات الحالية؛ الإصدار السابق محفوظ كما كان.', 'Built a new version with the current data; the previous version is kept as it was.') : (m.changes?.length > 0 ? L('فهمتُ الطلب:', 'Understood:') : L('التقرير بالنطاق الحالي.', 'Report for the current scope.'))}
+                    {m.kind === 'question' ? L('الإجابة:', 'Answer:') : m.refreshOf ? L('أعددت إصدارا جديدا بالبيانات الحالية؛ الإصدار السابق محفوظ كما كان.', 'Built a new version with the current data; the previous version is kept as it was.') : (m.changes?.length > 0 ? L('فهمت الطلب:', 'Understood:') : L('التقرير بالنطاق الحالي.', 'Report for the current scope.'))}
                     {m.changes?.length > 0 && <div className="sr-changes">{m.changes.map((c, i) => <span key={i} className="sr-chip sr-chip--changed">{c}</span>)}</div>}
                     {m.accessNote && <div className="muted" style={{ fontSize: 12 }} role="note">{noteOf(m.accessNote, ar)}</div>}
                     {m.spec && <InterpretationSummary msg={m} chips={specChips(m.spec)} L={L} editable={isLast && !busy} editing={isLast && editOpen} onEdit={() => setEditOpen((v) => !v)} panel={<FilterPanel key={JSON.stringify(m.spec.scope) + m.spec.compare} spec={m.spec} today={today} ar={ar} L={L} onCancel={() => setEditOpen(false)} access={access} onApply={(p) => { setEditOpen(false); applyFilters(p); }} />} />}
                     {isBusy && <AgentSteps order={SYS_ORDER} current={busy.step} textOf={stepText} L={L} onStop={stop} />}
-                    {m.status === 'stopped' && <div className="sr-warn">{L('أُوقف الإعداد.', 'Generation was stopped.')} <button type="button" className="btn btn-sm" onClick={() => retry(m)}>{L('إعادة المحاولة', 'Retry')}</button></div>}
-                    {m.status === 'error' && <div className="sr-warn" role="alert">{L('تعذّر إعداد التقرير. تحقق من اتصال خدمة البيانات ثم أعد المحاولة.', 'The report could not be prepared. Check the data service and try again.')} <button type="button" className="btn btn-sm" onClick={() => retry(m)}>{L('إعادة المحاولة', 'Retry')}</button></div>}
+                    {m.status === 'stopped' && <div className="sr-warn">{L('أوقف الإعداد.', 'Generation was stopped.')} <button type="button" className="btn btn-sm" onClick={() => retry(m)}>{L('إعادة المحاولة', 'Retry')}</button></div>}
+                    {m.status === 'error' && <div className="sr-warn" role="alert">{L('تعذر إعداد التقرير. تحقق من اتصال خدمة البيانات ثم أعد المحاولة.', 'The report could not be prepared. Check the data service and try again.')} <button type="button" className="btn btn-sm" onClick={() => retry(m)}>{L('إعادة المحاولة', 'Retry')}</button></div>}
                   </div>
                 )}
                 {showCard && (
@@ -836,15 +837,15 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
                     </div>
                     {isLast && curRec && !(collapsed[m.id] ?? !isLast) && (
                       <div className={`sr-saved${saveFail ? ' is-unsaved' : ''}`} role="status">
-                        <span><span className="sr-generated-note">{L('مولّد آليًا بالقواعد · راجع النتائج قبل اتخاذ القرار', 'Rule-generated · Review results before making decisions')}</span><b>{saveFail ? L('تقرير غير محفوظ', 'Report not saved') : curRec.kind === 'report' ? L('تقرير محفوظ', 'Saved report') : L('تحليل محفوظ', 'Saved analysis')}</b> · {L('أُنشئ', 'Generated')} <bdi dir="ltr">{when(curRec.generatedAt)}</bdi> <small>({L(RIYADH_NOTE[0], RIYADH_NOTE[1])})</small> · {L('بيانات حتى', 'Data to')} <bdi dir="ltr">{curRec.cutoff}</bdi>{curRec.kind === 'report' && <> · {L('الإصدار', 'Version')} {curRec.version}</>}</span>
-                        {curRec.kind === 'report' && <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => refreshReport(curRec.msgId)} title={L('يبني إصداراً جديداً ببيانات اليوم ولا يستبدل هذا الإصدار', 'Builds a new version with today’s data; this version is not replaced')}><GlyphIcon glyph="↻" /> {L('تحديث التقرير', 'Refresh report')}</button>}
-                        <small className="sr-saved__note">{curRec.kind === 'report' ? L('الأرقام كما حُفظت وقت الإنشاء؛ التحديث ينشئ إصداراً جديداً ولا يستبدل هذا.', 'The figures are as they were when generated; refreshing builds a new version and never replaces this one.') : L('الملفات المرفقة لا تُحفظ؛ يُحفظ التحليل فقط.', 'The attached files are not stored; only the analysis is.')}</small>
+                        <span><span className="sr-generated-note">{L('مولد آليا بالقواعد · راجع النتائج قبل اتخاذ القرار', 'Rule-generated · Review results before making decisions')}</span><b>{saveFail ? L('تقرير غير محفوظ', 'Report not saved') : curRec.kind === 'report' ? L('تقرير محفوظ', 'Saved report') : L('تحليل محفوظ', 'Saved analysis')}</b> · {L('أنشئ', 'Generated')} <bdi dir="ltr">{when(curRec.generatedAt)}</bdi> <small>({L(RIYADH_NOTE[0], RIYADH_NOTE[1])})</small> · {L('بيانات حتى', 'Data to')} <bdi dir="ltr">{curRec.cutoff}</bdi>{curRec.kind === 'report' && <> · {L('الإصدار', 'Version')} {curRec.version}</>}</span>
+                        {curRec.kind === 'report' && <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => refreshReport(curRec.msgId)} title={L('يبني إصدارا جديدا ببيانات اليوم ولا يستبدل هذا الإصدار', 'Builds a new version with today’s data; this version is not replaced')}><GlyphIcon glyph="↻" /> {L('تحديث التقرير', 'Refresh report')}</button>}
+                        <small className="sr-saved__note">{curRec.kind === 'report' ? L('الأرقام كما حفظت وقت الإنشاء؛ التحديث ينشئ إصدارا جديدا ولا يستبدل هذا.', 'The figures are as they were when generated; refreshing builds a new version and never replaces this one.') : L('الملفات المرفقة لا تحفظ؛ يحفظ التحليل فقط.', 'The attached files are not stored; only the analysis is.')}</small>
                       </div>)}
-                    {!(collapsed[m.id] ?? !isLast) && (shown.empty ? <div className="rv-empty">{isFileResult ? L('لم يمكن قراءة أي ملف من المرفقات؛ راجع الملاحظات أعلاه.', 'None of the attached files could be read; see the notes above.') : L('لا فواتير في هذا الاختيار؛ البيانات غير متاحة وليست صفراً. وسّع الفترة أو التصفية.', 'No invoices in this selection; the data is unavailable, not zero. Widen the period or filters.')}</div> : <ReportView model={shown} base={isLast && !busy ? res.base : null} view={res.view} onChartView={isLast && !busy ? commitChartView : null} />)}
+                    {!(collapsed[m.id] ?? !isLast) && (shown.empty ? <div className="rv-empty">{isFileResult ? L('لم يمكن قراءة أي ملف من المرفقات؛ راجع الملاحظات أعلاه.', 'None of the attached files could be read; see the notes above.') : L('لا توجد فواتير ضمن هذا النطاق؛ البيانات غير متاحة وليست صفرا. وسع الفترة أو التصفية.', 'No invoices in this selection; the data is unavailable, not zero. Widen the period or filters.')}</div> : <ReportView model={shown} base={isLast && !busy ? res.base : null} view={res.view} onChartView={isLast && !busy ? commitChartView : null} />)}
                   </div>
                 )}
-                {m.status === 'done' && m.spec && (m.kind === 'report' || m.kind === 'question') && !model && !isBusy && <div className="sr-warn" role="alert">{unreadableRef.current.has(m.id) ? L('تعذّر استرجاع هذا الإصدار المحفوظ (بياناته تالفة)، ولن يُعرض بأرقام غير مطابقة لما حُفظ.', 'This saved version could not be restored (its data is damaged); it is not shown with figures that differ from what was saved.') : L('لم يُحفظ هذا الإصدار في هذا المتصفح، فلا يمكن عرضه كما كان.', 'This version was not saved in this browser, so it cannot be shown as it was.')} <button type="button" className="btn btn-sm" onClick={() => refreshReport(m.id)} disabled={!!busy}>{L('إنشاء إصدار جديد ببيانات اليوم', 'Create a new version with current data')}</button></div>}
-                {m.status === 'done' && m.kind === 'attachments' && !model && !isBusy && <div className="sr-warn" role="alert">{L('تحليل المرفقات المحفوظ لم يعد متاحاً. أرفق الملفات من جديد.', 'The saved attachment analysis is no longer available. Attach the files again.')}</div>}
+                {m.status === 'done' && m.spec && (m.kind === 'report' || m.kind === 'question') && !model && !isBusy && <div className="sr-warn" role="alert">{unreadableRef.current.has(m.id) ? L('تعذر استرجاع هذا الإصدار المحفوظ (بياناته تالفة)، ولن يعرض بأرقام غير مطابقة لما حفظ.', 'This saved version could not be restored (its data is damaged); it is not shown with figures that differ from what was saved.') : L('لم يحفظ هذا الإصدار في هذا المتصفح، فلا يمكن عرضه كما كان.', 'This version was not saved in this browser, so it cannot be shown as it was.')} <button type="button" className="btn btn-sm" onClick={() => refreshReport(m.id)} disabled={!!busy}>{L('إنشاء إصدار جديد ببيانات اليوم', 'Create a new version with current data')}</button></div>}
+                {m.status === 'done' && m.kind === 'attachments' && !model && !isBusy && <div className="sr-warn" role="alert">{L('تحليل المرفقات المحفوظ لم يعد متاحا. أرفق الملفات من جديد.', 'The saved attachment analysis is no longer available. Attach the files again.')}</div>}
               </div>
             </div>
           );
@@ -854,19 +855,19 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
 
       <div className="sr-dock" ref={dockRef}>
         {!restricted && <details className="sr-request-scope" open={requestScopeOpen} onToggle={e => setRequestScopeOpen(e.currentTarget.open)} aria-label={L('نطاق الطلب قبل الإرسال', 'Scope before sending')}>
-          <summary><SystemIcon name="data" size={16}/><span>{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)} · {composeSpec.scope.amanah === 'all' ? (access.all ? L('كل الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}</span><span className="sr-link">{L('تعديل النطاق', 'Edit scope')}</span></summary>
+          <summary><SystemIcon name="data" size={16}/><span>{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)} · {composeSpec.scope.amanah === 'all' ? (access.all ? L('جميع الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}</span><span className="sr-link">{L('تعديل النطاق', 'Edit scope')}</span></summary>
           <div className="sr-request-scope__head"><strong>{L('نطاق الطلب التالي', 'Scope for your next request')}</strong>
-            <button type="button" className="sr-link" disabled={!!busy} onClick={() => { setRequestScope({ ...composeSpec, scope: { ...composeSpec.scope, amanah: 'all', muni: 'all' } }); setRequestScopeOpen(false); }}>{L('كل الجهات ضمن صلاحياتي', 'All entities within my access')}</button>
+            <button type="button" className="sr-link" disabled={!!busy} onClick={() => { setRequestScope({ ...composeSpec, scope: { ...composeSpec.scope, amanah: 'all', muni: 'all' } }); setRequestScopeOpen(false); }}>{L('جميع الجهات ضمن صلاحياتي', 'All entities within my access')}</button>
           </div>
           <div className="sr-request-scope__values">
             <span>{L('الفترة: ', 'Period: ')}{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)}</span>
-            <span>{L('الجهة: ', 'Entity: ')}{composeSpec.scope.amanah === 'all' ? (access.all ? L('كل الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}{composeSpec.scope.muni && composeSpec.scope.muni !== 'all' ? ` · ${muniLabel(composeSpec.scope.muni, lang)}` : ''}</span>
-            <span>{L('المصدر: ', 'Source: ')}{composeSpec.scope.source === 'all' ? L('كل المصادر', 'All sources') : (ar ? sourceAr(composeSpec.scope.source) : sourceEn(composeSpec.scope.source))}</span>
+            <span>{L('الجهة: ', 'Entity: ')}{composeSpec.scope.amanah === 'all' ? (access.all ? L('جميع الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}{composeSpec.scope.muni && composeSpec.scope.muni !== 'all' ? ` · ${muniLabel(composeSpec.scope.muni, lang)}` : ''}</span>
+            <span>{L('المصدر: ', 'Source: ')}{composeSpec.scope.source === 'all' ? L('جميع المصادر', 'All sources') : (ar ? sourceAr(composeSpec.scope.source) : sourceEn(composeSpec.scope.source))}</span>
           </div>
-          <div className="sr-request-scope__origin">{requestScope ? L('نطاق اخترته لهذا الطلب.', 'Scope selected for this request.') : spec ? L('موروث من المحادثة الحالية.', 'Inherited from the current conversation.') : L('موروث من تصفية لوحة المعلومات. يمكنك تعديله قبل الإرسال.', 'Inherited from dashboard filters. You can change it before sending.')}</div>
+          <div className="sr-request-scope__origin">{requestScope ? L('نطاق اخترته لهذا الطلب.', 'Scope selected for this request.') : spec ? L('موروث من المحادثة الحالية.', 'Inherited from the current conversation.') : L('موروث من تصفية قمرة القيادة. يمكنك تعديله قبل الإرسال.', 'Inherited from dashboard filters. You can change it before sending.')}</div>
           {requestScopeOpen && <FilterPanel key={JSON.stringify(composeSpec)} spec={composeSpec} today={today} ar={ar} L={L} access={access} beforeRequest onCancel={() => setRequestScopeOpen(false)} onApply={(patch) => { setRequestScope({ ...composeSpec, ...patch, scope: { ...composeSpec.scope, ...patch.scope } }); setRequestScopeOpen(false); }} />}
         </details>}
-        {!restricted && versions.length > 1 && curRec?.kind === 'report' && <div className="sr-buildson" role="note">{L('الطلب التالي يُبنى على', 'Your next request builds on')} <b>{L('الإصدار', 'version')} {curRec.version}</b> · <bdi dir="ltr">{when(curRec.generatedAt)}</bdi>{curRec.msgId !== versions[versions.length - 1].msgId ? <> · <button type="button" className="sr-link" onClick={() => pickVersion(versions[versions.length - 1].msgId)}>{L('الانتقال إلى الأحدث', 'Switch to the latest')}</button></> : null}</div>}
+        {!restricted && versions.length > 1 && curRec?.kind === 'report' && <div className="sr-buildson" role="note">{L('الطلب التالي يبنى على', 'Your next request builds on')} <b>{L('الإصدار', 'version')} {curRec.version}</b> · <bdi dir="ltr">{when(curRec.generatedAt)}</bdi>{curRec.msgId !== versions[versions.length - 1].msgId ? <> · <button type="button" className="sr-link" onClick={() => pickVersion(versions[versions.length - 1].msgId)}>{L('الانتقال إلى الأحدث', 'Switch to the latest')}</button></> : null}</div>}
         {!restricted && !empty && followUps.length > 0 && <div className="sr-suggest sr-suggest--inline" aria-label={L('طلبات متابعة', 'Follow-ups')}>{followUps.map((s) => <button key={s.ar} type="button" className="sr-suggest__btn sr-suggest__btn--sm" disabled={!!busy} title={s.why ? s.why[ar ? 'ar' : 'en'] : undefined} onClick={() => send(s[ar ? 'ar' : 'en'])}>{s[ar ? 'ar' : 'en']}</button>)}</div>}
         {files.length > 0 && <div className="sr-files" role="list" aria-label={L('المرفقات', 'Attachments')}>{files.map((f) => <FileChip key={f.id} f={f} ar={ar} L={L} open={previewId === f.id} onToggle={() => setPreviewId((p) => (p === f.id ? null : f.id))} onRemove={() => removeFile(f.id)} />)}</div>}
         {previewId && files.find((f) => f.id === previewId && !f.reading) && <FilePreview f={files.find((f) => f.id === previewId)} ar={ar} L={L} />}
@@ -876,7 +877,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           <button type="button" className="sr-composer__attach" onClick={() => fileRef.current?.click()} disabled={!!busy || restricted || files.length >= MAX_FILES} aria-label={L('إرفاق ملفات', 'Attach files')} title={L('إرفاق PDF أو Word أو Excel أو CSV أو PowerPoint أو صور', 'Attach PDF, Word, Excel, CSV, PowerPoint or images')}>
             <AppIcon name="attachment" size={20} />
           </button>
-          <textarea ref={taRef} id="sr-input" rows={1} disabled={restricted} className="sr-composer__input" value={input} onChange={(e) => onInput(e.target.value)} onKeyDown={onKey} aria-label={L('طلب تقرير أو سؤال', 'Report request or question')} placeholder={files.length ? L('ماذا تريد من الملفات؟ أو أرسل للتحليل', 'What do you want from the files? Or just send') : L('اطلب تقريرًا أو اسأل، أو أرفق ملفات…', 'Ask for a report or a question, or attach files…')} />
+          <textarea ref={taRef} id="sr-input" rows={1} disabled={restricted} className="sr-composer__input" value={input} onChange={(e) => onInput(e.target.value)} onKeyDown={onKey} aria-label={L('طلب تقرير أو سؤال', 'Report request or question')} placeholder={files.length ? L('ماذا تريد من الملفات؟ أو أرسل للتحليل', 'What do you want from the files? Or just send') : L('اطلب تقريرا أو اسأل، أو أرفق ملفات…', 'Ask for a report or a question, or attach files…')} />
           {busy ? <button type="button" className="sr-composer__btn sr-composer__btn--stop" onClick={stop} aria-label={L('إيقاف الإعداد', 'Stop generation')}><GlyphIcon glyph="■" /></button>
             : <button type="button" className="sr-composer__btn" onClick={() => send(input)} disabled={!canSend} aria-label={L('إرسال', 'Send')}><SystemIcon name="up" size={22}/></button>}
         </div>

@@ -53,7 +53,7 @@ await run('leaving a restored list cancels its pending scroll retries', async ()
 });
 await run('analysis result return also reuses its source history entry', async () => {
   await reset(); await go('/collection'); const index = await page.evaluate(() => history.state.idx);
-  await page.getByRole('button', { name: 'Analyze reasons for noncollection', exact: true }).click();
+  await page.getByRole('button', { name: 'Analyze reasons for non-collection', exact: true }).click();
   const view = page.locator('[role=dialog][aria-modal=true]').getByRole('button', { name: 'View results', exact: true }); await view.waitFor({ timeout: 25000 }); await view.click(); await page.waitForURL('**/analysis/**');
   await page.locator('.rp-return').click(); await page.waitForURL('**/collection'); assert.equal(await page.evaluate(() => history.state.idx), index);
 });

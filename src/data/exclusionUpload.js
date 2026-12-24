@@ -112,11 +112,11 @@ export const REJECTIONS = {
   amanah_unknown: { ar: 'الأمانة / الجهة غير معروفة: اخترها من القائمة.', en: 'The Amanah / entity is not known: choose it from the list.' },
   invoice_not_found: { ar: 'الفاتورة غير موجودة لهذه الأمانة.', en: 'The invoice was not found for this Amanah.' },
   other_amanah: { ar: 'الفاتورة موجودة لكنها تتبع أمانة أخرى.', en: 'The invoice exists but belongs to another Amanah.' },
-  already_collected: { ar: 'الفاتورة محصّلة: لا تُستبعد إلا الفواتير غير المحصّلة.', en: 'The invoice is already collected: only uncollected invoices are excluded.' },
+  already_collected: { ar: 'الفاتورة محصلة: لا تستبعد إلا الفواتير غير المحصلة.', en: 'The invoice is already collected: only uncollected invoices are excluded.' },
   cancelled: { ar: 'الفاتورة ملغاة.', en: 'The invoice is cancelled.' },
   amount_mismatch: { ar: 'المبلغ غير مطابق لمبلغ الفاتورة.', en: 'The amount does not match the invoice.' },
   date_mismatch: { ar: 'تاريخ الفاتورة غير مطابق.', en: 'The invoice date does not match.' },
-  invoice_ambiguous: { ar: 'عدة فواتير بهذا الرقم داخل الأمانة نفسها؛ أضف رقم حساب الإيراد لتحديد الفاتورة.', en: 'Several invoices carry this number inside the same Amanah; add the revenue account number to identify the invoice.' },
+  invoice_ambiguous: { ar: 'عدة فواتير بهذا الرقم داخل الأمانة نفسها؛ أضف رقم حساب الإيراد لتحديد الفاتورة.', en: 'Multiple invoices have this number inside the same Amanah; add the revenue account number to identify the invoice.' },
   account_mismatch: { ar: 'رقم حساب الإيراد غير مطابق.', en: 'The revenue account number does not match.' },
   not_investment: { ar: 'التعديات واستغلال المواقع تخص فواتير الاستثمار فقط.', en: 'Encroachments apply to investment invoices only.' },
   duplicate_in_file: { ar: 'الفاتورة مكررة في الملف.', en: 'The invoice appears twice in the file.' }

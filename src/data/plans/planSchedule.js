@@ -50,14 +50,14 @@ export function upcomingTiles(basis, { derived = false } = {}) {
   const days = basis.upcoming?.days ?? req?.remainingDays ?? null;
   const first = months[0]; const second = months[1];
   const share = (m) => (fin(m.planned) ? `${((m.planned / T) * 100).toFixed(1)}%` : '—');
-  const monthSub = (m) => (m.partial ? bi(`شهر جزئي: ${m.days} من ${m.monthDays} يوماً · ${share(m)} من المستهدف`, `Partial month: ${m.days} of ${m.monthDays} days · ${share(m)} of the target`) : bi(`شهر كامل · ${share(m)} من المستهدف`, `Whole month · ${share(m)} of the target`));
+  const monthSub = (m) => (m.partial ? bi(`شهر جزئي: ${m.days} من ${m.monthDays} يوما · ${share(m)} من المستهدف`, `Partial month: ${m.days} of ${m.monthDays} days · ${share(m)} of the target`) : bi(`شهر كامل · ${share(m)} من المستهدف`, `Whole month · ${share(m)} of the target`));
   const monthLabel = (m) => { const r = monthRangeLabel(m); const n = monthName(m.ym); return bi(`المخطط لشهر ${n.ar}${m.partial ? ` (${r.ar})` : ''}`, `Planned for ${n.en}${m.partial ? ` (${r.en})` : ''}`); };
   const out = [
-    { id: 'target', label: derived ? bi('المستهدف للفترة المتبقية', 'Target for the remaining period') : bi('المستهدف', 'Target'), value: T, sub: bi(days != null ? `${days} يوماً: ${fmtDateText(basis.period.start, 'ar')} – ${fmtDateText(basis.period.end, 'ar')}` : `${fmtDateText(basis.period.start, 'ar')} – ${fmtDateText(basis.period.end, 'ar')}`, days != null ? `${days} days: ${fmtDateText(basis.period.start, 'en')} – ${fmtDateText(basis.period.end, 'en')}` : `${fmtDateText(basis.period.start, 'en')} – ${fmtDateText(basis.period.end, 'en')}`) },
+    { id: 'target', label: derived ? bi('المستهدف للفترة المتبقية', 'Target for the remaining period') : bi('المستهدف', 'Target'), value: T, sub: bi(days != null ? `${days} يوما: ${fmtDateText(basis.period.start, 'ar')} – ${fmtDateText(basis.period.end, 'ar')}` : `${fmtDateText(basis.period.start, 'ar')} – ${fmtDateText(basis.period.end, 'ar')}`, days != null ? `${days} days: ${fmtDateText(basis.period.start, 'en')} – ${fmtDateText(basis.period.end, 'en')}` : `${fmtDateText(basis.period.start, 'en')} – ${fmtDateText(basis.period.end, 'en')}`) },
     { id: 'first', label: monthLabel(first), value: fin(first.planned) ? first.planned : null, sub: monthSub(first), ym: first.ym }
   ];
   if (months.length === 2 && second) out.push({ id: 'second', label: monthLabel(second), value: fin(second.planned) ? second.planned : null, sub: monthSub(second), ym: second.ym });
-  else if (req?.state === 'ok') out.push({ id: 'monthly', label: bi('المتوسط الشهري المطلوب', 'Required monthly average'), value: req.monthly, sub: bi(`المستهدف ÷ ${req.remainingMonths.toFixed(1)} شهراً (بالأيام)`, `Target ÷ ${req.remainingMonths.toFixed(1)} months (by days)`) });
-  if (req?.state === 'ok') out.push({ id: 'daily', label: bi('متوسط التحصيل اليومي المطلوب', 'Required average daily collection'), value: req.daily, sub: bi(`المستهدف ÷ ${req.remainingDays} يوماً`, `Target ÷ ${req.remainingDays} days`) });
+  else if (req?.state === 'ok') out.push({ id: 'monthly', label: bi('المتوسط الشهري المطلوب', 'Required monthly average'), value: req.monthly, sub: bi(`المستهدف ÷ ${req.remainingMonths.toFixed(1)} شهرا (بالأيام)`, `Target ÷ ${req.remainingMonths.toFixed(1)} months (by days)`) });
+  if (req?.state === 'ok') out.push({ id: 'daily', label: bi('متوسط التحصيل اليومي المطلوب', 'Required average daily collection'), value: req.daily, sub: bi(`المستهدف ÷ ${req.remainingDays} يوما`, `Target ÷ ${req.remainingDays} days`) });
   return out;
 }

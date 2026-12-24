@@ -73,14 +73,14 @@ ok('saveChecks: municipal_within_entity — exactly equal is fine, one riyal ove
 });
 
 /* ---------- summary / target ---------- */
-ok('municipalSummary: غير موزع على البلديات, shares, every municipality with an amount or null + «لم يُحدد مستهدف لهذه البلدية»', () => {
-  assert.equal(R.UNALLOCATED_TO_MUNICIPALITIES_LABEL.ar, 'غير موزع على البلديات'); assert.equal(R.NO_MUNICIPAL_TARGET_LABEL.ar, 'لم يُحدد مستهدف لهذه البلدية');
+ok('municipalSummary: غير موزع على البلديات, shares, every municipality with an amount or null + «لم يحدد مستهدف لهذه البلدية»', () => {
+  assert.equal(R.UNALLOCATED_TO_MUNICIPALITIES_LABEL.ar, 'غير موزع على البلديات'); assert.equal(R.NO_MUNICIPAL_TARGET_LABEL.ar, 'لم يحدد مستهدف لهذه البلدية');
   const c = content({ municipalAllocations: [mr(RIY, rm[2], 150), mr(RIY, rm[0], 100, 'distributed')] }); const s = R.municipalSummary(c, RIY);
   assert.equal(s.hasMunicipalities, true); assert.equal(s.amanahAmount, 600); assert.equal(s.allocated, 250); assert.equal(s.unallocated, 350); assert.equal(s.excess, 0); assert.equal(s.complete, false); assert.equal(s.unallocatedLabel.ar, 'غير موزع على البلديات');
   assert.deepEqual(s.rows.map((r) => r.muniId), [rm[0], rm[2]]); // reference order, not typed order
   assert.equal(s.rows[0].share, 100 / 600); assert.equal(s.rows[0].origin, 'distributed'); assert.ok(s.rows[0].name.ar.length > 0 && s.rows[0].name.en.length > 0);
   assert.equal(s.municipalities.length, 47); assert.equal(s.municipalities.filter((m) => m.amount !== null).length, 2);
-  const none = s.municipalities.find((m) => m.muniId === rm[1]); assert.equal(none.amount, null); assert.equal(none.hasTarget, false); assert.equal(none.label.ar, 'لم يُحدد مستهدف لهذه البلدية'); assert.equal(none.share, null);
+  const none = s.municipalities.find((m) => m.muniId === rm[1]); assert.equal(none.amount, null); assert.equal(none.hasTarget, false); assert.equal(none.label.ar, 'لم يحدد مستهدف لهذه البلدية'); assert.equal(none.share, null);
   const full = R.municipalSummary(content({ municipalAllocations: [mr(RIY, rm[0], 600)] }), RIY); assert.equal(full.complete, true); assert.equal(full.unallocated, 0);
   const ex = R.municipalSummary(content({ municipalAllocations: [mr(RIY, rm[0], 650)] }), RIY); assert.equal(ex.excess, 50); assert.equal(ex.unallocated, 0); assert.equal(ex.complete, false);
 });
@@ -96,7 +96,7 @@ ok('municipalTarget: explicit row → ok; otherwise no_municipal_target with a n
   const c = content({ municipalAllocations: [mr(RIY, rm[0], 100), mr(RIY, rm[1], 0)] });
   assert.deepEqual(R.municipalTarget(c, RIY, rm[0]), { state: 'ok', amount: 100, origin: 'manual', note: null });
   assert.equal(R.municipalTarget(c, RIY, rm[1]).state, 'ok'); assert.equal(R.municipalTarget(c, RIY, rm[1]).amount, 0); // an explicit zero is a target of 0
-  const no = R.municipalTarget(c, RIY, rm[2]); assert.equal(no.state, 'no_municipal_target'); assert.equal(no.amount, null); assert.equal(no.reason, 'no_municipal_target'); assert.equal(no.label.ar, 'لم يُحدد مستهدف لهذه البلدية');
+  const no = R.municipalTarget(c, RIY, rm[2]); assert.equal(no.state, 'no_municipal_target'); assert.equal(no.amount, null); assert.equal(no.reason, 'no_municipal_target'); assert.equal(no.label.ar, 'لم يحدد مستهدف لهذه البلدية');
   assert.equal(R.municipalTarget(c, JED, rm[0]).state, 'no_municipal_target'); assert.equal(R.municipalTarget(content(), RIY, rm[0]).amount, null);
 });
 

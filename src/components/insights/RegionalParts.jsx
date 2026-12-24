@@ -88,7 +88,7 @@ export function RegionalLegend({ res, lang }) {
 /* ---------------------------------------------------------------- the card (hover / keyboard focus / selection) */
 export function RegionCard({ res, row, lang, hovering = false, onDetails }) {
   const ar = lang === 'ar';
-  if (!row) return <div className="ins-card ins-card--empty" role="status" aria-live="polite"><small className="muted">{ar ? 'مرّر على منطقة أو اضغط عليها لعرض قيمتها وحالتها.' : 'Hover or press a region to see its value and status.'}</small></div>;
+  if (!row) return <div className="ins-card ins-card--empty" role="status" aria-live="polite"><small className="muted">{ar ? 'مرر على منطقة أو اضغط عليها لعرض قيمتها وحالتها.' : 'Hover or press a region to see its value and status.'}</small></div>;
   const fill = fillOf(res.metric.id, row.color); const st = row.status;
   const supporting = res.columns.filter((c) => !c.primary && c.kind !== 'status' && row.cells[c.id]);
   const lvl = row.level === 'region' ? LEVEL_LABELS.region : row.level === 'unattributed' ? LEVEL_LABELS.unattributed : LEVEL_LABELS.entity;
@@ -96,7 +96,7 @@ export function RegionCard({ res, row, lang, hovering = false, onDetails }) {
   const whyStatus = !st.available && st.message ? pick(st.message, lang) : '';
   return (
     <div className="ins-card" role="status" aria-live="polite">
-      <small className="muted">{hovering ? (ar ? 'ملخص' : 'Summary') : (ar ? 'المحدد' : 'Selected')} · {pick(lvl, lang)}{row.level === 'region' ? ` · ${ar ? `${row.entityCount} ${row.entityCount === 1 ? 'أمانة' : 'أمانات'} مصرّح بها` : `${row.entityCount} authorised ${row.entityCount === 1 ? 'Amanah' : 'Amanahs'}`}` : ''}</small>
+      <small className="muted">{hovering ? (ar ? 'ملخص' : 'Summary') : (ar ? 'المحدد' : 'Selected')} · {pick(lvl, lang)}{row.level === 'region' ? ` · ${ar ? `${row.entityCount} ${row.entityCount === 1 ? 'أمانة' : 'أمانات'} مصرح بها` : `${row.entityCount} authorised ${row.entityCount === 1 ? 'Amanah' : 'Amanahs'}`}` : ''}</small>
       <b className="ins-card__name">{pick(row.label, lang)}</b>
       <div className="ins-card__main"><Swatch fill={fill} glyph={fill ? row.color.glyph : null} /><span className="ins-card__metric">{pick(res.metric.short, lang)}</span><Val text={row.text} lang={lang} reason={row.reasonLabel} strong noMark={!!fill} /></div>
       <div className="ins-card__st"><StatusChip status={st} lang={lang} /></div>

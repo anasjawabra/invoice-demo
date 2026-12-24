@@ -2,11 +2,11 @@ import { useRevenue } from '../context/RevenueContext';
 import { useAccess } from '../context/AuthContext';
 import { useAsync } from '../utils/useAsync';
 import { usePlans } from './plans/usePlans';
-import { referenceTargets,targetsForScope } from './referenceTarget';
+import { referenceFor,referenceTargets,targetsForScope } from './referenceTarget';
 import { allowedEntityKeys } from './reportAccess';
 import { geoScopeKey } from './geoScope';
 import { post } from '../api/client';
-import { dashboardCashActual,dashboardAppropriation,dashboardMonthlyTargets,dashboardPeriodPerformance,targetScopeIssue } from './dashboard2Performance';
+import { dashboardBillingPerformance,dashboardCashActual,dashboardAppropriation,dashboardMonthlyTargets,dashboardPeriodPerformance,targetScopeIssue } from './dashboard2Performance';
 
 export function useRevenueManagement(outlook,retry) {
   const rev=useRevenue();const access=useAccess();const plans=usePlans();
@@ -18,7 +18,10 @@ export function useRevenueManagement(outlook,retry) {
   const targets=access.can('planning')?targetsForScope(referenceTargets(allowedEntityKeys(access.effectiveScope('planning')),{year:Number(rev.scopeEff.to.slice(0,4))}),rev.scopeEff):null;
   const targetIssue=!targets?'no_access':geoScopeKey(access.effectiveScope('planning'))!==geoScopeKey(access.effectiveScope('dashboard'))?'access_scope':plans.status==='error'?'stale':targetScopeIssue(targets,rev.scopeEff,rev.cfg.cutoff);
   const target=targetIssue?null:dashboardPeriodPerformance({targets,scope:rev.scopeEff,cutoff:rev.cfg.cutoff,series,outlook});
+  const billing=target&&targets.scopeKind==='ministry'&&!rev.loading?dashboardBillingPerformance({
+    plan:referenceFor(Number(target.year)),targets,scope:rev.scopeEff,period:target,net:rev.snapshot?.totals.net
+  }):null;
   const finance=financeState.data?.key===key&&!financeState.loading&&!financeState.error?financeState.data.result:null;
-  return {cash,series,targets,target,targetIssue,appropriation:dashboardAppropriation(rev.scopeEff,access.effectiveScope('dashboard'),cash),
+  return {cash,series,targets,target,billing,targetIssue,appropriation:dashboardAppropriation(rev.scopeEff,access.effectiveScope('dashboard'),cash),
     monthly:dashboardMonthlyTargets(targetIssue?null:targets,rev.scopeEff,rev.cfg.cutoff,series),finance,financeLoading:financeState.loading,financeError:financeState.error,loading:cashState.loading};
 }

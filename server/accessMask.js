@@ -7,7 +7,7 @@
 //
 // `access` conventions: `undefined` / `null` = unrestricted (direct function callers in tests and scripts; `handleApi` ALWAYS sets it) · `{ all: true }` = unrestricted ·
 // any other value is normalised by `normalizeGeoScope` and a value that is not a GeoScope at all denies everything (fail closed).
-import { ENTITIES, N_AMANAH } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, N_AMANAH } from '../src/data/catalog.js';
 import { MUNI_SLOTS, statusOfCode, municipalityOfCode } from '../src/data/municipalityModel.js';
 import { geoScopeAllowsRecord, geoScopeKey, normalizeGeoScope } from '../src/data/geoScope.js';
 

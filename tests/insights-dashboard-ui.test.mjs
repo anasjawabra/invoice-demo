@@ -137,9 +137,9 @@ await ok('the metric selector offers EXACTLY the four metrics (units in the name
     const h = reg({ initialView: view, initialMetric: id }); const sel = /<option value="([^"]+)" selected/.exec(h) || /<option selected="" value="([^"]+)"/.exec(h); assert.ok(sel && sel[1] === id, `${view}/${id}: ${sel && sel[1]}`);
   }
   const h = reg(); assert.deepEqual([...h.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]), ['collected', 'collectionRate', 'changeCollected', 'changeRate'], 'exactly four options, in order');
-  const t = text(h); assert.deepEqual([...h.matchAll(/<option value="[^"]+"[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]), ['المحصّل', 'نسبة التحصيل', 'التغير في المحصّل عن الفترة المقارنة (%)', 'التغير في نسبة التحصيل (نقطة مئوية)']);
+  const t = text(h); assert.deepEqual([...h.matchAll(/<option value="[^"]+"[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]), ['المحصل', 'نسبة التحصيل', 'التغير في المحصل عن فترة المقارنة (%)', 'التغير في نسبة التحصيل (نقطة مئوية)']);
   assert.ok(!t.includes('تحقيق المستهدف') && !t.includes('الانحراف عن المخطط') && !PLAN_WORDS.test(t), 'no target / deviation / plan wording');
-  assert.ok(t.includes('المستوى: المنطقة') && t.includes('تجمع الأمانات المصرّح لك بها'));
+  assert.ok(t.includes('المستوى: المنطقة') && t.includes('تجمع الأمانات المصرح لك بها'));
   assert.ok(/<select[^>]*aria-label="المقياس المعروض"/.test(h), 'the metric control is labelled'); assert.ok(/aria-label="شرح المقياس"/.test(h), 'the metric explanation is an accessible info control (InfoTip button)');
   const en = reg({}, 'en'); assert.deepEqual([...en.matchAll(/<option value="[^"]+"[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]), [metricOptionText('collected', 'en'), 'Collection rate', 'Change in collected vs the comparison period (%)', 'Change in collection rate (pp)']);
 });
@@ -200,7 +200,7 @@ await ok('map: every authorised region carries a compact share in AR and EN; sma
     assert.ok(!h.includes('<polyline'), 'no external callout lines');
     assert.ok(!h.includes('ins-map__shares') && !h.includes('ins-share-basis'));
     const table = render(E(RegionalPerformance, { dataset: ds, initialView: 'table', onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop }), lang);
-    assert.ok(!text(table).includes(lang === 'ar' ? 'الحصة من إجمالي المحصّل' : 'Share of total collections'));
+    assert.ok(!text(table).includes(lang === 'ar' ? 'الحصة من إجمالي المحصل' : 'Share of total collections'));
     assert.equal((h.match(/role="button"/g) || []).length, ds.regions.length);
   }
 });
@@ -209,10 +209,10 @@ await ok('the card shows the value and the SUPPORTING figures of the table (rate
   const res = regionalMetric(DS, 'collected'); const r = res.rows.find((x) => x.status.available) || res.rows[0];
   const h = reg({ selected: { level: 'region', key: r.key } }); const card = /<div class="ins-card"[\s\S]*?<\/dl>/.exec(h); assert.ok(card, 'card'); const t = text(card[0]);
   assert.ok(t.includes(labelOf(r.label, 'ar')) && t.includes(r.text.number) && t.includes('نسبة التحصيل من صافي المفوتر') && t.includes('صافي المفوتر') && t.includes(r.status.label.ar) && hasGlyph(h, r.status.glyph), t);
-  assert.ok(!t.includes('الحصة من إجمالي المحصّل'), 'no additional share field in the card');
+  assert.ok(!t.includes('الحصة من إجمالي المحصل'), 'no additional share field in the card');
   assert.ok(!PLAN_WORDS.test(text(h)), 'the card carries no plan wording');
   assert.ok(/ins-card__go/.test(h) && text(h).includes('تفاصيل')); assert.ok(/aria-live="polite"/.test(h));
-  assert.ok(text(reg({})).includes('مرّر على منطقة أو اضغط عليها'), 'the empty card explains how');
+  assert.ok(text(reg({})).includes('مرر على منطقة أو اضغط عليها'), 'the empty card explains how');
 });
 
 await ok('unavailable ≠ 0: no comparison ⇒ the change metrics show «غير متاح» + the reason (card, legend, notice) in both views; a region with no valid net invoiced is hatched, never 0 %', () => {
@@ -238,14 +238,14 @@ await ok('«بدون إسناد جغرافي»: a compact card (map) / row (tabl
   assert.equal((m.match(/class="ins-unattr[ "]/g) || []).length, 1);
   const tb = reg({ initialView: 'table' }); assert.ok(/ins-row--unattr/.test(tb) && text(tb).includes(HQ_LABEL.ar) && /ins-row--total/.test(tb));
   const res = regionalMetric(DS, 'collected'); const sum = res.rows.reduce((s, r) => s + r.value, 0) + res.unattributed.value; assert.ok(Math.abs(sum - res.total.value) <= 1, 'Σ regions + unattributed = total');
-  assert.ok(Math.abs(res.total.value - page.snapshot.totals.collected) <= 1, 'the total is the KPI «المحصّل»');
+  assert.ok(Math.abs(res.total.value - page.snapshot.totals.collected) <= 1, 'the total is the KPI «المحصل»');
   assert.ok(!DS.regions.some((r) => r.entityKeys.includes('Housing Sector')), 'the Housing Sector is in no region');
   assert.ok(!/class="ins-unattr[ "]/.test(render(E(RegionalPerformance, { dataset: DS_R, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop }))), 'no card when there is nothing unattributed (restricted viewer)');
 });
 
 await ok('the «⋯» menu opens the heatmap and the full comparison; the old pieces are NOT in the component (no revenue-source buttons, no «عرض بيانات الخريطة كجدول», no second toggle)', () => {
   const src = read('src/components/insights/RegionalPerformance.jsx'); assert.ok(/onOpenHeatmap/.test(src) && /onOpenFull/.test(src) && /aria-haspopup="menu"/.test(src));
-  for (const view of ['map', 'table']) { const t = text(reg({ initialView: view })); for (const bad of ['عرض بيانات الخريطة كجدول', 'مصدر الإيراد (للخريطة فقط)', 'كل المصادر', 'الخريطة الجغرافية', 'تحليل تفصيلي']) assert.ok(!t.includes(bad), `${view}: no «${bad}»`); }
+  for (const view of ['map', 'table']) { const t = text(reg({ initialView: view })); for (const bad of ['عرض بيانات الخريطة كجدول', 'مصدر الإيراد (للخريطة فقط)', 'جميع المصادر', 'الخريطة الجغرافية', 'تحليل تفصيلي']) assert.ok(!t.includes(bad), `${view}: no «${bad}»`); }
   assert.ok(!/aria-label="مصدر الإيراد/.test(reg({})), 'no revenue-source button row');
 });
 
@@ -261,20 +261,20 @@ await ok('performance summary: at most THREE findings, each with one sentence + 
   assert.equal((h2.match(/class="ins-find /g) || []).length, S2.findings.length); assert.ok(S2.findings.length <= 2 && !/ins-find--priority/.test(h2) && !/\/decisions/.test(h2));
   const none = render(E(PerformanceSummary, { summary: { max: 3, findings: [], absent: [] }, onSelect: noop, onOpenFull: noop })); assert.ok(!/ins-find/.test(none) && !/ins-sum__list/.test(none), 'no empty cards');
   const en = render(E(PerformanceSummary, { summary: buildPerformanceSummary({ dataset: DS, items: ITEMS, canSeeDecisions: true }), onSelect: noop, onOpenFull: noop }), 'en'); assert.ok(text(en).includes('Performance summary') && text(en).includes('Open the full comparison') && text(en).includes('View'));
-  assert.ok(!/NaN|undefined|Infinity/.test(t)); assert.ok(!PLAN_WORDS.test(t.replace(/بند/g, '')), `no plan wording in the summary: ${(PLAN_WORDS.exec(t.replace(/بند/g, '')) || [])[0]}`); assert.ok(t.includes('أكبر رصيد غير محصّل') && !t.includes('أكبر فجوة عن المخطط'), 'the gap finding is invoice-based');
+  assert.ok(!/NaN|undefined|Infinity/.test(t)); assert.ok(!PLAN_WORDS.test(t.replace(/بند/g, '')), `no plan wording in the summary: ${(PLAN_WORDS.exec(t.replace(/بند/g, '')) || [])[0]}`); assert.ok(t.includes('أكبر رصيد غير محصل') && !t.includes('أكبر فجوة عن المخطط'), 'the gap finding is invoice-based');
 });
 
 await ok('review priorities: at most THREE cases (title · entity · ONE measure · «فحص»); PLAN-category items are excluded; the Decision Room link only with the module', () => {
   const R = buildReviewPriorities({ items: ITEMS, canSeeDecisions: true }); const h = render(E(ReviewPriorities, { review: R })); const t = text(h);
   assert.equal((h.match(/<a\b[^>]*class="[^"]*\bins-rev__go\b[^"]*"/g) || []).length, R.cases.length); assert.equal(R.cases.length, 3);
   assert.deepEqual(R.cases.map((c) => c.key), ['b:1', 'b:2', 'b:3'], 'plan:ministry, plan:Riyadh Amanah and the plan_deviation entity item are not cases');
-  assert.ok(t.includes('أبرز ما يحتاج مراجعة') && t.includes('فحص') && t.includes('عرض كل الحالات في غرفة القرارات') && /href="\/decisions"/.test(h));
+  assert.ok(t.includes('أبرز ما يحتاج إلى مراجعة') && t.includes('فحص') && t.includes('عرض جميع الحالات في غرفة القرارات') && /href="\/decisions"/.test(h));
   assert.ok(!h.includes('plan%3A') && !h.includes('plan:') && !PLAN_WORDS.test(t.replace('بند', '')), 'no plan item or wording in the review list');
   for (const c of R.cases) assert.ok(h.includes(`href="${c.inspectTarget.to.replace(/&/g, '&amp;')}"`) && t.includes(c.title.ar) && t.includes(c.entity.name.ar));
   const denied = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS, canSeeDecisions: false }) })); assert.equal(denied, '', 'no module → nothing rendered, no link'); assert.equal(render(E(ReviewPriorities, { review: null })), '');
-  const empty = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: [], canSeeDecisions: true }) })); assert.ok(text(empty).includes('لا بنود تدعمها البيانات') && !/ins-rev__list/.test(empty));
-  const onlyPlan = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS.slice(0, 3), canSeeDecisions: true }) })); assert.ok(text(onlyPlan).includes('لا بنود تدعمها البيانات') && !/ins-rev__list/.test(onlyPlan), 'a feed of plan items only ⇒ the empty state');
-  const en = render(E(ReviewPriorities, { review: R }), 'en'); assert.ok(text(en).includes('Top findings to review') && text(en).includes('Inspect') && text(en).includes('View all cases in the Decision Room'));
+  const empty = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: [], canSeeDecisions: true }) })); assert.ok(text(empty).includes('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق') && !/ins-rev__list/.test(empty));
+  const onlyPlan = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS.slice(0, 3), canSeeDecisions: true }) })); assert.ok(text(onlyPlan).includes('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق') && !/ins-rev__list/.test(onlyPlan), 'a feed of plan items only ⇒ the empty state');
+  const en = render(E(ReviewPriorities, { review: R }), 'en'); assert.ok(text(en).includes('Top findings to review') && text(en).includes('Inspect') && text(en).includes('View all cases in the Decision room'));
 });
 
 /* ================================================================================================ 4. the ONE details panel */
@@ -302,15 +302,15 @@ await ok('selection chips + «إزالة التحديد»: region › entity chi
   const cu = selectionChips(DS, { level: 'entity', key: 'Housing Sector' }); assert.deepEqual(cu.map((c) => c.level), ['unattributed', 'entity']);
   const h = panel({ level: 'entity', key: ek }); assert.equal((h.match(/class="ins-chipx"/g) || []).length, 2); assert.ok(/aria-label="إزالة: الأمانة/.test(h) && /aria-label="إزالة: المنطقة/.test(h));
   assert.ok(/<button type="button" class="btn btn-sm btn-ghost">إزالة التحديد/.test(h) && !/disabled=""[^>]*>إزالة التحديد/.test(h));
-  assert.ok(text(h).includes('يغيّر هذا التحديد اللوحة فقط، ولا يغيّر مرشحات الصفحة'));
+  assert.ok(text(h).includes('يقتصر هذا التحديد على اللوحة ولا يغير خيارات تصفية الصفحة'));
   const src = read('src/components/insights/RegionDetailPanel.jsx').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
   assert.ok(!/useRevenue|setAmanah|setSource|setMuni|resetScope|setPreset|useSearchParams/.test(src), 'the panel can never change the page filters');
 });
 
 await ok('panel content: figures in ONE unit, the band chips of rate / change in collected / change in rate, the comparison basis named, the sources, the municipalities, the FULL increases / decreases, the monthly trend, the invoices link — and NO plan figure', () => {
   const h = panel({ level: 'entity', key: 'Riyadh Amanah' }); const t = text(h);
-  assert.ok(t.includes('المحصّل') && t.includes('صافي المفوتر') && t.includes('غير المحصّل') && t.includes('نسبة التحصيل') && /الوحدة: (مليار|مليون|ألف)? ?ريال/.test(t));
-  assert.ok(t.includes('التغير في المحصّل عن الفترة نفسها من العام الماضي (%)') && t.includes('التغير في نسبة التحصيل عن الفترة نفسها من العام الماضي (نقطة مئوية)'), 'the comparison basis is named next to each change');
+  assert.ok(t.includes('المحصل') && t.includes('صافي المفوتر') && t.includes('غير المحصل') && t.includes('نسبة التحصيل') && /الوحدة: (مليار|مليون|ألف)? ?ريال/.test(t));
+  assert.ok(t.includes('التغير في المحصل عن الفترة نفسها من العام الماضي (%)') && t.includes('التغير في نسبة التحصيل عن الفترة نفسها من العام الماضي (نقطة مئوية)'), 'the comparison basis is named next to each change');
   assert.ok(!PLAN_WORDS.test(t), `no plan wording in the panel: ${(PLAN_WORDS.exec(t) || [])[0]}`); assert.ok(!/ins-det__plan/.test(h));
   const sts = regionDetail(DS, { level: 'entity', key: 'Riyadh Amanah' }).statuses; assert.deepEqual(Object.keys(sts).sort(), ['changeCollected', 'changeRate', 'rate']);
   for (const k of ['rate', 'changeCollected', 'changeRate']) assert.ok(sts[k].available && h.includes(`data-cls="${sts[k].cls}"`), `the panel prints the ${k} status chip`);
@@ -318,7 +318,7 @@ await ok('panel content: figures in ONE unit, the band chips of rate / change in
   assert.ok(t.includes('مصادر الإيراد') && /ins-mini/.test(h)); assert.ok(/href="\/invoices\?amanah=Riyadh\+Amanah"/.test(h) && t.includes('فتح الفواتير'));
   assert.ok(/<canvas|role="img"/.test(h) && t.includes('عرض الاتجاه كجدول'));
   const d = regionDetail(DS, TOTAL_SEL); const tt = text(panel(TOTAL_SEL)); assert.ok(tt.includes(`الزيادات (${d.increases.length})`) && tt.includes(`الانخفاضات (${d.decreases.length})`), 'the FULL lists with their counts');
-  const nc = buildRegionalDataset({ snapshot: page.snapshot, prevSnapshot: null, comparison: { comparable: false } }); assert.ok(text(panel(TOTAL_SEL, {}, 'ar', nc)).includes('لا فترة مماثلة سابقة'), 'unavailable comparison');
+  const nc = buildRegionalDataset({ snapshot: page.snapshot, prevSnapshot: null, comparison: { comparable: false } }); assert.ok(text(panel(TOTAL_SEL, {}, 'ar', nc)).includes('لا تغطي البيانات فترة مماثلة سابقة'), 'unavailable comparison');
   assert.ok(!/href="\/invoices/.test(panel({ level: 'entity', key: 'Riyadh Amanah' }, { invoicesAllowed: false })), 'no invoices link without the invoices module');
   assert.ok(!/NaN|undefined|Infinity/.test(t));
 });
@@ -347,16 +347,16 @@ await ok('a restricted viewer: NO unauthorised entity (or region, or the Housing
   assert.ok(text(map).includes('الرياض') || /الرياض/.test(map));
   // no Decision Room link without the module
   const denied = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS, canSeeDecisions: false }) })); assert.ok(!/\/decisions/.test(denied + render(E(PerformanceSummary, { summary: buildPerformanceSummary({ dataset: DS_R, items: ITEMS, canSeeDecisions: false }), onSelect: noop, onOpenFull: noop }))));
-  const src = read('src/components/insights/InsightsDashboard.jsx'); assert.ok(/access\.can\('decisions'\)/.test(src) && /canDecide \? <FeedBoundary[^>]*><DecisionsFeed>/.test(src) && /componentDidCatch/.test(src), 'the Decision Room hook is mounted only for the module, behind an error boundary (a failure removes only the decision cases)');
+  const src = read('src/components/insights/InsightsDashboard.jsx'); assert.ok(/access\.can\('decisions'\)/.test(src) && /canDecide \? <FeedBoundary[^>]*><DecisionsFeed>/.test(src) && /componentDidCatch/.test(src), 'the Decision room hook is mounted only for the module, behind an error boundary (a failure removes only the decision cases)');
   assert.ok(/authorisedEntityKeys\(/.test(src) && /geoScope: dashScope/.test(src) && /loadRegionalDataset\(rev, \{ authorisedKeys \}/.test(src), 'every section reads the authorised entity scope');
   assert.ok(/access\.can\('invoices_collected'\)/.test(src), 'the invoices link needs the invoices module');
 });
 
 /* ================================================================================================ 6. the removed UI + the page filters */
-await ok('REMOVED: the old «تحليل تفصيلي» container and its tabs, the status label, the «من الإجمالي إلى المحصّل» block, «الأداء عبر الزمن», DecisionSummary and the dead components — by source and by file', () => {
+await ok('REMOVED: the old «تحليل تفصيلي» container and its tabs, the status label, the «من الإجمالي إلى المحصل» block, «الأداء عبر الزمن», DecisionSummary and the dead components — by source and by file', () => {
   for (const f of ['src/components/insights/RevenueAnalysis.jsx', 'src/components/decisions/DecisionSummary.jsx', 'src/components/revenue/ExecutiveParts.jsx']) assert.ok(!fs.existsSync(new URL(`../${f}`, import.meta.url)), `${f} is deleted`);
   const dash = read('src/components/insights/InsightsDashboard.jsx').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-  for (const bad of ['RevenueAnalysis', 'DecisionSummary', 'AmanahMap', 'ExecutiveParts', 'ra-drill', 'ra-map', 'تحليل تفصيلي', 'عرض بيانات الخريطة', 'ins-flow', 'ins-trend', 'من الإجمالي إلى المحصّل', 'الأداء عبر الزمن', 'PageChart', 'UnitLines', 'rv-line', 'ins-scope', 'فاتورة صدرت في الفترة', 'invoices issued in the period', 'تفصيل الأداء']) assert.ok(!dash.includes(bad), `InsightsDashboard has no «${bad}»`);
+  for (const bad of ['RevenueAnalysis', 'DecisionSummary', 'AmanahMap', 'ExecutiveParts', 'ra-drill', 'ra-map', 'تحليل تفصيلي', 'عرض بيانات الخريطة', 'ins-flow', 'ins-trend', 'من الإجمالي إلى المحصل', 'الأداء عبر الزمن', 'PageChart', 'UnitLines', 'rv-line', 'ins-scope', 'فاتورة صدرت في الفترة', 'invoices issued in the period', 'تفصيل الأداء']) assert.ok(!dash.includes(bad), `InsightsDashboard has no «${bad}»`);
   const all = ['src/components/insights', 'src/pages/InsightsHub.jsx'].flatMap((p) => (fs.statSync(new URL(`../${p}`, import.meta.url)).isDirectory() ? fs.readdirSync(new URL(`../${p}/`, import.meta.url)).map((f) => `${p}/${f}`) : [p]));
   for (const f of all) { const s = read(f); assert.ok(!/المقبوضات|مقبوض|Najiz|Incorta|Makeen/.test(s), `${f}: terminology`); assert.ok(!/فاتورة صدرت في الفترة|invoices issued in the period|الفترة المفتوحة تنتهي اليوم|the open period ends today/.test(s.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')) || f.endsWith('measure.js'), `${f}: no status label`); }
   const css = read('src/styles/revenue.css'); for (const dead of ['.cg-geo', '.ra-map', '.ra-drill', '.dr-summary', '.ins-flow__grid', '.ins-tiles', '.ins-scope']) assert.ok(!css.includes(dead), `dead CSS ${dead} removed`);
@@ -380,7 +380,7 @@ await ok('missing geography and empty results: only a «بدون إسناد جغ
   const m = render(E(RegionalPerformance, { dataset: only, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(/class="ins-unattr[ "]/.test(m) && !/role="button"/.test(m) && text(m).includes(HQ_LABEL.ar));
   const t = render(E(RegionalPerformance, { dataset: only, initialView: 'table', onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(/ins-row--unattr/.test(t) && !/data-key="SA-/.test(t));
   const none = buildRegionalDataset({ snapshot: page.snapshot, prevSnapshot: page.prevSnapshot, comparison: page.comparison, authorisedKeys: [] });
-  const e = render(E(RegionalPerformance, { dataset: none, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(text(e).includes('لا بيانات لمناطق في هذا النطاق') && /rv-empty/.test(e) && !/class="ins-map"/.test(e));
+  const e = render(E(RegionalPerformance, { dataset: none, onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop })); assert.ok(text(e).includes('لا تتوفر بيانات للمناطق ضمن هذا النطاق') && /rv-empty/.test(e) && !/class="ins-map"/.test(e));
   const withMuni = DS.entities.find((x) => x.municipalities.length > 0); assert.ok(withMuni, 'the compact data has Amanahs with municipalities');
   const h = panel({ level: 'entity', key: withMuni.key }); assert.ok(/<section class="ins-det__sec" aria-label="البلديات">/.test(h) && text(h).includes(labelOf(withMuni.municipalities[0].label, 'ar')) && text(h).includes('البلدية'));
 });
@@ -390,8 +390,8 @@ await ok('the dashboard export reflects the page: the SAME filters and authorise
   const mk = (pg, lang = 'ar') => { const inp = dashboardInputs({ snapshot: pg.snapshot, prevSnapshot: pg.prevSnapshot, comparison: pg.comparison, cfg, targets: null, scopeEff: pg.scopeEff, scope: { preset: 'ytd' }, cases: [], meta: null }); return buildReportModel({ ...inp, lang }); };
   const tablesOf = (m) => m.sections.flatMap((sec) => sec.blocks).filter((b) => b.type === 'table');
   const model = mk(page); const reg = tablesOf(model).find((b) => b.id === 'region'); assert.ok(reg, 'a regional table');
-  const colI = reg.headers.findIndex((h) => h.label === 'المحصّل'); const netI = reg.headers.findIndex((h) => h.label === 'صافي المفوتر');
-  assert.ok(Math.abs(reg.rows.reduce((t, r) => t + r[colI], 0) - page.snapshot.totals.collected) <= 1, 'Σ regions + unattributed = the KPI «المحصّل»'); assert.ok(Math.abs(reg.total[colI] - page.snapshot.totals.collected) <= 1 && Math.abs(reg.total[netI] - page.snapshot.totals.net) <= 1);
+  const colI = reg.headers.findIndex((h) => h.label === 'المحصل'); const netI = reg.headers.findIndex((h) => h.label === 'صافي المفوتر');
+  assert.ok(Math.abs(reg.rows.reduce((t, r) => t + r[colI], 0) - page.snapshot.totals.collected) <= 1, 'Σ regions + unattributed = the KPI «المحصل»'); assert.ok(Math.abs(reg.total[colI] - page.snapshot.totals.collected) <= 1 && Math.abs(reg.total[netI] - page.snapshot.totals.net) <= 1);
   assert.ok(reg.rows.some((r) => r[0] === HQ_LABEL.ar) && reg.note.includes('ليست أمانة واحدة'));
   const ds = regionalMetric(DS, 'collected'); for (const r of ds.rows) assert.ok(Math.abs(reg.rows.find((x) => x[0] === r.label.ar)[colI] - r.value) <= 1, `${r.key}: the export value is the on-screen value`);
   const en = tablesOf(mk(page, 'en')).find((b) => b.id === 'region'); assert.equal(en.title, 'By region'); assert.ok(en.rows.some((r) => r[0] === HQ_LABEL.en));
@@ -412,9 +412,9 @@ const AR_PAGE_PARTS = () => {
   return parts;
 };
 
-await ok('default «المحصّل» view: value = the collected amount, colour = the collection rate; the caption is printed EXACTLY in both languages with the «نطاقات أداء التحصيل» bands legend (glyph + name + range per band, + unavailable)', () => {
+await ok('default «المحصل» view: value = the collected amount, colour = the collection rate; the caption is printed EXACTLY in both languages with the «نطاقات أداء التحصيل» bands legend (glyph + name + range per band, + unavailable)', () => {
   const ar = reg({ initialMetric: 'collected' }); const en = reg({ initialMetric: 'collected' }, 'en');
-  assert.ok(text(ar).includes('القيمة: المحصّل · اللون: نسبة التحصيل من صافي المفوتر')); assert.ok(text(en).includes('Value: collected · Color: collection rate against net invoiced'));
+  assert.ok(text(ar).includes('القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر')); assert.ok(text(en).includes('Value: collected · Color: collection rate against net billed'));
   assert.ok(text(ar).includes('نطاقات أداء التحصيل') && text(en).includes('Collection-performance bands'));
   for (const [h, lang] of [[ar, 'ar'], [en, 'en']]) {
     const lg = h.slice(h.indexOf('class="ins-legend"'), h.indexOf('</ul>', h.indexOf('class="ins-legend"'))); const t = text(lg);
@@ -457,7 +457,7 @@ await ok('the change metrics: the legend names the comparison basis and the thre
     assert.ok(rr.includes(lang === 'ar' ? 'نقطة مئوية' : 'percentage points') && rr.includes(lang === 'ar' ? 'انخفاض 15 نقطة مئوية فأكثر' : 'Decrease of 15 pp or more'));
   }
   const prevPeriod = buildRegionalDataset({ snapshot: page.snapshot, prevSnapshot: page.prevSnapshot, comparison: { ...page.comparison, basis: 'previous_period' } });
-  assert.ok(text(render(E(RegionalPerformance, { dataset: prevPeriod, initialMetric: 'changeCollected', onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop }))).includes('عن الفترة السابقة المماثلة'), 'the previous-period basis is named');
+  assert.ok(text(render(E(RegionalPerformance, { dataset: prevPeriod, initialMetric: 'changeCollected', onSelect: noop, onOpenHeatmap: noop, onOpenFull: noop }))).includes('عن الفترة المماثلة السابقة'), 'the previous-period basis is named');
   const res = regionalMetric(DS, 'changeCollected'); for (const r of res.rows.filter((x) => x.available)) assert.equal(r.status.cls, PS.classifyChange('changeCollected', r.value), r.key);
   const tab = reg({ initialView: 'table', initialMetric: 'changeRate' }); assert.ok(/نقطة مئوية/.test(text(tab)) && !/>[+−]?\d+\.\d%<\/bdi>[^<]*<span[^>]*>نقطة/.test(tab));
   const info = text(reg({ initialMetric: 'changeRate' })); assert.ok(info.includes('الألوان تصف التغير') || true);
@@ -465,8 +465,8 @@ await ok('the change metrics: the legend names the comparison basis and the thre
 
 await ok('the info control carries the band table (names, ranges, sources) and the basis; the status chip and the summary use it; English parity; no plan wording', () => {
   for (const rule of PS.RULE_IDS) for (const lang of ['ar', 'en']) { const h = render(E(ThresholdList, { rule, lang }), lang); const t = text(h); for (const c of PS.RULE_TABLE[rule].classes) assert.ok(t.includes(labelOf(c.name, lang)) && t.includes(labelOf(c.label, lang).replace(/\s+/g, ' ')), `${rule}/${lang}/${c.cls}`); assert.ok(t.includes(labelOf(PS.RULE_TABLE[rule].source, lang)) && hasGlyph(h, '○')); if (lang === 'en') assert.ok(!/[؀-ۿ]/.test(t), `${rule}: English only`); assert.ok(!PLAN_WORDS.test(t), `${rule}/${lang}: no plan wording`); }
-  const src = read('src/components/insights/RegionalPerformance.jsx'); assert.ok(/نطاقات أداء التحصيل \(ثابتة، وليست ترتيبًا بين المناطق\)/.test(src) && /<ThresholdList rule=\{res\.metric\.rule\}/.test(src) && /res\.metric\.basis/.test(src), 'the info control (opened on demand) carries the bands + the basis');
-  const chip = render(E(StatusChip, { status: PS.statusOf('rate', 0.35), lang: 'ar' })); assert.ok(chip.includes('data-cls="critical"') && hasGlyph(chip, '▼▼') && chip.includes('نسبة منخفضة جدًا') && chip.includes('ins-st--critical'));
+  const src = read('src/components/insights/RegionalPerformance.jsx'); assert.ok(/نطاقات أداء التحصيل \(ثابتة، وليست ترتيبا بين المناطق\)/.test(src) && /<ThresholdList rule=\{res\.metric\.rule\}/.test(src) && /res\.metric\.basis/.test(src), 'the info control (opened on demand) carries the bands + the basis');
+  const chip = render(E(StatusChip, { status: PS.statusOf('rate', 0.35), lang: 'ar' })); assert.ok(chip.includes('data-cls="critical"') && hasGlyph(chip, '▼▼') && chip.includes('نسبة منخفضة جدا') && chip.includes('ins-st--critical'));
   const na = render(E(StatusChip, { status: PS.unavailableStatus('rate', { reason: 'zero_denominator' }), lang: 'en' })); assert.ok(na.includes('data-cls="na"') && hasGlyph(na, '○') && na.includes('Not available') && !na.includes('background'));
 });
 
@@ -484,13 +484,13 @@ await ok('export: the «حسب المنطقة» table has the band column from t
   for (const r of screen.rows) { const cell = byName.get(r.label.ar); assert.ok(cell, `export row ${r.label.ar}`); assert.ok(cell.startsWith(`${r.status.glyph} ${r.status.label.ar}`), `${r.key}: export band = screen band (${cell} vs ${r.status.glyph} ${r.status.label.ar})`); }
   const un = reg2.rows.find((r) => r[0] === HQ_LABEL.ar); assert.ok(un[last].startsWith(`${screen.unattributed.status.glyph} ${screen.unattributed.status.label.ar}`), 'unattributed row band');
   assert.ok(reg2.total[last].startsWith(`${screen.total.status.glyph} ${screen.total.status.label.ar}`), 'the total row band = the screen total band');
-  assert.ok(/نطاق أداء التحصيل: نسبة التحصيل = المحصّل ÷ صافي المفوتر/.test(reg2.note) && !PLAN_WORDS.test(reg2.note.replace(/ليست أمانة واحدة/g, '')), 'the note states the bands, no plan wording');
+  assert.ok(/نطاق أداء التحصيل: نسبة التحصيل = المحصل ÷ صافي المفوتر/.test(reg2.note) && !PLAN_WORDS.test(reg2.note.replace(/ليست أمانة واحدة/g, '')), 'the note states the bands, no plan wording');
   const en = regOf(mk2(page, 'en')); assert.ok(en.rows.every((r) => /^(▼▼|▼|◐|✓|○) /.test(r.at(-1))) && !PLAN_WORDS.test(en.note));
   // the WHOLE exported model: the dashboard passes no target object, so there is no plan / budget chip, no target bullet, nothing plan-shaped — even though the caller's rev holds a (fake) approved target
   const inp = dashboardInputs({ snapshot: page.snapshot, prevSnapshot: page.prevSnapshot, comparison: page.comparison, cfg, targets: { collectionRate: { value: 0.99, status: 'approved' } }, reference: { state: 'ok' }, scopeEff: page.scopeEff, scope: { preset: 'ytd' }, cases: [], meta: null });
   assert.equal(inp.targets, DASHBOARD_NO_TARGETS); assert.deepEqual({ ...DASHBOARD_NO_TARGETS }, {});
   const model = buildReportModel({ ...inp, lang: 'ar' }); const chips = model.context || model.chips || []; const blob = JSON.stringify(model);
-  assert.ok(!JSON.stringify(chips).includes('الخطة المرجعية للمستهدف') && !blob.includes('الميزانية المبلّغة') && !/"k":"(plan|budget)"/.test(blob), 'no plan / budget chip');
+  assert.ok(!JSON.stringify(chips).includes('الخطة المرجعية للمستهدف') && !blob.includes('الميزانية المبلغة') && !/"k":"(plan|budget)"/.test(blob), 'no plan / budget chip');
   assert.ok(!/bullet/.test(JSON.stringify(model.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'chart' && b.kind === 'bullet'))), 'no target bullet chart');
   // a restricted viewer’s export carries only authorised rows (bands included)
   const rr = regOf(mk2(pageR)); assert.equal(rr.rows.length, 2); const blobR = JSON.stringify({ rows: rr.rows, total: rr.total }); for (const k of OTHERS) assert.ok(!blobR.includes(k), `export: no «${k}»`);

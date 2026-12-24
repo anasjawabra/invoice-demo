@@ -50,7 +50,7 @@ function Combobox({ id, label, value, options, onChange, disabled, loading, lang
         </ul>
       )}
       <span className="ft-sr" role="status" aria-live="polite">{open ? T(ar, `${shown.length} خيار`, `${shown.length} options`) : ''}</span>
-      {loading && <span className="ft-sr">{T(ar, 'جارٍ التحميل', 'Loading')}</span>}
+      {loading && <span className="ft-sr">{T(ar, 'جار التحميل', 'Loading')}</span>}
     </div>
   );
 }
@@ -91,7 +91,7 @@ export default function FilterField({ id: idProp, label, value, onChange, option
               </Select>
             </div>
           )}
-      {loading && <span className="ft-hint" role="status">{T(ar, 'جارٍ التحميل…', 'Loading…')}</span>}
+      {loading && <span className="ft-hint" role="status">{T(ar, 'جار التحميل…', 'Loading…')}</span>}
       {showHint && <span id={hintId} className="ft-hint">{pick(hint, lang)}</span>}
     </div>
   );

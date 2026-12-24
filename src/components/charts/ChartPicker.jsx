@@ -136,13 +136,13 @@ export default function ChartPicker({ block, cfg, lang, anchorRef, onApply, onRe
                 ? (table ? <ChartTable block={sel.block} lang={lang} /> : <ChartSvg key={sel.id} block={previewBlock} lang={lang} label={`${T(lang, 'معاينة', 'Preview')}: ${pickText(sel.name, lang)}`} />)
                 : <div className="cp-thumb is-off"><ChartSvg block={ghostBlock} lang={lang} w={300} /></div>}
             </div>
-            <div className="cp-change" role="group" aria-label={T(lang, 'ما سيتغيّر', 'What will change')}>
-              <b>{T(lang, 'ما سيتغيّر', 'What will change')}</b>
+            <div className="cp-change" role="group" aria-label={T(lang, 'ما سيتغير', 'What will change')}>
+              <b>{T(lang, 'ما سيتغير', 'What will change')}</b>
               {sel && sel.id === currentId && unchanged ? <p>{T(lang, 'هذا هو الرسم الحالي — لا تغيير.', 'This is the current chart — no change.')}</p>
                 : lines.length ? <ul>{lines.map((l, i) => <li key={`${l.key}${i}`}>{l.text}</li>)}</ul>
                   : <p>{pickText(SAME_NUMBERS, lang)}</p>}
               {sel && sel.available && <small className="muted cp-change__exp">{pptxLine(sel.export, lang)}</small>}
-              {sel && sel.available && lines.length > 0 && <small className="muted">{T(lang, 'مجاميع الأرقام لا تتغيّر؛ يتغيّر عرضها فقط.', 'The totals do not change; only how they are presented.')}</small>}
+              {sel && sel.available && lines.length > 0 && <small className="muted">{T(lang, 'مجاميع الأرقام لا تتغير؛ يتغير عرضها فقط.', 'The totals do not change; only how they are presented.')}</small>}
             </div>
           </aside>
         </div>

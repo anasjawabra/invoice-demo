@@ -19,7 +19,7 @@ export function groupTotals(byProduct, keys) {
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
 /** the main challenge, in one line: the first of these that applies (thresholds are demo defaults) */
 export function mainChallenge(t, { targetRate = 0.6, L }) {
-  if (!(t.count > 0)) return L('No invoices in this selection.', 'لا فواتير في هذا الاختيار.');
+  if (!(t.count > 0)) return L('No invoices in this selection.', 'لا توجد فواتير ضمن هذا النطاق.');
   if (t.rate != null && t.rate < targetRate - 0.1) return L(`Low collection: ${pct(t.rate)} against a ${pct(targetRate)} target.`, `تحصيل منخفض: ${pct(t.rate)} مقابل مستهدف ${pct(targetRate)}.`);
   if (t.gross > 0 && t.exclusionsRules / t.gross > 0.15) return L(`High exclusions: ${pct(t.exclusionsRules / t.gross)} of the billed amount.`, `استبعادات مرتفعة: ${pct(t.exclusionsRules / t.gross)} من المفوتر.`);
   if (t.net > 0 && t.overdueOutstanding / t.net > 0.25) return L(`Large overdue balance: ${pct(t.overdueOutstanding / t.net)} of net billed.`, `رصيد متأخر كبير: ${pct(t.overdueOutstanding / t.net)} من صافي المفوتر.`);

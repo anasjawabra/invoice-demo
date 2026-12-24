@@ -19,7 +19,7 @@ const scopeKeysOf = (s) => ({ amanah: s.amanah, source: s.source, scopeType: s.s
 export function dashboardInputs(rev, { cash = null, dist = null, sections = DASHBOARD_SECTIONS } = {}) {
   const { snapshot, prevSnapshot, comparison } = rev; const s = rev.scopeEff;
   const compare = comparison?.comparable && comparison.basis === 'same_period_last_year' ? 'prev_year' : 'none';
-  const spec = { title: { ar: 'لوحة المعلومات — الأداء المالي', en: 'Dashboard — financial performance' }, preset: rev.scope.preset, scope: { from: s.from, to: s.to, ...scopeKeysOf(s) }, compare, depth: 'summary', sections };
+  const spec = { title: { ar: 'قمرة القيادة — الأداء المالي', en: 'Executive dashboard — financial performance' }, preset: rev.scope.preset, scope: { from: s.from, to: s.to, ...scopeKeysOf(s) }, compare, depth: 'summary', sections };
   return { spec, out: { snapshot, forecast: { ready: false, reasonNotReady: { ar: 'غير مطلوب في هذا التصدير', en: 'not needed in this export' } }, targetPos: null, achievement: null, cards: [], anomalies: [] }, prev: compare === 'prev_year' ? prevSnapshot : null, compare, prevScope: prevSnapshot?.scope, cash, targets: DASHBOARD_NO_TARGETS, cases: rev.cases, meta: rev.meta, dist };
 }
 /** the invoice-level distributions of the dashboard's scope, measured at the snapshot's own cut-off (otherwise the model refuses them); a failure only removes the histogram / box / 3-level tree alternatives */

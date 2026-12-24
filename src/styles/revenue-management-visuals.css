@@ -125,8 +125,8 @@
 }
 
 /* Compact section tools and a readable signed-contribution plot. */
-#main-content .rm-cockpit .rm-trends>.d2-panel-head{align-items:center;margin-bottom:14px}
-#main-content .rm-cockpit .rm-trend-controls{display:flex;align-items:center;gap:10px;flex:none}
+#main-content .rm-cockpit .rm-trends>.d2-panel-head{align-items:center;flex-wrap:wrap;margin-bottom:14px}
+#main-content .rm-cockpit .rm-trend-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;flex:none;max-width:100%}
 #main-content .rm-cockpit .rm-trend-controls .ui-select{min-height:36px;padding-block:5px;width:145px;font-size:13px}
 #main-content .rm-cockpit .rm-trend-controls .d2-segments{margin:0}
 #main-content .rm-cockpit .rm-analysis-grid{grid-template-columns:1fr 1.05fr;gap:14px;align-items:stretch}

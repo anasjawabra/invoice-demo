@@ -88,7 +88,7 @@ await ok('scenario 4: a record without a document stays visible with the flag an
   assert.equal(await currentDoc(store, id), null);
   assert.equal(documentState(R(4), await loadDocsIndex(store)), 'missing');
   const r = await runExtraction(store, { orderId: id, record: R(4) }); assert.equal(r.status, 'failed'); assert.equal(r.error.code, 'no_document'); assert.equal(r.persisted, false);
-  assert.equal(MISSING_DOC_FLAG.ar, 'مستند سند غير متوفر'); assert.equal(STATE_LABEL.missing.ar, MISSING_DOC_FLAG.ar);
+  assert.equal(MISSING_DOC_FLAG.ar, 'مستند سند غير متاح'); assert.equal(STATE_LABEL.missing.ar, MISSING_DOC_FLAG.ar);
   assert.equal(scenarioById('sc4-missing').file, null);
 });
 
@@ -206,9 +206,9 @@ await ok('the provider interface: registry, a replacement provider, and the labe
 
 await ok('labels: the exact simulation label, its explanation and the document marker', () => {
   assert.equal(SIM_LABEL.ar, 'محاكاة OCR — بيانات تجريبية'); assert.equal(SIM_LABEL.en, 'OCR simulation — synthetic demo data');
-  assert.ok(/PREDEFINED/.test(SIM_EXPLAIN.en) && /did not read any uploaded file/.test(SIM_EXPLAIN.en)); assert.ok(/مُعدّة مسبقاً/.test(SIM_EXPLAIN.ar) && /لم يقرأ النظام أي ملف مرفوع/.test(SIM_EXPLAIN.ar));
+  assert.ok(/PREDEFINED/.test(SIM_EXPLAIN.en) && /did not read any uploaded file/.test(SIM_EXPLAIN.en)); assert.ok(/معدة مسبقا/.test(SIM_EXPLAIN.ar) && /لم يقرأ النظام أي ملف مرفوع/.test(SIM_EXPLAIN.ar));
   assert.equal(DOC_MARK, 'مستند تجريبي — غير رسمي'); assert.equal(EXTRACT_ACTION.ar, 'استخراج البيانات');
-  assert.equal(DOC_FIELDS.find((f) => f.key === 'enforcementNo').ar, 'رقم الانفاذ');
+  assert.equal(DOC_FIELDS.find((f) => f.key === 'enforcementNo').ar, 'رقم الإنفاذ');
 });
 
 await ok('the generated PDFs exist, their SHA-256 matches index.json, every page carries the marker and the transcripts equal the scenario texts', () => {
@@ -219,7 +219,7 @@ await ok('the generated PDFs exist, their SHA-256 matches index.json, every page
     assert.deepEqual(e.pages.map((p) => p.text), sc.pages); assert.ok(sc.pages.every((t) => t.startsWith(DOC_MARK)));
     for (const f of Object.values(sc.fields)) if (f) assert.ok(sc.pages[f.page - 1].includes(f.snippet), `${sc.id}: snippet «${f.snippet}» is on page ${f.page}`);
     assert.equal(e.recordKey, sc.recordKey);
-    try { const txt = execFileSync('pdftotext', [path.join(DIR, sc.file), '-']).toString(); assert.ok(/تجريب/.test(txt), 'Arabic text layer'); assert.ok(sc.pages.length === (txt.match(/\f/g) || []).length); } catch (e2) { if (e2.code !== 'ENOENT') throw e2; }
+    try { const txt = execFileSync('pdftotext', ['-enc', 'UTF-8', path.join(DIR, sc.file), '-']).toString(); assert.ok(/تجريب/.test(txt), 'Arabic text layer'); assert.ok(sc.pages.length === (txt.match(/\f/g) || []).length); } catch (e2) { if (e2.code !== 'ENOENT') throw e2; }
   }
   assert.equal(new Set(index.docs.map((d) => d.sha256)).size, 7);
 });
@@ -326,7 +326,7 @@ await ok('no link and no invoice status from extraction or proposals alone; noth
 
 await ok('the review table labels: the confirm button and the effect sentence are exact', () => {
   const src = fs.readFileSync('src/components/revenue/OrderJourney.jsx', 'utf8');
-  for (const t of ['تأكيد ربط الفواتير المحددة بأمر التنفيذ', 'Confirm the selected invoices’ link to the enforcement order', 'التأكيد وحده هو ما يطبّق الاستبعاد؛ الاستخراج أو الربط المقترح لا يؤثر في أي مبلغ']) assert.ok(src.includes(t), t);
+  for (const t of ['تأكيد ربط الفواتير المحددة بأمر التنفيذ', 'Confirm the selected invoices’ link to the enforcement order', 'التأكيد وحده هو ما يطبق الاستبعاد؛ الاستخراج أو الربط المقترح لا يؤثر في أي مبلغ']) assert.ok(src.includes(t), t);
 });
 
 console.log(`sanad docs: ${n} test groups passed`);

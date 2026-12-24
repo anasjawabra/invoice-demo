@@ -116,7 +116,7 @@ await ok('exports carry what the pages show: the same rows, the same values, una
 await ok('the pages show no AI, data-source, schema, quality or diagnostic section, and no technical record key or column code', () => {
   const read = (f) => nodeFs.readFileSync(f, 'utf8'); const pages = ['src/pages/furas/FurasContracts.jsx', 'src/pages/furas/FurasContract.jsx'].map(read).join('\n');
   for (const bad of ['FurasDecisionRoom', 'DatasetBanner', 'IntegrityChecks', 'LimitsPanel', 'FurasOverview', 'Data requests', 'recordKey', 'COL[', 'fu-col']) assert.ok(!pages.includes(bad), `no «${bad}» on the contract pages`);
-  assert.ok(pages.includes('Installment link unavailable') && pages.includes('No linked invoice found in the available data'));
+  assert.ok(pages.includes('Installments cannot be linked to invoices in this preview.') && pages.includes('No invoice reference was found in the contract workflow preview.'));
   assert.ok(!/Invoice not issued/i.test(pages), '«invoice not issued» needs evidence the data does not give');
 });
 

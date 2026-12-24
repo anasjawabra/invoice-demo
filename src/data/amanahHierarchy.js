@@ -350,6 +350,24 @@ for (const e of HIERARCHY) {
     (BY_AMANAH.get(e.amanahKey) || BY_AMANAH.set(e.amanahKey, []).get(e.amanahKey)).push(m); BY_REF.set(e.ref, m);
   } else if (e.kind === 'amanah_self' && e.amanahKey) SELF.set(e.amanahKey, e);
 }
+// Tahseel v1.4 adds three approved units and one historical unit. Append only:
+// the original workbook order, stored slots and existing access grants must stay stable.
+// refId is application-local. sourceKey is the mapping key, not a new official ID.
+export const TAHSEEL_LOCAL_UNITS = [
+  { sourceKey: '019003201', refId: 'MREF-005-017', amanahKey: 'Al Madinah Amanah', ar: 'بلدية محافظة العلا', en: 'Al Ula Municipality' },
+  { sourceKey: '019003708', refId: 'MREF-005-018', amanahKey: 'Al Madinah Amanah', ar: 'بلدية أبو راكة', en: 'Abu Rakah Municipality' },
+  { sourceKey: '019008008', refId: 'MREF-008-028', amanahKey: 'Al-Qassim Amanah', ar: 'بلدية الصفراء', en: 'Al Safra Municipality' },
+  { sourceKey: '019006102', refId: 'MREF-003-015', amanahKey: 'Eastern Province Amanah', ar: 'بلدية حفر الباطن (تاريخية)', en: 'Hafr Al Batin (historical)', historical: true }
+];
+for (const [index, unit] of TAHSEEL_LOCAL_UNITS.entries()) {
+  const { amanahKey, refId, ar } = unit;
+  const siblings = BY_AMANAH.get(amanahKey);
+  if (!siblings || BY_REF.has(refId)) throw new Error('Invalid Tahseel registration: ' + refId);
+  const m = { ...unit, key: amanahKey + '|' + refId, order: HIERARCHY.length + index + 1,
+    kind: 'municipality', sourceNameAr: ar, flags: [unit.historical ? 'historical' : 'tahseel'] };
+  siblings.push(m);
+  BY_REF.set(refId, m);
+}
 export const MAX_MUNICIPALITIES = Math.max(0, ...[...BY_AMANAH.values()].map((v) => v.length));
 
 /** the municipalities mapped under one Amanah in the reference (workbook order) — ONLY kind 'municipality'; the Amanah's own row is never included. Unknown Amanah (and the Housing Sector) → [] */
@@ -379,7 +397,8 @@ export function hierarchyIssues() {
   if (nMuni !== HIERARCHY_META.municipalities) out.push(`municipality count ${nMuni} differs from the recorded ${HIERARCHY_META.municipalities}`);
   if (HIERARCHY.length !== HIERARCHY_META.rows) out.push(`row count ${HIERARCHY.length} differs from the recorded ${HIERARCHY_META.rows}`);
   for (const [a, n] of Object.entries(HIERARCHY_META.municipalitiesPerAmanah)) {
-    if (municipalityCountOf(a) !== n) out.push(`${a}: ${municipalityCountOf(a)} municipalities, the reference has ${n}`);
+    const registered = TAHSEEL_LOCAL_UNITS.filter((u) => u.amanahKey === a).length;
+    if (municipalityCountOf(a) !== n + registered) out.push(`${a}: expected ${n} reference and ${registered} Tahseel units`);
     if (!amanahSelfOf(a)) out.push(`${a}: no self row`);
   }
   const selfRows = HIERARCHY.filter((e) => e.kind === 'amanah_self').length;

@@ -1,0 +1,60 @@
+.mt-work { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
+.mt-toolbar { display:flex; align-items:end; flex-wrap:wrap; gap:10px 20px; }
+.mt-toolbar #plan-view-scope { max-width:100%; min-width:0; }
+.mt-toolbar .ft-bar { padding:0; background:none; border:0; box-shadow:none; }
+.mt-toolbar > span { color:var(--muted); font-size:13px; padding-block:10px; }
+.mt-toolbar > b { margin-inline-start:auto; background:var(--brand-subtle); color:var(--mintT); border-radius:6px; padding:9px 12px; }
+.mt-scroll { scroll-padding-inline-start:195px; scroll-padding-block:44px; max-width:100%; max-height:68vh; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+.mt-scroll .mt-grid { border-collapse:separate; border-spacing:0; width:100%; min-width:100%; font-variant-numeric:tabular-nums; }
+.mt-scroll .mt-grid :is(td,th) { text-align:start; white-space:nowrap; padding:5px; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px; }
+.mt-scroll .mt-grid tr > td { text-align:center; }
+.mt-scroll .mt-grid tbody tr:hover > :is(td,th), .mt-scroll .mt-grid tbody tr:focus-within > :is(td,th) { background:var(--brand-subtle); }
+.mt-scroll .mt-grid thead th { padding-block:12px; text-align:center; position:sticky; top:0; z-index:2; background:var(--bg-0); }
+.mt-scroll .mt-grid tr > :first-child { position:sticky; inset-inline-start:0; z-index:1; min-width:178px; text-align:start; border-inline-end:1px solid var(--line); background:var(--surface); padding-inline:10px; }
+.mt-scroll .mt-grid tfoot > tr > * { position:sticky; bottom:0; z-index:2; padding-block:12px; background:var(--brand-subtle); font-weight:700; }
+.mt-scroll .mt-grid thead tr > th:first-child,.mt-scroll .mt-grid tfoot tr > th:first-child { z-index:3; background:var(--bg-0); }
+.mt-scroll .mt-grid tr > :last-child { font-weight:700; color:var(--mintT); padding-inline:16px; }
+.mt-scroll .mt-grid tbody td:not(:last-child) { min-width:118px; }
+@media (min-width:760px) {
+  .mt-scroll { scroll-padding-inline-end:148px; }
+  .mt-scroll .mt-grid tr > :last-child { position:sticky; inset-inline-end:0; border-inline-start:1px solid var(--line); }
+  .mt-scroll .mt-grid tbody tr > :last-child { z-index:1; background:var(--surface); }
+  .mt-scroll .mt-grid :is(thead,tfoot) tr > :last-child { z-index:3; }
+}
+/* Keep the amount fields and the totals compact inside the portal's shared control and table styles. */
+#main-content .mt-work .mt-scroll .mt-grid tr > :is(th,td) { padding:5px 4px !important; }
+#main-content .mt-work .mt-scroll .mt-grid tr > th:first-child { padding-inline:10px !important; }
+#main-content .mt-work .mt-scroll .mt-grid thead th, #main-content .mt-work .mt-scroll .mt-grid tfoot tr > * { padding-block:10px !important; }
+#main-content .mt-work .mt-scroll .mt-grid td { font:14px Arial,sans-serif !important; font-variant-numeric:tabular-nums !important; }
+#main-content .mt-work .mt-scroll .mt-grid tfoot td, #main-content .mt-work .mt-scroll .mt-grid td:last-child { font-weight:700 !important; font-size:13px !important; padding-inline:5px !important; }
+#main-content .mt-work .mt-scroll .mt-grid td input.mt-input, .mt-scroll .mt-grid input.mt-input {
+  box-sizing:border-box; width:100% !important; min-width:110px !important; height:36px !important; min-height:36px !important;
+  padding:5px 4px !important; text-align:center; font:14px Arial,sans-serif !important; font-variant-numeric:tabular-nums !important;
+  color:var(--text); background:var(--surface); border:1px solid var(--line-strong); border-radius:5px;
+}
+@media (min-width:1600px) {
+  .finance-app .portal-layout.portal-top-layout.system-layout:has(.rs-page) { max-width:1920px !important; }
+}
+#main-content .mt-work .mt-scroll .mt-grid td.mt-edited input.mt-input { border-color:var(--brand); background:var(--brand-subtle); }
+.mt-scroll input.mt-input:focus-visible { outline:2px solid var(--brand); outline-offset:1px; }
+.mt-muni > summary { cursor:pointer; color:var(--mintT); font-weight:600; padding:10px 0; }
+@media(max-width:660px) {
+  .mt-scroll { scroll-padding-inline-start:100px; }
+  #main-content .rs-page .rs-form:has(.mt-work) { padding-inline:5px !important; }
+  #main-content .mt-work .mt-scroll .mt-grid tr > th:first-child { padding-inline:5px !important; }
+  #main-content .mt-work .mt-scroll .mt-grid td:last-child { font-size:12px !important; padding-inline:3px !important; }
+  .mt-toolbar { gap:6px 10px; }
+  .mt-toolbar > span { order:3; padding-block:0; }
+  .mt-scroll .mt-grid tr > :first-child { min-width:100px; width:100px; max-width:100px; white-space:normal; padding-inline:7px; font-size:13px; }
+}
+
+.mt-upload { padding:14px 0; }
+.mt-upload .mt-scroll .mt-grid tbody td:not(:last-child) { min-width:108px; }
+.mt-upload-head,.mt-upload-fields { display:flex; gap:12px 20px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.mt-upload .mt-upload-head h2 { font-size:18px; margin:0; }
+.mt-upload-fields label { display:grid; gap:6px; flex:1 1 150px; font-weight:600; min-width:0; }
+.mt-upload-fields label.mt-file { flex:2 1 295px; }
+.mt-file input { max-width:100%; min-width:0; width:100%; padding:7px; border:1px solid var(--line-strong); border-radius:5px; color:var(--text); }
+.mt-upload p { margin:0; color:var(--muted); font-size:14px; }
+.mt-upload > button { justify-self:start; }
+.mt-scroll .mt-edited { background:var(--brand-subtle); }

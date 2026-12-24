@@ -44,7 +44,7 @@ for (const lang of ['en', 'ar']) await run(`mobile preferences closes with Escap
 });
 await run('analysis dialog keeps forward and reverse Tab inside, then Escape restores the initiating button', async () => {
   await page.setViewportSize({ width: 1440, height: 1000 }); await go('/collection');
-  const trigger = page.getByRole('button', { name: 'Analyze reasons for noncollection', exact: true }); await trigger.focus(); await page.keyboard.press('Enter');
+  const trigger = page.getByRole('button', { name: 'Analyze reasons for non-collection', exact: true }); await trigger.focus(); await page.keyboard.press('Enter');
   const modal = page.locator('[role=dialog][aria-modal=true]'); await modal.waitFor(); await page.keyboard.press('Shift+Tab');
   assert.equal(await modal.evaluate((el) => el.contains(document.activeElement)), true);
   await page.keyboard.press('Tab'); assert.equal(await modal.evaluate((el) => el.contains(document.activeElement)), true);

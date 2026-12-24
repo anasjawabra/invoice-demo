@@ -187,11 +187,11 @@ export const ORIGIN_LABEL = {
   sanad_description: { en: 'Sanad description (free text)', ar: 'وصف سند (نص حر)' },
   sanad_notes: { en: 'Sanad notes (free text)', ar: 'ملاحظات سند (نص حر)' },
   document_docx_text: { en: 'Word document (paragraphs and tables, read by this system)', ar: 'مستند Word (الفقرات والجداول، قرأها النظام)' },
-  document_ocr_simulated: { en: 'OCR simulation — synthetic demo data (prepared sample)', ar: 'محاكاة OCR — بيانات تجريبية (عينة معدّة)' },
+  document_ocr_simulated: { en: 'OCR simulation — synthetic demo data (prepared sample)', ar: 'محاكاة OCR — بيانات تجريبية (عينة معدة)' },
   document_ocr_system: { en: 'OCR engine of this system (not connected)', ar: 'محرك OCR في هذا النظام (غير متصل)' },
   document_text_layer: { en: 'Order PDF (text layer)', ar: 'ملف الأمر (طبقة النص)' },
   document_ocr_import: { en: 'Order document (OCR text imported)', ar: 'مستند الأمر (نص OCR مستورد)' },
-  document_manual_entry: { en: 'Typed by a reviewer (manual entry)', ar: 'أدخله مراجع يدوياً' },
+  document_manual_entry: { en: 'Typed by a reviewer (manual entry)', ar: 'أدخله مراجع يدويا' },
   document_manual_search: { en: 'Chosen by a reviewer from the invoice search', ar: 'اختاره مراجع من البحث في الفواتير' },
   manual_selection: { en: 'Chosen by a reviewer', ar: 'اختيار المراجع' }
 };

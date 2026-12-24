@@ -8,11 +8,11 @@ export default function ActiveFilterChips({ chips = [], notice = '', onDismissNo
   const ar = lang === 'ar';
   if (!chips.length && !notice) return null;
   return (
-    <div className="ft-chips" aria-label={ar ? 'الفلاتر المطبّقة' : 'Applied filters'} role="group">
+    <div className="ft-chips" aria-label={ar ? 'خيارات التصفية المطبقة' : 'Applied filters'} role="group">
       {chips.map((c) => (
         <span key={c.key} className="ft-chip">
           <em>{c.label}</em> <bdi>{c.value}</bdi>
-          <button type="button" className="ft-chip__x" aria-label={ar ? `إزالة فلتر ${c.label}: ${c.value}` : `Remove filter ${c.label}: ${c.value}`} onClick={c.onRemove}><AppIcon name="close" size={16} /></button>
+          <button type="button" className="ft-chip__x" aria-label={ar ? `إزالة خيار التصفية ${c.label}: ${c.value}` : `Remove filter ${c.label}: ${c.value}`} onClick={c.onRemove}><AppIcon name="close" size={16} /></button>
         </span>
       ))}
       <span className="ft-notice ft-notice--inline" role="status" aria-live="polite">{notice}{notice && onDismissNotice ? <button type="button" className="ft-chip__x" aria-label={ar ? 'إخفاء الإشعار' : 'Dismiss the notice'} onClick={onDismissNotice}><AppIcon name="close" size={16} /></button> : null}</span>

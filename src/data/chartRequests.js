@@ -79,7 +79,7 @@ const SEP = ['الي', 'to', 'into', 'as', 'using', 'على شكل', 'بشكل',
 
 const MODE_SHARE = ['كنسبه', 'كنسب', 'بنسبه', 'بنسب', 'بالنسبه', 'نسبه مئويه', 'نسب مئويه', 'بالنسبه المئويه', 'كنسبه مئويه', 'نسبي', 'كحصه', 'كحصص', 'بحصص', 'حصه من الاجمالي', 'حصص', 'بالمئه', 'نسبه من', 'percent', 'percentage', 'percentages', 'as percent', 'as a percentage', 'share', 'shares', 'as share', 'as a share', 'proportion', 'proportions', 'as %', 'in %', 'in percent', '% share'];
 const MODE_AMOUNT = ['بالمبلغ', 'بالمبالغ', 'كمبلغ', 'كمبالغ', 'بالقيم المطلقه', 'as amount', 'as amounts', 'in amounts', 'actual amounts', 'absolute', 'in sar', 'in riyals', 'not percent', 'not percentage', 'instead of percent', 'بدل النسبه', 'بدلا من النسبه', 'وليس نسبه'];
-const NOT_MODE = ['نسبه التحصيل', 'نسبه المحصل', 'معدل التحصيل', 'collection rate', 'collection ratio', 'rate of collection'];
+const NOT_MODE = ['نسبه التحصيل', 'نسبه المحصل', 'نسبة التحصيل', 'collection rate', 'collection ratio', 'rate of collection'];
 const CUM_TRUE = ['تراكمي', 'تراكميا', 'تراكميه', 'cumulative', 'cumulatively', 'running total', 'running totals'];
 const CUM_FALSE = ['غير تراكمي', 'ليس تراكمي', 'وليس تراكمي', 'بدل التراكمي', 'بدلا من التراكمي', 'بدل تراكمي', 'not cumulative', 'non cumulative', 'noncumulative', 'instead of cumulative', 'rather than cumulative', 'شهريا', 'بشكل شهري', 'monthly values', 'القيم الشهريه', 'month by month', 'per month'];
 const SORT_DESC = ['تنازلي', 'تنازليا', 'الاكبر اولا', 'الاعلي اولا', 'من الاكبر', 'من الاعلي', 'descending', 'desc', 'largest first', 'biggest first', 'highest first', 'high to low', 'largest to smallest', 'from largest', 'from the largest', 'from highest', 'highest to lowest'];
@@ -122,7 +122,7 @@ const TOPIC_EXTRA = [ // topics that are not a breakdown dimension
 const MEASURES = [ // request words → the measure keys of dim.measures they name (the unpaid part is written first so «غير المحصل» is not read as «المحصل»)
   ['uncollected', ['غير المحصل', 'غير محصل', 'غير المسدد', 'غير مسدد', 'غير المدفوع', 'غير المحصله', 'المتبقي', 'uncollected', 'unpaid', 'outstanding', 'not collected', 'remaining balance'], ['uncollected', 'overdue', 'notDue', 'dueUnknown']],
   ['overdue', ['المتاخر', 'المتاخرات', 'متاخر', 'متاخرات', 'overdue', 'past due', 'late'], ['overdue', 'uncollected']],
-  ['rate', ['نسبه التحصيل', 'معدل التحصيل', 'collection rate', 'collection ratio'], ['rate']],
+  ['rate', ['نسبه التحصيل', 'نسبة التحصيل', 'collection rate', 'collection ratio'], ['rate']],
   ['excluded', ['المستبعد', 'الاستبعادات', 'exclusions', 'excluded amount'], ['excluded']],
   ['net', ['صافي المفوتر', 'صافي', 'المفوتر', 'net billed', 'net', 'billed'], ['net']],
   ['collected', ['المحصل', 'محصل', 'collected', 'received'], ['collected', 'received']]
@@ -393,9 +393,9 @@ function patchFor(b, it, useDim, saved) {
     } else if (!BARFAM.has(cur) && it.grouping) {
       if (it.grouping === 'stacked' && cur === 'area') p.kind = 'stacked_area';
       else if (it.grouping === 'grouped' && cur === 'stacked_area') p.kind = 'area';
-      else return invalid('التكديس والتجميع يخصّان الأعمدة والمساحات؛ هذا الرسم من نوع آخر.', 'Stacking and grouping apply to bars and areas; this chart is of another type.');
+      else return invalid('التكديس والتجميع يخصان الأعمدة والمساحات؛ هذا الرسم من نوع آخر.', 'Stacking and grouping apply to bars and areas; this chart is of another type.');
     } else if (!BARFAM.has(cur) && it.orientation && !['box', 'combo'].includes(cur)) {
-      return invalid('الاتجاه الأفقي/العمودي يخصّ الأعمدة والأشرطة؛ هذا الرسم من نوع آخر.', 'Horizontal / vertical applies to bars and columns; this chart is of another type.');
+      return invalid('الاتجاه الأفقي/العمودي يخص الأعمدة والأشرطة؛ هذا الرسم من نوع آخر.', 'Horizontal / vertical applies to bars and columns; this chart is of another type.');
     }
   }
   const fin = p.kind || it.typeId; const barish = !fin || BARFAM.has(fin) || fin === 'bar' || fin === 'stacked100_col';
@@ -434,7 +434,7 @@ function evalOne(c, ctx, it, useDim) {
   if (droppedAll && r.typeId === cur) return { chart: c, ok: false, reason: (r.ignored.find((x) => requested.includes(x.key)) || r.ignored[0]), cur, patch, merged, ignoredOnly: true };
   // the changes to announce: those the new config adds to what was already shown
   const before = new Set(rc && rc.ok ? rc.changes.map((x) => `${x.key}:${x.en}`) : []);
-  const changes = (r.changes || []).filter((x) => !before.has(`${x.key}:${x.en}`)).map((x) => (x.key === 'dimension' && patch.dimension ? { key: 'dimension', ar: `البُعد: ${DIM_NAME[patch.dimension]?.ar || patch.dimension} (من أرقام التقرير المحفوظة نفسها).`, en: `Dimension: ${DIM_NAME[patch.dimension]?.en || patch.dimension} (from the same saved report figures).` } : x));
+  const changes = (r.changes || []).filter((x) => !before.has(`${x.key}:${x.en}`)).map((x) => (x.key === 'dimension' && patch.dimension ? { key: 'dimension', ar: `البعد: ${DIM_NAME[patch.dimension]?.ar || patch.dimension} (من أرقام التقرير المحفوظة نفسها).`, en: `Dimension: ${DIM_NAME[patch.dimension]?.en || patch.dimension} (from the same saved report figures).` } : x));
   return { chart: c, ok: true, noop: false, typeId: r.typeId, changes, ignored: (r.ignored || []).filter((x) => requested.includes(x.key)), patch, merged, cur, result: r };
 }
 
@@ -472,16 +472,16 @@ function describeChange(it, r, title, l) {
   if (it.cumulative === true) bits.push(l === 'ar' ? 'تراكمي' : 'cumulative'); if (it.cumulative === false) bits.push(l === 'ar' ? 'شهري' : 'monthly');
   if (it.labels != null) bits.push(l === 'ar' ? (it.labels ? 'إظهار القيم' : 'إخفاء القيم') : (it.labels ? 'labels shown' : 'labels hidden'));
   if (it.legend != null) bits.push(l === 'ar' ? (it.legend ? 'إظهار المفتاح' : 'إخفاء المفتاح') : (it.legend ? 'legend shown' : 'legend hidden'));
-  if (it.dimension && r.patch?.dimension) bits.push(l === 'ar' ? `البُعد: ${DIM_NAME[it.dimension]?.ar || it.dimension}` : `dimension: ${DIM_NAME[it.dimension]?.en || it.dimension}`);
+  if (it.dimension && r.patch?.dimension) bits.push(l === 'ar' ? `البعد: ${DIM_NAME[it.dimension]?.ar || it.dimension}` : `dimension: ${DIM_NAME[it.dimension]?.en || it.dimension}`);
   return bits;
 }
 function applyNote(it, r, title) {
   const out = {};
   for (const l of ['ar', 'en']) {
     const bits = describeChange(it, r, title, l); const parts = [];
-    parts.push(l === 'ar' ? `عدّلتُ «${title}»${bits.length ? ` (${bits.join('، ')})` : ''}.` : `Updated “${title}”${bits.length ? ` (${bits.join(', ')})` : ''}.`);
+    parts.push(l === 'ar' ? `عدلت «${title}»${bits.length ? ` (${bits.join('، ')})` : ''}.` : `Updated “${title}”${bits.length ? ` (${bits.join(', ')})` : ''}.`);
     if (r.changes.length) parts.push(r.changes.map((x) => x[l]).join(' '));
-    if (r.ignored.length) parts.push((l === 'ar' ? 'لم يُطبَّق: ' : 'Not applied: ') + r.ignored.map((x) => x[l]).join(' '));
+    if (r.ignored.length) parts.push((l === 'ar' ? 'لم يطبق: ' : 'Not applied: ') + r.ignored.map((x) => x[l]).join(' '));
     out[l] = parts.join(' ');
   }
   return T(out.ar, out.en);
@@ -522,7 +522,7 @@ function interpretInner(q, { model, view, lang, base }) {
   if (!p.ref.ordinal && !p.ref.last && !p.ref.quotes.length) { // a request that names a particular Amanah («قارن الرياض وجدة كأعمدة») asks for NEW figures: the report interpreter's
     try { if (resolveEntities(text.replace(/"[^"]*"|“[^”]*”|«[^»]*»/g, ' ')).amanahs.length) return null; } catch (e) { /* entity index unavailable: carry on */ }
   }
-  if (p.ref.unmatched.length && !p.ref.quotes.length) return { type: 'need', question: T('لم أجد رسماً بهذا العنوان في النتيجة الحالية.', 'I could not find a chart with that title in the current result.') };
+  if (p.ref.unmatched.length && !p.ref.quotes.length) return { type: 'need', question: T('لم أجد رسما بهذا العنوان في النتيجة الحالية.', 'I could not find a chart with that title in the current result.') };
   const { it, ref, flags } = p; const L = reqLangOf(text, lang); const ml = model && (model.lang === 'ar' || model.lang === 'en') ? model.lang : (lang === 'en' ? 'en' : 'ar');
   const bm = bm0;
   const ctx = { view: view || null, lang: ml, baseOf: (id) => (bm ? bm.get(id) || null : null) };
@@ -534,12 +534,12 @@ function interpretInner(q, { model, view, lang, base }) {
     const t = it.typeId; const legacyKnows = ((!!t && ['bar', 'line', 'pie'].includes(t) && !it.fam) || (!t && it.fam === 'bars' && it.orientation !== 'h')) && !it.grouping && !it.mode && it.sort == null && !it.topN && it.cumulative == null && it.labels == null && it.legend == null && !it.dimension;
     const legacyHbar = !t && it.fam === 'bars' && it.orientation === 'h' && !it.grouping;
     if (legacyKnows || legacyHbar) return null;
-    if (!charts.length) return need('النتيجة الحالية لا تحتوي رسماً بيانياً.', 'The current result has no chart.');
+    if (!charts.length) return need('النتيجة الحالية لا تحتوي رسما بيانيا.', 'The current result has no chart.');
     return globalAsk(charts, it, ctx, L);
   }
   if (flags.reset && ref.global && !hasNamedRef) return null;
-  if (!dm) return need('لا توجد نتيجة بعد لأغيّر رسمها. اطلب تقريراً أو أرفق ملفاً أولاً.', 'There is no result yet whose chart I could change. Ask for a report or attach a file first.');
-  if (!charts.length) return need('النتيجة الحالية لا تحتوي رسماً بيانياً لأغيّره. يمكنني إضافة قسم يحتوي رسماً.', 'The current result has no chart to change. I can add a section that has one.');
+  if (!dm) return need('لا توجد نتيجة بعد لأغير رسمها. اطلب تقريرا أو أرفق ملفا أولا.', 'There is no result yet whose chart I could change. Ask for a report or attach a file first.');
+  if (!charts.length) return need('النتيجة الحالية لا تحتوي رسما بيانيا لأغيره. يمكنني إضافة قسم يحتوي رسما.', 'The current result has no chart to change. I can add a section that has one.');
 
   // ---- which charts could it be (hard references first)
   let pool = charts;
@@ -548,7 +548,7 @@ function interpretInner(q, { model, view, lang, base }) {
   else if (ref.last) pool = [charts[charts.length - 1]];
   else if (ref.quotes.length) {
     const keys = ref.quotes.map(fold); pool = charts.filter((c, i) => [c.title || '', given[i]?.title || ''].some((t) => { const tk = fold(t); return keys.some((k) => tk === k || (k.length >= 6 && (tk.includes(k) || k.includes(tk)))); }));
-    if (!pool.length) return need('لم أجد رسماً بهذا العنوان في النتيجة الحالية.', 'I could not find a chart with that title in the current result.');
+    if (!pool.length) return need('لم أجد رسما بهذا العنوان في النتيجة الحالية.', 'I could not find a chart with that title in the current result.');
   }
   const hardNote = hasNamedRef;
   if (!hardNote) {
@@ -576,7 +576,7 @@ function interpretInner(q, { model, view, lang, base }) {
     const dn = DIM_NAME[it.dimension] || T(it.dimension, it.dimension);
     const alts = [{ typeId: null, label: T(`أضف مقارنة حسب ${dn.ar}`, `Add a comparison by ${dn.en}`), text: L === 'ar' ? `قارن حسب ${DIM_PHRASE[it.dimension]?.[0] || dn.ar}` : `compare by ${DIM_PHRASE[it.dimension]?.[1] || dn.en}` }];
     for (const d of have.slice(0, 3)) alts.push({ typeId: null, label: T(`حسب ${DIM_NAME[d]?.ar || d}`, `By ${DIM_NAME[d]?.en || d}`), text: emit({ dimension: d }, pool[0]?.title || '', L) });
-    return { type: 'unsuitable', reason: T(`هذه النتيجة لا تحمل أرقاماً حسب ${dn.ar}. ${DIMENSION_NEEDS.ar}`, `This result does not hold figures by ${dn.en}. ${DIMENSION_NEEDS.en}`), alternatives: alts.slice(0, 4) };
+    return { type: 'unsuitable', reason: T(`هذه النتيجة لا تحمل أرقاما حسب ${dn.ar}. ${DIMENSION_NEEDS.ar}`, `This result does not hold figures by ${dn.en}. ${DIMENSION_NEEDS.en}`), alternatives: alts.slice(0, 4) };
   }
   if (!hardNote && ref.measures.length) { const sc = (c) => ref.measures.filter((m) => (MEAS_MAP[m] || []).some((k) => measureKeys(c).has(k))).length; const best = Math.max(...pool.map(sc)); if (best > 0) { const f = pool.filter((c) => sc(c) === best); if (f.length < pool.length) pool = f; } }
   if (!hardNote && (ref.compare || it.grouping === 'grouped') && !ref.srcOcc.length) narrow((c) => (c.series || []).length >= 2 && ['bar', 'hbar'].includes(typeIdOf(c)));
@@ -606,7 +606,7 @@ function askResult(real, it, L, ctx) {
   const what = want ? nameOf(want, 'ar') : null; const whatEn = want ? nameOf(want, 'en') : null;
   return {
     type: 'ask',
-    question: T(what ? `يمكن عرض أكثر من رسم في النتيجة بشكل «${what}». أيّها تقصد؟` : 'ينطبق ذلك على أكثر من رسم في النتيجة. أيّها تقصد؟', whatEn ? `More than one chart in the result can be shown as “${whatEn}”. Which one do you mean?` : 'That could apply to more than one chart in the result. Which one do you mean?'),
+    question: T(what ? `يمكن عرض أكثر من رسم في النتيجة بشكل «${what}». أيها تقصد؟` : 'ينطبق ذلك على أكثر من رسم في النتيجة. أيها تقصد؟', whatEn ? `More than one chart in the result can be shown as “${whatEn}”. Which one do you mean?` : 'That could apply to more than one chart in the result. Which one do you mean?'),
     options: real.map((e) => ({ label: T(e.chart.title || e.chart.id, e.chart.title || e.chart.id), text: emit(it, e.chart.title || e.chart.id, L) }))
   };
 }
@@ -614,7 +614,7 @@ function globalAsk(charts, it, ctx, L) {
   const evals = charts.map((c) => evalOne(c, ctx, it, false)).filter((e) => e.ok && !e.noop);
   if (!evals.length) return { type: 'unsuitable', reason: T('لا يناسب أي رسم في هذه النتيجة هذا الطلب.', 'No chart in this result fits that request.'), alternatives: [{ typeId: 'table', label: T('عرض الجدول', 'View the data table'), text: L === 'ar' ? 'اعرض الجداول فقط' : 'show only the tables' }] };
   const q = askResult(evals, it, L, ctx);
-  return { ...q, question: T('أطبّق هذا التغيير على رسم واحد في كل مرة، حتى لا يفقد رسمٌ معناه. أيّ رسم تريد؟', 'I apply this to one chart at a time so that no chart loses its meaning. Which chart do you want?') };
+  return { ...q, question: T('أطبق هذا التغيير على رسم واحد في كل مرة، حتى لا يفقد رسم معناه. أي رسم تريد؟', 'I apply this to one chart at a time so that no chart loses its meaning. Which chart do you want?') };
 }
 // the catalog type the request describes: the named type, or the bar-family member its orientation / stacking / percentage words pick
 function wantedTypeId(it) {
@@ -631,7 +631,7 @@ function unsuitableResult(evals, it, pool, ctx, L) {
   const title = rep.chart.title || rep.chart.id; const wantId = wantedTypeId(it); const tn = wantId ? { ar: nameOf(wantId, 'ar'), en: nameOf(wantId, 'en') } : null;
   const many = pool.length > 1;
   const reason = T(
-    `${many ? 'لا يناسب أيٌّ من الرسوم المقصودة هذا الطلب. مثلاً ' : ''}${tn ? `لا أستطيع عرض «${title}» بشكل «${tn.ar}»: ` : `لا أستطيع تطبيق ذلك على «${title}»: `}${rep.reason.ar}`,
+    `${many ? 'لا يناسب أي من الرسوم المقصودة هذا الطلب. مثلا ' : ''}${tn ? `لا أستطيع عرض «${title}» بشكل «${tn.ar}»: ` : `لا أستطيع تطبيق ذلك على «${title}»: `}${rep.reason.ar}`,
     `${many ? 'None of the charts in question fits that request. For example ' : ''}${tn ? `I can’t show “${title}” as ${tn.en}: ` : `I can’t apply that to “${title}”: `}${rep.reason.en}`
   );
   const block = ctx.baseOf(rep.chart.id) || rep.chart;
@@ -643,11 +643,11 @@ function resetResult(pool, charts, targeted, ctx, flags, L, it) {
     const block = ctx.baseOf(c.id); let patch = {}; let kind = block ? typeIdOf(block) : typeIdOf(c);
     if (flags.recommended && block) { const rk = recommendedKind(block, { lang: ctx.lang }); if (rk !== typeIdOf(block)) { patch = { kind: rk }; kind = rk; } }
     const title = c.title || c.id;
-    return { type: 'apply', chartId: c.id, chartTitle: title, patch, kind, reset: !patch.kind, note: flags.recommended ? T(`أعدتُ «${title}» إلى الرسم الموصى به (${nameOf(kind, 'ar')}).`, `Put “${title}” back to the recommended chart (${nameOf(kind, 'en')}).`) : T(`أعدتُ «${title}» إلى شكله الأصلي.`, `Put “${title}” back to its original form.`), changes: [] };
+    return { type: 'apply', chartId: c.id, chartTitle: title, patch, kind, reset: !patch.kind, note: flags.recommended ? T(`أعدت «${title}» إلى الرسم الموصى به (${nameOf(kind, 'ar')}).`, `Put “${title}” back to the recommended chart (${nameOf(kind, 'en')}).`) : T(`أعدت «${title}» إلى شكله الأصلي.`, `Put “${title}” back to its original form.`), changes: [] };
   };
-  if (targeted && pool.length === 1) { const c = pool[0]; if (!changed.length && !flags.recommended) return { type: 'apply', chartId: c.id, chartTitle: c.title || '', patch: {}, kind: typeIdOf(c), noop: true, note: T(`«${c.title}» لم يتغيّر عن شكله الأصلي.`, `“${c.title}” has not been changed from its original form.`), changes: [] }; return mk(c); }
+  if (targeted && pool.length === 1) { const c = pool[0]; if (!changed.length && !flags.recommended) return { type: 'apply', chartId: c.id, chartTitle: c.title || '', patch: {}, kind: typeIdOf(c), noop: true, note: T(`«${c.title}» لم يتغير عن شكله الأصلي.`, `“${c.title}” has not been changed from its original form.`), changes: [] }; return mk(c); }
   const set = targeted ? pool : changed;
-  if (!set.length) return { type: 'need', question: T('لم يُعدَّل أي رسم في هذه النتيجة، فلا شيء لأعيده.', 'No chart in this result has been changed, so there is nothing to put back.') };
+  if (!set.length) return { type: 'need', question: T('لم يعدل أي رسم في هذه النتيجة، فلا شيء لأعيده.', 'No chart in this result has been changed, so there is nothing to put back.') };
   if (set.length === 1) return mk(set[0]);
   return { type: 'ask', question: T('أي رسم تريد إعادته إلى الشكل الأصلي؟', 'Which chart do you want to put back to its original form?'), options: set.map((c) => ({ label: T(c.title || c.id, c.title || c.id), text: L === 'ar' ? `أعد "${c.title}" إلى ${flags.recommended ? 'الرسم الموصى به' : 'الشكل الأصلي'}` : `Reset "${c.title}" to ${flags.recommended ? 'the recommended chart' : 'its original form'}` })) };
 }

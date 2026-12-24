@@ -63,7 +63,7 @@ for (const lang of ['ar', 'en']) {
   const m = { lang, title: L('رسوم المكتبة: كل الأنواع', 'Chart library: every kind'), subtitle: '2026-01-01 → 2026-10-09', generatedAt: '2026-11-05T10:00:00.000Z', cutoff: TODAY, synthetic: true, context: [{ label: L('الفترة', 'Period'), value: '2026-01-01 → 2026-10-09' }], headline: [],
     sections: [sec('compare', L('المقارنة', 'Comparison'), ['bar', 'hbar', 'stacked_col', 'stacked100_col', 'stacked100_hbar', 'pareto', 'bullet'].map((k) => bl[k])), sec('trend', L('الاتجاه', 'Trend'), ['line', 'area', 'stacked_area', 'combo'].map((k) => bl[k])),
       sec('composition', L('التركيب', 'Composition'), ['pie', 'donut', 'waterfall', 'stacked_hbar', 'treemap', 'sunburst', 'sankey'].map((k) => bl[k])), sec('distribution', L('التوزيع والعلاقة', 'Distribution and relationship'), ['histogram', 'box', 'scatter', 'bubble', 'heatmap'].map((k) => bl[k])),
-      sec('edge', L('حالات حدّية', 'Edge cases'), [ed.area_gap, ed.stacked_area_gap, ed.waterfall_zero, ed.donut_many])] };
+      sec('edge', L('حالات حدية', 'Edge cases'), [ed.area_gap, ed.stacked_area_gap, ed.waterfall_zero, ed.donut_many])] };
   models.push({ id: `chartkinds-${lang}`, model: withMeta(m, 1) });
 }
 

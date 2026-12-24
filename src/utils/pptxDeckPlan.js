@@ -37,7 +37,7 @@ export function planDeck({ model, helpers }) {
   const tableEntry = (b) => { const t = tableToText(b, lang); return { title: `${b.title}${t.unitText ? ` — ${L('المبالغ بوحدة', 'amounts in')}: ${t.unitText}` : ''}`, headers: t.headers, rows: t.total ? [...t.rows, t.total] : t.rows, note: b.note, ...(b.sz ? { sz: b.sz } : {}) }; }; // a model may ask for a smaller font (a table with 12-digit invoice numbers and long labels)
   const chartEntry = (b) => {
     if (!isLegacyChart(b)) { const t = chartExportTable(b, lang); return { title: t.unitText ? `${b.title} — ${L('المبالغ بوحدة', 'amounts in')}: ${t.unitText}` : b.title, headers: t.headers, rows: t.rows, note: '' }; } // chart-library kinds: the kind's own registered table
-    const { unitText, cu } = chartInfo(b, lang); return { title: unitText ? `${b.title} — ${L('المبالغ بوحدة', 'amounts in')}: ${unitText}` : b.title, headers: [L('البند', 'Item'), ...b.series.map((s) => s.label)], rows: b.labels.map((lab, i) => [lab, ...b.series.map((s) => (s.values[i] == null ? '—' : String(cu.tick(s.values[i]))))]), note: b.kind === 'waterfall' ? L('قيم الخطوات بإشاراتها: الإجماليات مستويات مطلقة والباقي تغيّرات.', 'Step values with their signs: totals are absolute levels, the rest are changes.') : '' }; };
+    const { unitText, cu } = chartInfo(b, lang); return { title: unitText ? `${b.title} — ${L('المبالغ بوحدة', 'amounts in')}: ${unitText}` : b.title, headers: [L('البند', 'Item'), ...b.series.map((s) => s.label)], rows: b.labels.map((lab, i) => [lab, ...b.series.map((s) => (s.values[i] == null ? '—' : String(cu.tick(s.values[i]))))]), note: b.kind === 'waterfall' ? L('قيم الخطوات بإشاراتها: الإجماليات مستويات مطلقة والباقي تغيرات.', 'Step values with their signs: totals are absolute levels, the rest are changes.') : '' }; };
   const insightEntry = (b) => ({ title: b.title || L('الرؤى', 'Insights'), headers: [L('الرؤية', 'Insight'), L('الشرح', 'Detail'), L('الأرقام الداعمة', 'Supporting figures'), L('الأساس', 'Basis'), L('تحفظ', 'Caveat')], weights: [2.1, 3.4, 2.6, 2.3, 2.1], sz: 9,
     rows: b.items.map((it) => [pick(it.title, lang), fillTokens(pick(it.body, lang), it.tokens, lang), (it.evidence || []).map((e) => `${pick(e.k, lang)}: ${fmtEvidence(e, lang)}`).join(' · '), pick(it.basis, lang), pick(it.caveat, lang) || '—']) });
   const isMainTable = (b) => b.type === 'table' && (b.id === 'compare' || b.main === true); // the comparison, and a table a model marks `main` (the non-collection priorities)
@@ -151,7 +151,7 @@ export function planDeck({ model, helpers }) {
     } else if (b.kind === 'heatmap') {
       const cells = []; b.series.forEach((s) => s.values.forEach((v, j) => { if (v != null && Number.isFinite(v)) cells.push([v, s.label, lbl[j]]); })); const fmt = (v) => (b.valueKind === 'amount' ? f(v) : `${(v * 100).toFixed(1)}%`);
       if (cells.length) { const hi = cells.reduce((a, c) => (c[0] > a[0] ? c : a)); const lo = cells.reduce((a, c) => (c[0] < a[0] ? c : a)); out.push(`${L('الأعلى', 'Highest')}: ${hi[1]} × ${hi[2]} — ${fmt(hi[0])}`, `${L('الأدنى', 'Lowest')}: ${lo[1]} × ${lo[2]} — ${fmt(lo[0])}`); }
-      const miss = b.series.reduce((t, s) => t + s.values.filter((v) => v == null).length, 0); if (miss) out.push(`${miss} ${L('خلية بلا بيانات (تظهر «—» ولا تُحتسب صفراً)', 'cells without data (shown «—», never as zero)')}`);
+      const miss = b.series.reduce((t, s) => t + s.values.filter((v) => v == null).length, 0); if (miss) out.push(`${miss} ${L('خلية بلا بيانات (تظهر «—» ولا تحتسب صفرا)', 'cells without data (shown «—», never as zero)')}`);
     } else { // bar / hbar
       b.series.slice(0, 2).forEach((s, k) => {
         const p = nn(s.values); if (!p.length) return; const hi = p.reduce((a, c) => (c[0] > a[0] ? c : a)); const lo = p.reduce((a, c) => (c[0] < a[0] ? c : a)); const sum = p.reduce((t, [v]) => t + v, 0);
@@ -208,7 +208,7 @@ export function planDeck({ model, helpers }) {
         return [pictureFrame({ x: dx, y, w: dw, h: dh, rPng: `rImgP${k}`, rSvg: `rImgS${k}`, name: L('صورة الرسم', 'Chart image'), descr: summaryOf(b) })];
       }
     }
-    return [textBox({ x, y, w, h: 0.5, text: L('تعذّر رسم هذا المخطط في العرض؛ بياناته الكاملة في جدول الملحق.', 'This chart could not be drawn in the deck; its full data are in the appendix table.'), lang, sz: 11, color: COLORS.grey })];
+    return [textBox({ x, y, w, h: 0.5, text: L('تعذر رسم هذا المخطط في العرض؛ بياناته الكاملة في جدول الملحق.', 'This chart could not be drawn in the deck; its full data are in the appendix table.'), lang, sz: 11, color: COLORS.grey })];
   }
   // the heat map: a native table with shaded cells (lighter = lower, darker = higher), hatched «—» where there is no data
   function heatSlide(s, b, info, evid, ctxTexts) {
@@ -285,7 +285,7 @@ export function planDeck({ model, helpers }) {
   const nContents = Math.max(1, Math.ceil(cols.length / 2));
   const dividerIdx = appStartIdx; const pageOf = (q) => q + nContents + 3 + 0 * dividerIdx; // title = 1, main slides, divider, contents, then the appendix slide index q (counted before the divider and contents were inserted)
   const divider = { title: L('الملحق', 'Appendix'), kicker: '', shapes: [], charts: [], layout: 5, titleSize: 54, footerColor: 'FFFFFF', y: Y0 };
-  divider.shapes.push(richBox({ x: 1.7, y: 3.15, w: 9.9, h: 1.6, lang, name: 'Appendix note', paras: [P(L('الجداول الكاملة وراء الشرائح السابقة: لا يُحذف أي صف، وتتكرر رؤوس الجداول الطويلة عند استمرارها.', 'The complete tables behind the slides above: no row is dropped, and a long table repeats its header where it continues.'), { sz: 18, color: 'FFFFFF', after: 10 }), P(L(`${appendix.length} جدولاً في ${slides.length - appStartIdx} شريحة`, `${appendix.length} tables on ${slides.length - appStartIdx} slides`), { sz: 16, color: 'FFFFFF', b: true })] }));
+  divider.shapes.push(richBox({ x: 1.7, y: 3.15, w: 9.9, h: 1.6, lang, name: 'Appendix note', paras: [P(L('الجداول الكاملة وراء الشرائح السابقة: لا يحذف أي صف، وتتكرر رؤوس الجداول الطويلة عند استمرارها.', 'The complete tables behind the slides above: no row is dropped, and a long table repeats its header where it continues.'), { sz: 18, color: 'FFFFFF', after: 10 }), P(L(`${appendix.length} جدولا في ${slides.length - appStartIdx} شريحة`, `${appendix.length} tables on ${slides.length - appStartIdx} slides`), { sz: 16, color: 'FFFFFF', b: true })] }));
   const contentSlides = [];
   for (let k = 0; k < nContents; k += 1) {
     const s = { title: `${L('محتويات الملحق', 'Appendix contents')}${nContents > 1 ? ` (${k + 1}/${nContents})` : ''}`, kicker: '', shapes: [], charts: [], layout: 2, y: Y0 };

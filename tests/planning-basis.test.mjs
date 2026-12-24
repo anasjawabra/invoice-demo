@@ -119,7 +119,7 @@ await ok('required pace is day-based, none at/after the period end and once the 
 /* ------------------------------------------------------------------ the forecast */
 await ok('forecast: complete months only + the remaining days of the cut-off month explicit; the partial month is not a data point; the bridge is exact', async () => {
   const T = '2026-11-06'; const { basis: b, forecast: f, D, w } = await runAt(T);
-  assert.equal(f.state, 'ok'); assert.equal(f.method.id, 'runrate3_v2'); assert.deepEqual(f.method.window.months, ['2026-08', '2026-09', '2026-10']); assert.equal(f.method.alignment.ar, 'غير مُواءَم مع منهجية فرق التوقع — قيد التنسيق');
+  assert.equal(f.state, 'ok'); assert.equal(f.method.id, 'runrate3_v2'); assert.deepEqual(f.method.window.months, ['2026-08', '2026-09', '2026-10']); assert.equal(f.method.alignment.ar, 'غير مواءم مع منهجية فرق التوقع — قيد التنسيق');
   assert.ok(near(f.monthlyRate, (w.se.values[7] + w.se.values[8] + w.se.values[9]) / 3, 1e-3));
   assert.ok(near(f.expectedRemaining, f.monthlyRate * (24 / 30 + 1), 1e-3), 'the rest of November by days (24/30) + December');
   assert.ok(near(f.forecastTotal, b.actualToDate + f.expectedRemaining, 1e-3)); assert.ok(near(f.expectedAchievementPct, f.forecastTotal / b.target.value, 1e-12)); assert.ok(near(f.gap, b.target.value - f.forecastTotal, 1e-3));
@@ -206,7 +206,7 @@ await ok('wording of the target: the source plan is named, a plan target is neve
   setPlansForTest({ plans: [], references: {} });
   const un = answerFor('forecast', out(DEFAULT_TARGETS), { lang: 'en' }).text; assert.ok(/unavailable/i.test(un) && !/target[^.]*\b0\b/.test(un.slice(un.indexOf('unavailable') - 5, un.indexOf('unavailable') + 5)));
   setPlansForTest(seededStore());
-  for (const f of ['src/data/assistantAnswers.js', 'src/data/revenueInsights.js', 'src/data/revenueOutlook.js']) assert.ok(!/approved annual target \(a demo input|المستهدف السنوي المعتمد \(مُدخل توضيحي|Approved annual target \(demo input\)/.test(fs.readFileSync(f, 'utf8')), `${f}: the old «approved annual target (demo input)» wording is gone`);
+  for (const f of ['src/data/assistantAnswers.js', 'src/data/revenueInsights.js', 'src/data/revenueOutlook.js']) assert.ok(!/approved annual target \(a demo input|المستهدف السنوي المعتمد \(مدخل توضيحي|Approved annual target \(demo input\)/.test(fs.readFileSync(f, 'utf8')), `${f}: the old «approved annual target (demo input)» wording is gone`);
 });
 
 /* ------------------------------------------------------------------ restricted viewers */
@@ -283,7 +283,7 @@ await ok('wording guard: no «احتمالية» percentage, no «الحد ال�
   const bad = [/احتمالية[^.]{0,12}\d+(\.\d+)?\s*%/, /\d+(\.\d+)?\s*%\s*احتمالية/, /الحد الأقصى الممكن/, /مبررات عدم تحقيق/, /maximum possible/i, /probability of (reaching|achieving)[^.]{0,20}\d+\s*%/i, /billing is insufficient/i, /indicative range/i];
   for (const s of bag) for (const rx of bad) assert.ok(!rx.test(s), `forbidden ${rx}: «${s.slice(0, 120)}»`);
   assert.ok(bag.some((s) => s === 'لا تتوفر بيانات كافية لتقدير احتمالية موثوقة'), 'the one sentence that mentions a probability says it is unsupported');
-  for (const s of bag.filter((x) => x.includes('احتمالية'))) assert.ok(/لا تتوفر|لا تُقدَّم|لا يُقدَّم|لا يُستخرج|الاحتمالية|لبلوغ المستهدف|فالسجل لا يتيح/.test(s) || s.length > 40, `«احتمالية» only in unsupported statements: «${s}»`);
+  for (const s of bag.filter((x) => x.includes('احتمالية'))) assert.ok(/لا تتوفر|لا تقدم|لا يقدم|لا يستخرج|الاحتمالية|لبلوغ المستهدف|فالسجل لا يتيح/.test(s) || s.length > 40, `«احتمالية» only in unsupported statements: «${s}»`);
   for (const f of ['src/data/planForecast.js', 'src/data/planningBasis.js']) assert.ok(!/GOAL_KEY|savePlan|rebasePlan/.test(fs.readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')), `${f}: the dead saved-plan store is gone`);
 });
 

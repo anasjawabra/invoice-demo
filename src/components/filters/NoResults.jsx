@@ -8,7 +8,7 @@ export default function NoResults({ lang = 'ar', title, hint, onReset, resetLabe
     <div className="ft-noresults" role="status" aria-live="polite">
       <b>{title || (ar ? 'لا توجد نتائج مطابقة لهذه التصفية' : 'No results match these filters')}</b>
       {hint ? <span className="muted">{hint}</span> : null}
-      {onReset ? <button type="button" className="btn btn-sm btn-primary" onClick={onReset}>{resetLabel || (ar ? 'مسح الفلاتر' : 'Clear filters')}</button> : null}
+      {onReset ? <button type="button" className="btn btn-sm btn-primary" onClick={onReset}>{resetLabel || (ar ? 'مسح التصفية' : 'Clear filters')}</button> : null}
     </div>
   );
 }

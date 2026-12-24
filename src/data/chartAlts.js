@@ -65,7 +65,7 @@ export function sankeyAlt(T, { reasons = [], lang }) {
   const L = lx(lang);
   if (!(T.gross > 0) || !near(T.gross, T.exclusions + T.net) || !near(T.net, T.collected + T.outstanding) || T.net < -EPS || T.exclusions < -EPS) return null;
   const nodes = [{ id: 'gross', label: L('إجمالي المفوتر', 'Gross billed'), col: 0 }, { id: 'excluded', label: L('الاستبعادات (شاملة الإلغاء)', 'Exclusions (cancellation included)'), col: 1 }, { id: 'net', label: L('صافي المفوتر', 'Net billed'), col: 1 },
-    { id: 'collected', label: L('المحصّل', 'Collected'), col: 2 }, { id: 'uncollected', label: L('غير المحصّل', 'Uncollected'), col: 2 }];
+    { id: 'collected', label: L('المحصل', 'Collected'), col: 2 }, { id: 'uncollected', label: L('غير المحصل', 'Uncollected'), col: 2 }];
   const links = [{ from: 'gross', to: 'excluded', value: Math.max(0, T.exclusions) }, { from: 'gross', to: 'net', value: Math.max(0, T.net) }, { from: 'net', to: 'collected', value: Math.max(0, T.collected) }, { from: 'net', to: 'uncollected', value: Math.max(0, T.outstanding) }];
   let withReasons = false; let withDue = false;
   const rs = reasons.filter((r) => r.amount > 0).slice().sort((a, b) => b.amount - a.amount || (a.key < b.key ? -1 : 1));
@@ -79,8 +79,8 @@ export function sankeyAlt(T, { reasons = [], lang }) {
     nodes.push({ id: 'overdue', label: L('متأخر', 'Overdue'), col: 3 }, { id: 'notdue', label: L('لم يحن استحقاقه', 'Not yet due'), col: 3 });
     links.push({ from: 'uncollected', to: 'overdue', value: T.overdueOutstanding }, { from: 'uncollected', to: 'notdue', value: T.notDueOutstanding }); withDue = true;
   }
-  return flowBlock({ title: L('تدفق المفوتر: من الإجمالي إلى المحصّل وغير المحصّل', 'Billing flow: from gross to collected and uncollected'), nodes, links,
-    note: L(`كل عقدة تجمع مداخلها إلى مخارجها: إجمالي المفوتر = الاستبعادات + صافي المفوتر؛ صافي المفوتر = المحصّل + غير المحصّل${withDue ? '؛ غير المحصّل = متأخر + لم يحن' : ''}${withReasons ? '؛ الاستبعادات موزعة على سببها الرئيسي مرة واحدة' : ''}. لا مبلغ يُحتسب مرتين.`, `Every node's inflow equals its outflow: gross billed = exclusions + net billed; net billed = collected + uncollected${withDue ? '; uncollected = overdue + not yet due' : ''}${withReasons ? '; exclusions are split once, under their primary reason' : ''}. No amount is counted twice.`) });
+  return flowBlock({ title: L('تدفق المفوتر: من الإجمالي إلى المحصل وغير المحصل', 'Billing flow: from gross to collected and uncollected'), nodes, links,
+    note: L(`كل عقدة تجمع مداخلها إلى مخارجها: إجمالي المفوتر = الاستبعادات + صافي المفوتر؛ صافي المفوتر = المحصل + غير المحصل${withDue ? '؛ غير المحصل = متأخر + لم يحن' : ''}${withReasons ? '؛ الاستبعادات موزعة على سببها الرئيسي مرة واحدة' : ''}. لا مبلغ يحتسب مرتين.`, `Every node's inflow equals its outflow: gross billed = exclusions + net billed; net billed = collected + uncollected${withDue ? '; uncollected = overdue + not yet due' : ''}${withReasons ? '; exclusions are split once, under their primary reason' : ''}. No amount is counted twice.`) });
 }
 
 /* ------------------------------------------------------------------ scatter / bubble */
@@ -93,12 +93,12 @@ export function pointsAlt(rows, { lang, entity }) {
   const pts = kept.map((r) => ({ key: r.key, label: r.label, x: r.net, y: r.collected / r.net, size: Math.max(0, r.outstanding) }));
   const tot = { net: sumOf(kept, (r) => r.net), collected: sumOf(kept, (r) => r.collected) };
   const note = L(
-    `كل نقطة ${entity.ar}؛ الأفقي صافي المفوتر والرأسي نسبة التحصيل الموزونة (المحصّل ÷ صافي المفوتر لكل ${entity.ar}). نسبة المجموع = ${tot.net > 0 ? ((tot.collected / tot.net) * 100).toFixed(1) : '—'}% (مجموع المحصّل ÷ مجموع الصافي لا متوسط النسب).${miss.length ? ` بلا صافي مفوتر (النسبة غير محسوبة وليست صفراً، وغير معروضة): ${nameList(miss.map((r) => r.label), L)}.` : ''}${dropped ? ` عُرضت أكبر ${fmtInt(MAX_POINTS)} حسب الصافي؛ ${fmtInt(dropped)} غير معروضة.` : ''} ${NON_CAUSAL.ar}`,
+    `كل نقطة ${entity.ar}؛ الأفقي صافي المفوتر والرأسي نسبة التحصيل الموزونة (المحصل ÷ صافي المفوتر لكل ${entity.ar}). نسبة المجموع = ${tot.net > 0 ? ((tot.collected / tot.net) * 100).toFixed(1) : '—'}% (مجموع المحصل ÷ مجموع الصافي لا متوسط النسب).${miss.length ? ` بلا صافي مفوتر (النسبة غير محسوبة وليست صفرا، وغير معروضة): ${nameList(miss.map((r) => r.label), L)}.` : ''}${dropped ? ` عرضت أكبر ${fmtInt(MAX_POINTS)} حسب الصافي؛ ${fmtInt(dropped)} غير معروضة.` : ''} ${NON_CAUSAL.ar}`,
     `Each point is one ${entity.en}; horizontal = net billed, vertical = the weighted collection rate (collected ÷ net billed of that ${entity.en}). The rate of the whole set is ${tot.net > 0 ? ((tot.collected / tot.net) * 100).toFixed(1) : '—'}% (Σ collected ÷ Σ net, not an average of rates).${miss.length ? ` No net billed (rate not calculated, not zero, not plotted): ${nameList(miss.map((r) => r.label), L)}.` : ''}${dropped ? ` The ${fmtInt(MAX_POINTS)} largest by net are shown; ${fmtInt(dropped)} are not.` : ''} ${NON_CAUSAL.en}`);
-  const base = { type: 'chart', xTitle: L('صافي المفوتر', 'Net billed'), yTitle: L('نسبة التحصيل (المحصّل ÷ صافي المفوتر)', 'Collection rate (collected ÷ net billed)'), xKind: 'amount', yKind: 'rate', note, missing: miss.map((r) => ({ key: r.key, label: r.label })), dim: dimOf(entity.dimension, { measures: [M_NET, { key: 'rate', kind: 'rate' }] }) };
+  const base = { type: 'chart', xTitle: L('صافي المفوتر', 'Net billed'), yTitle: L('نسبة التحصيل (المحصل ÷ صافي المفوتر)', 'Collection rate (collected ÷ net billed)'), xKind: 'amount', yKind: 'rate', note, missing: miss.map((r) => ({ key: r.key, label: r.label })), dim: dimOf(entity.dimension, { measures: [M_NET, { key: 'rate', kind: 'rate' }] }) };
   return { alts: {
     scatter: { type: 'chart', kind: 'scatter', inherit: 'bubble', title: L(`نسبة التحصيل مقابل صافي المفوتر حسب ${entity.ar}`, `Collection rate vs net billed by ${entity.en}`) },
-    bubble: { ...base, kind: 'bubble', title: L(`نسبة التحصيل وصافي المفوتر وغير المحصّل حسب ${entity.ar}`, `Collection rate, net billed and uncollected by ${entity.en}`), points: pts, sizeTitle: L('غير المحصّل', 'Uncollected'), sizeKind: 'amount' } } };
+    bubble: { ...base, kind: 'bubble', title: L(`نسبة التحصيل وصافي المفوتر وغير المحصل حسب ${entity.ar}`, `Collection rate, net billed and uncollected by ${entity.en}`), points: pts, sizeTitle: L('غير المحصل', 'Uncollected'), sizeKind: 'amount' } } };
 }
 
 /* ------------------------------------------------------------------ tree: Amanah → municipality → revenue source (additive) */
@@ -141,9 +141,9 @@ export function treeAlt({ cells = null, muniRows = [], total, lang, labelAmanah,
   const rootValue = sumOf(amChildren, (c) => c.value);
   if (!amChildren.length || !near(rootValue, total)) return null;
   const tree = { key: 'root', label: scopeLabel, value: rootValue, children: amChildren };
-  const why = trimmed ? { ar: 'مستوى مصدر الإيراد غير معروض في النطاق الواسع حفاظاً على حجم التقرير المحفوظ؛ اختر أمانة واحدة لعرضه', en: 'the revenue-source level is left out of a wide scope to keep the saved report small; select one Amanah to see it' } : { ar: 'تقسيم مصدر الإيراد غير متاح في هذا النموذج', en: 'the revenue-source split is not available in this model' };
+  const why = trimmed ? { ar: 'مستوى مصدر الإيراد غير معروض في النطاق الواسع حفاظا على حجم التقرير المحفوظ؛ اختر أمانة واحدة لعرضه', en: 'the revenue-source level is left out of a wide scope to keep the saved report small; select one Amanah to see it' } : { ar: 'تقسيم مصدر الإيراد غير متاح في هذا النموذج', en: 'the revenue-source split is not available in this model' };
   const note = L(
-    `${measure.ar} موزع على ${levels === 3 ? 'الأمانة ← البلدية ← مصدر الإيراد' : `الأمانة ← البلدية (${why.ar})`}؛ كل أب = مجموع أبنائه والجذر = ${scopeLabel}. المجموعات الصريحة («مباشر على الأمانة»، «بلا بلدية (غير محددة في المصدر)»، «تحتاج مراجعة») تظهر كما هي؛ ما بعد أكبر ${fmtInt(maxMuni)} بلدية في كل أمانة مجمّع في «بلديات أخرى». الصافي الصفري لا يُرسم.`,
+    `${measure.ar} موزع على ${levels === 3 ? 'الأمانة ← البلدية ← مصدر الإيراد' : `الأمانة ← البلدية (${why.ar})`}؛ كل أب = مجموع أبنائه والجذر = ${scopeLabel}. المجموعات الصريحة («مباشر على الأمانة»، «بلا بلدية (غير محددة في المصدر)»، «تحتاج إلى مراجعة») تظهر كما هي؛ ما بعد أكبر ${fmtInt(maxMuni)} بلدية في كل أمانة مجمع في «بلديات أخرى». الصافي الصفري لا يرسم.`,
     `${measure.en} split by ${levels === 3 ? 'Amanah → municipality → revenue source' : `Amanah → municipality (${why.en})`}; every parent is the sum of its children and the root is ${scopeLabel}. The explicit groups (“Issued directly by the Amanah”, “No municipality (not specified in source)”, “Needs review”) appear as they are; beyond the ${fmtInt(maxMuni)} largest municipalities of each Amanah the rest is one “Other municipalities” node. Zero net is not drawn.`);
   const title = L(`${measure.ar}: ${levels === 3 ? 'الأمانة ← البلدية ← المصدر' : 'الأمانة ← البلدية'}`, `${measure.en}: ${levels === 3 ? 'Amanah → municipality → source' : 'Amanah → municipality'}`);
   const base = { type: 'chart', tree, note, dim: dimOf('amanah', { measures: [measure.key === 'net' ? M_NET : M_UNCOLLECTED], additive: true, whole: { label: scopeLabel, value: rootValue } }), levels: [L('الأمانة', 'Amanah'), L('البلدية', 'Municipality'), ...(useCells ? [L('مصدر الإيراد', 'Revenue source')] : [])], valueTitle: L(measure.ar, measure.en) };
@@ -157,9 +157,9 @@ export function histogramAlt(h, { lang, valueKind, popAr, popEn, extraAr = '', e
   const total = sumOf(h.bins, (b) => b.count); if (total !== h.n) return null; // the bins cover every observation exactly once
   const isDays = valueKind === 'days';
   const note = isDays
-    ? L(`${popAr}: ${fmtInt(h.n)} فاتورة. الفئات متساوية العرض (${fmtInt(h.binWidth)} يوماً) وشاملة الطرفين؛ مجموع الأعمدة = ${fmtInt(h.n)}.${extraAr}`, `${popEn}: ${fmtInt(h.n)} invoices. Bins are equal width (${fmtInt(h.binWidth)} days), both ends inclusive; the bars add up to ${fmtInt(h.n)}.${extraEn}`)
-    : L(`${popAr}: ${fmtInt(h.n)} فاتورة، قيمة كل فاتورة إجمالي مفوترها قبل الاستبعاد. الفئات بمقياس لوغاريتمي بخطوات 1-2-5 (عرضها غير متساوٍ)، مغلقة من اليسار ومفتوحة من اليمين؛ مجموع الأعمدة = ${fmtInt(h.n)}.${extraAr}`, `${popEn}: ${fmtInt(h.n)} invoices, each valued at its gross billed before exclusions. Bins use a log scale in 1-2-5 steps (unequal width), closed at the low end and open at the high end; the bars add up to ${fmtInt(h.n)}.${extraEn}`);
-  return { type: 'chart', kind: 'histogram', title: isDays ? L('توزيع أيام التأخر للفواتير المتأخرة غير المحصّلة', 'Distribution of days overdue — uncollected overdue invoices') : L('توزيع مبالغ الفواتير (إجمالي المفوتر لكل فاتورة)', 'Distribution of invoice amounts (gross billed per invoice)'),
+    ? L(`${popAr}: ${fmtInt(h.n)} فاتورة. الفئات متساوية العرض (${fmtInt(h.binWidth)} يوما) وشاملة الطرفين؛ مجموع الأعمدة = ${fmtInt(h.n)}.${extraAr}`, `${popEn}: ${fmtInt(h.n)} invoices. Bins are equal width (${fmtInt(h.binWidth)} days), both ends inclusive; the bars add up to ${fmtInt(h.n)}.${extraEn}`)
+    : L(`${popAr}: ${fmtInt(h.n)} فاتورة، قيمة كل فاتورة إجمالي مفوترها قبل الاستبعاد. الفئات بمقياس لوغاريتمي بخطوات 1-2-5 (عرضها غير متساو)، مغلقة من اليسار ومفتوحة من اليمين؛ مجموع الأعمدة = ${fmtInt(h.n)}.${extraAr}`, `${popEn}: ${fmtInt(h.n)} invoices, each valued at its gross billed before exclusions. Bins use a log scale in 1-2-5 steps (unequal width), closed at the low end and open at the high end; the bars add up to ${fmtInt(h.n)}.${extraEn}`);
+  return { type: 'chart', kind: 'histogram', title: isDays ? L('توزيع أيام التأخر للفواتير المتأخرة غير المحصلة', 'Distribution of days overdue — uncollected overdue invoices') : L('توزيع مبالغ الفواتير (إجمالي المفوتر لكل فاتورة)', 'Distribution of invoice amounts (gross billed per invoice)'),
     bins: h.bins.map((b) => ({ lo: b.lo, hi: b.hi, count: b.count, amount: b.amount })), binUnit: isDays ? 'days' : 'sar', binScale: isDays ? 'linear' : 'log', n: h.n,
     xTitle: isDays ? L('أيام التأخر', 'Days overdue') : L('مبلغ الفاتورة (ريال)', 'Invoice amount (SAR)'), yTitle: L('عدد الفواتير', 'Invoices'), note,
     dim: dimOf(isDays ? 'days' : 'amount', { ordered: true, measures: [{ key: 'count', kind: 'count' }], additive: true, whole: { label: L('الفواتير', 'Invoices'), value: h.n } }) };
@@ -171,7 +171,7 @@ export function boxAlt(box, { lang, valueKind, labelOf, entityAr, entityEn, titl
   const groups = box.groups.map((g) => ({ key: g.key, label: labelOf(g.key), n: g.n, min: g.min, q1: g.q1, median: g.median, q3: g.q3, max: g.max, ...(g.outlierCount ? { outliers: g.outliers, outlierCount: g.outlierCount } : {}) }));
   const sk = (box.skipped || []).map((s) => labelOf(s.key));
   const note = L(
-    `صندوق لكل ${entityAr}: الخط الأوسط الوسيط، والصندوق من الربع الأول إلى الثالث (استيفاء خطي بين القيم المرتبة)، والشوارب إلى أبعد قيمة ضمن 1.5 × المدى الربعي، والنقاط خارجها شاذة (حتى 8 لكل مجموعة). يُرسم فقط ما فيه 5 فواتير فأكثر${sk.length ? `؛ غير معروض لقلة الملاحظات: ${nameList(sk, L)}` : ''}.`,
+    `صندوق لكل ${entityAr}: الخط الأوسط الوسيط، والصندوق من الربع الأول إلى الثالث (استيفاء خطي بين القيم المرتبة)، والشوارب إلى أبعد قيمة ضمن 1.5 × المدى الربعي، والنقاط خارجها شاذة (حتى 8 لكل مجموعة). يرسم فقط ما فيه 5 فواتير فأكثر${sk.length ? `؛ غير معروض لقلة الملاحظات: ${nameList(sk, L)}` : ''}.`,
     `One box per ${entityEn}: the line is the median, the box runs from the first to the third quartile (linear interpolation between ordered values), the whiskers reach the most extreme value within 1.5 × IQR and points beyond are outliers (up to 8 per group). Only groups with 5 or more invoices are drawn${sk.length ? `; not shown for too few observations: ${nameList(sk, L)}` : ''}.`);
   return { type: 'chart', kind: 'box', title, groups, valueKind, valueTitle: valueKind === 'days' ? L('أيام التأخر', 'Days overdue') : L('مبلغ الفاتورة (ريال)', 'Invoice amount (SAR)'), skipped: (box.skipped || []).map((s) => ({ key: s.key, label: labelOf(s.key), n: s.n })), note,
     dim: dimOf(dimension, { measures: [{ key: valueKind === 'days' ? 'days' : 'amount', kind: valueKind === 'days' ? 'days' : 'amount' }] }) };
@@ -184,28 +184,28 @@ const nationalScope = (sc, snapScope) => (sc?.amanah ?? 'all') === 'all' && (sc?
 export function bulletRateAlt({ targets, T, scope, snapScope, lang }) {
   const L = lx(lang); const t = targets?.collectionRate;
   const why = [];
-  if (!isApproved(t)) why.push(L('لا مستهدف معتمد لنسبة التحصيل (المُدخل الحالي توضيحي)', 'no approved collection-rate target (the current input is illustrative)'));
-  if (!nationalScope(scope, snapScope)) why.push(L('المستهدف المعتمد وطني ولا توزيع معتمد له على أمانة أو مصدر أو بلدية أو نطاق مقيَّد', 'the approved target is national; no approved allocation exists for an Amanah, source, municipality or restricted scope'));
+  if (!isApproved(t)) why.push(L('لا يوجد مستهدف معتمد لنسبة التحصيل (المدخل الحالي توضيحي)', 'no approved collection-rate target (the current input is illustrative)'));
+  if (!nationalScope(scope, snapScope)) why.push(L('المستهدف المعتمد وطني ولا توزيع معتمد له على أمانة أو مصدر أو بلدية أو نطاق مقيد', 'the approved target is national; no approved allocation exists for an Amanah, source, municipality or restricted scope'));
   if (!T.collectedOverNet?.calculable) why.push(L('لا صافي مفوتر لحساب النسبة الفعلية', 'no net billed to calculate the actual rate'));
-  if (why.length) return { notes: { bullet: { ar: `لا يُرسم مؤشر الإنجاز: ${why.map((w) => w).join('؛ ')}.`, en: `The bullet is not drawn: ${why.join('; ')}.` } } };
+  if (why.length) return { notes: { bullet: { ar: `لا يرسم مؤشر الإنجاز: ${why.map((w) => w).join('؛ ')}.`, en: `The bullet is not drawn: ${why.join('; ')}.` } } };
   return put('bullet', { type: 'chart', kind: 'bullet', title: L('نسبة التحصيل الفعلية مقابل المستهدف المعتمد', 'Actual collection rate vs the approved target'),
-    bullets: [{ key: 'collectionRate', label: L('نسبة التحصيل (المحصّل ÷ صافي المفوتر)', 'Collection rate (collected ÷ net billed)'), actual: T.collectedOverNet.value, target: t.value }], valueTitle: L('نسبة التحصيل', 'Collection rate'), valueKind: 'rate',
-    note: L(`الفعلي = المحصّل ÷ صافي المفوتر للفترة؛ المستهدف: ${(t.value * 100).toFixed(1)}% (معتمد). لا أمانة أو مصدر أو بلدية لها مستهدف معتمد فلا تُرسم لها مؤشرات.`, `Actual = collected ÷ net billed for the period; target ${(t.value * 100).toFixed(1)}% (approved). No Amanah, source or municipality has an approved target, so none is drawn.`),
+    bullets: [{ key: 'collectionRate', label: L('نسبة التحصيل (المحصل ÷ صافي المفوتر)', 'Collection rate (collected ÷ net billed)'), actual: T.collectedOverNet.value, target: t.value }], valueTitle: L('نسبة التحصيل', 'Collection rate'), valueKind: 'rate',
+    note: L(`الفعلي = المحصل ÷ صافي المفوتر للفترة؛ المستهدف: ${(t.value * 100).toFixed(1)}% (معتمد). لا أمانة أو مصدر أو بلدية لها مستهدف معتمد فلا ترسم لها مؤشرات.`, `Actual = collected ÷ net billed for the period; target ${(t.value * 100).toFixed(1)}% (approved). No Amanah, source or municipality has an approved target, so none is drawn.`),
     dim: dimOf('entity', { measures: [{ key: 'rate', kind: 'rate' }] }) });
 }
 /** received (payment date) in the fiscal year to date vs the approved cumulative target — only for a fiscal-year-to-date national scope with an approved annual target */
 export function bulletAmountAlt({ targets, snapshot, scope, lang }) {
   const L = lx(lang); const t = targets?.collectionAmountAnnual; const why = [];
-  if (!isApproved(t)) why.push(L('لا مستهدف سنوي معتمد للتحصيل (المُدخل الحالي توضيحي)', 'no approved annual collection target (the current input is illustrative)'));
+  if (!isApproved(t)) why.push(L('لا يوجد مستهدف سنوي معتمد للتحصيل (المدخل الحالي توضيحي)', 'no approved annual collection target (the current input is illustrative)'));
   if (!nationalScope(scope, snapshot.scope)) why.push(L('المستهدف السنوي وطني', 'the annual target is national'));
   const fy = targets?.fiscalYear; const to = snapshot.scope?.to || ''; const from = snapshot.scope?.from || '';
   if (from !== `${fy}-01-01` || !to.startsWith(String(fy))) why.push(L('الفترة ليست من بداية السنة المالية إلى تاريخ ضمنها', 'the period is not the fiscal year to date'));
-  if (why.length) return { notes: { bullet: { ar: `لا يُرسم مؤشر الإنجاز: ${why.join('؛ ')}.`, en: `The bullet is not drawn: ${why.join('; ')}.` } } };
+  if (why.length) return { notes: { bullet: { ar: `لا يرسم مؤشر الإنجاز: ${why.join('؛ ')}.`, en: `The bullet is not drawn: ${why.join('; ')}.` } } };
   const through = to < snapshot.cutoff ? to : snapshot.cutoff; const tgt = cumulativeTargetToDate(targets, through);
-  if (!(tgt > 0)) return { notes: { bullet: { ar: 'لا مستهدف تراكمي معتمد حتى نهاية الفترة.', en: 'No approved cumulative target to the end of the period.' } } };
+  if (!(tgt > 0)) return { notes: { bullet: { ar: 'لا يوجد مستهدف تراكمي معتمد حتى نهاية الفترة.', en: 'No approved cumulative target to the end of the period.' } } };
   return put('bullet', { type: 'chart', kind: 'bullet', title: L('الإيرادات المحصلة مقابل المستهدف التراكمي المعتمد', 'Received vs the approved cumulative target'),
-    bullets: [{ key: 'received', label: L('الإيرادات المحصلة (تاريخ الدفع) منذ بداية السنة', 'Received (payment date) since the start of the year'), actual: snapshot.receivedInPeriod.total, target: tgt }], valueTitle: L('ريال', 'SAR'), valueKind: 'amount',
-    note: L(`الفعلي على أساس تاريخ الدفع حتى ${through}؛ المستهدف التراكمي المعتمد حتى ${through} (الشهر الحالي موزَّع بالأيام).`, `Actual on a payment-date basis up to ${through}; the approved cumulative target to ${through} (the current month prorated by days).`),
+    bullets: [{ key: 'received', label: L('الإيرادات المحصلة (تاريخ السداد) منذ بداية السنة', 'Received (payment date) since the start of the year'), actual: snapshot.receivedInPeriod.total, target: tgt }], valueTitle: L('ريال', 'SAR'), valueKind: 'amount',
+    note: L(`الفعلي على أساس تاريخ السداد حتى ${through}؛ المستهدف التراكمي المعتمد حتى ${through} (الشهر الحالي موزع بالأيام).`, `Actual on a payment-date basis up to ${through}; the approved cumulative target to ${through} (the current month prorated by days).`),
     dim: dimOf('entity', { measures: [{ key: 'received', kind: 'amount' }] }) });
 }
 
@@ -243,7 +243,7 @@ export function muniChartRows(rows, { single, top, fields, explicitLabel, otherL
   if (single) { for (const r of explicit.slice().sort(byField)) groups.push({ key: r.key, label: r.label, ...sum([r]) }); }
   else {
     const bucket = (st) => (['needs_review', 'unmapped_source_value', 'conflict'].includes(st) ? 'needs_review' : st);
-    for (const st of ['direct_amanah', 'not_specified', 'needs_review']) { const rs = explicit.filter((r) => bucket(r.status) === st); if (rs.length) groups.push({ key: `group:${st}`, label: `${explicitLabel[st]}${L(` — كل الأمانات (${fmtInt(rs.length)})`, ` — all Amanahs (${fmtInt(rs.length)})`)}`, ...sum(rs) }); }
+    for (const st of ['direct_amanah', 'not_specified', 'needs_review']) { const rs = explicit.filter((r) => bucket(r.status) === st); if (rs.length) groups.push({ key: `group:${st}`, label: `${explicitLabel[st]}${L(` — جميع الأمانات (${fmtInt(rs.length)})`, ` — all Amanahs (${fmtInt(rs.length)})`)}`, ...sum(rs) }); }
   }
   const head = mapped.slice(0, top).map((r) => ({ key: r.key, label: r.label, ...sum([r]) })); const rest = mapped.slice(top);
   const out = [...groups, ...head]; if (rest.length) out.push({ key: 'other', label: L(`${otherLabel.ar} (${fmtInt(rest.length)})`, `${otherLabel.en} (${fmtInt(rest.length)})`), ...sum(rest) });

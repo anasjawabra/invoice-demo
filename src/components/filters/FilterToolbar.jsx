@@ -12,14 +12,14 @@ const Funnel = () => <AppIcon name="filter" size={16} />;
 export default function FilterToolbar({ lang = 'ar', label, primary, search, trailing, more, info, actions, onClear, showClear, clearLabel, chips, resultCount, mobile, activeCount = 0, drawerOpen, onDrawerOpen, onDrawerClose, drawerBody, drawerFooter, footer, children }) {
   const ar = lang === 'ar'; const name = label || (ar ? 'التصفية' : 'Filters');
   return (
-    <section className={`ft-bar${mobile ? ' is-mobile' : ''}`} role="region" aria-label={ar ? 'عناصر التصفية' : 'Filters'}>
+    <section className={`ft-bar${mobile ? ' is-mobile' : ''}`} role="region" aria-label={ar ? 'خيارات التصفية' : 'Filters'}>
       <div className="ft-row">
         {mobile ? (
           <>
             {search && <div className="ft-search-slot">{search}</div>}
             {trailing}
             <button type="button" className={`btn btn-sm ft-open${activeCount ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={!!drawerOpen} onClick={onDrawerOpen}>
-              <Funnel />{ar ? 'تصفية' : 'Filter'}{activeCount > 0 && <span className="ft-badge" aria-label={ar ? `${activeCount} فلتر مطبّق` : `${activeCount} applied`}>{activeCount}</span>}
+              <Funnel />{ar ? 'تصفية' : 'Filter'}{activeCount > 0 && <span className="ft-badge" aria-label={ar ? `عدد خيارات التصفية المطبقة: ${activeCount}` : `${activeCount} applied`}>{activeCount}</span>}
             </button>
             {info}{actions && <div className="ft-actions">{actions}</div>}
           </>
@@ -30,7 +30,7 @@ export default function FilterToolbar({ lang = 'ar', label, primary, search, tra
             {trailing}
             <div className="ft-tools">
               {more}
-              {showClear && <button type="button" className="btn btn-sm btn-ghost ft-clear" onClick={onClear}>{clearLabel || (ar ? 'مسح الفلاتر' : 'Clear filters')}</button>}
+              {showClear && <button type="button" className="btn btn-sm btn-ghost ft-clear" onClick={onClear}>{clearLabel || (ar ? 'مسح التصفية' : 'Clear filters')}</button>}
             </div>
             <div className="ft-end">{info}{actions && <div className="ft-actions">{actions}</div>}</div>
           </>

@@ -97,7 +97,7 @@ await test('wording: no «collectible» / expected recovery / confidence anywher
     const all = strings(m); const bad = all.filter((t) => FORBIDDEN.test(String(t))); assert.deepEqual(bad, [], 'forbidden words'); assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(all.join(' ').replace(/[✓✗]/g, '')), 'no emoji');
     const lab = m.lang === 'ar' ? 'سبب عدم التحصيل غير موثق' : 'Non-collection reason not documented';
     const reasons = tables(m).find((t) => t.id === 'nc_reasons'); assert.ok(reasons.rows.some((r) => r[0] === lab), 'the undocumented reason row'); assert.ok(charts(m).some((c) => c.labels.includes(lab)), 'and its bar');
-    assert.ok(all.some((t) => /لا يُستنتج|never inferred|no reason is inferred/.test(t)), 'the no-inference rule is stated');
+    assert.ok(all.some((t) => /لا يستنتج|never inferred|no reason is inferred/.test(t)), 'the no-inference rule is stated');
     const ec = m.sections[0].blocks.filter((b) => b.type === 'text').map((b) => b.text).join(' '); assert.ok(ec.includes(lab) || P0_DOCUMENTED > 0, 'executive summary states the undocumented share');
     assert.ok(m.sections.find((s) => s.key === 'nc_priorities').blocks[0].text.includes(m.lang === 'ar' ? 'مقترح' : 'proposals'), 'owner / next step are marked as suggestions');
     const det = tables(m).find((t) => t.id === 'nc_priorities_detail'); assert.ok(det.rows.every((r) => r[6].includes(m.lang === 'ar' ? 'مقترح' : 'suggested')), 'suggested owner marked');
@@ -109,7 +109,7 @@ await test('non-additive views are labelled (no total row); the unmatched record
   for (const m of [MAR, MEN]) {
     for (const id of ['nc_process', 'nc_flags']) { const t = tables(m).find((x) => x.id === id); assert.ok(/غير جمعي|not additive/.test(t.title), id); assert.equal(t.total, null, 'no total row for an overlapping view'); }
     const un = tables(m).find((t) => t.id === 'nc_unmatched'); assert.equal(un.rows[0][1], A.unmatched.count); near(un.rows[0][2], A.unmatched.amount); assert.ok(/outside every total|خارج كل الإجماليات/.test(un.title)); assert.ok(['لا', 'No'].includes(un.rows[0][3]));
-    const sb = tables(m).find((t) => t.id === 'nc_standing'); near(sb.rows[0][1], A.standingBalance.amount); assert.ok(/different population|مجتمع مختلف/.test(sb.title));
+    const sb = tables(m).find((t) => t.id === 'nc_standing'); near(sb.rows[0][1], A.standingBalance.amount); assert.match(sb.title, m === MAR ? /الرصيد القائم.*يختلف نطاقه عن نطاق فواتير الفترة/ : /different population from the period/);
     const ck = tables(m).find((t) => t.id === 'nc_checks'); assert.equal(ck.rows.length, A.reconciliation.length); assert.ok(ck.rows.every((r) => r.length === 5 && /✓/.test(r[4]))); assert.equal(ck.headers.length, 5);
     assert.equal(tables(m).filter((t) => /غير جمعي|not additive/.test(t.title)).length, 2);
   }
@@ -207,7 +207,7 @@ await test('edge cases: an empty scope, an analysis with a failed check, and a o
   const bad = JSON.parse(JSON.stringify(A)); bad.reconciliation[3].ok = false;
   for (const lang of ['ar', 'en']) { const m = buildNcReportModel(bad, { lang }); assert.equal(m.equationOk, false); const q = m.sections.find((s) => s.key === 'nc_quality'); assert.equal(q.blocks[0].tone, 'warn'); assert.ok(tables(m).find((t) => t.id === 'nc_checks').rows.some((r) => /✗/.test(r[4]))); }
   const one = withInvoices(analysisOf({ ...ALL, amanah: A.byAmanah[0].key }), { ...ALL, amanah: A.byAmanah[0].key }, 10);
-  for (const lang of ['ar', 'en']) { const m = buildNcReportModel(one, { lang }); assert.ok(m.context.find((c) => c.k === 'amanah').value !== (lang === 'ar' ? 'كل الأمانات والجهات' : 'All Amanahs')); assert.equal(tables(m).find((t) => t.id === 'nc_invoices').rows.length, Math.min(10, one.populations.netUnpaid.count)); near(tables(m).find((t) => t.id === 'nc_by_amanah').total[2], one.populations.netUnpaid.amount); }
+  for (const lang of ['ar', 'en']) { const m = buildNcReportModel(one, { lang }); assert.ok(m.context.find((c) => c.k === 'amanah').value !== (lang === 'ar' ? 'جميع الأمانات والجهات' : 'All Amanahs')); assert.equal(tables(m).find((t) => t.id === 'nc_invoices').rows.length, Math.min(10, one.populations.netUnpaid.count)); near(tables(m).find((t) => t.id === 'nc_by_amanah').total[2], one.populations.netUnpaid.amount); }
 });
 
 console.log(`\n${passed} passed`);

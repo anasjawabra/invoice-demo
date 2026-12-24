@@ -4,7 +4,7 @@ import React from 'react';
 import { useL } from '../../utils/bi';
 import { PAGE_SIZES, exportHint, exportLabel } from './listLogic';
 
-export default function ListTools({ heading, sub, sortOptions, sort, onSortValue, pageSize, onPageSize, exportHref, total, loading, exportDenied = null, showSort = true }) {
+export default function ListTools({ heading, sub, sortOptions, sort, onSortValue, pageSize, onPageSize, exportHref, total, loading, exportDenied = null, showSort = true, charts = false }) {
   const { L, ar, count: nf } = useL();
   const value = `${sort.key}:${sort.dir}`;
   return (
@@ -14,10 +14,15 @@ export default function ListTools({ heading, sub, sortOptions, sort, onSortValue
         {sub ? <span className="muted il-tools__sub">{sub}</span> : null}
       </div>
       <div className="il-tools__ctl">
+        {charts && <button type="button" className="btn btn-sm" onClick={() => {
+          const section = document.getElementById('invoice-charts');
+          section?.focus({ preventScroll: true });
+          section?.scrollIntoView({ block: 'start' });
+        }}>{L('View charts', 'عرض الرسوم')}</button>}
         {showSort && <label className="il-tools__f"><span>{L('Sort', 'الترتيب')}</span>
           <Select className="select il-select" value={value} onChange={(e) => onSortValue(e.target.value)}>
             {sortOptions.map((o) => <option key={o.value} value={o.value}>{ar ? o.ar : o.en}</option>)}
-            {!sortOptions.some((o) => o.value === value) && <option value={value}>{L('Custom', 'مخصّص')}</option>}
+            {!sortOptions.some((o) => o.value === value) && <option value={value}>{L('Custom', 'مخصص')}</option>}
           </Select>
         </label>}
         <label className="il-tools__f"><span>{L('Per page', 'لكل صفحة')}</span>

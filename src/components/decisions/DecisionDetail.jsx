@@ -34,8 +34,8 @@ export function FollowPanel({ it, D }) {
   const { L, B, lang } = useAr();
   const [note, setNote] = useState(''); const [msg, setMsg] = useState(null);
   const fl = it.followUp?.flag || 'none'; const C = followControls(fl, D.canReview);
-  const run = (fn, ok) => { const r = fn(it, { note }); if (r.ok) { setNote(''); setMsg({ ok: true, text: ok }); } else setMsg({ ok: false, text: B(FOLLOW_ERRORS[r.error] || { ar: 'تعذّر التنفيذ.', en: 'Could not complete.' }) }); };
-  const addNote = () => { const r = D.note(it, note); if (r.ok) { setNote(''); setMsg({ ok: true, text: L('أُضيفت الملاحظة.', 'Note added.') }); } else setMsg({ ok: false, text: B(FOLLOW_ERRORS[r.error] || { ar: 'تعذّر التنفيذ.', en: 'Could not complete.' }) }); };
+  const run = (fn, ok) => { const r = fn(it, { note }); if (r.ok) { setNote(''); setMsg({ ok: true, text: ok }); } else setMsg({ ok: false, text: B(FOLLOW_ERRORS[r.error] || { ar: 'تعذر التنفيذ.', en: 'Could not complete.' }) }); };
+  const addNote = () => { const r = D.note(it, note); if (r.ok) { setNote(''); setMsg({ ok: true, text: L('أضيفت الملاحظة.', 'Note added.') }); } else setMsg({ ok: false, text: B(FOLLOW_ERRORS[r.error] || { ar: 'تعذر التنفيذ.', en: 'Could not complete.' }) }); };
   const hist = [...(it.followUp?.history || [])].reverse();
   const nid = `dr-note-${it.key.replace(/[^a-z0-9]/gi, '_')}`;
   return (
@@ -51,15 +51,15 @@ export function FollowPanel({ it, D }) {
           <input id={nid} className="input" value={note} disabled={!C.note.enabled} onChange={(e) => setNote(e.target.value)} maxLength={400} />
         </label>
         <div className="dr-follow__btns" role="group" aria-label={L('إجراءات المتابعة', 'Follow-up actions')}>
-          {C.flag.visible && <button type="button" className="btn btn-sm btn-primary" disabled={!C.flag.enabled} title={C.flag.reason ? B(C.flag.reason) : undefined} onClick={() => run(D.flag, L('وُضعت علامة المتابعة.', 'Flagged for follow-up.'))}>{B(FLAG_BUTTONS.flag)}</button>}
-          {C.complete.visible && <button type="button" className="btn btn-sm btn-primary" disabled={!C.complete.enabled} title={C.complete.reason ? B(C.complete.reason) : undefined} onClick={() => run(D.complete, L('سُجّلت المتابعة.', 'Follow-up recorded.'))}>{B(FLAG_BUTTONS.complete)}</button>}
-          {C.unflag.visible && <button type="button" className="btn btn-sm btn-ghost" disabled={!C.unflag.enabled} title={C.unflag.reason ? B(C.unflag.reason) : undefined} onClick={() => run(D.unflag, L('أُزيلت علامة المتابعة.', 'Flag removed.'))}>{B(FLAG_BUTTONS.unflag)}</button>}
+          {C.flag.visible && <button type="button" className="btn btn-sm btn-primary" disabled={!C.flag.enabled} title={C.flag.reason ? B(C.flag.reason) : undefined} onClick={() => run(D.flag, L('وضعت علامة المتابعة.', 'Flagged for follow-up.'))}>{B(FLAG_BUTTONS.flag)}</button>}
+          {C.complete.visible && <button type="button" className="btn btn-sm btn-primary" disabled={!C.complete.enabled} title={C.complete.reason ? B(C.complete.reason) : undefined} onClick={() => run(D.complete, L('سجلت المتابعة.', 'Follow-up recorded.'))}>{B(FLAG_BUTTONS.complete)}</button>}
+          {C.unflag.visible && <button type="button" className="btn btn-sm btn-ghost" disabled={!C.unflag.enabled} title={C.unflag.reason ? B(C.unflag.reason) : undefined} onClick={() => run(D.unflag, L('أزيلت علامة المتابعة.', 'Flag removed.'))}>{B(FLAG_BUTTONS.unflag)}</button>}
           <button type="button" className="btn btn-sm btn-ghost" disabled={!C.note.enabled || !note.trim()} onClick={addNote}>{L('إضافة ملاحظة فقط', 'Add the note only')}</button>
         </div>
       </div>
       {!D.canReview && <div className="rv-callout dr-follow__perm" role="note">{B(C.note.reason)}</div>}
       <div className="dr-follow__msg" role="status" aria-live="polite">{msg ? <span className={msg.ok ? 'dr-ok' : 'dr-bad'}>{msg.text}</span> : null}</div>
-      <div className="muted dr-follow__local">{L('تُحفظ العلامات والملاحظات على هذا الجهاز في العرض التجريبي.', 'Flags and notes are kept on this device in the demo.')}</div>
+      <div className="muted dr-follow__local">{L('تحفظ العلامات والملاحظات على هذا الجهاز في العرض التجريبي.', 'Flags and notes are kept on this device in the demo.')}</div>
       <div className="dr-hist-wrap">
         <b>{L('سجل المتابعة', 'Follow-up history')}</b>
         {hist.length === 0 ? <p className="muted dr-empty">{L('لا سجل بعد: لم توضع علامة على هذا البند.', 'No history yet: this item was never flagged.')}</p> : (
@@ -67,7 +67,7 @@ export function FollowPanel({ it, D }) {
             <li key={i}>
               <span className="dr-hist__when">{stamp(h.at, lang)}</span>
               <b>{B(ACTIONS[h.action] || { ar: h.action, en: h.action })}</b>
-              <span className="muted">{L('سُجّل بواسطة', 'recorded by')} {h.by === 'migration' ? L('الترحيل الآلي', 'automatic migration') : shownActor(h.by)}</span>
+              <span className="muted">{L('سجل بواسطة', 'recorded by')} {h.by === 'migration' ? L('الترحيل الآلي', 'automatic migration') : shownActor(h.by)}</span>
               {historyText(h, lang) ? <span className="dr-hist__note">{historyText(h, lang)}</span> : null}
             </li>
           ))}</ol>
@@ -149,7 +149,7 @@ export default function DecisionDetail({ it, D, id, titleOf }) {
 
       {it.overlap.length > 0 && (
         <section className="dr-overlap rv-callout" aria-label={L('تداخل مع بنود أخرى', 'Overlap with other items')}>
-          <b>{L('تداخل مع بنود أخرى — لا تُجمع المبالغ', 'Overlaps with other items — the amounts are not added')}</b>
+          <b>{L('تداخل مع بنود أخرى — لا تجمع المبالغ', 'Overlaps with other items — the amounts are not added')}</b>
           <ul>{it.overlap.map((o, i) => <li key={i}>{titleOf && titleOf(o.with) ? <b>{B(titleOf(o.with))}: </b> : null}{B(o.note)}</li>)}</ul>
         </section>
       )}

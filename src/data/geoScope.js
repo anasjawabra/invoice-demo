@@ -75,7 +75,7 @@ export function validateGeoScope(scope, hierarchy = GEO_HIERARCHY) {
     seen.add(g.amanah);
     for (const f of ['direct', 'notSpecified']) if (g[f] !== undefined && typeof g[f] !== 'boolean') errors.push(E('grant_invalid', `${p}.${f}`, 'قيمة منطقية مطلوبة.', 'A true/false value is required.'));
     const m = g.municipalities;
-    if (m !== 'all' && !Array.isArray(m)) { errors.push(E('grant_invalid', `${p}.municipalities`, 'اختر «كل البلديات» أو قائمة بلديات.', 'Choose "all municipalities" or a list of municipalities.')); return; }
+    if (m !== 'all' && !Array.isArray(m)) { errors.push(E('grant_invalid', `${p}.municipalities`, 'اختر «جميع البلديات» أو قائمة بلديات.', 'Choose "all municipalities" or a list of municipalities.')); return; }
     if (Array.isArray(m)) {
       const refs = new Set(hierarchy.refsOf(g.amanah));
       for (const r of m) if (typeof r !== 'string' || !refs.has(r)) errors.push(E('municipality_not_in_amanah', `${p}.municipalities`, 'بلدية لا تتبع هذه الأمانة في المرجع المعتمد.', 'A municipality that does not belong to this Amanah in the verified reference.', { amanah: g.amanah, ref: String(r) }));
@@ -189,15 +189,15 @@ const munisText = (n, lang) => (lang === 'ar' ? arCount(n, 'بلدية واحد�
 /** concise summary: «أمانتان · 5 بلديات» / “2 Amanahs · 5 municipalities”; all-municipality grants read «كل البلديات»; suffixes «+ مباشر» «+ غير محددة» «+ جهات غير بلدية» when granted; «كل الأمانات والبلديات» for all. */
 export function describeGeoScope(scope, lang = 'ar', hierarchy = GEO_HIERARCHY) {
   const ar = lang !== 'en'; const n = normalizeGeoScope(scope);
-  if (n.all) return ar ? 'كل الأمانات والبلديات' : 'All Amanahs and municipalities';
+  if (n.all) return ar ? 'جميع الأمانات والبلديات' : 'All Amanahs and municipalities';
   const suffix = [];
   if (n.grants.some((g) => g.direct)) suffix.push(ar ? 'مباشر' : 'direct');
   if (n.grants.some((g) => g.notSpecified)) suffix.push(ar ? 'غير محددة' : 'not specified');
   if (n.nonMunicipal) suffix.push(ar ? 'جهات غير بلدية' : 'non-municipal entities');
-  if (!n.grants.length) return n.nonMunicipal ? (ar ? 'الجهات غير البلدية فقط' : 'Non-municipal entities only') : (ar ? 'بلا نطاق جغرافي' : 'No geographic access');
+  if (!n.grants.length) return n.nonMunicipal ? (ar ? 'الجهات غير البلدية فقط' : 'Non-municipal entities only') : (ar ? 'بلا نطاق جغرافي' : 'No geographic scope');
   let base = amanahsText(n.grants.length, lang);
   const withMunis = n.grants.filter((g) => g.municipalities === 'all' || g.municipalities.length > 0);
-  if (withMunis.length) base += ` · ${n.grants.every((g) => g.municipalities === 'all') ? (ar ? 'كل البلديات' : 'all municipalities') : munisText(geoScopeMunicipalityCount(n, hierarchy), lang)}`;
+  if (withMunis.length) base += ` · ${n.grants.every((g) => g.municipalities === 'all') ? (ar ? 'جميع البلديات' : 'all municipalities') : munisText(geoScopeMunicipalityCount(n, hierarchy), lang)}`;
   return suffix.length ? `${base} ${suffix.map((s) => `+ ${s}`).join(' ')}` : base;
 }
 const fnv = (s, seed) => { let h = seed >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };

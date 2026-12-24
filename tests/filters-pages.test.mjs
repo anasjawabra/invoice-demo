@@ -42,7 +42,7 @@ ok('no page has more than 4 primary controls on desktop (the local primary repla
 ok('the due position offers exactly the engine payment/due classes, never a process state', () => {
   const d = buildScopeDefs(['duePosition'], { today: TODAY })[0];
   assert.equal(d.scopeKey, 'status');
-  assert.deepEqual(d.options.map((o) => o.value), ['all', ...DUE_POSITION_KEYS]); assert.deepEqual(DUE_POSITION_KEYS, ['open', 'overdue', 'not_due', 'partial']);
+  assert.deepEqual(d.options.map((o) => o.value), ['all', ...DUE_POSITION_KEYS]); assert.deepEqual(DUE_POSITION_KEYS, ['open', 'overdue', 'not_due', 'due_unknown', 'partial']);
   for (const p of PROCESS_STATES) assert.ok(!DUE_POSITION_KEYS.includes(p), `${p} is a process state`);
   assert.ok(d.options.every((o) => o.value === 'all' || STATUS_LABELS[o.value]));
 });
@@ -125,7 +125,7 @@ ok('chips: a secondary selection gets a readable chip, a default gets none, a pr
   const l = exclusionsLocal(); const defs = [...buildScopeDefs(['period', 'amanah', 'municipality'], { today: TODAY }), ...l.defs];
   const vals = { ...scopeToValues(scope()), reason: EXCLUSION_REASONS[0].ruleId, pay: 'partial' };
   const chips = deriveChips(defs, vals, { lang: 'en', exclude: ['period', 'amanah', ...l.primary], valueText: (d, v) => defaultValueText(d, v, 'en') });
-  assert.deepEqual(chips.map((c) => c.key), ['pay']); assert.equal(chips[0].value, 'Partly paid');
+  assert.deepEqual(chips.map((c) => c.key), ['pay']); assert.equal(chips[0].value, 'Partially paid');
   assert.deepEqual(deriveChips(defs, { ...scopeToValues(scope()), reason: 'all', pay: 'all' }, { lang: 'ar', exclude: [] }), [], 'no «All» chips at all');
   assert.ok(activeKeys(defs, vals, { today: TODAY }).includes('reason'), 'the reason still counts as an active filter (clear button, drawer count)');
 });

@@ -49,15 +49,15 @@ const revOf = (w) => ({ snapshot: w.snap, prevSnapshot: null, comparison: null, 
 /** every page that holds a chart block and its picker, with the REAL blocks of the synthetic world → [{ page, label:{ar,en}, picker, blocks }] */
 export function surfaces(w, lang) {
   const ar = lang === 'ar'; const res = [];
-  const sr = chartBlocks(w.model(lang)); res.push({ page: 'smart_reports', label: { ar: 'التقارير الذكية', en: 'Smart Reports' }, picker: 'full', blocks: sr });
-  const dash = Object.values(buildDashboardChartBlocks(revOf(w), w.dist, lang).blocks); res.push({ page: 'dashboard', label: { ar: 'لوحة المعلومات', en: 'Dashboard' }, picker: 'full', blocks: dash });
+  const sr = chartBlocks(w.model(lang)); res.push({ page: 'smart_reports', label: { ar: 'التقارير الذكية', en: 'Smart reports' }, picker: 'full', blocks: sr });
+  const dash = Object.values(buildDashboardChartBlocks(revOf(w), w.dist, lang).blocks); res.push({ page: 'dashboard', label: { ar: 'قمرة القيادة', en: 'Executive dashboard' }, picker: 'full', blocks: dash });
   const ncCh = buildCharts(w.nc, ar); const enr = ncChartEnrichment({ ...w.nc, distributions: w.dist }, lang);
   res.push({ page: 'nc_analysis', label: { ar: 'تحليل أسباب عدم التحصيل', en: 'Non-collection analysis' }, picker: 'full', blocks: Object.keys(enr).map((n) => ({ ...ncCh[n].block, ...enr[n] })) });
   const rows = EXCLUSION_REASONS.map((r) => ({ ...r, count: w.snap.ruleStats?.[r.ruleId]?.primaryCount || 0, amount: w.snap.ruleStats?.[r.ruleId]?.primaryAmount || 0 }));
-  const ex = exclusionsReasonChart(rows, lang); res.push({ page: 'exclusions', label: { ar: 'إدارة الاستبعادات', en: 'Exclusions' }, picker: 'full', blocks: ex ? [ex] : [] });
+  const ex = exclusionsReasonChart(rows, lang); res.push({ page: 'exclusions', label: { ar: 'إدارة الاستبعادات', en: 'Exclusion management' }, picker: 'full', blocks: ex ? [ex] : [] });
   const f = list(w.st, { scope: w.scope, cfg, filters: {}, page: 0, pageSize: 1, facets: ['source'] }).facets?.source;
   const mkSummary = (id, measure, role, title) => { const r = rankedBlock({ dim: 'source', items: f, measure, role, title, valueTitle: title, ar, nf: String }); return r.block ? summaryBlock(r.block, { id, dim: 'source', measure, total: r.total, ar }) : null; };
-  res.push({ page: 'invoice_summaries', label: { ar: 'ملخصات الفواتير (المحصّل / غير المحصّل)', en: 'Invoice summaries (collected / uncollected)' }, picker: 'compact', blocks: [mkSummary('source', 'collected', 'collected', ar ? 'المحصّل حسب مصدر الإيراد' : 'Collected by revenue source'), mkSummary('source', 'outstanding', 'uncollected', ar ? 'غير المحصّل حسب مصدر الإيراد' : 'Unpaid by revenue source')].filter(Boolean) });
+  res.push({ page: 'invoice_summaries', label: { ar: 'ملخصات الفواتير (المحصل / غير المحصل)', en: 'Invoice summaries (collected / uncollected)' }, picker: 'compact', blocks: [mkSummary('source', 'collected', 'collected', ar ? 'المحصل حسب مصدر الإيراد' : 'Collected by revenue source'), mkSummary('source', 'outstanding', 'uncollected', ar ? 'غير المحصل حسب مصدر الإيراد' : 'Uncollected by revenue source')].filter(Boolean) });
   return res;
 }
 
@@ -98,7 +98,7 @@ export function buildMatrix() {
   return { types, surfaces: sf.en.map((s) => ({ page: s.page, label: s.label, picker: s.picker, charts: s.blocks.length })) };
 }
 
-const PAGE_NAME = { smart_reports: 'Smart Reports', dashboard: 'Dashboard', nc_analysis: 'Non-collection', exclusions: 'Exclusions', invoice_summaries: 'Invoice summaries' };
+const PAGE_NAME = { smart_reports: 'Smart reports', dashboard: 'Dashboard', nc_analysis: 'Non-collection', exclusions: 'Exclusions', invoice_summaries: 'Invoice summaries' };
 const EXPORT_WORD = { native: 'native', 'vector-image': 'vector-image', table: 'table' };
 /** markdown for §6 of docs/chart-library.md (generated; do not edit by hand) */
 export function matrixMarkdown(m) {

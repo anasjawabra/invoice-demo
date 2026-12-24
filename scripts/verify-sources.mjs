@@ -46,7 +46,12 @@ ok('tobacco: replaced disclosures come in consistent pairs', rep.checks.tobaccoP
 ok('white lands: multi-owner deeds are consistent (one invoice per owner, same issue date)', rep.checks.whiteLandGroupsBroken === 0, `multi-owner invoices ${wl.ytd.ownersMulti}`);
 ok('white lands: extension requests, objections and enforcement orders present', wl.ytd.ext[1] + wl.ytd.ext[2] + wl.ytd.ext[3] > 0 && wl.ytd.objections > 0 && rep.enforcement.whiteLandsOrders > 0, `ext ${wl.ytd.ext.slice(1)} obj ${wl.ytd.objections} orders ${rep.enforcement.whiteLandsOrders}`);
 ok('white lands: low collection rate vs accommodation (as in the monthly reports)', (wl.ytd.financial.rate.value || 0) < 0.5 && (ac.ytd.financial.rate.value || 0) > 0.85, `${Math.round(wl.ytd.financial.rate.value * 100)}% vs ${Math.round(ac.ytd.financial.rate.value * 100)}%`);
-ok('licences: bill-status codes 0/1/2 present', li.ytd.billStatus[0] > 0 && li.ytd.billStatus[1] > 0 && li.ytd.billStatus[2] > 0, li.ytd.billStatus.join('/'));
+// D27: the generated licence fees are prepaid. Reconcile the source statuses with the financial totals.
+const licenceTotals = li.ytd.financial;
+ok('licences: all generated bills are paid and no balance remains',
+  li.ytd.invoices > 0 && li.ytd.billStatus.every((count, code) => count === (code === 1 ? li.ytd.invoices : 0))
+    && licenceTotals?.net > 0 && licenceTotals.outstanding === 0 && Math.abs(licenceTotals.collected - licenceTotals.net) < 0.01,
+  li.ytd.billStatus.join('/'));
 ok('fines: invoice value and violation value are both kept (some differ)', fi.ytd.invoices > 0);
 
 /* ---- sampled records: line items sum to the invoice, links, no duplicate amount across systems */
@@ -73,7 +78,22 @@ for (const k of ['tobacco', 'accommodation', 'white_lands', 'licenses', 'fines']
   const i = probe(k); const d = detail(st, i, ctx); const sr = d.sourceRecord;
   searchOk(`${k} SADAD`, d.rec.sadadNo, d.rec.id);
   const flat = sr.views.flatMap((v) => v.fields); const get = (n) => flat.find((f) => f.n === n)?.v;
-  if (k === 'tobacco' || k === 'accommodation') { const f = get('FACILITY_KEY'); const r = list(st, { scope: { from: '2000-01-01', to: today, amanah: 'all', source: 'all' }, cfg, filters: { search: f, allPeriods: true }, page: 0, pageSize: 5 }); ok(`search by ${k} facility key finds invoices`, r.total >= 1 && r.rows.some((x) => x.id === d.rec.id), `${f} -> ${r.total}`); }
+  if (k === 'tobacco' || k === 'accommodation') {
+    const f = get('FACILITY_KEY');
+    const req = { scope: { from: '2000-01-01', to: today, amanah: 'all', source: 'all' }, cfg, filters: { search: f, allPeriods: true }, pageSize: 50 };
+    // A facility can have hundreds of invoices. Check every page, including the exact sampled invoice.
+    let total = 0; let found = false; let matches = true; const seen = new Set();
+    for (let page = 0; f && (page === 0 || page * req.pageSize < total); page += 1) {
+      const result = list(st, { ...req, page });
+      if (page === 0) total = result.total;
+      for (const row of result.rows) {
+        seen.add(row.index);
+        if (st.payer[row.index] !== st.payer[i]) matches = false;
+        if (row.index === i && row.id === d.rec.id) found = true;
+      }
+    }
+    ok(`search by ${k} facility key returns the sampled invoice and only this facility`, found && matches && seen.size === total, `${f} -> ${total}`);
+  }
   if (k === 'white_lands') { const dn = get('DeedNumber'); const r = list(st, { scope: { from: '2000-01-01', to: today, amanah: 'all', source: 'all' }, cfg, filters: { search: dn, allPeriods: true }, page: 0, pageSize: 5 }); ok('search by deed number finds the deed invoices', r.total >= 1, `${dn} -> ${r.total}`); }
   if (k === 'fines') searchOk('violation visit number', get('رقم_الزيارة'), d.rec.id);
 }

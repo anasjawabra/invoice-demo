@@ -15,19 +15,19 @@ export function grossToNetChart(T, lang) {
 export function collectedShareChart(T, lang) {
   const L = lx(lang === 'ar');
   if (!(T.net > 0)) return null;
-  return { type: 'chart', kind: 'stacked_hbar', dim: dimOf('status', { measures: [M_COLLECTED, M_UNCOLLECTED], additive: true, whole: { label: L('صافي المفوتر', 'Net billed'), value: T.net } }), title: L('المحصّل وغير المحصّل من صافي المفوتر', 'Collected and uncollected share of net billed'), labels: [L('صافي المفوتر', 'Net billed')], series: [{ label: L('المحصّل', 'Collected'), values: [T.collected] }, { label: L('غير المحصّل', 'Uncollected'), values: [T.outstanding] }], note: L('غير المحصّل = صافي المفوتر − المحصّل؛ نسبة التحصيل = المحصّل ÷ صافي المفوتر.', 'Uncollected = net billed − collected; collection rate = collected ÷ net billed.') };
+  return { type: 'chart', kind: 'stacked_hbar', dim: dimOf('status', { measures: [M_COLLECTED, M_UNCOLLECTED], additive: true, whole: { label: L('صافي المفوتر', 'Net billed'), value: T.net } }), title: L('المحصل وغير المحصل من صافي المفوتر', 'Collected and uncollected share of net billed'), labels: [L('صافي المفوتر', 'Net billed')], series: [{ label: L('المحصل', 'Collected'), values: [T.collected] }, { label: L('غير المحصل', 'Uncollected'), values: [T.outstanding] }], note: L('غير المحصل = صافي المفوتر − المحصل؛ نسبة التحصيل = المحصل ÷ صافي المفوتر.', 'Uncollected = net billed − collected; collection rate = collected ÷ net billed.') };
 }
 /** running totals by issue month (needs at least two months) — the basis is stated: cumulative, never to be read as a monthly figure */
 export function cumulativeChart(months, lang) {
   const L = lx(lang === 'ar');
   if (!months || months.length < 2) return null;
   let n = 0; let c = 0;
-  return { type: 'chart', kind: 'line', basis: 'cumulative', dim: dimOf('month', { ordered: true, measures: [M_NET, M_COLLECTED] }), title: L('التراكمي: صافي المفوتر والمحصّل (من بداية الفترة)', 'Cumulative net billed and collected (from the start of the period)'), labels: months.map((m) => m.month), series: [{ label: L('صافي المفوتر التراكمي', 'Cumulative net billed'), values: months.map((m) => (n += m.net)) }, { label: L('المحصّل التراكمي', 'Cumulative collected'), values: months.map((m) => (c += m.collected)) }], note: L('كل نقطة هي مجموع الأشهر حتى ذلك الشهر؛ يختلف عن الرسم الشهري الذي يعرض كل شهر وحده.', 'Each point is the running total up to that month; the monthly chart shows each month on its own.') };
+  return { type: 'chart', kind: 'line', basis: 'cumulative', dim: dimOf('month', { ordered: true, measures: [M_NET, M_COLLECTED] }), title: L('التراكمي: صافي المفوتر والمحصل (من بداية الفترة)', 'Cumulative net billed and collected (from the start of the period)'), labels: months.map((m) => m.month), series: [{ label: L('صافي المفوتر التراكمي', 'Cumulative net billed'), values: months.map((m) => (n += m.net)) }, { label: L('المحصل التراكمي', 'Cumulative collected'), values: months.map((m) => (c += m.collected)) }], note: L('كل نقطة هي مجموع الأشهر حتى ذلك الشهر؛ يختلف عن الرسم الشهري الذي يعرض كل شهر وحده.', 'Each point is the running total up to that month; the monthly chart shows each month on its own.') };
 }
 /** the standing balance by age past due — only where the aged buckets carry an amount (the due dates exist and something is owed) */
 export function agingChart(aging, lang, label = (x) => x) {
   const L = lx(lang === 'ar');
   if (!aging || !aging.some((a) => a.amount > 0)) return null;
   const whole = aging.reduce((t, a) => t + a.amount, 0);
-  return { type: 'chart', kind: 'bar', dim: dimOf('aging', { ordered: true, measures: [M_UNCOLLECTED], additive: true, whole: { label: L('الرصيد القائم', 'Standing balance'), value: whole } }), title: L('الرصيد غير المحصّل حسب العمر بعد الاستحقاق', 'Uncollected balance by age past due'), labels: aging.map((a) => label(a.label)), series: [{ label: L('غير المحصّل', 'Uncollected'), values: aging.map((a) => a.amount) }] };
+  return { type: 'chart', kind: 'bar', dim: dimOf('aging', { ordered: true, measures: [M_UNCOLLECTED], additive: true, whole: { label: L('الرصيد القائم', 'Standing balance'), value: whole } }), title: L('الرصيد غير المحصل حسب العمر بعد الاستحقاق', 'Uncollected balance by age past due'), labels: aging.map((a) => label(a.label)), series: [{ label: L('غير المحصل', 'Uncollected'), values: aging.map((a) => a.amount) }] };
 }

@@ -130,7 +130,7 @@ for (const lang of ['ar', 'en']) {
   });
   await ok(`${lang}: an unknown kind is never replaced by a bar chart`, async () => {
     const b = { type: 'chart', kind: 'radar_x', title: 'Mystery', labels: ['A', 'B'], series: [{ label: 'S', values: [1e6, 2e6] }] }; assert.equal(chartPlan(b, { lang, drawable: (kd) => DRAW_KINDS().includes(kd) }).mode, 'none');
-    const z = await deck(lang, [b]); assert.equal(chartParts(z).length, 0); assert.ok(!z.names.some((x) => /chartimg/.test(x))); assert.ok(allText(await slidesXml(z)).includes(ar ? 'لا يوجد رسم لهذا النوع' : 'There is no drawing for this chart kind') || allText(await slidesXml(z)).includes(ar ? 'تعذّر رسم' : 'could not be drawn'));
+    const z = await deck(lang, [b]); assert.equal(chartParts(z).length, 0); assert.ok(!z.names.some((x) => /chartimg/.test(x))); assert.ok(allText(await slidesXml(z)).includes(ar ? 'لا يوجد رسم لهذا النوع' : 'There is no drawing for this chart kind') || allText(await slidesXml(z)).includes(ar ? 'تعذر رسم' : 'could not be drawn'));
   });
   await ok(`${lang}: view settings are honoured (labels off, legend off) and an unset flag changes nothing`, async () => {
     for (const k of ['stacked_col', 'combo', 'bar', 'line']) {

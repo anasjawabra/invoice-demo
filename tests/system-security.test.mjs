@@ -160,11 +160,17 @@ await check('all security administrators enroll before enforcement; TOTP and rec
   assert(!JSON.stringify(await settings(verified.token)).includes(secret));
 });
 await check('local secret encryption survives service recreation without returning plaintext', async () => {
-  const file = path.resolve('.test-build/system-settings/encryption-fixture');
-  const first = createLoginSecurity(file), encrypted = await first.seal('synthetic-test-only');
-  assert(!encrypted.includes('synthetic-test-only'));
-  const second = createLoginSecurity(file);
-  assert.equal(await second.unseal(encrypted), 'synthetic-test-only');
+  // A Windows-protected test key belongs to the user that created it. Share it only within this run.
+  const dir = fs.mkdtempSync(path.resolve('.test-build/encryption-fixture-'));
+  try {
+    const file = path.join(dir, 'identity');
+    const first = createLoginSecurity(file), encrypted = await first.seal('synthetic-test-only');
+    assert(!encrypted.includes('synthetic-test-only'));
+    const second = createLoginSecurity(file);
+    assert.equal(await second.unseal(encrypted), 'synthetic-test-only');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 setClockForTests(null);
 console.log(`${checks} security integration groups passed; external mail and CAPTCHA were simulated.`);

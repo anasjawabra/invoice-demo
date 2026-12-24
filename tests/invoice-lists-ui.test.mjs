@@ -2,7 +2,7 @@
 // Run with `npm run test:invoicelists`. Synthetic values only.
 import assert from 'node:assert/strict';
 import {
-  TOP_N, PAGE_SIZES, sharePct, shareText, facetLabel, rankItems, rankedBlock, barTip, toggleKey, selectionFilters, selectionCount, collectedKpis, periodContext,
+  TOP_N, PAGE_SIZES, sharePct, shareText, facetLabel, rankItems, rankedBlock, barTip, invoiceCountAr, toggleKey, selectionFilters, selectionCount, collectedKpis, periodContext,
   uncollectedKpis, dueSegments, priorityAria, priorityText, exportLabel, COLLECTED_WORDS, UNCOLLECTED_WORDS, DUE_LABEL
 } from '../src/components/invoices/listLogic.js';
 import { collectedListFilters, uncollectedListFilters } from '../src/components/filters/pageFilters.js';
@@ -14,6 +14,12 @@ import { snapshot as engineSnapshot } from '../server/engine.js';
 import { list as serviceList } from '../server/lists.js';
 
 let n = 0; const ok = (name, fn) => { try { fn(); n += 1; } catch (e) { console.error(`FAIL: ${name}`); throw e; } };
+ok('Arabic invoice counts use the singular, dual and plural with the supplied number format', () => {
+  assert.deepEqual([0, 1, 2, 3, 10, 11, 103, 158].map(n => invoiceCountAr(n)),
+    ['0 فاتورة', 'فاتورة واحدة', 'فاتورتان', '3 فواتير', '10 فواتير', '11 فاتورة', '103 فواتير', '158 فاتورة']);
+  assert.equal(invoiceCountAr(1000, n => n.toLocaleString('en-US')), '1,000 فاتورة');
+});
+
 // facets.source: the REVENUE SOURCES (never products)
 const items = [
   { key: 'fines', count: 64, collected: 300 }, { key: 'municipal_fees', count: 43, collected: 160 }, { key: 'accommodation', count: 54, collected: 140 }, { key: 'licenses', count: 30, collected: 80 },
@@ -56,7 +62,8 @@ ok('share of the total with one decimal; null (shown «—») when the total is 
 ok('hover text carries the share and the invoice count (Arabic and English)', () => {
   assert.equal(barTip(items[0], 'collected', 850, false), '35.3% of the total · 64 invoices');
   assert.equal(barTip(items[0], 'collected', 850, true), '35.3% من الإجمالي · 64 فاتورة');
-  assert.ok(barTip({ key: 'a', count: 61, outstanding: 5 }, 'outstanding', 10, false).includes('61 invoices in the list (excluded included)'), 'unpaid bars say the count includes the excluded invoices');
+  assert.match(barTip({ key: 'a', count: 1, outstanding: 5 }, 'outstanding', 10, false), /1 invoice in the list/);
+  assert.ok(barTip({ key: 'a', count: 61, outstanding: 5 }, 'outstanding', 10, false).includes('61 invoices in the list, including excluded invoices'), 'unpaid bars say the count includes the excluded invoices');
 });
 
 /* ---- the chart block (shared report-chart contract) ---- */
@@ -133,13 +140,13 @@ ok('priority is High / Medium / Low with the rule in the accessible name — nev
   assert.equal(priorityAria(null, false), 'Priority not available');
 });
 ok('export label says ALL filtered results with the count (not the page)', () => {
-  assert.equal(exportLabel(146, true), 'تصدير كل النتائج المصفّاة (146)'); assert.equal(exportLabel(146, false), 'Export all filtered results (146)');
+  assert.equal(exportLabel(146, true), 'تصدير جميع النتائج المطابقة (146)'); assert.equal(exportLabel(146, false), 'Export all filtered results (146)');
 });
 ok('population wording: register includes partly paid; «collected» is on these invoices; period = issue date, no receipts implied; no «collectible»', () => {
-  assert.ok(/جزئي/.test(COLLECTED_WORDS.registerNote.ar) && /partly/i.test(COLLECTED_WORDS.registerNote.en) && /these same invoices/.test(COLLECTED_WORDS.registerNote.en));
-  assert.ok(/ISSUE/.test(COLLECTED_WORDS.periodBasis.en) && /payment-date/.test(COLLECTED_WORDS.periodBasis.en) && /تاريخ إصدار/.test(COLLECTED_WORDS.periodBasis.ar));
+  assert.ok(/جزئي/.test(COLLECTED_WORDS.registerNote.ar) && /partially paid/i.test(COLLECTED_WORDS.registerNote.en) && /amount received for those invoices/.test(COLLECTED_WORDS.registerNote.en));
+  assert.ok(/invoice issue date/.test(COLLECTED_WORDS.periodBasis.en) && /no payment date filter/.test(COLLECTED_WORDS.periodBasis.en) && /تاريخ إصدار/.test(COLLECTED_WORDS.periodBasis.ar));
   const all = JSON.stringify([UNCOLLECTED_WORDS, COLLECTED_WORDS]); assert.ok(!/collectible|القابل للتحصيل/i.test(all));
-  assert.ok(/excluded/i.test(UNCOLLECTED_WORDS.total.en) && /exclusions/i.test(UNCOLLECTED_WORDS.net.en)); assert.equal(DUE_LABEL.unknown.en, 'Due date unavailable');
+  assert.ok(/including exclusions/i.test(UNCOLLECTED_WORDS.total.en) && /exclusions/i.test(UNCOLLECTED_WORDS.net.en)); assert.equal(DUE_LABEL.unknown.en, 'Due date unavailable');
   assert.deepEqual(PAGE_SIZES, [25, 50]);
 });
 
@@ -180,7 +187,7 @@ ok('page source: the old panel is gone; the new card carries the approved headin
   const page = nodeFs.readFileSync('src/pages/Invoices.jsx', 'utf8'); const card = nodeFs.readFileSync('src/components/invoices/CollectionRateCard.jsx', 'utf8'); const css = nodeFs.readFileSync('src/styles/revenue.css', 'utf8');
   assert.ok(!/سياق الفترة|Period context|PopulationNote/.test(page), 'the oversized «period context» panel is removed from the collected page');
   assert.ok(/<CollectionRateCard/.test(page));
-  for (const t of ['نسبة التحصيل ضمن النطاق', 'Collection rate within scope', 'النسبة لجميع فواتير النطاق المحدد، بينما يعرض السجل الفواتير المحصّلة كلياً أو جزئياً.', 'The rate covers all invoices in the selected scope. The register shows fully or partially paid invoices.', 'Collected ÷ Net invoiced × 100']) assert.ok(card.includes(t), t);
+  for (const t of ['نسبة التحصيل ضمن النطاق', 'Collection rate within scope', 'النسبة لجميع فواتير النطاق المحدد، بينما يعرض السجل الفواتير المحصلة كليا أو جزئيا.', 'The rate covers all invoices in the selected scope. The list shows fully or partially paid invoices.', 'Collected ÷ Net billed × 100']) assert.ok(card.includes(t), t);
   const tip = nodeFs.readFileSync('src/components/invoices/InfoTip.jsx', 'utf8'); assert.ok(/InfoTip/.test(card) && /role="tooltip"/.test(tip) && /aria-expanded/.test(tip) && /Escape/.test(tip), 'the formula lives in a keyboard-accessible information tooltip');
   assert.ok(/\.il-viz--rate[^}]*align-items:\s*start/.test(css) && !/\.il-rate\s*\{[^}]*dashed/.test(css), 'the card is not stretched to the chart height and has no dashed border');
   assert.ok(/shareLabel/.test(page), 'the selected-source share chip says what it is a share OF (separate from the rate)');

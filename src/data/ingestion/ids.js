@@ -3,15 +3,15 @@
 import { analyzeNotation } from '../sanadSource';
 
 export const ID_FLAG = {
-  damaged_scientific_notation: { ar: 'رقم تالف: كُتب بالصيغة العلمية وفقدت أرقامه', en: 'Damaged: written in scientific notation, digits lost', blocking: true },
-  recovered_from_scientific_notation: { ar: 'استُعيد من الصيغة العلمية (كل الأرقام مكتوبة)', en: 'Recovered from scientific notation (all digits written)', blocking: false },
-  excel_precision_risk: { ar: 'رقم أطول من دقة إكسل (15 رقماً): قد تكون الأرقام الأخيرة مفقودة', en: 'Longer than Excel precision (15 digits): trailing digits may be lost', blocking: true },
-  non_integer: { ar: 'قيمة عددية غير صحيحة لا تصلح معرّفاً', en: 'Non-integer numeric value is not a valid identifier', blocking: true },
+  damaged_scientific_notation: { ar: 'رقم تالف: كتب بالصيغة العلمية وفقدت أرقامه', en: 'Damaged: written in scientific notation, digits lost', blocking: true },
+  recovered_from_scientific_notation: { ar: 'استعيد من الصيغة العلمية (كل الأرقام مكتوبة)', en: 'Recovered from scientific notation (all digits written)', blocking: false },
+  excel_precision_risk: { ar: 'رقم أطول من دقة إكسل (15 رقما): قد تكون الأرقام الأخيرة مفقودة', en: 'Longer than Excel precision (15 digits): trailing digits may be lost', blocking: true },
+  non_integer: { ar: 'قيمة عددية غير صحيحة لا تصلح معرفا', en: 'Non-integer numeric value is not a valid identifier', blocking: true },
   non_numeric: { ar: 'يحتوي على غير الأرقام', en: 'Contains non-digit characters', blocking: true },
-  unexpected_format: { ar: 'صيغة غير متوقعة للمعرّف', en: 'Unexpected identifier format', blocking: true },
-  shorter_than_expected: { ar: 'أقصر من الطول المتوقع: قد تكون الأصفار البادئة مفقودة (لم تُضف)', en: 'Shorter than expected: leading zeros may have been lost (not added back)', blocking: false },
-  placeholder: { ar: 'قيمة نائبة وليست معرّفاً', en: 'Placeholder, not an identifier', blocking: true },
-  surrounding_space: { ar: 'مسافات حول القيمة أُزيلت', en: 'Surrounding whitespace removed', blocking: false }
+  unexpected_format: { ar: 'صيغة غير متوقعة للمعرف', en: 'Unexpected identifier format', blocking: true },
+  shorter_than_expected: { ar: 'أقصر من الطول المتوقع: قد تكون الأصفار البادئة مفقودة (لم تضف)', en: 'Shorter than expected: leading zeros may have been lost (not added back)', blocking: false },
+  placeholder: { ar: 'قيمة نائبة وليست معرفا', en: 'Placeholder, not an identifier', blocking: true },
+  surrounding_space: { ar: 'مسافات حول القيمة أزيلت', en: 'Surrounding whitespace removed', blocking: false }
 };
 
 const PLACEHOLDERS = new Set(['---', '--', '-', 'NULL', 'null', 'N/A', 'n/a']);
@@ -50,7 +50,7 @@ export const isBlockingFlag = (f) => !!ID_FLAG[f]?.blocking;
 
 /* ------------------------------------------------------------------ dates (Excel serial numbers are unambiguous; ambiguous day/month text is NOT guessed) */
 export const DATE_FLAG = {
-  ambiguous_date: { ar: 'تاريخ نصي ملتبس (يوم/شهر) لم يُفسَّر', en: 'Ambiguous day/month text date: not interpreted' },
+  ambiguous_date: { ar: 'تاريخ نصي ملتبس (يوم/شهر) لم يفسر', en: 'Ambiguous day/month text date: not interpreted' },
   invalid_date: { ar: 'تاريخ غير صالح', en: 'Invalid date' },
   placeholder: { ar: 'قيمة نائبة بدل التاريخ', en: 'Placeholder instead of a date' }
 };

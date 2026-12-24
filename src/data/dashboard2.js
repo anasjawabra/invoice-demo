@@ -29,15 +29,15 @@ export function dashboard2Model(snapshot, previous, comparison) {
   const sources = (snapshot.bySource || []).map(s => ({ ...s, label: REVENUE_SOURCES[s.key] || bi(s.key, s.key) })).sort((a,b) => b.net - a.net);
   const exclusions = Object.entries(snapshot.exclusionsByCategory || {}).map(([key, row]) => {
     const rule = EXCLUSION_RULES.find(r => r.category === key);
-    return { ...row, key, label: rule?.label || rule?.name || (key === 'cancelled' ? bi('ملغاة في المصدر', 'Cancelled in source') : bi(key, key)) };
+    return { ...row, key, label: rule?.label || rule?.name || (key === 'cancelled' ? bi('ملغاة في المصدر', 'Cancelled in the source') : bi(key, key)) };
   });
   // Rule categories omit source cancellations; the headline exclusion total
   // includes them. Keep their separate service-owned amount in the breakdown.
   if (totals.cancelled > 0 && !exclusions.some(r => r.key === 'cancelled')) {
-    exclusions.push({ key: 'cancelled', amount: totals.cancelled, count: totals.cancelledCount, label: bi('ملغاة في المصدر', 'Cancelled in source') });
+    exclusions.push({ key: 'cancelled', amount: totals.cancelled, count: totals.cancelledCount, label: bi('ملغاة في المصدر', 'Cancelled in the source') });
   }
   exclusions.sort((a,b) => b.amount - a.amount);
-  const statuses = (snapshot.byStatus || []).map(row => ({ ...row, label: row.key === 'collected' ? bi('محصّلة بالكامل', 'Fully collected') : CATEGORY_LABELS[row.key] || bi(row.key,row.key) }));
+  const statuses = (snapshot.byStatus || []).map(row => ({ ...row, label: row.key === 'collected' ? bi('محصلة بالكامل', 'Fully collected') : CATEGORY_LABELS[row.key] || bi(row.key,row.key) }));
   const oldMonths = new Map((previous?.byMonth || []).map(r => [r.month, r]));
   const comparable = !!comparison?.comparable;
   const months = monthsBetween(snapshot.scope.from, snapshot.scope.to < snapshot.cutoff ? snapshot.scope.to : snapshot.cutoff);
@@ -45,10 +45,12 @@ export function dashboard2Model(snapshot, previous, comparison) {
   const priorMonths = previous ? monthsBetween(previous.scope.from, previous.scope.to < previous.cutoff ? previous.scope.to : previous.cutoff) : [];
   const timeline = months.map((month, index) => {
     const row = monthly.get(month);
-    const prev = comparable ? oldMonths.get(priorMonths[index]) : null;
+    const priorMonth = priorMonths[index];
+    const priorCovered = comparable && priorMonth && priorMonth >= DATA_START.slice(0,7);
     // The service covers the selected months; a covered month without invoices is zero.
     const covered = month >= DATA_START.slice(0,7);
-    return { month, gross: covered ? row?.gross || 0 : null, net: covered ? row?.net || 0 : null, collected: covered ? row?.collected || 0 : null, previous: comparable ? prev?.collected || 0 : null };
+    return { month, gross: covered ? row?.gross || 0 : null, net: covered ? row?.net || 0 : null, collected: covered ? row?.collected || 0 : null,
+      previous: priorCovered ? oldMonths.get(priorMonth)?.collected ?? 0 : null };
   });
   return { totals, sources, exclusions, statuses, timeline, comparable,
     beforeRate: totals.collectedOverGross?.calculable ? totals.collectedOverGross.value : null,

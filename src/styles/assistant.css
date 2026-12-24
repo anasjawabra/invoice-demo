@@ -1,5 +1,16 @@
 /* Finance's persistent assistant entry, using the shared IIM tokens and RTL. */
-.iim-assistant-launch { position:fixed; inset-inline-end:22px; bottom:max(20px,env(safe-area-inset-bottom)); z-index:80; display:flex; align-items:center; gap:9px; background:var(--brand); color:var(--onbrand,#fff); font:inherit; font-size:14px; border:0; border-radius:8px; padding:12px 18px; min-height:48px; box-shadow:var(--shadow-lg); cursor:pointer; }
+.iim-assistant-launch { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:8px 13px; border-radius:6px; background:var(--brand); color:var(--onbrand,#fff); font-size:14px; font-weight:600; text-decoration:none; white-space:nowrap; }
+.iim-assistant-launch:hover { background:var(--brand-hover); color:var(--onbrand,#fff); text-decoration:none; }
+.system-header .iim-assistant-launch { margin-inline-end:8px; }
+@media (max-width:850px), (min-width:1400px) and (max-width:1600px) {
+  .system-header .iim-assistant-launch { width:40px; padding:0; margin-inline-end:2px; }
+  .system-header .iim-assistant-launch span:not(.system-icon) { display:none; }
+}
+@media(max-width:430px) {
+  .system-header .system-header-actions:has(.iim-assistant-launch) .system-action [lang] { display:none; }
+  .system-header .system-header-actions:has(.iim-assistant-launch) { gap:0; }
+  .system-header .system-header-inner:has(.iim-assistant-launch) .system-brand { min-width:0; flex:1; }
+}
 .iim-assistant-launch:focus-visible { outline:3px solid var(--brand); outline-offset:4px; }
 .iim-assistant-page { --assistant-reading-width:1080px; width:100%; max-width:none; margin-inline:auto; padding-bottom:24px; }
 .iim-assistant-page .sr-top__titles .page-title { font-size:clamp(1.25rem,2vw,1.75rem); }
@@ -65,6 +76,6 @@
  .finance-app.is-assistant .sr-msg--user .sr-bubble { max-width:90%;padding:10px 14px; }
 }
 @media(max-height:600px) { .finance-app.is-assistant .is-empty .sr-dock { margin-bottom:0; } .finance-app.is-assistant .iim-assistant-emblem { display:none; } }
-@media(max-width:700px) { .iim-assistant-launch { inset-inline-end:12px; bottom:max(12px,env(safe-area-inset-bottom)); padding:10px 14px; } .iim-assistant-page { padding-inline:0; } }
+@media(max-width:700px) { .iim-assistant-page { padding-inline:0; } }
 @media print { .iim-assistant-launch { display:none; } }
 @media print { .finance-app.is-assistant, .finance-app.is-assistant .sr-page, .finance-app.is-assistant .sr-thread, .finance-app.is-assistant .sr-dock { height:auto; max-height:none; overflow:visible; } }

@@ -27,7 +27,7 @@
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 import { monthRows, planMonthly, monthAmounts, plannedTo, periodValid, isISODate, daysInclusive, addDays, monthEnd, isCalendarYear, municipalMonthlyBreakdown } from './planMath';
 import { municipalitiesOf, municipalityByRef } from '../amanahHierarchy';
-import { ENTITIES } from '../catalog';
+import { targetEntityLabel as entLabel } from './monthlyTargets.js';
 import { appropriationKeys, HQ_KEY } from '../appropriations';
 import { fmtMoney } from '../../utils/money';
 
@@ -38,23 +38,23 @@ const dayDiff = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(
 const MONTH_NAMES = { ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
 export const planMonthLabel = (ym) => { const m = Number(ym.slice(5, 7)); return bi(`${MONTH_NAMES.ar[m - 1]} ${ym.slice(0, 4)}`, `${MONTH_NAMES.en[m - 1]} ${ym.slice(0, 4)}`); };
 
-export const EQUAL_ASSUMPTION = bi('توزيع متساوٍ — افتراض', 'Equal distribution — an assumption');
+export const EQUAL_ASSUMPTION = bi('توزيع متساو — افتراض', 'Equal distribution — an assumption');
 export const CALENDAR_YEAR_ASSUMPTION = bi('السنة المالية يناير–ديسمبر افتراض بانتظار تأكيد الجهة المعنية', 'The January–December fiscal year is an assumption pending business confirmation');
 export const RESTRICTED_LABEL = bi('إجمالي الجهات المتاحة لك', 'Total of the entities available to you');
-export const MINISTRY_LABEL = bi('الوزارة (كل الجهات)', 'The Ministry (all entities)');
+export const MINISTRY_LABEL = bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)');
 export const UNALLOCATED_MUNI_KEY = '__unallocated_muni__';
 export const UNALLOCATED_MUNI_LABEL = bi('غير موزع على البلديات', 'Not distributed to municipalities');
-export const NO_MUNICIPAL_TARGET = bi('لم يُحدد مستهدف لهذه البلدية', 'No target has been set for this municipality');
+export const NO_MUNICIPAL_TARGET = bi('لم يحدد مستهدف لهذه البلدية', 'No target has been set for this municipality');
 
 /** the text of every explicit state (the UI prints these; none is an error) */
 export const PLAN_STATE_TEXT = {
   ok: null,
-  future_period: bi('فترة الخطة لم تبدأ بعد: لا محصّل ولا انحراف ولا توقع', 'The plan period has not started: no actual, no deviation, no forecast'),
+  future_period: bi('فترة الخطة لم تبدأ بعد: لا محصل ولا انحراف ولا توقع', 'The plan period has not started: no actual, no deviation, no forecast'),
   completed: bi('انتهت فترة الخطة: النتيجة النهائية للتحقيق، بلا وتيرة مطلوبة ولا توقع', 'The plan period has ended: final achievement, no required pace, no forecast'),
   no_target: bi('لا مستهدف لهذه الخطة: لا نسبة تحقق ولا انحراف ولا فجوة', 'This plan has no target: no achievement, no deviation, no gap'),
-  no_data: bi('لا بيانات فعلية لهذه الفترة بعد', 'No actual data for this period yet'),
-  incompatible_input: bi('مدخلات البيانات لا تخص هذه الخطة/الإصدار/النطاق/الفترة: لا تُعرض أرقام', 'The data input does not belong to this plan / version / scope / period: no figures are shown'),
-  stale_input: bi('مدخلات البيانات محسوبة لتاريخ إغلاق مختلف: لا تُعرض أرقام', 'The data input was computed for a different cut-off date: no figures are shown'),
+  no_data: bi('لا تتوفر بيانات فعلية لهذه الفترة بعد', 'No actual data for this period yet'),
+  incompatible_input: bi('مدخلات البيانات لا تخص هذه الخطة/الإصدار/النطاق/الفترة: لا تعرض أرقام', 'The data input does not belong to this plan / version / scope / period: no figures are shown'),
+  stale_input: bi('مدخلات البيانات محسوبة لتاريخ إغلاق مختلف: لا تعرض أرقام', 'The data input was computed for a different cutoff date: no figures are shown'),
   invalid_period: bi('فترة الخطة غير صالحة', 'The plan period is not valid'),
   no_municipal_target: NO_MUNICIPAL_TARGET,
   invalid_view_scope: bi('نطاق العرض غير صالح: الأمانة أو البلدية غير متاحة أو غير متطابقة', 'The view scope is not valid: the Amanah or municipality is unavailable or does not match'),
@@ -74,7 +74,6 @@ export const planScopeKey = (scope, entityKeys = null) => planScope(scope, entit
 
 /* ------------------------------------------------------------------------------------------------ VIEW SCOPE (spec §9) — a filter, never part of the plan */
 export const DEFAULT_VIEW_SCOPE = Object.freeze({ amanah: 'all', muni: 'all' });
-const entLabel = (key) => { const e = ENTITIES.find((x) => x.en === key); return e ? bi(e.ar, e.en) : bi(key, key); };
 /** { amanah: 'all'|key, muni: 'all'|refId } — anything else collapses to 'all' */
 export function normalizeViewScope(vs) {
   const t = (x) => (typeof x === 'string' && x && x !== 'all' ? x : 'all');
@@ -205,7 +204,7 @@ export function planningBasisFromPlan({ view, today = null, latestDataDate = nul
     const A = rv.amanah; const arow = (content.allocations || []).find((a) => a.entityKey === A);
     const hidden = (Array.isArray(content.maskedAmanahKeys) && content.maskedAmanahKeys.includes(A)) || (masked && !(arow && fin(arow.amount))); // the Amanah's own amount is withheld from a municipal-only viewer
     const parts = municipalAllocationsOf(content, A); const sumM = sum(parts, (p) => p.amount);
-    const AM = hidden ? null : (arow && fin(arow.amount) ? Math.round(arow.amount) : 0);
+    const AM = hidden ? null : (arow && fin(arow.amount) ? arow.amount : 0);
     // planMath.municipalMonthlyBreakdown (agent A2): each municipality is apportioned over the REMAINING monthly capacity of the Amanah ⇒ Σ municipalities + unallocated = the Amanah's months to the riyal
     // (an excess, or a masked municipal-only content with no Amanah row, apportions each municipality on its own: totals identical, ≤ 1 riyal per month apart)
     const mm = municipalMonthlyBreakdown(content, period, A);
@@ -231,17 +230,17 @@ export function planningBasisFromPlan({ view, today = null, latestDataDate = nul
     }
   } else {
     allocs = (content.allocations || []).filter((a) => !restrictedLike || sc.visible.includes(a.entityKey));
-    allocated = sum(allocs, (a) => Math.round(Number(a.amount) || 0));
+    allocated = sum(allocs, (a) => Math.round((Number(a.amount) || 0) * 100)) / 100;
     const rawTarget = content.target?.amount;
     targetSet = fin(rawTarget);
-    T = restrictedLike ? allocated : (targetSet ? Math.round(rawTarget) : null);
+    T = restrictedLike ? allocated : (targetSet ? rawTarget : null);
     const planContent = { ...content, allocations: allocs, target: { ...(content.target || {}), amount: T } };
     pm = planMonthly(planContent, period);
     const rounding = roundingOf(allocs);
     allocation = { allocated, unallocated: T != null ? Math.max(T - allocated, 0) : null, excess: T != null ? Math.max(allocated - T, 0) : null, complete: restrictedLike ? allocs.length > 0 : pm.complete, rows: allocs.length, rounding: { units: sum(rounding, (r) => r.units), byEntity: rounding.filter((r) => r.units > 0) } };
   }
   const dist = content.distribution || null;
-  const profile = { kind: dist?.profile ?? null, assumption: dist?.profile === 'equal', label: dist?.profile === 'equal' ? EQUAL_ASSUMPTION : dist?.profile === 'manual' ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يُحدَّد توزيع شهري', 'No monthly distribution chosen') };
+  const profile = { kind: dist?.profile ?? null, assumption: dist?.profile === 'equal', label: dist?.profile === 'equal' ? EQUAL_ASSUMPTION : ['manual', 'amounts'].includes(dist?.profile) ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يحدد توزيع شهري', 'No monthly distribution chosen') };
   const target = { value: T, basis: viewMode === 'none' ? (content.target?.basis ?? null) : null, restricted: rv.viewer.restricted || !!mp?.hidden, ...(mp?.hidden ? { label: RESTRICTED_LABEL } : {}) };
 
   // ---- the dates
@@ -324,22 +323,22 @@ export function planningBasisFromPlan({ view, today = null, latestDataDate = nul
     remainder = byM && !mp.hidden && actualToDate != null ? actualToDate - sum(entities, (e) => e.actual || 0) : null;
   } else if (viewMode === 'municipality') { entities = []; remainder = null; }
   else {
-    entities = allocs.map((a) => { const t = Math.round(Number(a.amount) || 0); return rowOf(a.entityKey, { rowKind: 'entity', origin: a.origin ?? null, note: a.note ?? null }, t, pm.entities[a.entityKey], byEntity ? (byEntity[a.entityKey] || 0) : null); });
+    entities = allocs.map((a) => { const t = Number(a.amount) || 0; return rowOf(a.entityKey, { rowKind: 'entity', origin: a.origin ?? null, note: a.note ?? null }, t, pm.entities[a.entityKey], byEntity ? (byEntity[a.entityKey] || 0) : null); });
     remainder = byEntity && !restrictedLike && actualToDate != null ? actualToDate - sum(entities, (e) => e.actual || 0) : null;
   }
 
   // ---- the states to print
   const notices = [];
   if (base.isHistorical) notices.push(notice('historical', 'info', bi('إصدار سابق للقراءة فقط', 'An earlier version, read-only')));
-  if (v.origin === 'seed') notices.push(notice('illustrative_plan', 'warn', bi('خطة توضيحية (بيانات توضيحية) — ليست مستهدفًا رسميًا', 'An illustrative plan (illustrative data) — not an official target')));
+  if (v.origin === 'seed') notices.push(notice('illustrative_plan', 'warn', bi('خطة توضيحية (بيانات توضيحية) — ليست مستهدفا رسميا', 'An illustrative plan (illustrative data) — not an official target')));
   if (T > 0 && profile.assumption) notices.push(notice('equal_distribution', 'warn', EQUAL_ASSUMPTION));
   if (periodInfo.isCalendarYear && period.preset === 'fiscal-year') notices.push(notice('calendar_assumption', 'info', CALENDAR_YEAR_ASSUMPTION));
   if (noMuniTarget && state !== 'future_period') notices.push(notice('no_municipal_target', 'warn', NO_MUNICIPAL_TARGET));
   if (!(T > 0) && !noMuniTarget && state !== 'future_period') notices.push(notice('zero_target', 'warn', PLAN_STATE_TEXT.no_target));
-  if (T > 0 && !allocation.complete && !restrictedLike) notices.push(notice('allocation_incomplete', 'warn', allocation.excess > 0 ? bi(`مجموع التخصيصات يتجاوز المستهدف بمقدار ${fmtMoney(allocation.excess, { lang: 'ar' })}`, `The allocations exceed the target by ${fmtMoney(allocation.excess, { lang: 'en' })}`) : bi(`غير مخصّص من المستهدف ${fmtMoney(allocation.unallocated, { lang: 'ar' })}`, `${fmtMoney(allocation.unallocated, { lang: 'en' })} of the target is unallocated`)));
-  if (partialMonth && cutoff) notices.push(notice('partial_month', 'info', bi(`الأرقام حتى ${cutoff}؛ الشهر الأخير لم يكتمل ويُحتسب المخطط بالتناسب على أيامه`, `Figures are to ${cutoff}; the last month is not complete and the plan is prorated by its days`)));
-  if (stale.is) notices.push(notice('stale_data', 'warn', bi(`بيانات غير محدّثة: آخر بيانات ${latest} والتاريخ ${today} (${stale.days} أيام)`, `Data is not up to date: latest data ${latest}, today ${today} (${stale.days} days)`)));
-  if (hasActual && missingMonths.length) notices.push(notice('data_gap', 'warn', bi(`أشهر بلا بيانات مرصودة داخل الفترة: ${missingMonths.join('، ')} — لا تُعدّ صفرًا`, `Months with no observed data inside the period: ${missingMonths.join(', ')} — not treated as zero`)));
+  if (T > 0 && !allocation.complete && !restrictedLike) notices.push(notice('allocation_incomplete', 'warn', allocation.excess > 0 ? bi(`مجموع التخصيصات يتجاوز المستهدف بمقدار ${fmtMoney(allocation.excess, { lang: 'ar' })}`, `The allocations exceed the target by ${fmtMoney(allocation.excess, { lang: 'en' })}`) : bi(`غير مخصص من المستهدف ${fmtMoney(allocation.unallocated, { lang: 'ar' })}`, `${fmtMoney(allocation.unallocated, { lang: 'en' })} of the target is unallocated`)));
+  if (partialMonth && cutoff) notices.push(notice('partial_month', 'info', bi(`الأرقام حتى ${cutoff}؛ الشهر الأخير لم يكتمل ويحتسب المخطط بالتناسب على أيامه`, `Figures are to ${cutoff}; the last month is not complete and the plan is prorated by its days`)));
+  if (stale.is) notices.push(notice('stale_data', 'warn', bi(`بيانات غير محدثة: آخر بيانات ${latest} والتاريخ ${today} (${stale.days} أيام)`, `Data is not up to date: latest data ${latest}, today ${today} (${stale.days} days)`)));
+  if (hasActual && missingMonths.length) notices.push(notice('data_gap', 'warn', bi(`أشهر بلا بيانات مرصودة داخل الفترة: ${missingMonths.join('، ')} — لا تعد صفرا`, `Months with no observed data inside the period: ${missingMonths.join(', ')} — not treated as zero`)));
   if (aboveTarget) notices.push(notice('above_target', 'good', bi(`تحقق المستهدف — تجاوز بمقدار ${fmtMoney(exceededBy, { lang: 'ar' })}`, `Target reached — exceeded by ${fmtMoney(exceededBy, { lang: 'en' })}`)));
   const outcome = state === 'completed' && T > 0 ? { achieved: actualToDate >= T, amount: actualToDate - T, pct: actualToDate / T, label: actualToDate >= T ? bi(`انتهت الفترة: تحقق المستهدف بتجاوز ${fmtMoney(actualToDate - T, { lang: 'ar' })}`, `The period has ended: the target was reached, exceeded by ${fmtMoney(actualToDate - T, { lang: 'en' })}`) : bi(`انتهت الفترة: لم يتحقق المستهدف — الفرق ${fmtMoney(T - actualToDate, { lang: 'ar' })}`, `The period has ended: the target was not reached — short by ${fmtMoney(T - actualToDate, { lang: 'en' })}`) } : null;
   if (outcome) notices.push(notice('period_end', outcome.achieved ? 'good' : 'warn', outcome.label));

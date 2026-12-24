@@ -1,6 +1,6 @@
 // Paged / searchable / sortable invoice listings, worklists, risk flags and the large streaming export — all over the
 // columnar store. Nothing here materialises more than one page of invoice objects.
-import { ENTITIES, SOURCES, ITEMS, CHANNELS, CSTAT, CR_STATUS, EFAA_STATUS, RULE_IDS, F, isoOf, dayNum } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, SOURCES, ITEMS, CHANNELS, CSTAT, CR_STATUS, EFAA_STATUS, RULE_IDS, F, isoOf, dayNum } from '../src/data/catalog.js';
 import { EXCLUSION_RULES } from '../src/data/revenueMetrics.js';
 import { REFERRED_CANCELLED_STAYS_BILLED, OBJECTION_STATUS_OF } from '../src/data/iim.js';
 import { materialize } from './materialize.js';
@@ -12,6 +12,7 @@ import { grpOf, GRP } from '../src/data/catalog.js';
 import { ncMatches, ncRow, ncAsOf, newNc, ncClassify, GROUPS as NC_GROUPS } from './noncollection.js';
 import { PRODUCT_KEYS, PRODUCTS, productIdxOf, originIdxOf, ORIGIN_AR, ORIGIN_EN } from '../src/data/iim.js';
 import { REVENUE_SOURCES } from '../src/data/revenueLedger.js';
+import { normalizeNumber } from './tahseelEvidence.js';
 import { ALL_TABLE, accessKeyOf, isVisible } from './accessMask.js';
 import { contractVisible, requestVisible } from './contracts.js';
 import { planLineMatches } from './planningActions.js';
@@ -21,10 +22,11 @@ const RULE_PRIORITY = Object.fromEntries(EXCLUSION_RULES.map((r) => [r.id, r.pri
 
 /* ------------------------------------------------------------------ search resolution */
 export function resolveSearch(st, q, tab = ALL_TABLE) {
-  const s = String(q || '').trim();
+  const s = st.tahseel ? normalizeNumber(String(q || '')) : String(q || '').trim();
   if (!s) return null;
   // exact invoice id
   const exact = lookupId(st, s); if (exact >= 0) return { list: Int32Array.of(exact) };
+  if (st.tahseel) return { list:Int32Array.from(st.tahseel.search.get(s) || st.tahseel.byRef.get(s) || []) };
   const upper = s.toUpperCase();
   { const ms = contractsByNumber(st, s).filter((c) => contractVisible(st, c, tab)); if (ms.length > 1) return { list: new Int32Array(0), ambiguousContract: ms.length }; } // a number carried by several contract records identifies none of them: no invoices are returned and none is chosen
   { const ms = contractsByNumber(st, s).filter((c) => contractVisible(st, c, tab)); const ct = ms.length === 1 ? ms[0] : null; if (ct) return { list: Int32Array.from(ct.invs) }; } // a contract number is found by exact (trimmed, case-folded) match with a known contract: no format is assumed
@@ -54,7 +56,7 @@ export function resolveSearch(st, q, tab = ALL_TABLE) {
 }
 
 /* ------------------------------------------------------------------ row output */
-function tahseelOf(st, i, D) { return D.cancelled ? 'ملغاة' : D.received >= D.billed && D.billed > 0 ? 'محصلة' : D.received > 0 ? 'مسددة جزئياً' : 'غير محصلة'; }
+function tahseelOf(st, i, D) { return D.cancelled ? 'ملغاة' : D.received >= D.billed && D.billed > 0 ? 'محصلة' : D.received > 0 ? 'مسددة جزئيا' : 'غير محصلة'; }
 export function tagsOf(st, i, D) {
   const t = []; const f = st.flags[i];
   if (D.received > 0 && D.outstanding > 0) t.push('partial');
@@ -70,7 +72,7 @@ export function tagsOf(st, i, D) {
   return t;
 }
 /** the candidates of an ambiguous reference, with what a user needs to tell them apart (invoice number, GFS code, Amanah and municipality, source, amount, status) */
-export function invoiceCandidates(st, body, idx) { const ctx = makeCtx(st, body); return idx.filter((i) => isVisible(st, i, ctx.acc)).map((i) => { const r = rowOut(st, ctx, i, derive(ctx, i, ctx.cutoffN)); return { id: r.id, compositeKey: r.compositeKey, invoiceNo: r.invoiceNo, gfsCode: r.gfsCode, amanahId: r.amanahId, amanahAr: r.amanahAr, amanahEn: r.amanahEn, municipalityId: r.municipalityId, municipalityRefId: r.municipalityRefId, municipalityAr: r.municipalityAr, municipalityEn: r.municipalityEn, municipalityStatus: r.municipalityStatus, source: r.source, platform: r.platform, amount: r.gross, status: r.cls }; }); }
+export function invoiceCandidates(st, body, idx) { const ctx = makeCtx(st, body); return idx.filter((i) => isVisible(st, i, ctx.acc)).map((i) => { const r = rowOut(st, ctx, i, derive(ctx, i, ctx.cutoffN)); return { id: r.id, compositeKey: st.tahseel ? null : r.compositeKey, invoiceNo: r.invoiceNo, gfsCode: r.gfsCode, amanahId: r.amanahId, amanahAr: r.amanahAr, amanahEn: r.amanahEn, municipalityId: r.municipalityId, municipalityRefId: r.municipalityRefId, municipalityAr: r.municipalityAr, municipalityEn: r.municipalityEn, municipalityStatus: r.municipalityStatus, source: r.source, platform: r.platform, amount: r.gross, status: r.cls }; }); }
 export function rowOut(st, ctx, i, D) {
   const e = st.ent[i];
   const fx = i >= st.nGen ? st.fixtures.get(i) : null;
@@ -81,10 +83,10 @@ export function rowOut(st, ctx, i, D) {
     id: idOf(st, i), index: i,
     entityKey: ENTITIES[e].en, amanahAr: ENTITIES[e].ar, amanahEn: ENTITIES[e].en,
     payerAr: fx ? fx.entityAr || fx.entity : payerName(st.payer[i]).ar, payerEn: fx ? fx.entityEn : payerName(st.payer[i]).en,
-    scopeType: st.scope[i] === 1 ? 'internal' : 'central', source: SOURCES[st.src[i]].key, platform: SOURCES[st.src[i]].platform, item: ITEMS[st.item[i]].key, itemAr: ITEMS[st.item[i]].ar, itemEn: ITEMS[st.item[i]].en,
-    issueDate: isoOf(st.issue[i]), dueDate: isoOf(st.due[i]), gross: D.gross, billed: D.billed, collected: D.collected, received: D.received, outstanding: D.outstanding, cancelledAmount: D.cancelledAmount, exclusionAmount: D.exclusionAmount, exclusions: D.exclTotal, net: D.net,
+    scopeType: st.scope[i] === 1 ? 'internal' : 'central', source: SOURCES[st.src[i]].key, platform: fx?.tahseel ? fx.sourcePlatform : SOURCES[st.src[i]].platform, item: ITEMS[st.item[i]].key, itemAr: fx?.revenueItem?.ar || ITEMS[st.item[i]].ar, itemEn: fx?.revenueItem?.en || ITEMS[st.item[i]].en,
+    issueDate: isoOf(st.issue[i]), dueDate: st.due[i] ? isoOf(st.due[i]) : null, cancellationReview:D.cancellationReview, dueUnknown:D.dueUnknown, paidPending:D.paidPending, paymentReview:D.paymentReview, gross: D.gross, billed: D.billed, collected: D.collected, received: D.received, outstanding: D.outstanding, cancelledAmount: D.cancelledAmount, exclusionAmount: D.exclusionAmount, exclusions: D.exclTotal, net: D.net,
     daysOverdue: D.outstanding > 0 ? D.daysOverdue : 0, cls: CLASSES[D.cls], lines: st.lines[i],
-    statusRawTahseel: tahseelOf(st, i, D), statusRawEfaa: EFAA_STATUS[st.efaa[i]] || null, crStatusRaw: CR_STATUS[st.crSt[i]] || null,
+    statusRawTahseel: fx?.tahseel ? fx.statusRawTahseel : tahseelOf(st, i, D), statusRawEfaa: EFAA_STATUS[st.efaa[i]] || null, crStatusRaw: CR_STATUS[st.crSt[i]] || null,
     contractNo: ct && st.cstat[i] === 1 ? ct.contractNo : fx?.co || null, contractStatus: CSTAT[st.cstat[i]], executionIdx: st.exec[i], enforcement: ctx.mark ? (ctx.ov.get(i)?.link || 0) : 0, payStatus: D.payStatus, sourceCancelled: D.sourceCancelled, enfConflict: D.enfConflict, rules, nReasons: D.nReasons,
     primaryRule: D.primaryBit ? RULE_IDS[Math.round(Math.log2(D.primaryBit))] : null, tags: tagsOf(st, i, D), uploaded: !!(st.flags[i] & F.UPLOADED),
     ...im, invoiceKindAr: im.invoiceKind ? INVOICE_KIND_SHORT_AR[im.invoiceKind] : null, exclusionReason: exclusionOf(D), exclusionReasons: exclusionReasonsOf(D),
@@ -132,13 +134,16 @@ export function candidates(st, req) {
   const ctx = makeCtx(st, req);
   const scFull = resolveScope(ctx, req.scope);
   const f = req.filters || {};
-  const srch = resolveSearch(st, f.search, ctx.acc);
-  const ageB = f.age && f.age !== 'all' ? ['0', '1-30', '31-90', '91-180', '180+'].indexOf(f.age) : -1;
+  const srch = f.tahseelContract
+    ? { list: st.tahseel?.contracts.get(String(f.tahseelContract)) || [] }
+    : resolveSearch(st, f.search, ctx.acc);
+  const ageB = f.age && f.age !== 'all' ? ['0', '1-30', '31-90', '91-180', '180+', 'unknown'].indexOf(f.age) : -1;
   const stateIdx = f.state && f.state !== 'all' && f.state !== 'open' && f.state !== 'noncollected' && f.state !== 'paid' && f.state !== 'uncollected' ? CLASS_INDEX[f.state] : -1;
   const catIdx = f.category && f.category !== 'all' ? CLASS_INDEX[f.category] : -1; // the collection class on top of `state` (the uncollected page's «الحالة الإجرائية»)
   const ruleBit = f.rule && f.rule !== 'all' && f.rule !== 'none' && f.rule !== 'any' ? 1 << RULE_IDS.indexOf(f.rule) : 0;
   const cs = f.contract && f.contract !== 'all' ? (f.contract === 'issue' ? -2 : CSTAT.indexOf(f.contract)) : -1; // 'issue' = contract not matched or not linked
   const periodFilter = !f.allPeriods;
+  const cashList = st.tahseel && ['paid','collected','partial'].includes(f.state);
   const nc = f.nc || null; const ncO = nc ? newNc() : null; const ncN = nc ? ncAsOf(ctx, scFull) : ctx.cutoffN; // «تحليل أسباب عدم التحصيل»: the cohort is measured at the same date as the analysis
   const out = []; const sums = { count: 0, gross: 0, exclusions: 0, net: 0, collected: 0, outstanding: 0, exclusionAmount: 0 };
   const lo = srch?.range ? srch.range[0] : 0; const hi = srch?.range ? srch.range[1] : st.n;
@@ -153,12 +158,16 @@ export function candidates(st, req) {
   const sc = dimMode ? { ...scFull, srcOk: ALL_SRC, prodOk: null, scopeIdx: -1 } : scFull;
   const NP = PRODUCT_KEYS.length; const NS = SOURCES.length;
   const facet = wantF ? { product: wantF.has('product') ? new Float64Array(NP * NF) : null, origin: wantF.has('origin') ? new Float64Array(2 * NF) : null, source: wantF.has('source') ? new Float64Array(NS * NF) : null, due: wantF.has('due') ? new Float64Array(3 * 4 + 2) : null } : null;
-  const byPay = { collected: 0, partial: 0, overdue: 0, not_due: 0, cancelled: 0 }; let excludedN = 0;
+  const invoices = st.tahseel ? new Set() : null;
+  const byPay = { cancellation_review:0, due_unknown:0, payment_review:0, paid_pending:0, collected: 0, partial: 0, overdue: 0, not_due: 0, cancelled: 0 }; let excludedN = 0;
   const addF = (arr, k) => { const o = k * NF; arr[o] += 1; arr[o + 1] += D.collected; arr[o + 2] += D.outstanding; arr[o + 3] += D.gross; arr[o + 4] += D.exclusionAmount; };
   const consider = (i) => {
     if (st.issue[i] > ctx.cutoffN) return;
     if (!inScope(st, sc, i)) return;
-    if (periodFilter && (st.issue[i] < sc.fromN || st.issue[i] > sc.toN)) return;
+    if (periodFilter) {
+      const date = cashList ? (st.payCount[i] ? st.pDay[st.payStart[i]] : null) : st.issue[i];
+      if (date == null || date < sc.fromN || date > sc.toN) return;
+    }
     if (cs >= 0 && st.cstat[i] !== cs) return;
     if (cs === -2 && st.cstat[i] !== 2 && st.cstat[i] !== 4) return;
     if (f.exec && f.exec !== 'all' && !execMatches(st, ctx, i, f.exec)) return;
@@ -178,11 +187,11 @@ export function candidates(st, req) {
     if (stateIdx >= 0 && D.cls !== stateIdx) return;
     if (catIdx >= 0 && D.cls !== catIdx) return;
     if (f.state === 'open' && !(D.outstanding > 0)) return;
-    if (f.state === 'noncollected' && D.cls === CLASS_INDEX.collected) return;
-    if (f.state === 'paid' && D.cls !== CLASS_INDEX.collected && D.cls !== CLASS_INDEX.partial) return; // the invoice register: invoices with money collected (in full or in part)
+    if (f.state === 'noncollected' && (D.cls === CLASS_INDEX.collected || D.cls === CLASS_INDEX.paid_pending || D.cls === CLASS_INDEX.payment_review || D.cls === CLASS_INDEX.cancellation_review)) return;
+    if (f.state === 'paid' && (st.tahseel ? D.collected <= 0 : D.cls !== CLASS_INDEX.collected && D.cls !== CLASS_INDEX.partial)) return; // the invoice register: invoices with money collected (in full or in part)
     if (f.state === 'uncollected' && !(D.outstanding > 0 || (D.excluded && D.exclusionAmount > 0))) return; // every uncollected, non-cancelled invoice — the EXCLUDED ones included (what the uncollected page lists)
-    if (ageB >= 0 && !(D.outstanding > 0 && agingBucket(D.daysOverdue) === ageB)) return;
-    if (f.ageMin != null && !(D.outstanding > 0 && !D.excluded && D.daysOverdue >= f.ageMin && D.daysOverdue <= f.ageMax)) return;
+    if (ageB >= 0 && !(D.outstanding > 0 && (D.dueUnknown ? 5 : agingBucket(D.daysOverdue)) === ageB)) return;
+    if (f.ageMin != null && !(D.outstanding > 0 && !D.dueUnknown && !D.excluded && D.daysOverdue >= f.ageMin && D.daysOverdue <= f.ageMax)) return;
     // الفواتير القابلة للإحالة (D21): overdue, uncollected, not excluded or cancelled, with complete data and no order yet
     if (f.eligible && !(D.outstanding > 0 && D.daysOverdue > 0 && !D.excluded && !D.cancelled && D.link < 2 && st.exec[i] < 0 && !(st.flags[i] & (F.MISSING_ID | F.OBJECTION)) && D.cls !== CLASS_INDEX.linkage_unresolved)) return;
     if (f.primary && f.primary !== 'all' && !(D.excluded && D.primaryBit && (f.primary === 'any' || RULE_IDS[Math.round(Math.log2(D.primaryBit))] === f.primary))) return; // the exclusion register: an invoice appears ONCE, under its effective (primary) reason, so the reason counts add up to the excluded total
@@ -198,6 +207,7 @@ export function candidates(st, req) {
     if (bad & (bad - 1)) return;
     if (bad && !wantF) return;
     if (!bad) {
+      if (invoices) invoices.add(D.issueKey);
       out.push(i); sums.count += 1; sums.gross += D.gross; sums.exclusions += D.exclTotal; sums.net += D.net; sums.collected += D.collected; sums.outstanding += D.outstanding; sums.exclusionAmount += D.exclusionAmount;
       byPay[D.payStatus] += 1; if (D.excluded && D.exclusionAmount > 0) excludedN += 1;
     }
@@ -219,6 +229,7 @@ export function candidates(st, req) {
       consider(i);
     }
   }
+  if (invoices) sums.distinctInvoices = invoices.size;
   return { ctx, sc: scFull, cand: Int32Array.from(out), sums, facets: facet ? facetOut(facet) : null, population: populationOf(f, sums, byPay, excludedN) };
 }
 
@@ -238,18 +249,18 @@ function facetOut(fc) {
 
 /** the register population in words (and its parts): which invoices the list holds, so a page can label every figure with its denominator */
 const POPULATIONS = {
-  all: { ar: 'كل الفواتير في النطاق', en: 'Every invoice in scope', includes: ['collected', 'partial', 'open', 'excluded', 'cancelled'] },
-  paid: { ar: 'فواتير حُصّل منها مبلغ (كلياً أو جزئياً)', en: 'Invoices with money collected (in full or in part)', includes: ['collected', 'partial'] },
-  collected: { ar: 'فواتير مسدّدة بالكامل', en: 'Fully paid invoices', includes: ['collected'] },
-  partial: { ar: 'فواتير مسدّدة جزئياً', en: 'Partly paid invoices', includes: ['partial'] },
-  uncollected: { ar: 'كل الفواتير غير المحصّلة (يشمل المستبعد)', en: 'Every uncollected invoice (excluded included)', includes: ['open', 'partial', 'excluded'] },
-  open: { ar: 'فواتير عليها رصيد غير مسدَّد (دون المستبعد)', en: 'Invoices with an unpaid balance (excluded not included)', includes: ['open', 'partial'] },
-  noncollected: { ar: 'كل الفواتير غير المحصّلة بالكامل', en: 'Every invoice not fully collected', includes: ['open', 'partial', 'excluded', 'cancelled'] }
+  all: { ar: 'جميع الفواتير في النطاق', en: 'Every invoice in scope', includes: ['collected', 'partial', 'open', 'excluded', 'cancelled'] },
+  paid: { ar: 'فواتير سددت كليا أو جزئيا (كليا أو جزئيا)', en: 'Invoices with money collected (in full or in part)', includes: ['collected', 'partial'] },
+  collected: { ar: 'فواتير مسددة بالكامل', en: 'Fully paid invoices', includes: ['collected'] },
+  partial: { ar: 'فواتير مسددة جزئيا', en: 'Partially paid invoices', includes: ['partial'] },
+  uncollected: { ar: 'جميع الفواتير غير المحصلة (يشمل المستبعد)', en: 'Every uncollected invoice (excluded included)', includes: ['open', 'partial', 'excluded'] },
+  open: { ar: 'فواتير عليها رصيد غير مسدد (دون المستبعد)', en: 'Invoices with an unpaid balance (excluded not included)', includes: ['open', 'partial'] },
+  noncollected: { ar: 'جميع الفواتير غير المحصلة بالكامل', en: 'Every invoice not fully collected', includes: ['open', 'partial', 'excluded', 'cancelled'] }
 };
 function populationOf(f, sums, byPay, excludedN) {
   const key = POPULATIONS[f.state] ? f.state : 'all'; const p = POPULATIONS[key];
   // fullyPaid / partlyPaid are the PAYMENT status of the invoices in the list (an excluded invoice keeps its own payment status); excluded = the invoices with an exclusion on the unpaid remainder
-  return { key, labelAr: p.ar, labelEn: p.en, includes: p.includes, count: sums.count, fullyPaid: byPay.collected, partlyPaid: byPay.partial, unpaid: byPay.overdue + byPay.not_due, excluded: excludedN, cancelled: byPay.cancelled };
+  return { key, labelAr: p.ar, labelEn: p.en, includes: p.includes, count: sums.count, fullyPaid: byPay.collected, partlyPaid: byPay.partial, unpaid: byPay.overdue + byPay.not_due + byPay.due_unknown, excluded: excludedN, cancelled: byPay.cancelled };
 }
 
 
@@ -257,8 +268,9 @@ export function list(st, req) {
   const page = Math.max(0, Number(req.page) || 0); const size = Math.min(500, Math.max(1, Number(req.pageSize) || 50));
   const sortKey = SORT_KEYS[req.sort?.key] || 'issue'; const dir = req.sort?.dir === 'asc' ? 1 : -1;
   const facetReq = Array.isArray(req.facets) ? FACET_KEYS.filter((k) => req.facets.includes(k)).join(',') : '';
-  const ck = JSON.stringify([epoch, accessKeyOf(req.access), req.scope, req.cfg, req.filters, facetReq, req.decisions && hashOf(JSON.stringify(req.decisions)), req.links && hashOf(JSON.stringify(req.links)), req.fileExclusions && hashOf(JSON.stringify(req.fileExclusions)), req.owner, sortKey, dir]); // the CONTENT of the review overlay (not just its size): a link moving from proposed to confirmed, or open to closed, must not return a cached page; every filter and the facet request are part of the key
+  const ck = JSON.stringify([st.meta.version, epoch, accessKeyOf(req.access), req.scope, req.cfg, req.filters, facetReq, req.decisions && hashOf(JSON.stringify(req.decisions)), req.links && hashOf(JSON.stringify(req.links)), req.fileExclusions && hashOf(JSON.stringify(req.fileExclusions)), req.owner, sortKey, dir]); // the CONTENT of the review overlay (not just its size): a link moving from proposed to confirmed, or open to closed, must not return a cached page; every filter and the facet request are part of the key
   let hit = lruGet(ck);
+  if (hit?.store !== st) hit = null;
   if (!hit) {
     const { ctx, cand, sums, facets, population } = candidates(st, { ...req, facets: facetReq ? facetReq.split(',') : null });
     let order;
@@ -283,7 +295,7 @@ export function list(st, req) {
       perm.sort((a, b) => (keys[a] - keys[b]) * dir || a - b); // typed-array sort: no allocation per comparison
       order = new Int32Array(cand.length); for (let j = 0; j < perm.length; j += 1) order[j] = cand[perm[j]];
     }
-    hit = { order, sums, total: cand.length, facets, population };
+    hit = { store:st, order, sums, total: cand.length, facets, population };
     lruSet(ck, hit);
   }
   const ctx = makeCtx(st, req); const ncN = req.withNc ? ncAsOf(ctx, resolveScope(ctx, req.scope)) : ctx.cutoffN;
@@ -358,15 +370,15 @@ function priorityKey(st, i, D, thr, maxAmt, maxAge) {
 }
 const AMT_WORD = [{ ar: 'مبلغ صغير', en: 'a small amount' }, { ar: 'مبلغ متوسط', en: 'a medium amount' }, { ar: 'مبلغ كبير', en: 'a large amount' }];
 const AMT_RULE = [{ ar: 'أقل من أعلى 25٪ من الأرصدة غير المسددة', en: 'below the top 25% of unpaid balances' }, { ar: 'ضمن أعلى 25٪ من الأرصدة غير المسددة', en: 'in the top 25% of unpaid balances' }, { ar: 'ضمن أعلى 10٪ من الأرصدة غير المسددة', en: 'in the top 10% of unpaid balances' }];
-const AGE_WORD = [null, { ar: 'متأخر 1–30 يوماً', en: 'overdue 1–30 days' }, { ar: 'متأخر 31–90 يوماً', en: 'overdue 31–90 days' }, { ar: 'متأخر 91–180 يوماً', en: 'overdue 91–180 days' }, { ar: 'متأخر أكثر من 180 يوماً', en: 'overdue more than 180 days' }];
-const EXCLUDED_NEXT = { ar: 'مستبعدة من صافي غير المحصّل — لا إجراء تحصيل؛ راجع سبب الاستبعاد', en: 'Excluded from net uncollected — no collection action; see the exclusion reason' };
+const AGE_WORD = [null, { ar: 'متأخر 1–30 يوما', en: 'overdue 1–30 days' }, { ar: 'متأخر 31–90 يوما', en: 'overdue 31–90 days' }, { ar: 'متأخر 91–180 يوما', en: 'overdue 91–180 days' }, { ar: 'متأخر أكثر من 180 يوما', en: 'overdue more than 180 days' }];
+const EXCLUDED_NEXT = { ar: 'مستبعدة من صافي غير المحصل — لا إجراء تحصيل؛ راجع سبب الاستبعاد', en: 'Excluded from net uncollected — no collection action; see the exclusion reason' };
 function whyOf(p) {
   const A = AMT_WORD[p.amt]; const G = AGE_WORD[p.age];
   switch (p.code) {
     case 'excluded': return { ar: 'مستبعدة — لا إجراء تحصيل عليها', en: 'Excluded — no collection action' };
-    case 'unknown': return { ar: `${A.ar}، وتاريخ الاستحقاق غير متاح فلا يمكن تقدير التأخر`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}; the due date is unavailable, so lateness cannot be assessed` };
+    case 'unknown': return { ar: `${A.ar}، وتاريخ الاستحقاق غير متاح فلا يمكن تقدير التأخر`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}. The due date is unavailable, so the system cannot determine whether the invoice is overdue.` };
     case 'not_due': return { ar: 'لم يحن موعد الاستحقاق بعد', en: 'Not yet due' };
-    case 'cap_evidence': return { ar: `${A.ar} و${G.ar}، لكن الدليل ناقص — تُحسم البيانات أولاً`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but the evidence is incomplete — settle the data first` };
+    case 'cap_evidence': return { ar: `${A.ar} و${G.ar}، لكن الدليل ناقص — تحسم البيانات أولا`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}. The evidence is incomplete. Verify the data first.` };
     case 'cap_objection': return { ar: `${A.ar} و${G.ar}، لكن عليها اعتراض قيد المراجعة`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but an objection is under review` };
     default: return { ar: `${A.ar} و${G.ar}`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}, ${G.en}` };
   }
@@ -377,8 +389,8 @@ function priorityRow(st, i, D, thr, nco) {
   if (!p) return { priority: null, nextStep: null };
   const ev = evidenceQuality(st, i, D);
   const factors = [
-    { label: { ar: 'المبلغ غير المسدّد', en: 'Unpaid amount' }, value: { ar: `${AMT_WORD[p.amt].ar.replace('مبلغ ', '')} (${AMT_RULE[p.amt].ar})`, en: `${['Small', 'Medium', 'Large'][p.amt]} (${AMT_RULE[p.amt].en})` } },
-    { label: { ar: 'موقف الاستحقاق', en: 'Due position' }, value: p.code === 'unknown' ? { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' } : p.age ? AGE_WORD[p.age] : { ar: 'لم يحن بعد', en: 'Not yet due' } },
+    { label: { ar: 'المبلغ غير المسدد', en: 'Unpaid amount' }, value: { ar: `${AMT_WORD[p.amt].ar.replace('مبلغ ', '')} (${AMT_RULE[p.amt].ar})`, en: `${['Small', 'Medium', 'Large'][p.amt]} (${AMT_RULE[p.amt].en})` } },
+    { label: { ar: 'حالة الاستحقاق', en: 'Due date status' }, value: p.code === 'unknown' ? { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' } : p.age ? AGE_WORD[p.age] : { ar: 'لم يحن بعد', en: 'Not yet due' } },
     { label: { ar: 'اكتمال الدليل', en: 'Evidence' }, value: ev >= PRIORITY_RULES.evidenceMin ? { ar: 'مكتمل', en: 'Complete' } : { ar: 'ناقص', en: 'Incomplete' } }
   ];
   if (D.excluded) factors.push({ label: { ar: 'الاستبعاد', en: 'Exclusion' }, value: { ar: 'مستبعدة', en: 'Excluded' } });
@@ -394,14 +406,15 @@ export function* exportChunks(st, req, chunk = 4000) {
   const { ctx, cand } = candidates(st, { ...req, facets: null }); // ALL filtered rows, never the page; no facet is computed for a file
   const thr = amountThresholds(st, req);
   // ONE comment line (the header stays on line 2): every filtered result is in the file, then the synthetic-data provenance
-  yield `﻿# يشمل كل النتائج المصفّاة (${cand.length}) — includes all ${cand.length} filtered results · demo data: synthetic, inspired by the monthly reports — not the Ministry's actual data. Amounts are exact values in SAR\n${EXPORT_COLUMNS.join(',')}\n`;
+  if (st.tahseel) yield '\uFEFF# NCGR Tahseel | SAR | ministry allocations\n' + EXPORT_COLUMNS.concat('payment_date','reconciliation_date','paid_pending_sar','payment_channel','payment_method','payment_review_sar','account_id').join(',') + '\n';
+  else yield `﻿# يشمل جميع النتائج المطابقة (${cand.length}) — includes all ${cand.length} filtered results · demo data: synthetic, inspired by the monthly reports — not the Ministry's actual data. Amounts are exact values in SAR\n${EXPORT_COLUMNS.join(',')}\n`;
   let buf = [];
   for (let j = 0; j < cand.length; j += 1) {
     const i = cand[j]; derive(ctx, i, ctx.cutoffN);
     const r = rowOut(st, ctx, i, ctx.D);
     const sadad = i < st.nGen ? sadadOf(st.idKey[i]) : st.fixtures.get(i)?.sadadNo || '';
     const pr = priorityCore(st, i, ctx.D, thr);
-    buf.push([r.id, sadad, r.issueDate, r.dueDate, r.amanahEn, r.amanahAr, r.municipalityAr || '', r.scopeType, r.source, r.platform, r.itemEn, r.gross, r.collected, r.outstanding, r.cancelledAmount, r.exclusionAmount, r.exclusions, r.net, r.outstanding, r.cls, r.statusRawTahseel, r.statusRawEfaa || '', r.daysOverdue, r.contractNo || '', r.rules.join('|'), r.lines, 'تجريبية', r.invoiceNo, r.gfsCode || '', r.amanahId || '', r.municipalityId || '', r.compositeKey || '', r.exclusionReason?.reasonAr || '', r.exclusionReason?.reasonEn || '', r.payStatus, pr ? pr.level : '', r.exclusionAmount > 0 ? 'excluded' : '', r.municipalityRefId || '', r.municipalityStatus || '', r.municipalitySourceValue || ''].map(q).join(','));
+    buf.push([r.id, sadad, r.issueDate, r.dueDate, r.amanahEn, r.amanahAr, r.municipalityAr || '', r.scopeType, r.source, r.platform, r.itemEn, r.gross, r.collected, r.outstanding, r.cancelledAmount, r.exclusionAmount, r.exclusions, r.net, r.outstanding, r.cls, r.statusRawTahseel, r.statusRawEfaa || '', r.daysOverdue, r.contractNo || '', r.rules.join('|'), r.lines, st.tahseel ? 'TAHSEEL' : 'تجريبية', r.invoiceNo, r.gfsCode || '', r.amanahId || '', r.municipalityId || '', r.compositeKey || '', r.exclusionReason?.reasonAr || '', r.exclusionReason?.reasonEn || '', r.payStatus, pr ? pr.level : '', r.exclusionAmount > 0 ? 'excluded' : '', r.municipalityRefId || '', r.municipalityStatus || '', r.municipalitySourceValue || '', ...(st.tahseel ? [r.paymentDate,r.reconciliationDate,r.paidPending,r.paymentChannel,r.paymentMethod,r.paymentReview,st.fixtures.get(i).tahseel.accountId] : [])].map(v => q(st.tahseel && typeof v === 'string' && /^[=+@\-\t\r]/.test(v) ? "'" + v : v)).join(','));
     if (buf.length >= chunk) { yield `${buf.join('\n')}\n`; buf = []; }
   }
   if (buf.length) yield `${buf.join('\n')}\n`;

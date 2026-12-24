@@ -56,7 +56,7 @@ export function changeLines(changes, lang) { return (changes || []).map((c) => (
 export const pptxLine = (exp, lang) => {
   const m = exp && exp.pptx;
   if (m === 'native') return lang === 'ar' ? 'في PowerPoint: رسم أصلي قابل للتحرير.' : 'In PowerPoint: a native, editable chart.';
-  if (m === 'table') return lang === 'ar' ? 'في PowerPoint: جدول أصلي مظلّل.' : 'In PowerPoint: a native shaded table.';
+  if (m === 'table') return lang === 'ar' ? 'في PowerPoint: جدول أصلي مظلل.' : 'In PowerPoint: a native shaded table.';
   return lang === 'ar' ? 'في PowerPoint: صورة — البيانات في الجدول.' : 'In PowerPoint: a picture — the data is in the table.';
 };
 
@@ -82,7 +82,7 @@ const BAR_FAMILY = new Set(['bar', 'hbar', 'stacked_col', 'stacked_hbar', 'stack
 const FAM = { bar: ['v', 'grouped', 'amount'], hbar: ['h', 'grouped', 'amount'], stacked_col: ['v', 'stacked', 'amount'], stacked_hbar: ['h', 'stacked', 'amount'], stacked100_col: ['v', 'stacked', 'share'], stacked100_hbar: ['h', 'stacked', 'share'] };
 const SHARE_OK = new Set(['bar', 'hbar', 'line', 'line_markers', 'area', 'stacked_col', 'stacked_hbar', 'stacked100_col', 'stacked100_hbar']);
 const DIMS = [['amanah', 'الأمانة', 'Amanah'], ['municipality', 'البلدية', 'Municipality'], ['source', 'مصدر الإيراد', 'Revenue source'], ['product', 'المنتج', 'Product']];
-export const DIMENSION_NEEDS_TEXT = { ar: 'يحتاج إصداراً جديداً من التقرير', en: 'needs a new report version' };
+export const DIMENSION_NEEDS_TEXT = { ar: 'يتطلب إصدارا جديدا من التقرير', en: 'needs a new report version' };
 const L2 = (ar, en) => ({ ar, en });
 const ignoredMsg = (r, key) => { const i = r && r.ignored && r.ignored.find((x) => x.key === key); return i ? L2(i.ar, i.en) : null; };
 
@@ -106,7 +106,7 @@ export function customizeModel(block, cfg, lang) {
   };
   if (fam && BAR_FAMILY.has(typeId)) {
     build('orientation', L2('الاتجاه', 'Orientation'), fam[0], [['v', 'عمودي', 'Vertical'], ['h', 'أفقي', 'Horizontal']], null);
-    build('grouping', L2('التجميع', 'Grouping'), fam[1], [['grouped', 'جنباً إلى جنب', 'Grouped'], ['stacked', 'مكدّس', 'Stacked']], null);
+    build('grouping', L2('التجميع', 'Grouping'), fam[1], [['grouped', 'جنبا إلى جنب', 'Grouped'], ['stacked', 'مكدس', 'Stacked']], null);
   }
   if (SHARE_OK.has(typeId)) build('mode', L2('المقياس', 'Measure'), fam ? fam[2] : (c0.mode || 'amount'), [['amount', 'مبلغ', 'Amount'], ['share', 'نسبة (حصة)', 'Share (%)']], 'percentage');
   if (display.basis === 'cumulative' || (display.dim && display.dim.dimension === 'month') || c0.cumulative !== undefined || display.basis === 'monthly') build('cumulative', L2('الأساس', 'Basis'), display.basis === 'cumulative' ? true : false, [[false, 'شهري', 'Monthly'], [true, 'تراكمي', 'Cumulative']], 'cumulative');
@@ -135,19 +135,19 @@ export function customizeModel(block, cfg, lang) {
 export function changeNote(title, fromId, toId, lang, changes = []) {
   const f = typeName(fromId, lang); const t = typeName(toId, lang); const nm = title ? `«${title}»` : '';
   const tail = changes.length ? ` ${changes.map((c) => pickText(c, lang)).join(' ')}` : ` ${pickText(SAME_NUMBERS, lang)}`;
-  return lang === 'ar' ? `غيّرتُ عرض الرسم ${nm}: من ${f} إلى ${t}.${tail}` : `Changed the chart ${nm}: from ${f} to ${t}.${tail}`;
+  return lang === 'ar' ? `غيرت عرض الرسم ${nm}: من ${f} إلى ${t}.${tail}` : `Changed the chart ${nm}: from ${f} to ${t}.${tail}`;
 }
 export function customizeNote(title, lang, changes = []) {
   const nm = title ? `«${title}»` : ''; const tail = changes.length ? ` ${changes.map((c) => pickText(c, lang)).join(' ')}` : ` ${pickText(SAME_NUMBERS, lang)}`;
-  return lang === 'ar' ? `عدّلتُ عرض الرسم ${nm}.${tail}` : `Adjusted how the chart ${nm} is shown.${tail}`;
+  return lang === 'ar' ? `عدلت عرض الرسم ${nm}.${tail}` : `Adjusted how the chart ${nm} is shown.${tail}`;
 }
-export function resetNote(title, lang) { const nm = title ? `«${title}»` : ''; return lang === 'ar' ? `أعدتُ الرسم ${nm} إلى العرض الموصى به. الأرقام نفسها.` : `Chart ${nm} is back to the recommended view. Same numbers.`; }
+export function resetNote(title, lang) { const nm = title ? `«${title}»` : ''; return lang === 'ar' ? `أعدت الرسم ${nm} إلى العرض الموصى به. الأرقام نفسها.` : `Chart ${nm} is back to the recommended view. Same numbers.`; }
 // the charts the global «make them …» command left alone, with the reason of each (at most `max`)
 export function skippedLine(list, lang, max = 3) {
   const l = (list || []).filter((x) => x && x.reason); if (!l.length) return '';
   const shown = l.slice(0, max).map((x) => `${x.title ? `«${x.title}»` : ''} — ${pickText(x.reason, lang).replace(/[.\u3002]+\s*$/, '')}`.trim());
   const rest = l.length - shown.length; const more = rest > 0 ? (lang === 'ar' ? ` (+${rest} أخرى)` : ` (+${rest} more)`) : '';
-  return (lang === 'ar' ? 'لم يتغيّر: ' : 'Left as they were: ') + shown.join(lang === 'ar' ? '؛ ' : '; ') + more + '.';
+  return (lang === 'ar' ? 'لم يتغير: ' : 'Left as they were: ') + shown.join(lang === 'ar' ? '؛ ' : '; ') + more + '.';
 }
 
 /* ------------------------------------------------------------------ export disclosure */
@@ -156,6 +156,6 @@ export function exportSummary(plan, lang) {
   const p = Array.isArray(plan) ? plan : []; const fb = p.filter((e) => e.pptx !== 'native');
   return {
     total: p.length, native: p.filter((e) => e.pptx === 'native').length, picture: p.filter((e) => e.pptx === 'vector-image').length, table: p.filter((e) => e.pptx === 'table').length,
-    fallbacks: fb.map((e) => ({ chartId: e.chartId, title: e.title, typeId: e.typeId, name: typeName(e.typeId, lang), mode: e.pptx, note: e.pptx === 'table' ? pickText({ ar: 'جدول مظلّل أصلي', en: 'native shaded table' }, lang) : pickText({ ar: 'صورة — البيانات في الجدول', en: 'picture — the data is in the table' }, lang), why: pickText(e.note, lang) }))
+    fallbacks: fb.map((e) => ({ chartId: e.chartId, title: e.title, typeId: e.typeId, name: typeName(e.typeId, lang), mode: e.pptx, note: e.pptx === 'table' ? pickText({ ar: 'جدول مظلل أصلي', en: 'native shaded table' }, lang) : pickText({ ar: 'صورة — البيانات في الجدول', en: 'picture — the data is in the table' }, lang), why: pickText(e.note, lang) }))
   };
 }

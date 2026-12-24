@@ -5,6 +5,7 @@
 // core of src/data/plans/planBasis.js + planForecast.js + planMeasures.js; the three percentages and the signed deviation are the ones defined in the spec; there is no tolerance badge and no probability block.
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { settingsUrl } from '../data/plans/revenuePeriods';
 import { useRevenue } from '../context/RevenueContext';
 import { useAccess } from '../context/AuthContext';
 import { useAsync } from '../utils/useAsync';
@@ -133,7 +134,7 @@ export default function PlanDetail() {
   const srcKey = srcSel && sbars?.items.some((x) => x.key === srcSel) ? srcSel : null; // a source that is no longer in the bars filters nothing
   const aview = useMemo(() => actionView(ACT.data, { money: short, count: (n) => String(n), lang, expanded: actAll, sourceKey: srcKey }), [ACT.data, lang, actAll, srcKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const factors = useMemo(() => planFactorsFor({ basis, forecast, inputs: dataFresh ? D : null, actions: ACT.data, advanced: content?.advanced }), [basis, forecast, D, dataFresh, ACT.data, content]);
-  const drillReason = L('يلزم الوصول إلى وحدة «الفواتير غير المحصّلة» لفتح السجلات', 'Access to the “Uncollected invoices” module is required to open the records');
+  const drillReason = L('يلزم الوصول إلى وحدة «الفواتير غير المحصلة» لفتح السجلات', 'Access to the “Uncollected invoices” module is required to open the records');
 
   // ---- unsaved-changes guard, save flow, editor
   const guard = useUnsavedGuard({ dirty: dirty && !!view, navigate });
@@ -160,8 +161,8 @@ export default function PlanDetail() {
   const entry = planEntryState({ isNew, content, previewRequested: sp.get('preview') === '1', editRequested: sp.get('edit') === '1' || (typeof window !== 'undefined' && window.location.hash === '#plan-targets') });
   const { editing, showAnalysis } = entry;
   useEffect(() => { if (entry.resetPreview) setSp((cur) => { const n = new URLSearchParams(cur); n.delete('preview'); return n; }, { replace: true }); }, [entry.resetPreview, setSp]);
-  const setEditing = (on) => setSp((cur) => { const n = new URLSearchParams(cur); if (on) n.set('edit', '1'); else { n.delete('edit'); if (isNew) n.set('preview', '1'); } return n; }, { replace: true });
-  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#plan-targets' && editGate.allowed) setSp((cur) => { const n = new URLSearchParams(cur); n.set('edit', '1'); return n; }, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setEditing = (on) => setSp((cur) => { const n = new URLSearchParams(cur); if (on) n.set('edit', '1'); else { n.delete('edit'); n.delete('editorTab'); if (isNew) n.set('preview', '1'); } return n; }, { replace: true });
+  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#plan-targets' && editGate.allowed) setSp((cur) => { const n = new URLSearchParams(cur); n.set('edit', '1'); n.set('editorTab', 'allocation'); return n; }, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onContentChange = useCallback((next) => setWork(isNew ? next : (isDirty(saved, next) ? next : null)), [isNew, saved]);
 
   const selectPlan = (id) => { if (id === planId) return; guard.request(`/planning/${encodeURIComponent(id)}`); };
@@ -178,7 +179,7 @@ export default function PlanDetail() {
     return (
       <div className="pl-page st-page pln-page" dir={ar ? 'rtl' : 'ltr'}>
         <div className="rv-callout rv-callout--warn" role="alert" id="plan-missing"><b>{L('الخطة غير متاحة', 'The plan is not available')}</b>
-          <div>{snap.status === 'error' ? L('تعذّر تحميل الخطط.', 'The plans could not be loaded.') : L('لم تُوجد هذه الخطة أو لم تعد متاحة لك.', 'This plan does not exist or is no longer available to you.')}</div>
+          <div>{snap.status === 'error' ? L('تعذر تحميل الخطط.', 'The plans could not be loaded.') : L('لم توجد هذه الخطة أو لم تعد متاحة لك.', 'This plan does not exist or is no longer available to you.')}</div>
           <Link className="btn btn-sm" to="/planning">{L('إلى الخطة الافتراضية', 'Go to the default plan')}</Link></div>
       </div>
     );
@@ -190,24 +191,25 @@ export default function PlanDetail() {
       <PlanSelector plans={snap.plans} defaults={snap.defaults} selectedId={planId} selectedName={plan ? displayName(plan, lang) : ''} isNew={isNew} today={today} onSelect={selectPlan} onNew={newPlan} canNew={!readOnly} newReason={bi('دورك للقراءة فقط', 'Your role is read-only')} />
       <PlanHeader name={titleName} plan={plan} isNew={isNew} saveGate={saveGate} editGate={editGate} dirty={dirty} busy={busy}
         canReference={canSetReference && !isNew} canSystemDefault={canSystemDefault && !isNew} isGlobalDefault={isGlobalDefault} isPersonalDefault={isPersonalDefault}
+        onSettings={!isNew && editGate.allowed ? () => guard.request(settingsUrl(plan.content.period.start.slice(0, 4), planId, vsc)) : undefined}
         onSave={onSave} onSaveAsNew={onSaveAsNew} onEdit={() => setEditing(true)} onSetDefault={() => setDialog({ kind: 'default' })} onSetReference={() => setDialog({ kind: 'reference' })} onSetSystemDefault={() => setDialog({ kind: 'sysdefault' })} />
       <LegacyImportNotice plans={snap.plans} capabilities={snap.capabilities} />
       {notice && <div className="pl-notice pl-notice--good" role="status" id="plan-flash">{notice}</div>}
       {dirty && showAnalysis && <UnsavedBar isNew={isNew} busy={busy} saveDisabled={saveGate.mode === 'none'} onSave={onSave} onDiscard={() => (isNew ? navigate('/planning') : setDialog({ kind: 'discard' }))} />}
-      {problems.length > 0 && <div className="rv-callout rv-callout--bad" role="alert" id="plan-save-problems-page"><b>{L('لم تُحفظ الخطة', 'The plan was not saved')}</b><ul className="pln-problems">{problems.map((p, i) => <li key={i}>{pickL(p, lang)}</li>)}</ul><div className="pl-note">{L('بقيت قيمك كما أدخلتها.', 'Your values were kept as you entered them.')}</div></div>}
+      {problems.length > 0 && <div className="rv-callout rv-callout--bad" role="alert" id="plan-save-problems-page"><b>{L('لم تحفظ الخطة', 'The plan was not saved')}</b><ul className="pln-problems">{problems.map((p, i) => <li key={i}>{pickL(p, lang)}</li>)}</ul><div className="pl-note">{L('بقيت قيمك كما أدخلتها.', 'Your values were kept as you entered them.')}</div></div>}
       {conflict && (
-        <div className="rv-callout rv-callout--warn" role="alert" id="plan-conflict"><b>{L('عُدِّلت هذه الخطة بعد تحميلك لها', 'This plan was changed after you loaded it')}</b>
-          <div>{L(`آخر محرّر: ${pickL(userText(conflict.lastEditedBy), 'ar')}. لم يُستبدل شيء؛ تعديلاتك ما زالت هنا.`, `Last editor: ${pickL(userText(conflict.lastEditedBy), 'en')}. Nothing was overwritten; your edits are still here.`)}</div>
+        <div className="rv-callout rv-callout--warn" role="alert" id="plan-conflict"><b>{L('عدلت هذه الخطة بعد تحميلك لها', 'This plan was changed after you loaded it')}</b>
+          <div>{L(`آخر محرر: ${pickL(userText(conflict.lastEditedBy), 'ar')}. لم يستبدل شيء؛ تعديلاتك ما زالت هنا.`, `Last editor: ${pickL(userText(conflict.lastEditedBy), 'en')}. Nothing was overwritten; your edits are still here.`)}</div>
           <span className="pln-unsaved__act"><button type="button" className="btn btn-sm" onClick={() => { setWork(null); setConflict(null); }}>{L('تجاهل تعديلاتي وتحميل المحفوظ', 'Discard my edits and load the saved plan')}</button><button type="button" className="btn btn-sm btn-primary" onClick={() => { setConflict(null); onSaveAsNew(); }}>{L('حفظ تعديلاتي كخطة جديدة', 'Save my edits as a new plan')}</button></span></div>
       )}
-      {!showAnalysis && <div className="card pl-section" role="note">{L('أدخل بيانات الخطة والمستهدف أولاً، ثم اختر «معاينة الخطة» لعرض التحليل.', 'Enter the plan details and target first, then choose “Preview plan” to see the analysis.')}</div>}
+      {!showAnalysis && <div className="card pl-section" role="note">{L('أدخل بيانات الخطة والمستهدف أولا، ثم اختر «معاينة الخطة» لعرض التحليل.', 'Enter the plan details and target first, then choose “Preview plan” to see the analysis.')}</div>}
       {showAnalysis && <>
       <PlanViewScope vsc={vsc} values={url.values} onChange={onScope} ministry={view.scope.kind === 'ministry'} restrictedLabel={vis.restricted && view.scope.kind === 'ministry' ? bi('إجمالي الجهات المتاحة لك', 'Total of the entities available to you') : null} />
 
       <PlanSummary measures={measures} view={view} plan={plan} basis={basis} budget={budget} />
       <PlanNotices basis={basis} />
-      {DATA.error && !DATA.data ? <div className="rv-callout rv-callout--bad" role="alert"><b>{L('تعذّر تحميل البيانات الفعلية', 'The actual data could not be loaded')}</b> <button type="button" className="btn btn-sm" onClick={() => setRetry((n) => n + 1)}>{L('إعادة المحاولة', 'Retry')}</button></div> : null}
-      {!dataFresh && !DATA.error && basis?.state !== 'invalid_period' ? <div className="card pl-section" role="status" aria-busy="true" aria-label={L('جارٍ التحميل', 'Loading')}><div className="st-skel" style={{ height: 160 }} /></div> : (
+      {DATA.error && !DATA.data ? <div className="rv-callout rv-callout--bad" role="alert"><b>{L('تعذر تحميل البيانات الفعلية', 'The actual data could not be loaded')}</b> <button type="button" className="btn btn-sm" onClick={() => setRetry((n) => n + 1)}>{L('إعادة المحاولة', 'Retry')}</button></div> : null}
+      {!dataFresh && !DATA.error && basis?.state !== 'invalid_period' ? <div className="card pl-section" role="status" aria-busy="true" aria-label={L('جار التحميل', 'Loading')}><div className="st-skel" style={{ height: 160 }} /></div> : (
         <>
           <PlanPositionBlock basis={basis} measures={measures} />
           <PlanCumulativeSection basis={basis} chart={cumBlock} view={chartView} onViewChange={onChartView} />
@@ -230,15 +232,15 @@ export default function PlanDetail() {
       </>}
       {editing && editGate.allowed && (
         <Suspense fallback={null}>
-          <PlanEditor open creating={isNew} plan={plan} content={content} baseContent={saved} onContentChange={onContentChange} viewScope={{ amanah: vsc.amanah, muni: vsc.muni }} initialTab={window.location.hash === '#plan-targets' ? 'target' : 'basics'} readOnlyReason={null} onPreview={() => setEditing(false)} onClose={() => isNew ? (work ? guard.request('/planning') : navigate('/planning')) : setEditing(false)} />
+          <PlanEditor open creating={isNew} plan={plan} content={content} baseContent={saved} onContentChange={onContentChange} viewScope={{ amanah: vsc.amanah, muni: vsc.muni }} initialTab={window.location.hash === '#plan-targets' ? 'allocation' : sp.get('editorTab') || 'basics'} readOnlyReason={null} onPreview={() => setEditing(false)} onClose={() => isNew ? (work ? guard.request('/planning') : navigate('/planning')) : setEditing(false)} />
         </Suspense>
       )}
       {editing && !editGate.allowed && <div className="rv-callout rv-callout--warn" role="status">{pickL(editGate.reason, lang)}</div>}
 
       {dialog?.kind === 'name' && <SaveNameDialog content={content} plans={snap.plans} defaultName={dialog.defaultName} copyOf={dialog.copyOf} context={ctx} reason={dialog.reason} onClose={() => setDialog(null)} onSaved={afterCreate} />}
-      {dialog?.kind === 'default' && <ConfirmDialog kind="default" plan={plan} view={view} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(L('عُيّنت خطتك الافتراضية.', 'Your default plan was set.')); }} />}
-      {dialog?.kind === 'sysdefault' && <ConfirmDialog kind="sysdefault" plan={plan} view={view} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(L('عُيّنت الخطة الافتراضية للنظام لكل المستخدمين.', 'The system default plan was set for every user.')); }} />}
-      {dialog?.kind === 'reference' && <ConfirmDialog kind="reference" plan={plan} view={view} years={refYears} currentReferenceYears={refYearsNow} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(L('عُيّنت الخطة المرجعية للتقارير.', 'The reference plan for reports was set.')); }} />}
+      {dialog?.kind === 'default' && <ConfirmDialog kind="default" plan={plan} view={view} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(L('عينت خطتك الافتراضية.', 'Your default plan was set.')); }} />}
+      {dialog?.kind === 'sysdefault' && <ConfirmDialog kind="sysdefault" plan={plan} view={view} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(L('عينت الخطة الافتراضية للنظام لكل المستخدمين.', 'The system default plan was set for every user.')); }} />}
+      {dialog?.kind === 'reference' && <ConfirmDialog kind="reference" plan={plan} view={view} years={refYears} currentReferenceYears={refYearsNow} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(L('عينت الخطة المرجعية للتقارير.', 'The reference plan for reports was set.')); }} />}
       {dialog?.kind === 'discard' && <ConfirmDialog kind="discard" view={view} onClose={() => setDialog(null)} onDone={() => { setWork(null); setDialog(null); setProblems([]); }} />}
       {guard.pending && <ConfirmDialog kind="leave" onClose={guard.stay} onLeave={guard.proceed} />}
     </div>

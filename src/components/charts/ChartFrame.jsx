@@ -43,7 +43,7 @@ export default function ChartFrame({ block, displayBlock = null, chartId: chartI
   const head = (
     <div className={`cf-bar${compact ? ' cf-bar--compact' : ''}`} role="group" aria-label={T(lang, 'أدوات الرسم', 'Chart tools')}>
       <span className="cf-chip" title={T(lang, 'نوع الرسم الحالي', 'Current chart type')}>{typeName(typeIdOf(shown), lang)}</span>
-      {modified && <span className="cf-mod"><span className="cf-mod__t">{T(lang, 'معدّل', 'Modified')}</span><button type="button" className="cf-link" onClick={resetRecommended}>{T(lang, 'إعادة إلى الموصى به', 'Reset to recommended')}</button></span>}
+      {modified && <span className="cf-mod"><span className="cf-mod__t">{T(lang, 'معدل', 'Modified')}</span><button type="button" className="cf-link" onClick={resetRecommended}>{T(lang, 'إعادة إلى الموصى به', 'Reset to recommended')}</button></span>}
       <button type="button" ref={btnRef} className="btn btn-square cf-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={compact ? T(lang, 'تغيير الرسم', 'Change chart') : undefined} title={T(lang, 'تغيير نوع الرسم', 'Change the chart type')} onClick={() => setOpen(true)}><IconSwap />{!compact && <span>{T(lang, 'تغيير الرسم', 'Change chart')}</span>}</button>
       <button type="button" className={`btn btn-square cf-btn${cust ? ' is-on' : ''}`} aria-expanded={cust} aria-controls={`${uid}-cust`} aria-label={compact ? T(lang, 'تخصيص', 'Customize') : undefined} title={T(lang, 'تخصيص الرسم', 'Customize the chart')} onClick={startCust}><IconTune />{!compact && <span>{T(lang, 'تخصيص', 'Customize')}</span>}</button>
     </div>

@@ -13,7 +13,7 @@
 // Precedence A > U > D > B > C > E (one invoice, one class). Ranking is NOT done here (the page ranks by gap contribution, then actionable amount): `rank` only records the stable default order and `rankInputs`
 // carries what a ranking needs. No recovery is estimated (`expectedImpact: null`, reason «غير متاح»); the evidence block holds COUNTS and amounts of observed attributes, never a causal claim.
 // The same classification function (planClassOf) answers the list filter `filters.planLine` (server/lists.js), so every line's `drill` opens EXACTLY the invoices the line counts.
-import { ENTITIES, SOURCES, F, dayNum } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, SOURCES, F, dayNum } from '../src/data/catalog.js';
 import { MUNI_SLOTS, slotOf, municipalityOfCode, MUNICIPALITY_NOT_SPECIFIED, MUNICIPALITY_DIRECT, MUNICIPALITY_UNRESOLVED } from '../src/data/municipalityModel.js';
 import { REVENUE_SOURCES } from '../src/data/revenueLedger.js';
 import { makeCtx, resolveScope, derive, inScope, CLASS_INDEX } from './engine.js';
@@ -26,9 +26,9 @@ const ACTIONABLE = new Set(['B', 'C']);
 
 export const CLASS_INFO = {
   A: { ar: 'عائق قائم — حسم العائق', en: 'Blocked — resolve the blocker', actionable: false, order: 3 },
-  B: { ar: 'متأخر ≤ 180 يوماً — قابل للمتابعة الآن', en: 'Overdue ≤ 180 days — actionable now', actionable: true, order: 1 },
+  B: { ar: 'متأخر ≤ 180 يوما — قابل للمتابعة الآن', en: 'Overdue ≤ 180 days — actionable now', actionable: true, order: 1 },
   C: { ar: 'يستحق قبل نهاية السنة', en: 'Due by year-end', actionable: true, order: 2 },
-  D: { ar: 'رصيد قديم > 180 يوماً — يحتاج قراراً', en: 'Older than 180 days — needs a decision', actionable: false, order: 4 },
+  D: { ar: 'رصيد قديم > 180 يوما — يحتاج إلى قرار', en: 'Older than 180 days — needs a decision', actionable: false, order: 4 },
   E: { ar: 'يستحق بعد نهاية السنة', en: 'Due after year-end', actionable: false, order: 5 },
   U: { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable', actionable: false, order: 6 }
 };
@@ -199,9 +199,9 @@ export function actionLines(st, req = {}) {
     gaps: { supplied: !!gapsIn, total: gapTotal === null ? null : fin(gapTotal), level: 'entity', note: { ar: 'المساهمة في الفجوة على مستوى الجهة فقط؛ لا مستهدف لمصدر الإيراد.', en: 'Gap contribution exists at entity level only; there is no revenue-source target.' } },
     expectedImpact: { available: false, reason: { ...EXPECTED_IMPACT_REASON } },
     notes: [
-      { ar: 'المبالغ أرصدة قائمة وليست إضافية إلى التقدير؛ لا يُقدَّر مبلغ قابل للاسترداد لعدم توفر بيانات تتحقق منه.', en: 'Amounts are standing balances, not additions to the forecast; no recoverable amount is estimated because no data can validate one.' },
-      { ar: 'كل فاتورة غير محصّلة في سطر واحد فقط (عائق ثم تاريخ استحقاق غير متاح ثم أقدم من 180 يوماً ثم متأخر ثم يستحق قبل نهاية السنة ثم بعدها)؛ فلا ازدواج بين الأسطر.', en: 'Every uncollected invoice sits in exactly one line (blocker, then due date unavailable, then older than 180 days, then overdue, then due by year-end, then after) — no double counting between lines.' },
-      { ar: 'حد الـ180 يوماً من فئات التقادم القائمة وهو قاعدة عمل قيد التأكيد مع ملاك التحصيل (D-10).', en: 'The 180-day line comes from the existing ageing tiers and is a business rule pending confirmation by the collection owners (D-10).' }
+      { ar: 'المبالغ أرصدة قائمة وليست إضافية إلى التقدير؛ لا يقدر مبلغ قابل للاسترداد لعدم توفر بيانات تتحقق منه.', en: 'Amounts are standing balances, not additions to the forecast; no recoverable amount is estimated because no data can validate one.' },
+      { ar: 'كل فاتورة غير محصلة في سطر واحد فقط (عائق ثم تاريخ استحقاق غير متاح ثم أقدم من 180 يوما ثم متأخر ثم يستحق قبل نهاية السنة ثم بعدها)؛ فلا ازدواج بين الأسطر.', en: 'Every uncollected invoice sits in exactly one line (blocker, then due date unavailable, then older than 180 days, then overdue, then due by year-end, then after) — no double counting between lines.' },
+      { ar: 'حد الـ180 يوما من فئات التقادم القائمة وهو قاعدة عمل قيد التأكيد مع ملاك التحصيل (D-10).', en: 'The 180-day line comes from the existing ageing tiers and is a business rule pending confirmation by the collection owners (D-10).' }
     ]
   };
 }

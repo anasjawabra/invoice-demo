@@ -23,13 +23,13 @@ export const canImportLegacy = (capabilities) => !!capabilities && !!capabilitie
 export const LEGACY_TEXT = {
   notice: (year) => bi(`لديك مستهدف محفوظ على هذا الجهاز (${year}) — يمكن استيراده كخطة جديدة`, `You have a target saved on this device (${year}) — it can be imported as a new plan`),
   import: bi('استيراد كخطة', 'Import as a plan'),
-  importing: bi('جارٍ الاستيراد…', 'Importing…'),
+  importing: bi('جار الاستيراد…', 'Importing…'),
   dismiss: bi('إخفاء', 'Dismiss'),
-  keep: bi('لا يُحذف المستهدف المحفوظ على هذا الجهاز ولا يتغيّر.', 'The target saved on this device is not deleted or changed.'),
+  keep: bi('لا يحذف المستهدف المحفوظ على هذا الجهاز ولا يتغير.', 'The target saved on this device is not deleted or changed.'),
   done: (name) => bi(`تم استيراد المستهدف كخطة جديدة «${name}» — تظهر الآن في قائمة الخطط.`, `The target was imported as a new plan "${name}" — it now appears in the plan list.`),
   open: bi('فتح الخطة', 'Open the plan'),
   already: (name) => bi(`سبق استيراد هذا المستهدف كخطة «${name}».`, `This target was already imported as the plan "${name}".`),
-  failed: bi('تعذّر الاستيراد', 'The import failed')
+  failed: bi('تعذر الاستيراد', 'The import failed')
 };
 
 /**

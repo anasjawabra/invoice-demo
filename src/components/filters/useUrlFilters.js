@@ -4,9 +4,9 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { parseUrlFilters, serializeUrlFilters } from './filterLogic';
 
-export default function useUrlFilters({ keys, defaults = {} }) {
+export default function useUrlFilters({ keys, defaults = {}, backgroundParams }) {
   const [sp, setSp] = useSearchParams();
-  const search = sp.toString();
+  const search = (backgroundParams ?? sp).toString();
   const values = useMemo(() => parseUrlFilters(search, keys, defaults), [search, keys.join('|'), JSON.stringify(defaults)]); // eslint-disable-line react-hooks/exhaustive-deps
   const setValues = useCallback((patch) => {
     setSp((cur) => { const next = { ...parseUrlFilters(cur.toString(), keys, defaults), ...patch }; const s = serializeUrlFilters(cur.toString(), next, keys, defaults); return new URLSearchParams(s); }, { replace: true });

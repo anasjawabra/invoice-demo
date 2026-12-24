@@ -2,8 +2,8 @@
 // The only matching rule: exact equality of normalised identifiers (Eefaa violation number = Mumtathil fine number). The rule is NOT verified by the data owner, so the page says so, but there is no confirm / reject step:
 // where an exact match is found Mumtathil's information is simply shown inside the Eefaa details (the reviewer-decision functions below are kept for the data layer and are not used by the UI). Amount, date and text similarity never create a match.
 export const RELATION_RULE = { id: 'violationNo=fineNo', verified: false,
-  label: { ar: 'تساوي تام بين رقم المخالفة في إيفاء ورقم الغرامة في ممتثل', en: 'Exact equality of the Eefaa violation number and the Mumtathil fine number' },
-  note: { ar: 'قاعدة مرشّحة لم يؤكدها مالك البيانات؛ لا يُفترض أن الرقمين يدلّان على الشيء نفسه ولا أنهما فريدان', en: 'Candidate rule not confirmed by the data owner; the two numbers are not assumed to denote the same thing or to be unique' } };
+  label: { ar: 'تساوي تام بين رقم المخالفة في إيفاء ورقم الغرامة في ممتثل', en: 'Exact equality of the Efaa violation number and the Mumtathil fine number' },
+  note: { ar: 'قاعدة مرشحة لم يؤكدها مالك البيانات؛ لا يفترض أن الرقمين يدلان على الشيء نفسه ولا أنهما فريدان', en: 'Candidate rule not confirmed by the data owner; the two numbers are not assumed to denote the same thing or to be unique' } };
 export const RELATION_STATUS = {
   proposed: { ar: 'مرتبط بممتثل (مطابقة تامة للرقم)', en: 'Linked to Mumtathil (exact number match)', tone: 'ok' },
   confirmed: { ar: 'مرتبط بممتثل (مطابقة تامة للرقم)', en: 'Linked to Mumtathil (exact number match)', tone: 'ok' },

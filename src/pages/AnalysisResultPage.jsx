@@ -7,6 +7,7 @@ import { RecordHeader } from '../components/record/RecordPage';
 import AnalysisResultView from '../components/analysis/AnalysisResultView';
 import { useReturnTarget } from '../utils/returnContext';
 import { analysisPath } from '../utils/paths';
+import { TABS } from '../components/analysis/nc/ncModel';
 import NcResult from '../components/analysis/nc/NcResult';
 import { useNcStore, saveNcTask, isNcTask, REFRESH_PREFIX } from '../components/analysis/nc/useNcStore';
 import { isTerminal } from '../components/analysis/AnalysisProgress';
@@ -19,7 +20,7 @@ import { headlineCfg } from '../data/measure';
 const FROM_KEY = (taskId) => `ib_ncfrom_${taskId}`;
 const SAVE_REASON = {
   quota: { ar: 'امتلأت مساحة التخزين في المتصفح', en: 'the browser’s storage is full' }, too_large: { ar: 'حجم النتيجة يتجاوز الحد المسموح', en: 'the result is larger than the allowed size' },
-  analyses_limit: { ar: 'بلغت الحد الأقصى من التحليلات المحفوظة؛ احذف تحليلاً من قائمة التحليلات المحفوظة', en: 'the limit of saved analyses is reached; delete one from the saved list' },
+  analyses_limit: { ar: 'بلغت الحد الأقصى من التحليلات المحفوظة؛ احذف تحليلا من قائمة التحليلات المحفوظة', en: 'the limit of saved analyses is reached; delete one from the saved list' },
   versions_limit: { ar: 'بلغ التحليل الحد الأقصى من الإصدارات', en: 'this analysis reached its maximum number of versions' }, unavailable: { ar: 'التخزين غير متاح في هذا المتصفح', en: 'storage is not available in this browser' },
   forbidden: { ar: 'خارج نطاق صلاحيتك', en: 'outside your access scope' }
 };
@@ -30,7 +31,7 @@ function Missing({ crumbs, ret, title, heading, body, listLink = true }) {
     <div className="rp"><RecordHeader crumbs={crumbs} title={title} ret={ret} />
       <div className="rp-state rp-state--bad" role="alert">
         <h2 className="rp-h2">{heading}</h2><p>{body}</p>
-        <Link className="btn btn-sm btn-primary" to={listLink ? '/collection' : ret.path}>{listLink ? L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة') : ret.label}</Link>
+        <Link className="btn btn-sm btn-primary" to={listLink ? '/collection' : ret.path}>{listLink ? L('Uncollected invoices', 'قائمة الفواتير غير المحصلة') : ret.label}</Link>
       </div>
     </div>
   );
@@ -53,7 +54,7 @@ function SavedAnalysis({ id, record, crumbs, ret }) {
   const exportGate = useGate('export.collection'); // the non-collection analysis exports with collection.export
   const [exportOpen, setExportOpen] = useState(false); const [exportData, setExportData] = useState(null); const [busy, setBusy] = useState(false);
 
-  const select = (n) => setSp((p) => { const x = new URLSearchParams(p); x.set('v', String(n)); ['d', 'p', 'q', 'sk', 'sd'].forEach((k) => x.delete(k)); return x; }, { replace: true }); // a filter's figures belong to one version
+  const select = (n) => setSp((p) => { const x = new URLSearchParams(p); x.set('v', String(n)); ['d', 'p', 'q', 'sk', 'sd'].forEach((k) => x.delete(k)); return x; }, { replace: true, state: loc.state }); // a filter's figures belong to one version
   const refresh = () => {
     const scope = version.taskScope || { ...record.scope };
     const r = rev.startAnalysis('noncollection', {}, { scope, origin: REFRESH_PREFIX + id });
@@ -75,7 +76,7 @@ function SavedAnalysis({ id, record, crumbs, ret }) {
 
   return (
     <div className="rp">
-      <RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} />
+      <RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-collection analysis', 'تحليل أسباب عدم التحصيل')} />
       <NcResult analysis={version.analysis} version={version} versions={versions} onSelectVersion={select} onRefresh={refresh} refreshing={refreshing || busy} onExport={openExport} exportDenied={exportGate.allowed ? null : exportGate.reason}
         saveState={{ saved: true }} stale={stale} newerVersion={newer} chartView={chartView} onChartView={onChartView} onOpenNewer={() => { seen.current = latest.n; select(latest.n); }} />
       {exportData && <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} versions={[exportData]} activeId={exportData.id} L={(a, e) => L(e, a)} ar={ar} />}
@@ -92,38 +93,39 @@ function TaskToStored({ task, crumbs, ret }) {
     if (!r.ok) { setFail(r.error); return; }
     let from = loc.state?.from;
     if (typeof task.origin === 'string' && task.origin.startsWith(REFRESH_PREFIX)) { try { from = JSON.parse(sessionStorage.getItem(FROM_KEY(task.id)) || 'null') || undefined; } catch { from = undefined; } }
-    nav(`${analysisPath(r.id)}?v=${r.n}`, { replace: true, state: from ? { from } : undefined });
+    const tab = task.origin?.startsWith('workspace-analysis:') ? task.origin.split(':')[1] : null;
+    nav(`${analysisPath(r.id)}?v=${r.n}${TABS.includes(tab) ? '&tab=' + tab : ''}`, { replace: true, state: from ? { from } : undefined });
   }, [task.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!fail) return <div className="rp"><RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} /><p className="muted" role="status">{L('Opening the saved result…', 'جارٍ فتح النتيجة المحفوظة…')}</p></div>;
+  if (!fail) return <div className="rp"><RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-collection analysis', 'تحليل أسباب عدم التحصيل')} /><p className="muted" role="status">{L('Opening the saved result…', 'جار فتح النتيجة المحفوظة…')}</p></div>;
   const reason = SAVE_REASON[fail] || null;
   const version = { n: 1, generatedAt: task.result.generatedAt, cutoff: task.result.cutoff, taskScope: task.scope, dataVersion: task.dataVersion };
   return (
     <div className="rp">
-      <RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} />
+      <RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-collection analysis', 'تحليل أسباب عدم التحصيل')} />
       <NcResult analysis={task.result.analysis} version={version} versions={[version]} saveState={{ saved: false, reason }} stale={false} />
     </div>
   );
 }
 
 export default function AnalysisResultPage() {
-  const { taskId: raw } = useParams(); const id = decodeURIComponent(raw || '');
+  const { taskId: id = '' } = useParams();
   const rev = useRevenue(); const nc = useNcStore();
   const { L, B } = useL();
-  const ret0 = useReturnTarget({ path: '/insights-2', label: L('Revenue Management', 'إدارة الإيرادات') });
-  const retNc = useReturnTarget({ path: '/collection', label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة') });
+  const ret0 = useReturnTarget({ path: '/insights-2', label: L('Executive dashboard', 'قمرة القيادة') });
+  const retNc = useReturnTarget({ path: '/collection', label: L('Uncollected invoices', 'قائمة الفواتير غير المحصلة') });
   const task = rev.tasks.find((t) => t.id === id);
   const stored = useMemo(() => nc.store.load(nc.uk, id, nc.viewer), [nc.store, nc.uk, nc.viewer, id, nc.ver]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ncCrumbs = [{ label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة'), to: '/collection' }, { label: L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل') }];
-  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: L('Analysis result', 'نتيجة التحليل') }];
+  const ncCrumbs = [{ label: L('Uncollected invoices', 'قائمة الفواتير غير المحصلة'), to: '/collection' }, { label: L('Non-collection analysis', 'تحليل أسباب عدم التحصيل') }];
+  const crumbs = [{ label: L('Executive dashboard', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Analysis result', 'نتيجة التحليل') }];
 
   if (stored.ok) return <SavedAnalysis key={id} id={id} record={stored.record} crumbs={ncCrumbs} ret={retNc} />;
-  if (stored.error === 'forbidden') return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} heading={L('This analysis is outside your access scope', 'هذا التحليل خارج نطاق صلاحيتك')} body={L('It covers Amanahs that your organisation is not allowed to see.', 'يغطي أمانات لا يُسمح لجهتك برؤيتها.')} />;
-  if (stored.error === 'unreadable') return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} heading={L('This saved analysis cannot be read', 'تعذّرت قراءة هذا التحليل المحفوظ')} body={L('The saved record is damaged and was not shown. Run the analysis again.', 'السجل المحفوظ تالف ولم يُعرض. شغّل التحليل مجدداً.')} />;
+  if (stored.error === 'forbidden') return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-collection analysis', 'تحليل أسباب عدم التحصيل')} heading={L('This analysis is outside your access scope', 'هذا التحليل خارج نطاق صلاحيتك')} body={L('It covers Amanahs that your organisation is not allowed to see.', 'يغطي أمانات لا يسمح لجهتك برؤيتها.')} />;
+  if (stored.error === 'unreadable') return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-collection analysis', 'تحليل أسباب عدم التحصيل')} heading={L('This saved analysis cannot be read', 'تعذرت قراءة هذا التحليل المحفوظ')} body={L('The saved record is damaged and was not shown. Run the analysis again.', 'السجل المحفوظ تالف ولم يعرض. شغل التحليل مجددا.')} />;
   if (task && isNcTask(task)) return <TaskToStored key={id} task={task} crumbs={ncCrumbs} ret={retNc} />;
-  if (task && task.kind === 'noncollection' && !task.result) return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} heading={L('No result was produced', 'لم تُنتج نتيجة')} body={L('The analysis did not finish. Start it again from the uncollected invoices list.', 'لم يكتمل التحليل. ابدأه من جديد من قائمة الفواتير غير المحصّلة.')} />;
+  if (task && task.kind === 'noncollection' && !task.result) return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-collection analysis', 'تحليل أسباب عدم التحصيل')} heading={L('No result was produced', 'لم تنتج نتيجة')} body={L('The analysis did not finish. Start it again from the uncollected invoices list.', 'لم يكتمل التحليل. ابدأه من جديد من قائمة الفواتير غير المحصلة.')} />;
   if (!task || !task.result) {
     const looksStored = /^nc-/.test(id);
-    return <Missing crumbs={looksStored ? ncCrumbs : crumbs} ret={looksStored ? retNc : ret0} title={L('Analysis result', 'نتيجة التحليل')} heading={L('This result is no longer available', 'هذه النتيجة لم تعد متاحة')} body={looksStored ? L('This saved analysis was deleted or belongs to another user. Saved analyses are listed on the uncollected invoices page.', 'حُذف هذا التحليل المحفوظ أو يخص مستخدماً آخر. تظهر التحليلات المحفوظة في صفحة الفواتير غير المحصّلة.') : L('This result was not saved and is no longer in memory. Run the analysis again from the page that started it.', 'لم تُحفظ هذه النتيجة ولم تعد في الذاكرة. شغّل التحليل مجدداً من الصفحة التي بدأته.')} listLink={looksStored} />;
+    return <Missing crumbs={looksStored ? ncCrumbs : crumbs} ret={looksStored ? retNc : ret0} title={L('Analysis result', 'نتيجة التحليل')} heading={L('This result is no longer available', 'هذه النتيجة لم تعد متاحة')} body={looksStored ? L('This saved analysis was deleted or belongs to another user. Saved analyses are listed on the uncollected invoices page.', 'حذف هذا التحليل المحفوظ أو يخص مستخدما آخر. تظهر التحليلات المحفوظة في صفحة الفواتير غير المحصلة.') : L('This result was not saved and is no longer in memory. Run the analysis again from the page that started it.', 'لم تحفظ هذه النتيجة ولم تعد في الذاكرة. شغل التحليل مجددا من الصفحة التي بدأته.')} listLink={looksStored} />;
   }
   return (
     <div className="rp">

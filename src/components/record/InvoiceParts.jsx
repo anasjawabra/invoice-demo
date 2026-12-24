@@ -19,13 +19,13 @@ export function InvoiceSummary({ der, rec, im, pf, sar, L, ar }) {
     <section className="ip-card is-sum" aria-label={L('Financial summary', 'الملخص المالي')}>
       <dl className="is-sum__row">
         <div><dt>{L('Invoice amount', 'مبلغ الفاتورة')}</dt><dd dir="ltr">{sar(value)}</dd></div>
-        <div><dt>{L('Collected', 'المحصّل')}</dt><dd dir="ltr">{sar(der.collected)}</dd></div>
+        <div><dt>{L('Collected', 'المحصل')}</dt><dd dir="ltr">{sar(der.collected)}</dd></div>
         <div className={unpaid > 0 ? (late ? 'is-bad' : '') : ''}><dt>{L('Remaining unpaid', 'المتبقي غير المسدد')}</dt><dd dir="ltr">{sar(unpaid)}</dd>{der.excluded && <dd className="ex-banner__s">{L('excluded from the collectible base', 'مستبعد من القابل للتحصيل')}</dd>}</div>
         <div><dt>{L('Issue date', 'تاريخ الإصدار')}</dt><dd dir="ltr">{date(rec.issueDate)}</dd></div>
         <div><dt>{L('Due date', 'تاريخ الاستحقاق')}</dt><dd dir="ltr">{date(rec.dueDate)}</dd></div>
         <div><dt>{L('Payment date', 'تاريخ السداد')}</dt><dd dir="ltr">{date(im?.paidDate)}</dd></div>
       </dl>
-      <div className="ip-bar" role="img" aria-label={L(`Collected ${pc(share)} of the invoice amount`, `المحصّل ${pc(share)} من مبلغ الفاتورة`)}>
+      <div className="ip-bar" role="img" aria-label={L(`Collected ${pc(share)} of the invoice amount`, `المحصل ${pc(share)} من مبلغ الفاتورة`)}>
         <i className="ip-bar__paid" style={{ width: `${share * 100}%`, background: pctColor('share', share) || undefined }} />{value > 0 && share < 1 && <i className={`ip-bar__left${late ? ' ip-bar__left--late' : ''}`} style={{ width: `${(1 - share) * 100}%` }} />}
       </div>
       {(der.overpayment > 0 || der.cancelled) && <dl className="ip-sub">
@@ -48,12 +48,12 @@ export function ExclusionBanner({ der, im, reasons, uploadedFile, sar, L, ar }) 
         <div><span className="ex-banner__k">{L('Excluded amount', 'المبلغ المستبعد')}</span><b className="ex-banner__v" dir="ltr">{sar(der.exclusionsTotal)}</b><span className="ex-banner__s">{L('of the invoice amount', 'من مبلغ الفاتورة')} <span dir="ltr">{sar(der.gross)}</span></span></div>
         {ex.sourceAr && <div><span className="ex-banner__k">{L('Source of the exclusion', 'مصدر الاستبعاد')}</span><b className="ex-banner__v">{ar ? ex.sourceAr : ex.sourceEn}</b>{uploadedFile && <span className="ex-banner__s" dir="ltr">{uploadedFile}</span>}</div>}
       </div>
-      <div className="ex-banner__note">{L('The exclusion does not change the payment status; the invoice stays as the source states it.', 'الاستبعاد لا يغيّر حالة السداد؛ وتبقى الفاتورة كما يذكرها المصدر.')}</div>
+      <div className="ex-banner__note">{L('The exclusion does not change the payment status; the invoice stays as the source states it.', 'الاستبعاد لا يغير حالة السداد؛ وتبقى الفاتورة كما يذكرها المصدر.')}</div>
       {others.length > 0 && (
         <details className="ex-more">
-          <summary>{L(`${others.length} other applicable reason(s)`, `${others.length} سبب آخر منطبق`)}</summary>
+          <summary>{L(`Other applicable reasons: ${others.length}`, `${others.length} سبب آخر منطبق`)}</summary>
           <ul>{others.map((r) => <li key={r.ruleId}>{ar ? r.ar : r.en}</li>)}</ul>
-          <div className="muted" style={{ fontSize: 12 }}>{L('The amount is excluded once, under the effective reason above.', 'يُستبعد المبلغ مرة واحدة تحت السبب الفعلي أعلاه.')}</div>
+          <div className="muted" style={{ fontSize: 12 }}>{L('The amount is excluded once, under the effective reason above.', 'يستبعد المبلغ مرة واحدة تحت السبب الفعلي أعلاه.')}</div>
         </details>
       )}
     </section>

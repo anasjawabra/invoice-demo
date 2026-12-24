@@ -2,8 +2,6 @@
    Detailed, full-width charts remain below this overview. */
 body .portal-layout.portal-top-layout.system-layout:has(.rm-cockpit){margin-top:12px}
 /* Keep the assistant available without a wide overlay over dashboard values. */
-body:has(.rm-cockpit) .iim-assistant-launch{width:48px;height:48px;min-width:48px;padding:0;gap:0;border-radius:50%;font-size:0;justify-content:center}
-body:has(.rm-cockpit) .iim-assistant-launch:is(:hover,:focus-visible){width:auto;padding:0 14px;gap:8px;border-radius:12px;font-size:13px}
 #main-content .rm-cockpit{gap:10px;--d2-billed-active:#bfd4ed;--rm-invoice:#3478bc;--rm-chart-focus:#eaf1fa;--rm-label:#536476;--rm-icon-bg:#edf4f8}
 :root[data-theme=dark] #main-content .rm-cockpit{--d2-billed-active:#425e82;--rm-invoice:#82b8f1;--rm-chart-focus:#25364c;--rm-label:#aebdcd;--rm-icon-bg:#23394b}
 #main-content .rm-cockpit :is(.d2-money,bdi){font-variant-numeric:tabular-nums}
@@ -138,9 +136,11 @@ body:has(.rm-cockpit) .iim-assistant-launch:is(:hover,:focus-visible){width:auto
   #main-content .rm-cockpit .rm-overview-grid .d2-review{min-height:74px}
 }
 @media(max-width:1250px){
-  #main-content .rm-cockpit .rm-header{grid-template-columns:1fr}
+  #main-content .rm-cockpit{grid-template-columns:minmax(0,1fr)}
+  #main-content .rm-cockpit .rm-header{grid-template-columns:minmax(0,1fr)}
   #main-content .rm-cockpit .rm-title{text-align:center}
-  #main-content .rm-cockpit .rm-scope{grid-column:1;grid-row:2;justify-self:center}
+  #main-content .rm-cockpit .rm-scope{grid-column:1;grid-row:2;justify-self:center;min-width:0}
+  #main-content .rm-cockpit .rm-scope .ft-row{flex-wrap:wrap}
   #main-content .rm-cockpit .rm-toolbar{grid-row:3}
   #main-content .rm-cockpit .rm-overview-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
   #main-content .rm-cockpit .rm-overview-grid .rm-hero-reviews{grid-column:1/-1}

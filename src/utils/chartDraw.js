@@ -210,7 +210,7 @@ function waterfall(c) {
   if (bad) { // the figures do not reconcile: say so instead of drawing a misleading chart
     const diff = bad.actual - bad.expected; const L = (a, e) => (ar ? a : e);
     const money = (v) => (ar ? `${iso(cu.tick(v))} ${c.info.unitText}` : cu.fmt(v)); const exact = `${diff < 0 ? MINUS : ''}${iso(Math.abs(diff).toLocaleString('en-US', { maximumFractionDigits: 2 }))} ${ar ? 'ريال' : 'SAR'}`;
-    const lines = [L('تنبيه: الأرقام لا تتطابق — لم يُرسم المخطط', 'Warning: the figures do not reconcile — the chart is not drawn'),
+    const lines = [L('تنبيه: الأرقام لا تتطابق — لم يرسم المخطط', 'Warning: the figures do not reconcile — the chart is not drawn'),
       `${L('الإجمالي المعروض', 'Total shown')} — \u2068${labels[bad.i]}\u2069: ${money(bad.actual)}`, `${L('المتوقع (الإجمالي السابق + التغيرات)', 'Expected (previous total + changes)')}: ${money(bad.expected)}`, `${L('الفرق', 'Difference')}: ${exact}`];
     const body = `${c.rect(14, 14, c.w - 28, 112, '#FEF3F2', { stroke: DEC, sw: 1.6, rx: 6 })}${lines.map((ln, k) => c.text(c.w / 2, 40 + k * 24, ln, { size: k ? 12.5 : 14, weight: k ? 400 : 700, fill: k ? INK : DEC, align: 'm' })).join('')}`;
     return finish(c, 140, body, ' data-recon="fail"');
@@ -309,7 +309,7 @@ function heatmap(c) {
     wr.lines.forEach((ln, li) => { out += c.text(ml - 8, y + cellH / 2 + 4 + (li - (wr.lines.length - 1) / 2) * lh, ln, { size: 11, align: 'e', title: s.label, d: { k: 'label', i } }); });
     labels.forEach((lab, j) => {
       const v = s.values[j]; const x = ml + j * cw; const wd = Math.max(1, cw - 2); const hh = cellH - 2;
-      if (v == null || !Number.isFinite(v)) { out += `<rect x="${f(c.ar ? w - x - wd : x)}" y="${f(y)}" width="${f(wd)}" height="${f(hh)}" fill="url(#${pat})"${c.dat({ d: { i, j, act: false } })}><title>${esc(`${s.label} × ${lab}: ${ar ? 'لا بيانات (ليست صفراً)' : 'no data (not zero)'}`)}</title></rect>` + c.text(x + wd / 2, y + hh / 2 + 4, '—', { size: 12, align: 'm', fill: MUTE }); return; }
+      if (v == null || !Number.isFinite(v)) { out += `<rect x="${f(c.ar ? w - x - wd : x)}" y="${f(y)}" width="${f(wd)}" height="${f(hh)}" fill="url(#${pat})"${c.dat({ d: { i, j, act: false } })}><title>${esc(`${s.label} × ${lab}: ${ar ? 'لا بيانات (ليست صفرا)' : 'no data (not zero)'}`)}</title></rect>` + c.text(x + wd / 2, y + hh / 2 + 4, '—', { size: 12, align: 'm', fill: MUTE }); return; }
       const col = colorFor(v); const txt = cu.tick(v);
       out += c.rect(x, y, wd, hh, col, { d: { i, j }, title: `${s.label} × ${lab}: ${rate ? txt : c.tip('', '', v).replace(/^: /, '')}` });
       if (tw(txt, 10.5) <= wd - 2) out += c.num(x + wd / 2, y + hh / 2 + 4, txt, { size: cw >= 56 ? 11 : 9.5, align: 'm', fill: onColor(col), weight: 600 });
@@ -319,7 +319,7 @@ function heatmap(c) {
   out += `<rect x="${f(c.ar ? w - 14 - lw : 14)}" y="${ly}" width="${lw}" height="10" fill="url(#${pat}g)" stroke="${AXIS}" stroke-width=".6"/>`;
   // gradient direction follows reading direction: low at the start side
   out += c.num(14, ly + 24, cu.tick(mn), { size: 11, align: 's', fill: MUTE }) + c.num(14 + lw, ly + 24, cu.tick(mx), { size: 11, align: 'e', fill: MUTE });
-  const nx = stackLeg ? 14 : 14 + lw + 24; const ny = stackLeg ? ly + 40 : ly; out += `<rect x="${f(c.ar ? w - nx - 12 : nx)}" y="${ny - 1}" width="12" height="12" fill="url(#${pat})" stroke="${AXIS}" stroke-width=".8"/>` + c.text(nx + 18, ny + 9, ar ? 'لا بيانات — ليست صفراً' : 'No data — not zero', { size: 11.5 });
+  const nx = stackLeg ? 14 : 14 + lw + 24; const ny = stackLeg ? ly + 40 : ly; out += `<rect x="${f(c.ar ? w - nx - 12 : nx)}" y="${ny - 1}" width="12" height="12" fill="url(#${pat})" stroke="${AXIS}" stroke-width=".8"/>` + c.text(nx + 18, ny + 9, ar ? 'لا بيانات — ليست صفرا' : 'No data — not zero', { size: 11.5 });
   return finish(c, H, out);
 }
 

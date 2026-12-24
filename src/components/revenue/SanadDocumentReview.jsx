@@ -44,22 +44,22 @@ export default function SanadDocumentReview({ order, doc, extraction, reviews, c
       <div className="sd-left">
         <SanadDocumentPreview doc={doc} page={page} onPage={(p) => setPage(Math.min(Math.max(1, p), total))} />
         <div className="sd-text">
-          <h4>{L(`Text of page ${cur?.page || page} (predefined transcript)`, `نص الصفحة ${cur?.page || page} (نص مُعدّ مسبقاً)`)} <span className="sd-tag-sim">{B(SIM_LABEL)}</span></h4>
+          <h4>{L(`Text of page ${cur?.page || page} (predefined transcript)`, `نص الصفحة ${cur?.page || page} (نص معد مسبقا)`)} <span className="sd-tag-sim">{B(SIM_LABEL)}</span></h4>
           {cur ? <Transcript text={cur.text} marks={marks} /> : <span className="muted">—</span>}
-          <div className="muted" style={{ fontSize: 12 }}>{L('Highlighted: where each extracted value and invoice number was found on this page.', 'المظلّل: موضع كل قيمة وكل رقم فاتورة مستخرج في هذه الصفحة.')}</div>
+          <div className="muted" style={{ fontSize: 12 }}>{L('Highlighted: where each extracted value and invoice number was found on this page.', 'المظلل: موضع كل قيمة وكل رقم فاتورة مستخرج في هذه الصفحة.')}</div>
         </div>
       </div>
       <div className="sd-fields-col">
       <div className="sd-refs" aria-label={L('Invoice numbers found in the document', 'أرقام الفواتير الموجودة في المستند')}>
         <b>{L(`Invoice numbers found in the document (${refs.length})`, `أرقام الفواتير الموجودة في المستند (${refs.length})`)}</b> <span className="sd-tag-sim">{B(SIM_LABEL)}</span>
-        {refs.length === 0 && <div className="muted">{L('No invoice number was found.', 'لم يُعثر على رقم فاتورة.')}</div>}
+        {refs.length === 0 && <div className="muted">{L('No invoice number was found.', 'لم يعثر على رقم فاتورة.')}</div>}
         <ol>{refs.map((r) => { const o = r.occurrences[0]; return (
           <li key={r.key || `${r.kind}|${r.value}`} className={activeRef === r.value ? 'sd-ref--active' : ''}>
             <span dir="ltr"><b>{r.value}</b></span> <span className="muted">· {B(KIND_LABEL[r.kind] || { en: r.kind, ar: r.kind })}</span>
             {r.kind === 'invoice_serial' && <span className="rv-tag rv-tag--warn">{L('incomplete number', 'رقم ناقص')}</span>}
             {o && <> · <button type="button" className="sd-linkbtn" onClick={() => jumpRef(r)}>{L(`page ${o.page}`, `الصفحة ${o.page}`)}</button><div className="muted" style={{ fontSize: 12 }}><q dir="rtl">{o.snippet}</q></div></>}
           </li>); })}</ol>
-        <div className="muted" style={{ fontSize: 12 }}>{L('Matching these numbers to the ledger and confirming the links is done in step 3 «Review the matches» below. Extraction alone changes nothing.', 'مطابقة هذه الأرقام مع الفواتير وتأكيد الربط تتمّان في الخطوة ٣ «مراجعة المراجع» أدناه. الاستخراج وحده لا يغيّر شيئاً.')} <a href="#review">{L('Go to the review', 'الانتقال إلى المراجعة')}</a></div>
+        <div className="muted" style={{ fontSize: 12 }}>{L('Matching these numbers to the ledger and confirming the links is done in step 3 «Review the matches» below. Extraction alone changes nothing.', 'مطابقة هذه الأرقام مع الفواتير وتأكيد الربط تتمان في الخطوة ٣ «مراجعة المراجع» أدناه. الاستخراج وحده لا يغير شيئا.')} <a href="#review">{L('Go to the review', 'الانتقال إلى المراجعة')}</a></div>
       </div>
       <div className="sd-fields" role="list" aria-label={L('Extracted fields', 'الحقول المستخرجة')}>
         {rows.map((r) => <FieldCard key={r.key} r={r} active={active === r.key} onJump={() => jump(r)} canReview={canReview} onReview={onReview} />)}
@@ -85,7 +85,7 @@ function FieldCard({ r, active, onJump, canReview, onReview }) {
         <b>{label}</b>
         <span className="sd-row">
           <span className={`rv-tag ${st.cls}`}>{B(st)}</span>
-          {!missing && <span className="rv-tag" title={L('Simulated confidence (predefined for the scenario)', 'ثقة محاكاة (محددة مسبقاً للسيناريو)')}>{L('confidence', 'الثقة')} <span dir="ltr">{Math.round(r.confidence * 100)}%</span></span>}
+          {!missing && <span className="rv-tag" title={L('Simulated confidence (predefined for the scenario)', 'ثقة محاكاة (محددة مسبقا للسيناريو)')}>{L('confidence', 'الثقة')} <span dir="ltr">{Math.round(r.confidence * 100)}%</span></span>}
           {r.page && <button type="button" className="sd-linkbtn" onClick={onJump}>{L(`page ${r.page}`, `الصفحة ${r.page}`)}</button>}
         </span>
       </div>
@@ -94,9 +94,9 @@ function FieldCard({ r, active, onJump, canReview, onReview }) {
         <div className="sd-val"><small>{L('Extracted from the document', 'المستخرجة من المستند')} · {B(ORIGIN_LABEL.document)}</small>{missing ? <span className="v rp-warn">{B(MISSING_IN_DOC)}</span> : <span className="v" dir={dirText}>{r.extractedShown}</span>}</div>
         {r.final && <div className="sd-val sd-val--final"><small>{L('Approved value', 'القيمة المعتمدة')} · {B(ORIGIN_LABEL[r.final.origin])}</small><span className="v" dir={dirText}>{r.finalShown || '—'}</span></div>}
       </div>
-      {r.snippet && <div className="muted" style={{ fontSize: 12 }}>{L('Found at', 'وُجدت في')}: <q dir="rtl">{r.snippet}</q></div>}
+      {r.snippet && <div className="muted" style={{ fontSize: 12 }}>{L('Found at', 'وجدت في')}: <q dir="rtl">{r.snippet}</q></div>}
       {r.conflict && !r.review && <div className="rp-bad" role="alert" style={{ fontSize: 12 }}>{L('Conflict: the document differs from the Sanad record. A reviewer decision (with a reason) is required before the document value can be accepted.', 'تعارض: يختلف المستند عن سجل سند. يلزم قرار المراجع (مع السبب) قبل اعتماد قيمة المستند.')}</div>}
-      {!r.conflict && r.differs && !r.review && <div className="rp-warn" style={{ fontSize: 12 }}>{L('Reads differently from the structured value (not a blocking conflict).', 'تُقرأ بصيغة تختلف عن القيمة المهيكلة (ليس تعارضاً مانعاً).')}</div>}
+      {!r.conflict && r.differs && !r.review && <div className="rp-warn" style={{ fontSize: 12 }}>{L('Reads differently from the structured value (not a blocking conflict).', 'تقرأ بصيغة تختلف عن القيمة المهيكلة (ليس تعارضا مانعا).')}</div>}
       {r.review && <div className="muted" style={{ fontSize: 12 }}>{L('Last decision', 'آخر قرار')}: {B(ACTION_TEXT[r.review.history.at(-1).action])} — {shownActor(r.review.by)} — <span dir="ltr">{fmtRiyadh(r.review.at)}</span></div>}
       {canReview && mode == null && (
         <div className="sd-actions">
@@ -108,7 +108,7 @@ function FieldCard({ r, active, onJump, canReview, onReview }) {
       {canReview && mode && (
         <form className="sd-editor" onSubmit={(e) => { e.preventDefault(); submit(mode); }}>
           {mode === 'correct' && (
-            <label>{L('Corrected value', 'القيمة المصحّحة')}
+            <label>{L('Corrected value', 'القيمة المصححة')}
               <input className="input" dir={dirText} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
             </label>
           )}
@@ -126,7 +126,7 @@ function FieldCard({ r, active, onJump, canReview, onReview }) {
       {(r.history.length > 0 || r.original) && (
         <details className="sd-history">
           <summary>{L(`History (${r.history.length})`, `السجل (${r.history.length})`)}</summary>
-          <div>{L('Original extracted value (never changed)', 'القيمة الأصلية المستخرجة (لا تتغيّر)')}: <b dir={dirText}>{r.original?.value != null ? displayValue(r.def.kind, r.original.value) : B(MISSING_IN_DOC)}</b></div>
+          <div>{L('Original extracted value (never changed)', 'القيمة الأصلية المستخرجة (لا تتغير)')}: <b dir={dirText}>{r.original?.value != null ? displayValue(r.def.kind, r.original.value) : B(MISSING_IN_DOC)}</b></div>
           <ol>{r.history.map((h) => <li key={h.n}><span dir="ltr">{fmtRiyadh(h.at)}</span> — {shownActor(h.by)} — <b>{B(ACTION_TEXT[h.action])}</b>{h.value != null ? <> <GlyphIcon glyph="→" /> <span dir={dirText}>{displayValue(r.def.kind, h.value)}</span></> : null}{h.note ? <> — {h.note}</> : null}</li>)}</ol>
         </details>
       )}

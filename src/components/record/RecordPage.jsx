@@ -9,16 +9,24 @@ export function RecordHeader({ crumbs = [], title, id = null, kind = null, statu
   const { L } = useL();
   // the browser tab names the record (history, bookmarks and screen readers announce it)
   useEffect(() => { const base = document.title.split(' | ').pop(); document.title = `${title} | ${base}`; }, [title]);
-  useEffect(() => { window.scrollTo(0, 0); }, []); // a record page opens at its top, whatever position the list had
+  const inDialog = !!ret?.close;
+  useEffect(() => { if (!inDialog) window.scrollTo(0, 0); }, [inDialog]);
+  const closeFromCrumb = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    ret.close();
+  };
   return (
     <header className="rp-head">
       <nav className="rp-crumbs" aria-label={L('Breadcrumb', 'مسار التنقل')}>
         <ol>
           {crumbs.map((c, i) => (
-            <li key={i}>{c.to && i < crumbs.length - 1 ? <Link to={c.to}>{c.label}</Link> : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} dir={c.ltr ? 'ltr' : undefined}>{c.label}</span>}</li>
+            <li key={i}>{c.to && i < crumbs.length - 1
+              ? <Link to={c.to} onClick={inDialog && c.to === ret.path ? closeFromCrumb : undefined}>{c.label}</Link>
+              : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} dir={c.ltr ? 'ltr' : undefined}>{c.label}</span>}</li>
           ))}
         </ol>
-        {ret && <button type="button" className="btn btn-sm rp-return" onClick={ret.go}><span aria-hidden="true"><GlyphIcon glyph={L('←', '→')} /></span> {L('Back to', 'العودة إلى')} {ret.label}</button>}
+        {ret && <button type="button" className="btn btn-sm rp-return" onClick={ret.close || ret.go}><span aria-hidden="true"><GlyphIcon glyph={L('←', '→')} /></span> {L('Back to', 'العودة إلى')} {ret.label}</button>}
       </nav>
       <div className="rp-titlebar">
         <div className="rp-title">
@@ -75,17 +83,17 @@ export function Section({ id, title, count = null, secondary = false, defaultOpe
 // loading / error (with retry) / not found, for any record page
 export function RecordState({ loading, error, notFound, onRetry, kind, backTo }) {
   const { L } = useL();
-  if (loading) return <div className="rp-state" role="status" aria-live="polite"><div className="rp-skel" aria-hidden="true" /><div className="rp-skel rp-skel--short" aria-hidden="true" /><span>{L('Loading…', 'جارٍ التحميل…')}</span></div>;
+  if (loading) return <div className="rp-state" role="status" aria-live="polite"><div className="rp-skel" aria-hidden="true" /><div className="rp-skel rp-skel--short" aria-hidden="true" /><span>{L('Loading…', 'جار التحميل…')}</span></div>;
   if (notFound) return (
     <div className="rp-state rp-state--bad" role="alert">
       <h2 className="rp-h2" style={{ fontSize: 20 }}>{L(`${kind || 'Record'} not found`, `${kind || 'السجل'} غير موجود`)}</h2>
-      <p>{L('The address may be mistyped, the record may be outside your access, or it is not in the data loaded for this date.', 'ربما كُتب العنوان خطأً، أو أن السجل خارج صلاحياتك، أو غير موجود في البيانات المحمّلة لهذا التاريخ.')}</p>
+      <p>{L('The address may be mistyped, the record may be outside your access, or it is not in the data loaded for this date.', 'ربما كتب العنوان خطأ، أو أن السجل خارج صلاحياتك، أو غير موجود في البيانات المحملة لهذا التاريخ.')}</p>
       {backTo && <Link className="btn btn-sm btn-primary" to={backTo.path}>{backTo.label}</Link>}
     </div>
   );
   if (error) return (
     <div className="rp-state rp-state--bad" role="alert">
-      <h2 className="rp-h2" style={{ fontSize: 20 }}>{L('The page could not be loaded', 'تعذّر تحميل الصفحة')}</h2>
+      <h2 className="rp-h2" style={{ fontSize: 20 }}>{L('The page could not be loaded', 'تعذر تحميل الصفحة')}</h2>
       <p>{String(error.message || '')}</p>
       <div style={{ display: 'flex', gap: 8 }}>{onRetry && <button type="button" className="btn btn-sm btn-primary" onClick={onRetry}>{L('Retry', 'إعادة المحاولة')}</button>}{backTo && <Link className="btn btn-sm" to={backTo.path}>{backTo.label}</Link>}</div>
     </div>

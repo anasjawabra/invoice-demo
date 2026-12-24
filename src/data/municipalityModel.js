@@ -14,13 +14,13 @@
 //
 // Filter VALUES are stable keys, never names:  'all' | '<Amanah key>|<MREF-…>' (a reference municipality) | '<Amanah key>|NOT_SPECIFIED' | '<Amanah key>|DIRECT' | '<Amanah key>|UNRESOLVED' (unmapped + conflict).
 // The internal reference ids (MREF-…) are NOT official codes. The composite invoice key's optional `mu` component keeps reading the LEGACY demo field (see invoiceIdentity.demoMunicipalityId): keys never move.
-import { ENTITIES, N_AMANAH, ENTITY_INDEX, SOURCES } from './catalog';
-import { municipalitiesOf, municipalityByKey, municipalityByRef, municipalityCountOf, amanahSelfOf, findMunicipality, MUNICIPALITY_NOT_SPECIFIED, MAX_MUNICIPALITIES } from './amanahHierarchy';
+import { LEDGER_ENTITIES as ENTITIES, N_AMANAH, ENTITY_INDEX, SOURCES } from './catalog';
+import { HIERARCHY_META, municipalitiesOf, municipalityByKey, municipalityByRef, municipalityCountOf, amanahSelfOf, findMunicipality, MUNICIPALITY_NOT_SPECIFIED, MAX_MUNICIPALITIES } from './amanahHierarchy';
 import { looseKey } from './textNorm';
 
 export { MUNICIPALITY_NOT_SPECIFIED };
 export const MUNICIPALITY_DIRECT = { ar: 'مباشر على الأمانة', en: 'Issued directly by the Amanah' };
-export const MUNICIPALITY_UNRESOLVED = { ar: 'تحتاج مراجعة (غير مطابقة أو متعارضة)', en: 'Needs review (unmatched or conflicting)' };
+export const MUNICIPALITY_UNRESOLVED = { ar: 'تحتاج إلى مراجعة (غير مطابقة أو متعارضة)', en: 'Needs review (unmatched or conflicting)' };
 export const MUNICIPALITY_OPTION_NONE = { ar: 'بلا بلدية (غير محددة في المصدر)', en: 'No municipality (not specified in source)' };
 export const STATUSES = ['mapped', 'not_specified', 'direct_amanah', 'unmapped_source_value', 'conflict'];
 export const STATUS_LABEL = {
@@ -51,10 +51,16 @@ export function statusOfCode(ent, code) {
 }
 /** the reference municipality of a stored code (null unless the status is mapped) */
 export const municipalityOfCode = (ent, code) => (statusOfCode(ent, code) === 'mapped' ? municipalitiesOf(ENTITIES[ent].en)[code - MCODE.FIRST_MAPPED] : null);
+// Build each parent's index once, including the appended Tahseel registrations.
+const codesByParent = new Map();
 /** the stored code of a reference municipality (by MREF id) inside an Amanah; null when it is not under that Amanah */
 export function codeOfRef(ent, refId) {
-  if (!isAmanah(ent)) return null; const i = municipalitiesOf(ENTITIES[ent].en).findIndex((m) => m.refId === refId);
-  return i < 0 ? null : MCODE.FIRST_MAPPED + i;
+  if (!isAmanah(ent)) return null;
+  if (!codesByParent.has(ent)) {
+    const entries = municipalitiesOf(ENTITIES[ent].en).map((m, i) => [m.refId, MCODE.FIRST_MAPPED + i]);
+    codesByParent.set(ent, new Map(entries));
+  }
+  return codesByParent.get(ent).get(refId) ?? null;
 }
 
 /* ---------- filter keys ---------- */
@@ -87,7 +93,7 @@ export const amanahOfMuniKey = (key) => { const p = parseMuniKey(key); return p 
 
 /** the display label of a filter key / token */
 export function muniLabel(key, lang = 'ar') {
-  const p = parseMuniKey(key); if (p === null) return lang === 'ar' ? 'كل البلديات' : 'All municipalities';
+  const p = parseMuniKey(key); if (p === null) return lang === 'ar' ? 'جميع البلديات' : 'All municipalities';
   if (p.invalid) return String(key);
   if (p.kind === 'mapped') { const m = municipalityByRef(p.refId); return lang === 'ar' ? m.ar : m.en; }
   const L = p.kind === 'not_specified' ? MUNICIPALITY_OPTION_NONE : p.kind === 'direct_amanah' ? MUNICIPALITY_DIRECT : MUNICIPALITY_UNRESOLVED;
@@ -115,7 +121,8 @@ const mix = (n) => { let h = Math.imul((Math.abs(n) % 2147483629) | 0, 0x9e3779b
 export function demoMunicipalityCode(ent, seed, sourceKey) {
   if (!isAmanah(ent)) return MCODE.DIRECT;
   if (sourceKey === 'white_lands') return MCODE.NOT_SPECIFIED;
-  const n = municipalityCountOf(ENTITIES[ent].en); const h = mix(seed * 31 + ent); const r = h % 100;
+  // Keep generated records on the original reference population across Tahseel updates.
+  const n = HIERARCHY_META.municipalitiesPerAmanah[ENTITIES[ent].en]; const h = mix(seed * 31 + ent); const r = h % 100;
   if (r < DEMO_SHARE.direct_amanah) return MCODE.DIRECT;
   if (r < DEMO_SHARE.direct_amanah + DEMO_SHARE.not_specified || n === 0) return MCODE.NOT_SPECIFIED;
   return MCODE.FIRST_MAPPED + (mix(seed * 17 + ent * 7 + 3) % n);
@@ -150,7 +157,7 @@ export function classifySourceValues(ent, values) {
 /* ---------- source-field mapping (which source field carries the municipality, per supplying system) ---------- */
 // From the Data Bank schema dictionaries (schema only). `verified:false` = what the dictionary names, not yet confirmed against real values.
 export const SOURCE_MUNICIPALITY_FIELDS = {
-  investment: { system: 'Foras (Furas contracts, Databank)', amanahFields: ['MUNICIPALITYID', 'MUNICIPALITY'], municipalityFields: ['SUBMUNICIPALITYID', 'SUBMUNICIPALITY'], note: { ar: 'في عقود فرص يحمل MUNICIPALITYID جهة على مستوى الأمانة؛ والبلدية الأدنى في SUBMUNICIPALITY (لم يُتحقق من تعبئتها).', en: 'In the Furas contracts MUNICIPALITYID holds an Amanah-level entity; the municipality below it would be SUBMUNICIPALITY (population not verified).' } },
+  investment: { system: 'Foras (Furas contracts, Databank)', amanahFields: ['MUNICIPALITYID', 'MUNICIPALITY'], municipalityFields: ['SUBMUNICIPALITYID', 'SUBMUNICIPALITY'], note: { ar: 'في عقود فرص يحمل MUNICIPALITYID جهة على مستوى الأمانة؛ والبلدية الأدنى في SUBMUNICIPALITY (لم يتحقق من تعبئتها).', en: 'In the Furas contracts MUNICIPALITYID holds an Amanah-level entity; the municipality below it would be SUBMUNICIPALITY (population not verified).' } },
   fines: { system: 'Mumathil (compliance family)', amanahFields: ['AmanaNo', 'ArabicAmanaName'], municipalityFields: ['MunicipalityId', 'ArabicMainBaladya', 'SUBMUNICIPALITYID', 'ArabicBranchBaladya'], note: { ar: 'بلدية رئيسية وبلدية فرعية.', en: 'A main municipality and a branch municipality.' } },
   municipal_fees: { system: 'Baladi (Finance / Tahseel, ENT_REVENUES)', amanahFields: ['AMANA_NO', 'ARABIC_AMANA_NAME'], municipalityFields: ['BALADYA_KEY', 'BALADYA_NO', 'MAIN_BALADYA_NO', 'ARABIC_BALADYA_NAME', 'ARABIC_MAIN_BALADYA_NAME'], note: { ar: 'BALADYA_KEY في ENT_REVENUES؛ يتعلق بالبلدية الرئيسية أو الفرعية بحسب المصدر.', en: 'BALADYA_KEY on ENT_REVENUES; main or branch municipality depending on the source.' } },
   licenses: { system: 'Amanah internal reports (Licences)', amanahFields: ['AMANAID', 'AMANANAME', 'AMANA_CODE'], municipalityFields: ['BALADIAID', 'BALADIANAME', 'BALADYA_TYPE', 'MUNICIPALITY_ID'], note: { ar: 'BALADYA_TYPE يميز نوع البلدية.', en: 'BALADYA_TYPE tells the kind of municipality.' } },

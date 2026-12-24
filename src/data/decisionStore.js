@@ -29,7 +29,7 @@ const mig = (at, by, ar, en) => ({ at, by, action: 'migrated', note: en, i18n: b
 // the new flag for an earlier status, and a plain-words sentence about what changed
 const MAP = {
   in_progress: { flag: 'flagged', ar: 'كانت الحالة «قيد التنفيذ» في الإصدار السابق؛ تظهر الآن «موسوم للمتابعة».', en: 'The earlier version showed «In progress»; it now shows «Flagged for follow-up».' },
-  completed: { flag: 'followed_up', ar: 'كانت الحالة «مكتمل» في الإصدار السابق؛ تظهر الآن «تمت المتابعة»، وهذا لا يعني أن المشكلة حُلّت.', en: 'The earlier version showed «Completed»; it now shows «Follow-up completed», which does not mean the issue was resolved.' }
+  completed: { flag: 'followed_up', ar: 'كانت الحالة «مكتمل» في الإصدار السابق؛ تظهر الآن «تمت المتابعة»، وهذا لا يعني أن المشكلة حلت.', en: 'The earlier version showed «Completed»; it now shows «Follow-up completed», which does not mean the issue was resolved.' }
 };
 export function migrateEntryV1(st, { at }) {
   const history = [];
@@ -37,8 +37,8 @@ export function migrateEntryV1(st, { at }) {
     if (h.action === 'note') history.push({ at: h.at, by: h.by, action: 'note', note: String(h.text ?? h.note ?? '') });
     else if (h.action === 'status') {
       const reason = h.reason ? String(h.reason) : '';
-      history.push(mig(h.at, h.by, `تغيّرت الحالة من «${word(h.from).ar}» إلى «${word(h.to).ar}» (الإصدار السابق).${reason ? ` السبب المسجَّل: ${reason}` : ''}`, `Status changed from «${word(h.from).en}» to «${word(h.to).en}» (earlier version).${reason ? ` Reason recorded: ${reason}` : ''}`));
-    } else if (h.action === 'assign') history.push(mig(h.at, h.by, 'قيد قديم من الإصدار السابق نُقل للاطلاع فقط؛ ولا يربط هذا البند بأي شخص.', 'An older entry from the previous version, kept for reference only; it does not tie this item to any person.'));
+      history.push(mig(h.at, h.by, `تغيرت الحالة من «${word(h.from).ar}» إلى «${word(h.to).ar}» (الإصدار السابق).${reason ? ` السبب المسجل: ${reason}` : ''}`, `Status changed from «${word(h.from).en}» to «${word(h.to).en}» (earlier version).${reason ? ` Reason recorded: ${reason}` : ''}`));
+    } else if (h.action === 'assign') history.push(mig(h.at, h.by, 'قيد قديم من الإصدار السابق نقل للاطلاع فقط؛ ولا يربط هذا البند بأي شخص.', 'An older entry from the previous version, kept for reference only; it does not tie this item to any person.'));
     else history.push(mig(h.at, h.by, 'حدث من الإصدار السابق.', 'An event from the earlier version.'));
   }
   const status = st?.status || 'new'; const m = MAP[status];

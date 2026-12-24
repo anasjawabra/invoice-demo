@@ -16,23 +16,23 @@ import { collectReferences, isInvoiceKind, refKey, AMOUNT_TOLERANCE } from './or
 import { manualExtraction } from './ocrSimulation';
 
 export const AMOUNT_BASIS = {
-  ar: 'مبلغ الأمر = «المبلغ» في طلب سند؛ قيمة الفاتورة = قيمتها المفوترة (الإجمالي مع التعديلات المعتمدة) وليس الرصيد غير المحصَّل؛ كل فاتورة تُحتسب مرة واحدة؛ التسامح ريال واحد.',
+  ar: 'مبلغ الأمر = «المبلغ» في طلب سند؛ قيمة الفاتورة = قيمتها المفوترة (الإجمالي مع التعديلات المعتمدة) وليس الرصيد غير المحصل؛ كل فاتورة تحتسب مرة واحدة؛ التسامح ريال واحد.',
   en: 'Order amount = the Sanad «amount»; invoice amount = its billed value (gross with approved adjustments), not the outstanding balance; each invoice counted once; tolerance 1 SAR.'
 };
 export const SOURCES_NOTE = {
-  ar: 'تُطابَق الأرقام مع الفواتير الموحّدة من المصادر المتاحة (تحصيل وبقية المصادر)؛ وقسط عقد فرص يُمثَّل فاتورة واحدة موحّدة.',
+  ar: 'تطابق الأرقام مع الفواتير الموحدة من المصادر المتاحة (تحصيل وبقية المصادر)؛ وقسط عقد فرص يمثل فاتورة واحدة موحدة.',
   en: 'Numbers are matched against the unified invoices of the available sources (Tahseel and the others); a Furas contract installment is one unified invoice.'
 };
 
 // the status banners (exact texts)
 export const BANNER = {
   match: { key: 'match', tone: 'ok', ar: 'رقم الفاتورة والقيمة متطابقان', en: 'Invoice number and amount agree' },
-  not_found: { key: 'not_found', tone: 'warn', ar: 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج مراجعة', en: 'The invoice number is not found in the available sources — needs review' },
+  not_found: { key: 'not_found', tone: 'warn', ar: 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج إلى مراجعة', en: 'The invoice number is not found in the available sources — needs review' },
   amount_diff: { key: 'amount_diff', tone: 'warn', ar: 'اختلاف بين قيمة الفواتير وقيمة أمر التنفيذ', en: 'The invoices’ value differs from the enforcement order amount' },
-  no_numbers: { key: 'no_numbers', tone: 'warn', ar: 'لا توجد أرقام فواتير في طلب سند — يمكن استخراجها من المستند أو إدخالها يدوياً', en: 'The Sanad request carries no invoice number — extract it from the document or enter it manually' },
+  no_numbers: { key: 'no_numbers', tone: 'warn', ar: 'لا يتضمن طلب سند أرقام فواتير — يمكن استخراجها من المستند أو إدخالها يدويا', en: 'The Sanad request carries no invoice number — extract it from the document or enter it manually' },
   ambiguous: { key: 'ambiguous', tone: 'warn', ar: 'الرقم يطابق أكثر من فاتورة — اختر الفاتورة الصحيحة بدليل', en: 'The number matches more than one invoice — choose the right one with evidence' },
-  corrupted: { key: 'corrupted', tone: 'warn', ar: 'رقم الفاتورة في سند مشوّه (فقدت أرقامه) — يحتاج مراجعة', en: 'The Sanad invoice number is corrupted (digits lost) — needs review' },
-  manual: { key: 'manual', tone: 'warn', ar: 'المستند غير متوفر أو تعذّر استخراجه — ابحث عن الفاتورة يدوياً وسجّل السبب', en: 'The document is missing or could not be read — search the invoice manually and record the reason' }
+  corrupted: { key: 'corrupted', tone: 'warn', ar: 'رقم الفاتورة في سند مشوه (فقدت أرقامه) — يحتاج إلى مراجعة', en: 'The Sanad invoice number is corrupted (digits lost) — needs review' },
+  manual: { key: 'manual', tone: 'warn', ar: 'المستند غير متاح أو تعذر استخراجه — ابحث عن الفاتورة يدويا وسجل السبب', en: 'The document is missing or could not be read — search the invoice manually and record the reason' }
 };
 
 const ORIGIN = { structured: 'sanad_structured', description: ['sanad_description', 'sanad_notes'] };
@@ -152,10 +152,10 @@ export function outcomeOf(detail) {
   return { ...base, state: 'not_excluded', reason: fully ? 'collected' : d.cancelled ? 'cancelled' : d.enfConflict ? 'source_conflict' : snd ? 'not_applied' : 'no_rule' };
 }
 export const OUTCOME_REASON = {
-  collected: { ar: 'محصّلة بالكامل — يُطبَّق الاستبعاد على غير المحصَّل فقط', en: 'Fully collected — exclusions apply to the uncollected amount only' },
-  cancelled: { ar: 'ملغاة في المصدر — عُلِّمت بتعارض يحتاج مراجعة', en: 'Cancelled in the source — flagged as a conflict to review' },
-  source_conflict: { ar: 'تعارض بين المصدر والتنفيذ — يحتاج مراجعة', en: 'Source / enforcement conflict — review required' },
-  not_applied: { ar: 'لم يطبّق المحرك القاعدة', en: 'The engine did not apply the rule' },
+  collected: { ar: 'محصلة بالكامل — يطبق الاستبعاد على غير المحصل فقط', en: 'Fully collected — exclusions apply to the uncollected amount only' },
+  cancelled: { ar: 'ملغاة في المصدر — علمت بتعارض يحتاج إلى مراجعة', en: 'Cancelled in the source — flagged as a conflict to review' },
+  source_conflict: { ar: 'تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة', en: 'Source / enforcement conflict — review required' },
+  not_applied: { ar: 'لم يطبق المحرك القاعدة', en: 'The engine did not apply the rule' },
   no_rule: { ar: 'لا قاعدة استبعاد منطبقة', en: 'No exclusion rule applied' }
 };
 

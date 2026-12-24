@@ -35,13 +35,19 @@ export default function Plans() {
   const id = defaultPlanId(snap, { year: sp.get('year') });
   if (id) {
     const q = new URLSearchParams(); const am = sp.get('amanah'); if (am && am !== 'all') q.set('amanah', am);
+    if (q.has('amanah') && sp.get('muni') && sp.get('muni') !== 'all') q.set('muni', sp.get('muni'));
+    const tab = hash ? 'allocation' : sp.get('editorTab');
+    if (['basics', 'target', 'allocation', 'monthly', 'advanced'].includes(tab)) {
+      q.set('edit', '1');
+      q.set('editorTab', tab);
+    }
     const qs = q.toString();
-    return <Navigate replace to={`/planning/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}${hash ? '#plan-targets' : ''}`} />;
+    return <Navigate replace to={`/planning/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`} />;
   }
   return (
     <div className="pl-page st-page pln-page" dir={ar ? 'rtl' : 'ltr'}>
       <div className="card pl-section rv-empty" role="status" id="plans-empty">
-        <p>{snap.status === 'error' ? L('تعذّر تحميل الخطط.', 'The plans could not be loaded.') : L('لا توجد خطط محفوظة بعد.', 'There are no saved plans yet.')}</p>
+        <p>{snap.status === 'error' ? L('تعذر تحميل الخطط.', 'The plans could not be loaded.') : L('لا توجد خطط محفوظة بعد.', 'There are no saved plans yet.')}</p>
         <Link className="btn btn-primary" to="/planning/new" id="plan-first">{L('خطة جديدة', 'New plan')}</Link>
       </div>
     </div>

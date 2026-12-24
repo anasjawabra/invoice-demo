@@ -100,8 +100,8 @@ function relationsHtml(b, lang) {
   const L = (a, e) => (lang === 'ar' ? a : e); const T = b.totals;
   const rows = [
     [L('إجمالي المفوتر', 'Gross billed'), `${fmtSar(T.gross, lang)} = ${L('الاستبعادات', 'exclusions')} ${fmtSar(T.exclusions, lang)} + ${L('صافي المفوتر', 'net billed')} ${fmtSar(T.net, lang)}`],
-    [L('صافي المفوتر', 'Net billed'), `${fmtSar(T.net, lang)} = ${L('المحصّل', 'collected')} ${fmtSar(T.collected, lang)} + ${L('غير المحصّل', 'uncollected')} ${fmtSar(T.outstanding, lang)}`],
-    [L('نسبة التحصيل', 'Collection rate'), `${rateText(T.collectedOverNet, lang)} (${L('المحصّل ÷ صافي المفوتر', 'collected ÷ net billed')})`],
+    [L('صافي المفوتر', 'Net billed'), `${fmtSar(T.net, lang)} = ${L('المحصل', 'collected')} ${fmtSar(T.collected, lang)} + ${L('غير المحصل', 'uncollected')} ${fmtSar(T.outstanding, lang)}`],
+    [L('نسبة التحصيل', 'Collection rate'), `${rateText(T.collectedOverNet, lang)} (${L('المحصل ÷ صافي المفوتر', 'collected ÷ net billed')})`],
     [L('نسبة الاستبعاد', 'Exclusion rate'), `${rateText(T.exclusionRate, lang)} (${L('الاستبعادات ÷ إجمالي المفوتر', 'exclusions ÷ gross billed')})`]
   ];
   return `<h4>${X(L('العلاقات المالية', 'Financial relationships'))}</h4>${tableHtml({ headers: [L('العلاقة', 'Relationship'), L('الصيغة', 'Formula')], rows, cls: 'rel' })}`;
@@ -141,8 +141,8 @@ export function pdfMeta(model) {
   return {
     ver,
     version: ver != null ? `${L('الإصدار', 'Version')} ${ver}` : '',
-    generated: generated ? `${L('أُعدّ في', 'Prepared')} ${fmtRiyadh(generated)} (${L('بتوقيت الرياض', 'Riyadh')})` : '',
-    cutoff: cutoff ? `${L('قطع البيانات', 'Data cut-off')} ${cutoff}` : ''
+    generated: generated ? `${L('أعد في', 'Prepared')} ${fmtRiyadh(generated)} (${L('بتوقيت الرياض', 'Riyadh')})` : '',
+    cutoff: cutoff ? `${L('قطع البيانات', 'Data cutoff')} ${cutoff}` : ''
   };
 }
 
@@ -236,7 +236,7 @@ section{break-inside:auto}
 export function buildPdfHtml(model, opts = {}) {
   const lang = model.lang === 'ar' ? 'ar' : 'en'; LANG = lang; const rtl = lang === 'ar'; const L = (a, e) => (rtl ? a : e);
   const size = opts.size || { w: 760, h: 380 }; const { ver, version, generated, cutoff } = pdfMeta(model);
-  const ctx = [...(model.context || []).map((c) => [c.label, c.value]), ...(cutoff ? [[L('قطع البيانات', 'Data cut-off'), String(model.meta?.cutoff || model.cutoff)]] : []), ...(version ? [[L('الإصدار', 'Version'), String(ver)]] : []), ...(generated ? [[L('أُعدّ في (بتوقيت الرياض)', 'Prepared (Riyadh time)'), fmtRiyadh(model.meta?.generatedAt || model.generatedAt)]] : [])];
+  const ctx = [...(model.context || []).map((c) => [c.label, c.value]), ...(cutoff ? [[L('قطع البيانات', 'Data cutoff'), String(model.meta?.cutoff || model.cutoff)]] : []), ...(version ? [[L('الإصدار', 'Version'), String(ver)]] : []), ...(generated ? [[L('أعد في (بتوقيت الرياض)', 'Prepared (Riyadh time)'), fmtRiyadh(model.meta?.generatedAt || model.generatedAt)]] : [])];
   const out = [];
   out.push(`<header class="cover"><h1>${X(model.title)}</h1><p class="sub">${X(model.subtitle || '')}</p><p class="prov">${X(dataLine(model, lang))}</p>${ctx.length ? `<ul class="chips">${ctx.map(([k, v]) => `<li><b>${X(k)}</b><bdi>${X(v)}</bdi></li>`).join('')}</ul>` : ''}</header>`);
   (model.headline || []).forEach((b) => out.push(blockHtml(b, lang, size)));

@@ -1,62 +1,36 @@
 import React, { useState } from 'react';
-import { Field, AmountInput, Notice } from './editorBits';
-import { applyBudgetAid, barStatus, clearTargetBasis, milText, normalizeNumberText, riyalText, setTargetAmount } from './editorLogic';
-import { allocationSummary, budgetAid, MASKED_TARGET_LABEL } from '../../../data/plans/planRules';
-import { fmtRiyadh } from '../../../data/clock';
+import Select from '../../ui/Select';
+import { Field, Notice } from './editorBits';
+import { MASKED_TARGET_LABEL } from '../../../data/plans/planRules';
+import { monthRows } from '../../../data/plans/planMath';
+import { scopeEntityKeys } from '../../../data/plans/planAccess';
+import { monthLabel } from './TabMonthly';
+import TargetCoverage from './TargetCoverage';
+import './targetWorkspace.css';
 
-/** «المستهدف»: the plan target typed in million riyals (exact riyals in the tooltip, rounding stated), and the budget × coverage AID — a suggestion with «استخدم هذا المبلغ» that stores only a basis NOTE. Changing the target never edits allocation rows. */
-export default function TabTarget({ ctx }) {
-  const { tx, lang, content, update, canEdit, reason } = ctx;
-  const [cov, setCov] = useState('66');
-  const year = Number((content.period?.start || '').slice(0, 4)) || undefined;
-  const covNum = Number(normalizeNumberText(cov)) / 100;
-  const aid = budgetAid({ scope: content.scope, year, coverage: covNum > 0 && covNum <= 2 ? covNum : 0.66 });
-  const masked = !!content.target?.masked;
-  const sum = allocationSummary(content); const st = barStatus({ ...sum, hasTarget: sum.hasTarget });
-  const basis = content.target?.basis;
-  const dis = !canEdit;
+export default function TabTarget({ ctx, scopePicker }) {
+  const { lang, content, viewScope } = ctx;
+  const L = (ar, en) => lang === 'ar' ? ar : en;
+  const [month, setMonth] = useState('');
+  const keys = scopeEntityKeys(content.scope);
+  const entityKey = keys.includes(viewScope?.amanah) ? viewScope.amanah : null;
+  const rows = monthRows(content.period);
+  const selected = rows.find(r => r.ym === month);
+  if (content.target?.masked) return <Notice kind="info">{MASKED_TARGET_LABEL[lang]}</Notice>;
   return (
-    <div className="pe-tab">
-      {masked && <Notice kind="info" title={(content.target?.label || MASKED_TARGET_LABEL)[lang]}>{tx('target.maskedNote')}</Notice>}
-      <Field label={`${tx('target.amount')} (${tx('unit.million')})`} htmlFor="pe-target" hint={tx('target.hint')}>
-        <AmountInput id="pe-target" value={content.target?.amount ?? null} disabled={dis || masked} disabledReason={reason} label={tx('target.amount')} describedBy="pe-target-hint" onCommit={(v) => update((c) => setTargetAmount(c, v))} />
-      </Field>
-      <p className="pe-note">{tx('target.unitRounding')}</p>
-
-      {!masked && (
-        <div className="pe-status-line" role="status">
-          {st === 'no_target' ? tx('target.statusNoTarget')
-            : st === 'complete' ? tx('target.statusComplete')
-              : st === 'unallocated' ? tx('target.statusUnallocated', { value: `${milText(sum.unallocated)} ${tx('unit.million')}` })
-                : tx('target.statusExcess', { value: `${milText(sum.excess)} ${tx('unit.million')}` })}
-          <span className="pe-note"> · {tx('target.noRowEdit')}</span>
-        </div>
-      )}
-
-      <section className="pe-aid" aria-labelledby="pe-aid-h">
-        <h3 id="pe-aid-h" className="pe-h3">{tx('aid.title')}</h3>
-        <p className="pe-note">{tx('aid.intro')}</p>
-        {aid.available ? (
-          <>
-            <div className="pe-aid__calc">
-              <Field label={tx('aid.budget')} htmlFor="pe-aid-budget"><output id="pe-aid-budget" className="pe-out" dir="ltr" title={riyalText(aid.budget, lang)}>{milText(aid.budget)} {tx('unit.million')}</output></Field>
-              <Field label={tx('aid.coverage')} htmlFor="pe-aid-cov"><span className="pe-pct"><input id="pe-aid-cov" className="input pe-pct__in" dir="ltr" inputMode="decimal" value={cov} onChange={(e) => setCov(e.target.value)} /><span className="pe-pct__sign" aria-hidden="true">%</span></span></Field>
-              <Field label={tx('aid.suggestion')} htmlFor="pe-aid-sug"><output id="pe-aid-sug" className="pe-out pe-out--strong" dir="ltr" title={riyalText(aid.suggestion, lang)}>{milText(aid.suggestion)} {tx('unit.million')}</output></Field>
-            </div>
-            <p className="pe-note">{aid.note[lang]}{aid.missing.length ? ` ${tx('aid.missing', { n: aid.missing.length })}` : ''}</p>
-            <button type="button" className="btn btn-sm" disabled={dis || masked} title={dis ? reason : undefined} onClick={() => update((c) => applyBudgetAid(c, { ...aid, basis: { ...aid.basis, at: new Date().toISOString() } }))}>{tx('aid.use')}</button>
-          </>
-        ) : <Notice kind="info">{aid[lang]}</Notice>}
-        {basis && (
-          <div className="pe-basis" role="status">
-            <b>{tx('aid.basisTitle')}</b>
-            <span> {tx('aid.basisText', { budget: milText(basis.budget), cov: (basis.coverage * 100).toFixed(1).replace(/\.0$/, ''), at: basis.at ? fmtRiyadh(basis.at, { time: false }) : '—' })}</span>
-            {content.target.amount !== Math.round(basis.budget * basis.coverage) && <span className="pe-basis__diff"> {tx('aid.basisDiffers')}</span>}
-            {basis.carriedFromYear && <span className="pe-basis__carried" id="pe-basis-carried"> {tx('aid.basisCarried', { year: year ?? '', from: basis.carriedFromYear, cov: (basis.coverage * 100).toFixed(1).replace(/\.0$/, '') })}</span>}
-            <button type="button" className="pe-linkbtn" disabled={dis} onClick={() => update((c) => clearTargetBasis(c))}>{tx('aid.clearBasis')}</button>
-          </div>
-        )}
-      </section>
+    <div className="tc-workspace">
+      <div className="tc-controls">
+        {scopePicker}
+        <Field label={L('فترة المنصرف', 'Expenditure period')} htmlFor="pe-view-month">
+          <Select id="pe-view-month" className="select" value={selected?.ym || ''} onChange={e => setMonth(e.target.value)}>
+            <option value="">{L('كامل الفترة', 'Full period')}</option>
+            {rows.map(r => <option key={r.ym} value={r.ym}>{monthLabel(r.ym, lang)}</option>)}
+          </Select>
+        </Field>
+        <small>{L('المبالغ بمليون ريال', 'Amounts in SAR millions')}</small>
+      </div>
+      {rows.length > 0 && keys.length > 0 && <TargetCoverage key={[entityKey, content.period.start, content.period.end, selected?.ym].join(':')}
+        ctx={ctx} entityKey={entityKey} period={selected || content.period} />}
     </div>
   );
 }

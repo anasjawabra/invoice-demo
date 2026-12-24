@@ -35,8 +35,8 @@ export default function ChartCustomize({ block, cfg, lang, dirty, onDraft, onApp
     <div className="cc" id={id} role="region" aria-label={T(lang, 'تخصيص الرسم', 'Customize the chart')}>
       <div className="cc-grid">{m.controls.map((c) => <Seg key={c.key} ctl={c} lang={lang} onPick={pick} idp={`${id || 'cc'}`} />)}</div>
       {!m.ok && <p className="cc-warn" role="alert">{T(lang, 'هذا الاختيار غير مقبول لهذا الرسم؛ يبقى الرسم كما هو.', 'This combination is not accepted for this chart; it stays as it is.')}</p>}
-      <div className="cp-change" role="group" aria-label={T(lang, 'ما سيتغيّر', 'What will change')}>
-        <b>{T(lang, 'ما سيتغيّر', 'What will change')}</b>
+      <div className="cp-change" role="group" aria-label={T(lang, 'ما سيتغير', 'What will change')}>
+        <b>{T(lang, 'ما سيتغير', 'What will change')}</b>
         {!dirty ? <p>{T(lang, 'لا تغيير بعد.', 'Nothing changed yet.')}</p> : lines.length ? <ul>{lines.map((l, i) => <li key={`${l.key}${i}`}>{l.text}</li>)}</ul> : <p>{pickText(SAME_NUMBERS, lang)}</p>}
       </div>
       {m.notApplicable.length > 0 && (

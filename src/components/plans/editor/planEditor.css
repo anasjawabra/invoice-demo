@@ -160,3 +160,8 @@
 @keyframes pe-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 [dir='rtl'] .pe-box--panel { animation-name: pe-in-rtl; }
 @keyframes pe-in-rtl { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (max-width:700px) {
+  .pe-tabs { flex-wrap:wrap; overflow:visible; }
+  .pe-tab-btn { flex:1 1 auto; min-height:42px; padding:6px 9px; }
+}

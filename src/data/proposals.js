@@ -16,7 +16,7 @@ export function buildProposals({ snapshot, prev = null, comparison = null, targe
     out.push({
       id: `card:${c.id}${at}`, title: c.title, issue: c.gap, action: c.action, priority: prio(c.score), score: c.score,
       evidence: { text: c.evidence, scope: scopeText, figures: [{ k: bi('المبلغ المعني', 'Amount concerned'), v: c.amount, fmt: 'money' }, { k: bi('عدد الفواتير', 'Invoices'), v: c.count, fmt: 'count' }, ...(c.maxDaysOverdue ? [{ k: bi('أقصى تأخر (يوم)', 'Max days overdue'), v: c.maxDaysOverdue, fmt: 'count' }] : [])] },
-      expectedImpact: { amount: c.amount, kind: 'upper_bound', note: bi('سقف أعلى: ليس كل المبلغ قابلاً للتحصيل ولا يُحتسب كإيراد محقق.', 'An upper bound: not all of it is collectible and it is not counted as realised revenue.') },
+      expectedImpact: { amount: c.amount, kind: 'upper_bound', note: bi('سقف أعلى: ليس كل المبلغ قابلا للتحصيل ولا يحتسب كإيراد محقق.', 'An upper bound: not all of it is collectible and it is not counted as realised revenue.') },
       suggestedUnit: c.responsible, timeframe: c.timeframe, drill: c.drill ? { to: c.drill.to, label: bi('الفواتير ذات الصلة', 'Related invoices') } : null
     });
   }
@@ -28,7 +28,7 @@ export function buildProposals({ snapshot, prev = null, comparison = null, targe
       priority: it.severity === 'action' ? 'high' : 'medium', score: it.severity === 'action' ? 0.7 : 0.5,
       evidence: { text: it.basis, scope: scopeText, figures: it.evidence },
       expectedImpact: { amount: it.gapValue, kind: 'estimate', note: bi('تقدير مقابل مستهدف تجريبي غير معتمد.', 'An estimate against an unapproved demo target.') },
-      suggestedUnit: bi('وحدة الإيرادات في الأمانة المعنية (مقترح)', 'The Amanah revenue unit concerned (proposed)'), timeframe: bi('خلال 30 يوماً (مقترح)', 'Within 30 days (proposed)'), drill: it.drill
+      suggestedUnit: bi('وحدة الإيرادات في الأمانة المعنية (مقترح)', 'The Amanah revenue unit concerned (proposed)'), timeframe: bi('خلال 30 يوما (مقترح)', 'Within 30 days (proposed)'), drill: it.drill
     });
   }
   if (T.net <= 0) return [];

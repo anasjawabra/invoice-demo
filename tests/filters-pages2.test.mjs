@@ -130,7 +130,7 @@ ok('contracts (approved-only scope): Amanah + execution status primary; service 
   assert.deepEqual(keysOf(f.filter((x) => !x.primary)), ['type', 'from', 'to']);
   assert.equal(f.some((x) => /municipal|installment|payment/i.test(x.key)), false);
   assert.deepEqual(keysOf(contractFields({ ...CO, scoped: false })).slice(0, 3), ['amanah', 'rental', 'status'], 'when the dataset is not scoped the stored status is offered');
-  assert.match(f.find((x) => x.key === 'from').label.en, /start date \(as stored\)/i, 'the date basis is stated on the control');
+  assert.match(f.find((x) => x.key === 'from').label.en, /Contract start date \(as recorded\): from/i, 'the date basis is stated on the control');
   assert.deepEqual(CONTRACT_KEYS.filter((k) => k !== 'q'), ['amanah', 'rental', 'type', 'status', 'from', 'to']);
 });
 ok('contract filter body: defaults are omitted and the keys are the ones the data service understands', () => {

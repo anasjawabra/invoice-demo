@@ -67,8 +67,8 @@ export const treeLeaves = (tree) => { const l = (n) => (Array.isArray(n?.childre
 // (no amount appears twice), and every INTERMEDIATE node has inflow = outflow (± tol SAR). At least one source and one sink.
 export function sankeyCheck(s, tol = 0.5) {
   const nodes = Array.isArray(s?.nodes) ? s.nodes : []; const links = Array.isArray(s?.links) ? s.links : [];
-  if (nodes.length < 3 || links.length < 2) return { ok: false, reason: T('التدفق يحتاج ثلاث عُقد وربطين على الأقل.', 'A flow needs at least three nodes and two links.') };
-  const col = new Map(); for (const n of nodes) { if (n == null || n.id == null || col.has(n.id)) return { ok: false, reason: T('معرّفات عُقد التدفق مكررة أو ناقصة.', 'The flow nodes have duplicate or missing ids.') }; col.set(n.id, n.col); }
+  if (nodes.length < 3 || links.length < 2) return { ok: false, reason: T('يتطلب مخطط التدفق ثلاث عقد ورابطين على الأقل.', 'A flow needs at least three nodes and two links.') };
+  const col = new Map(); for (const n of nodes) { if (n == null || n.id == null || col.has(n.id)) return { ok: false, reason: T('معرفات عقد التدفق مكررة أو ناقصة.', 'The flow nodes have duplicate or missing ids.') }; col.set(n.id, n.col); }
   const inn = new Map(); const out = new Map(); const seen = new Set();
   for (const l of links) {
     if (!col.has(l.from) || !col.has(l.to)) return { ok: false, reason: T('ربط يشير إلى عقدة غير موجودة.', 'A link points to a node that does not exist.') };
@@ -82,9 +82,9 @@ export function sankeyCheck(s, tol = 0.5) {
     const i = inn.get(n.id) || 0; const o = out.get(n.id) || 0; const hasIn = inn.has(n.id); const hasOut = out.has(n.id);
     if (!hasIn && !hasOut) return { ok: false, reason: T('عقدة بلا أي ربط.', 'A node has no link.') };
     if (!hasIn) sources += 1; else if (!hasOut) sinks += 1;
-    else if (Math.abs(i - o) > tol) return { ok: false, reason: T(`عقدة وسيطة لا يتطابق وارده مع صادره (${Math.round(i)} ≠ ${Math.round(o)}).`, `An intermediate node does not balance: inflow ${Math.round(i)} ≠ outflow ${Math.round(o)}.`) };
+    else if (Math.abs(i - o) > tol) return { ok: false, reason: T(`عقدة وسيطة لا يتساوى فيها التدفق الوارد مع الصادر (${Math.round(i)} ≠ ${Math.round(o)}).`, `An intermediate node does not balance: inflow ${Math.round(i)} ≠ outflow ${Math.round(o)}.`) };
   }
-  if (!sources || !sinks) return { ok: false, reason: T('التدفق بلا مصدر أو بلا مصبّ.', 'The flow has no source or no sink.') };
+  if (!sources || !sinks) return { ok: false, reason: T('التدفق بلا مصدر أو بلا مصب.', 'The flow has no source or no sink.') };
   return { ok: true };
 }
 export const sankeyReconciles = (s, tol = 0.5) => sankeyCheck(s, tol).ok;
@@ -155,39 +155,39 @@ export function payloadOf(block, id) {
 const R = {
   unknown: T('نوع رسم غير معروف.', 'Unknown chart type.'),
   noData: T('لا توجد قيم لرسمها.', 'There are no values to draw.'),
-  waterfall: T('الشلال مطابقة حسابية (من البداية إلى النهاية) فلا يُحوَّل إلى نوع آخر؛ استخدم «عرض الجدول».', 'A waterfall is a reconciliation (start to end), so it is never converted to another type; use “View data table”.'),
+  waterfall: T('الشلال مطابقة حسابية (من البداية إلى النهاية) فلا يحول إلى نوع آخر؛ استخدم «عرض الجدول».', 'A waterfall is a reconciliation (start to end), so it is never converted to another type; use “View data table”.'),
   heatmap: T('الخريطة الحرارية مصفوفة (صفوف × أعمدة) تفقد معناها بأي شكل آخر.', 'A heat map is a matrix (rows × columns) and loses its meaning in any other shape.'),
   special: T('بيانات هذا الرسم ليست فئات وسلاسل فلا يمكن إعادة رسمها بنوع آخر؛ استخدم «عرض الجدول».', 'This chart’s data is not categories × series, so it cannot be redrawn as another type; use “View data table”.'),
-  units: T('السلاسل بوحدات مختلفة (مبلغ بجانب نسبة أو عدد) ولا تتشارك محوراً واحداً؛ استخدم الجمع (أعمدة + خط).', 'The series use different units (an amount next to a rate or a count) and cannot share one axis; use the combo chart (columns + line).'),
-  unordered: T('لا ترتيب مفيداً لهذا المحور (فئات مثل الأمانات ليست تسلسلاً زمنياً ولا مقياساً)، والخط أو المساحة توحي باتجاه غير موجود.', 'This axis has no meaningful order (categories such as Amanahs are not a time sequence or a scale), so a line or area would imply a trend that does not exist.'),
-  onePoint: T('الاتجاه يحتاج نقطتين على الأقل؛ توجد نقطة واحدة.', 'A trend needs at least two points; there is only one.'),
-  nonAdditive: T('السلاسل ليست أجزاءً متنافية من كلٍّ واحد (صافي المفوتر والمحصّل يتداخلان مثلاً) فتكديسها يكرّر الحساب؛ المحصّل + غير المحصّل يصحّان.', 'The series are not non-overlapping parts of one whole (net billed and collected overlap, for example), so stacking them would double count; collected + uncollected would be fine.'),
+  units: T('السلاسل بوحدات مختلفة (مبلغ بجانب نسبة أو عدد) ولا تتشارك محورا واحدا؛ استخدم الجمع (أعمدة + خط).', 'The series use different units (an amount next to a rate or a count) and cannot share one axis; use the combo chart (columns + line).'),
+  unordered: T('لا ترتيب مفيدا لهذا المحور (فئات مثل الأمانات ليست تسلسلا زمنيا ولا مقياسا)، والخط أو المساحة توحي باتجاه غير موجود.', 'This axis has no meaningful order (categories such as Amanahs are not a time sequence or a scale), so a line or area would imply a trend that does not exist.'),
+  onePoint: T('يتطلب عرض الاتجاه نقطتين على الأقل، والمتاح نقطة واحدة فقط.', 'A trend needs at least two points; there is only one.'),
+  nonAdditive: T('السلاسل ليست أجزاء متنافية من كل واحد (صافي المفوتر والمحصل يتداخلان مثلا) فتكديسها يكرر الحساب؛ المحصل + غير المحصل يصحان.', 'The series are not non-overlapping parts of one whole (net billed and collected overlap, for example), so stacking them would double count; collected + uncollected would be fine.'),
   twoSeries: T('يحتاج إلى سلسلتين أو أكثر.', 'Needs two or more series.'),
-  nulls: T('توجد قيم مفقودة (والمفقود ليس صفراً)؛ هذا النوع كان سيخفيها أو يرسمها صفراً.', 'Some values are missing (and missing is not zero); this type would hide them or draw them as zero.'),
-  negatives: T('توجد قيم سالبة؛ هذا النوع يفترض أجزاءً غير سالبة.', 'There are negative values; this type assumes non-negative parts.'),
+  nulls: T('توجد قيم مفقودة (والمفقود ليس صفرا)؛ هذا النوع كان سيخفيها أو يرسمها صفرا.', 'Some values are missing (and missing is not zero); this type would hide them or draw them as zero.'),
+  negatives: T('توجد قيم سالبة؛ هذا النوع يفترض أجزاء غير سالبة.', 'There are negative values; this type assumes non-negative parts.'),
   zeroTotal: T('المجموع صفر فلا توجد حصص لرسمها.', 'The total is zero, so there are no shares to draw.'),
   zeroCategory: T('لبعض الفئات مجموع صفري فلا حصة لها.', 'Some categories have a zero total, so they have no share.'),
-  rateParts: T('النسب والمتوسطات ليست أجزاءً من إجمالي.', 'Rates and averages are not parts of a total.'),
-  pieSeries: T('الدائري يعرض مقياساً واحداً. هذه سلاسل بمقاييس مختلفة وليست أجزاء كلٍّ واحد (اختر سلسلة واحدة أو استخدم أعمدة).', 'A pie shows one measure. These are several different measures, not parts of one whole (use one series, or bars).'),
-  pieMany: T('أجزاء متعددة الفئات والسلاسل معاً لا تصلح دائرياً.', 'Parts that vary by both category and series cannot be shown as one pie.'),
-  pieNotWhole: T('لم يُصرَّح بأن الفئات أجزاء من كلٍّ واحد (لا وصف للبعد في الرسم).', 'It is not stated that the categories are parts of one whole (this chart has no dimension description).'),
-  pieCumulative: T('القيم تراكمية (مجاميع جارية) وليست أجزاءً من إجمالي.', 'The values are cumulative (running totals), not parts of a total.'),
+  rateParts: T('النسب والمتوسطات ليست أجزاء من إجمالي.', 'Rates and averages are not parts of a total.'),
+  pieSeries: T('الدائري يعرض مقياسا واحدا. هذه سلاسل بمقاييس مختلفة وليست أجزاء كل واحد (اختر سلسلة واحدة أو استخدم أعمدة).', 'A pie shows one measure. These are several different measures, not parts of one whole (use one series, or bars).'),
+  pieMany: T('أجزاء متعددة الفئات والسلاسل معا لا تصلح دائريا.', 'Parts that vary by both category and series cannot be shown as one pie.'),
+  pieNotWhole: T('لم يصرح بأن الفئات أجزاء من كل واحد (لا وصف للبعد في الرسم).', 'It is not stated that the categories are parts of one whole (this chart has no dimension description).'),
+  pieCumulative: T('القيم تراكمية (مجاميع جارية) وليست أجزاء من إجمالي.', 'The values are cumulative (running totals), not parts of a total.'),
   fewParts: T('يحتاج إلى جزأين على الأقل.', 'Needs at least two parts.'),
-  partsExceed: T('مجموع الأجزاء يتجاوز الإجمالي المصرّح به.', 'The parts add up to more than the stated total.'),
-  cumulativeShape: T('القيم تراكمية (مجاميع جارية): التكديس أو الحصص عليها يضلّل.', 'The values are running totals; stacking or sharing them would mislead.')
+  partsExceed: T('مجموع الأجزاء يتجاوز الإجمالي المصرح به.', 'The parts add up to more than the stated total.'),
+  cumulativeShape: T('القيم تراكمية (مجاميع جارية): التكديس أو الحصص عليها يضلل.', 'The values are running totals; stacking or sharing them would mislead.')
 };
 const NEEDS = {
-  scatter: T('يحتاج إلى مقياسين كميين لكل فئة (سلسلتان) أو نقاطاً محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs two quantitative measures per category (two series) or points saved in the report; neither is available here.'),
-  bubble: T('يحتاج إلى مقياسين وحجم لكل فئة (ثلاث سلاسل) أو نقاطاً بحجم محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs two measures and a size measure per category (three series) or sized points saved in the report; neither is available here.'),
-  histogram: T('يحتاج إلى توزيع القيم الفردية (فئات الاحتواء) ولم يُحفظ في هذا التقرير؛ أنشئ نسخة جديدة منه.', 'Needs the distribution of the individual observations (bins), which this report did not save; build a new report version.'),
-  box: T('يحتاج إلى إحصاءات التوزيع (٥ ملاحظات على الأقل في مجموعة) ولم تُحفظ في هذا التقرير.', 'Needs distribution statistics with at least 5 observations in a group, which this report did not save.'),
+  scatter: T('يحتاج إلى مقياسين كميين لكل فئة (سلسلتان) أو نقاطا محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs two quantitative measures per category (two series) or points saved in the report; neither is available here.'),
+  bubble: T('يحتاج إلى مقياسين وحجم لكل فئة (ثلاث سلاسل) أو نقاطا بحجم محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs two measures and a size measure per category (three series) or sized points saved in the report; neither is available here.'),
+  histogram: T('يحتاج إلى توزيع القيم الفردية (فئات الاحتواء) ولم يحفظ في هذا التقرير؛ أنشئ نسخة جديدة منه.', 'Needs the distribution of the individual observations (bins), which this report did not save; build a new report version.'),
+  box: T('يحتاج إلى إحصاءات التوزيع (٥ ملاحظات على الأقل في مجموعة) ولم تحفظ في هذا التقرير.', 'Needs distribution statistics with at least 5 observations in a group, which this report did not save.'),
   sankey: T('يحتاج إلى تدفقات محفوظة ومتطابقة (الوارد = الصادر لكل عقدة وسيطة) ولا يتوفر ذلك في هذا التقرير.', 'Needs saved flows that reconcile (inflow = outflow at every intermediate node); this report has none.'),
-  sunburst: T('يحتاج إلى هرم إضافي (مجموع الأبناء = الأب) بمستويين أو ثلاثة ولم يُحفظ في هذا التقرير.', 'Needs an additive hierarchy (children add up to the parent) with 2–3 levels, which this report did not save.'),
-  treemap: T('يحتاج إلى سلسلة واحدة غير سالبة بأجزاء من كلٍّ واحد، أو هرماً إضافياً محفوظاً.', 'Needs one non-negative series of parts of one whole, or a saved additive hierarchy.'),
-  bullet: T('لا يوجد مستهدف معتمد: الرسم الرصاصي يحتاج مستهدفاً معتمداً (مستهدفات التخطيط) ولا يُخترع مستهدف.', 'No approved target: a bullet chart needs an approved target (planning targets), and a target is never invented.'),
-  waterfall: T('الشلال يُبنى من مطابقة حسابية محفوظة في التقرير ولا يُشتق من أعمدة.', 'A waterfall comes from a reconciliation saved in the report; it is not derived from bars.'),
-  heatmap: T('يحتاج إلى مقياس واحد عبر بُعدين (السلاسل فئات بعد ثانٍ) أو مصفوفة محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs one measure across two dimensions (the series are categories of a second dimension) or a matrix saved in the report; neither is available here.'),
-  pareto: T('يحتاج إلى سلسلة واحدة غير سالبة من ٣ فئات فأكثر بقيم تُجمع.', 'Needs one non-negative series of 3 or more categories whose values add up.')
+  sunburst: T('يحتاج إلى هرم إضافي (مجموع الأبناء = الأب) بمستويين أو ثلاثة ولم يحفظ في هذا التقرير.', 'Needs an additive hierarchy (children add up to the parent) with 2–3 levels, which this report did not save.'),
+  treemap: T('يحتاج إلى سلسلة واحدة غير سالبة بأجزاء من كل واحد، أو هرما إضافيا محفوظا.', 'Needs one non-negative series of parts of one whole, or a saved additive hierarchy.'),
+  bullet: T('لا يوجد مستهدف معتمد: الرسم الرصاصي يتطلب مستهدفا معتمدا (مستهدفات التخطيط) ولا يخترع مستهدف.', 'No approved target: a bullet chart needs an approved target (planning targets), and a target is never invented.'),
+  waterfall: T('الشلال يبنى من مطابقة حسابية محفوظة في التقرير ولا يشتق من أعمدة.', 'A waterfall comes from a reconciliation saved in the report; it is not derived from bars.'),
+  heatmap: T('يحتاج إلى مقياس واحد عبر بعدين (السلاسل فئات بعد ثان) أو مصفوفة محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs one measure across two dimensions (the series are categories of a second dimension) or a matrix saved in the report; neither is available here.'),
+  pareto: T('يحتاج إلى سلسلة واحدة غير سالبة من ٣ فئات فأكثر بقيم تجمع.', 'Needs one non-negative series of 3 or more categories whose values add up.')
 };
 export const NEEDS_TEXT = NEEDS;
 
@@ -197,7 +197,7 @@ const isParts = (p) => p.partsOfWhole === true || (p.loose && p.partsOfWhole ===
 const stackGate = (p) => catGate(p) || (p.m < 2 ? R.twoSeries : !p.additive ? R.nonAdditive : p.cumulative ? R.cumulativeShape : p.hasNull ? R.nulls : p.negative ? R.negatives : !p.uniform || !p.summable ? R.units : null);
 const share100 = (p) => stackGate(p) || (p.vals[0].some((_, i) => sumOf(p.vals.map((v) => v[i])) <= 0) ? R.zeroCategory : null);
 const lineGate = (p) => catGate(p) || (!p.uniform ? R.units : !isOrdered(p) ? R.unordered : p.n < 2 || !p.vals.some((v) => v.filter(isNum).length >= 2) ? R.onePoint : null);
-const areaGate = (p) => lineGate(p) || (p.hasNull ? R.nulls : p.negative ? R.negatives : p.m >= 2 && !p.additive ? T('المساحات المتراكبة تخفي بعضها؛ استخدم الخطوط، أو المساحة المكدّسة إن كانت السلاسل أجزاء من كلٍّ واحد.', 'Overlapping areas hide each other; use lines, or a stacked area if the series are parts of one whole.') : null);
+const areaGate = (p) => lineGate(p) || (p.hasNull ? R.nulls : p.negative ? R.negatives : p.m >= 2 && !p.additive ? T('المساحات المتراكبة تخفي بعضها؛ استخدم الخطوط، أو المساحة المكدسة إن كانت السلاسل أجزاء من كل واحد.', 'Overlapping areas hide each other; use lines, or a stacked area if the series are parts of one whole.') : null);
 function pieParts(b, p) {
   if (p.m === 1) return { labels: b.labels.slice(0, p.n), values: p.vals[0].slice(), transposed: false };
   if (p.additive && p.n === 1) return { labels: b.series.map((s) => String(s.label ?? '')), values: p.vals.map((v) => v[0]), transposed: true };
@@ -228,7 +228,7 @@ const heatGate = (b, p) => {
 function scatterGate(b, p, needSize) {
   const pl = payloadOf(b, needSize ? 'bubble' : 'scatter'); if (pl && pointsOk(pl, needSize)) return null;
   if (p.special || p.m < (needSize ? 3 : 2) || p.seriesBy === 'dimension' || p.cumulative) return needSize ? NEEDS.bubble : NEEDS.scatter;
-  const [x, y, s] = p.vals; if (needSize && s.some((v) => isNum(v) && v < 0)) return T('حجم الفقاعة لا يكون سالباً.', 'A bubble size cannot be negative.');
+  const [x, y, s] = p.vals; if (needSize && s.some((v) => isNum(v) && v < 0)) return T('حجم الفقاعة لا يكون سالبا.', 'A bubble size cannot be negative.');
   const pairs = x.filter((v, i) => isNum(v) && isNum(y[i]) && (!needSize || (isNum(s[i]) && s[i] >= 0))).length;
   return pairs >= 3 ? null : (needSize ? NEEDS.bubble : NEEDS.scatter);
 }
@@ -449,7 +449,7 @@ export function planConfig(base, cfgIn, opts = {}) {
     if (pl && Array.isArray(pl.labels) && Array.isArray(pl.series) && pl.labels.length) {
       const { type: _t, id: _i, alts: _a, altsNotes: _n, config: _c, kind: _k, ...rest } = pl;
       work = { ...base, ...rest, ...(pl.dim ? {} : { dim: { ...(base.dim || {}), dimension: c.dimension } }), kind: base.kind, labels: pl.labels, series: pl.series };
-      changes.push(msg('dimension', `البُعد: ${c.dimension} (من أرقام التقرير المحفوظة نفسها)`, `Dimension: ${c.dimension} (from the same saved report figures)`));
+      changes.push(msg('dimension', `البعد: ${c.dimension} (من أرقام التقرير المحفوظة نفسها)`, `Dimension: ${c.dimension} (from the same saved report figures)`));
     } else ignored.push(msg('dimension', DIMENSION_NEEDS.ar, DIMENSION_NEEDS.en));
   }
   const p = profileOf(work); p.loose = !!opts.loose;
@@ -461,28 +461,28 @@ export function planConfig(base, cfgIn, opts = {}) {
   if (catSource && !altTree) {
     // sort / Top N (a re-ordering and a folding: the sums are verified right after)
     const sortMode = c.sort && c.sort !== 'none' ? c.sort : null; const ord = isOrdered(pNow); const sortable = SORTABLE.has(id) && !ord;
-    if (sortMode && !sortable) ignored.push(msg('sort', ord ? 'الترتيب لا يُطبَّق على محور زمني أو متسلسل.' : 'الترتيب لا يناسب هذا النوع.', ord ? 'Sorting does not apply to a time or ordered axis.' : 'Sorting does not fit this type.'));
+    if (sortMode && !sortable) ignored.push(msg('sort', ord ? 'الترتيب لا يطبق على محور زمني أو متسلسل.' : 'الترتيب لا يناسب هذا النوع.', ord ? 'Sorting does not apply to a time or ordered axis.' : 'Sorting does not fit this type.'));
     if (c.topN && !SORTABLE.has(id)) ignored.push(msg('topn', 'أعلى N لا يناسب هذا النوع.', 'Top N does not fit this type.'));
-    else if (c.topN && ord) ignored.push(msg('topn', 'أعلى N لا يُطبَّق على محور زمني؛ كل الشهور تبقى.', 'Top N does not apply to a time axis; every month stays.'));
+    else if (c.topN && ord) ignored.push(msg('topn', 'أعلى N لا يطبق على محور زمني؛ كل الشهور تبقى.', 'Top N does not apply to a time axis; every month stays.'));
     else if (c.topN && !pNow.summable) ignored.push(msg('topn', 'مجموعة «أخرى» لا يمكن جمعها لنسب أو متوسطات.', 'An «Other» group cannot be summed for rates or averages.'));
     const topN = c.topN && SORTABLE.has(id) && !ord && pNow.summable && c.topN < data.labels.length ? c.topN : null;
     if (sortMode && sortable) { data = sortRows(data, sortMode, pNow, lang); changes.push(msg('order', `الترتيب: ${sortMode === 'desc' ? 'تنازلي بالقيمة' : sortMode === 'asc' ? 'تصاعدي بالقيمة' : 'أبجدي'}.`, `Order: ${sortMode === 'desc' ? 'descending by value' : sortMode === 'asc' ? 'ascending by value' : 'alphabetical'}.`)); }
     if (topN) {
       data = foldTopN(data, topN, pNow, lang);
-      changes.push(msg('topn', `أعلى ${topN} فئات مع مجموعة «أخرى» تضم ${data.otherCount || 0} فئة مجمّعة (المجموع لا يتغيّر وتظهر في الجدول أيضاً).`, `Top ${topN} categories plus an «Other» group of ${data.otherCount || 0} folded categories (the total is unchanged and the group is in the table too).`));
+      changes.push(msg('topn', `أعلى ${topN} فئات مع مجموعة «أخرى» تضم ${data.otherCount || 0} فئة مجمعة (المجموع لا يتغير وتظهر في الجدول أيضا).`, `Top ${topN} categories plus an «Other» group of ${data.otherCount || 0} folded categories (the total is unchanged and the group is in the table too).`));
     }
-    if (!sumsEqual(seriesSums(work), seriesSums(data))) return fail(T('تعذّر الحفاظ على المجاميع بعد التحويل؛ لم يُطبَّق.', 'The totals could not be preserved after the change; it was not applied.'), id);
+    if (!sumsEqual(seriesSums(work), seriesSums(data))) return fail(T('تعذر الحفاظ على المجاميع بعد التحويل؛ لم يطبق.', 'The totals could not be preserved after the change; it was not applied.'), id);
     pNow = profileOf(data);
     // monthly → cumulative (a running sum, the basis is named)
     if (c.cumulative === true && !p.cumulative) {
       if (!TIME_OK.has(id)) ignored.push(msg('cumulative', 'الإجمالي التراكمي لا يناسب هذا النوع.', 'A running total does not fit this type.'));
-      else if (!canCumulate(pNow)) ignored.push(msg('cumulative', 'التراكمي يحتاج قيماً شهرية محفوظة، قابلة للجمع، بلا شهور مفقودة في الوسط.', 'Cumulative needs saved, additive monthly values with no missing month in between.'));
-      else { data = cumulate(data, lang); pNow = profileOf(data); changes.push(msg('basis', 'الأساس: من قيم شهرية إلى مجموع تراكمي (جمع جارٍ؛ آخر قيمة = مجموع الفترة).', 'Basis: monthly values become a running total (the last value = the period total).')); }
+      else if (!canCumulate(pNow)) ignored.push(msg('cumulative', 'التراكمي يتطلب قيما شهرية محفوظة، قابلة للجمع، بلا شهور مفقودة في الوسط.', 'Cumulative needs saved, additive monthly values with no missing month in between.'));
+      else { data = cumulate(data, lang); pNow = profileOf(data); changes.push(msg('basis', 'الأساس: من قيم شهرية إلى مجموع تراكمي (جمع جار؛ آخر قيمة = مجموع الفترة).', 'Basis: monthly values become a running total (the last value = the period total).')); }
     } else if (c.cumulative === false && p.cumulative) ignored.push(msg('cumulative', 'القيم الشهرية الأصلية غير محفوظة لهذا الرسم التراكمي.', 'The original monthly values of this cumulative chart are not saved.'));
     // amount → share of the series total
     if (c.mode === 'share' && SHARE_PLAIN.has(id)) {
-      if (!pNow.summable || pNow.negative || pNow.cumulative) ignored.push(msg('percentage', 'الحصص تحتاج مبالغ أو أعداداً غير سالبة غير تراكمية.', 'Shares need non-negative, non-cumulative amounts or counts.'));
-      else { data = toShare(data, lang); changes.push(msg('percentage', 'أساس النسبة: كل قيمة ÷ مجموع سلسلتها (المقام: مجموع الفئات المعروضة)؛ تُعرض كنسبة مئوية لا كمبلغ.', 'Percentage basis: each value ÷ its series total (denominator: the sum of the displayed categories); shown as a percentage, not an amount.')); }
+      if (!pNow.summable || pNow.negative || pNow.cumulative) ignored.push(msg('percentage', 'يتطلب عرض الحصص مبالغ أو أعدادا غير سالبة غير تراكمية.', 'Shares need non-negative, non-cumulative amounts or counts.'));
+      else { data = toShare(data, lang); changes.push(msg('percentage', 'أساس النسبة: كل قيمة ÷ مجموع سلسلتها (المقام: مجموع الفئات المعروضة)؛ تعرض كنسبة مئوية لا كمبلغ.', 'Percentage basis: each value ÷ its series total (denominator: the sum of the displayed categories); shown as a percentage, not an amount.')); }
     }
   } else if (!altTree) {
     if (c.topN) ignored.push(msg('topn', 'أعلى N لا يناسب هذا النوع.', 'Top N does not fit this type.'));
@@ -494,20 +494,20 @@ export function planConfig(base, cfgIn, opts = {}) {
   if (!out) return fail(R.unknown, id);
   // type-level messages (aggregation, percentage basis, grouping, Top N, axis)
   const fa = FAM[cur]; const fb = FAM[id];
-  if (fa && fb && fa.g !== fb.g) changes.push(msg('grouping', fb.g === 'stacked' ? 'التجميع: تُكدَّس السلاسل فوق بعضها بدل عرضها جنباً إلى جنب (المجموع لكل فئة يظهر).' : 'التجميع: تُعرض السلاسل جنباً إلى جنب بدل تكديسها.', fb.g === 'stacked' ? 'Grouping: the series are stacked instead of side by side (each category shows its total).' : 'Grouping: the series are shown side by side instead of stacked.'));
-  if (fb && fb.m === 'share' && !(fa && fa.m === 'share')) changes.push(msg('percentage', 'أساس النسبة: كل فئة تُقاس إلى 100٪ من مجموعها (المبلغ يبقى في التلميح).', 'Percentage basis: each category is scaled to 100 % of its own total (the amount stays in the tooltip).'));
+  if (fa && fb && fa.g !== fb.g) changes.push(msg('grouping', fb.g === 'stacked' ? 'التجميع: تكدس السلاسل فوق بعضها بدل عرضها جنبا إلى جنب (المجموع لكل فئة يظهر).' : 'التجميع: تعرض السلاسل جنبا إلى جنب بدل تكديسها.', fb.g === 'stacked' ? 'Grouping: the series are stacked instead of side by side (each category shows its total).' : 'Grouping: the series are shown side by side instead of stacked.'));
+  if (fb && fb.m === 'share' && !(fa && fa.m === 'share')) changes.push(msg('percentage', 'أساس النسبة: كل فئة تقاس إلى 100٪ من مجموعها (المبلغ يبقى في التلميح).', 'Percentage basis: each category is scaled to 100 % of its own total (the amount stays in the tooltip).'));
   if (fa && fa.m === 'share' && fb && fb.m === 'amount') changes.push(msg('percentage', 'أساس النسبة: من حصص ٪ إلى مبالغ.', 'Percentage basis: from % shares back to amounts.'));
   if (id !== cur) {
-    if ((id === 'pie' || id === 'donut') && p.m > 1) changes.push(msg('aggregation', 'الأجزاء هي السلاسل (مكوّنات الكل الواحد) لفئة واحدة.', 'The parts are the series (components of the single total) of one category.'));
-    if ((id === 'pie' || id === 'donut') && out.otherIndex != null && out.otherCount > 1 && out.otherCount !== data.otherCount && !c.topN) changes.push(msg('topn', `أكثر من ${PIE_MAX} أجزاء: تُعرض أكبر ${PIE_MAX - 1} مع مجموعة «أخرى» (المجموع لا يتغيّر وتظهر في الجدول).`, `More than ${PIE_MAX} parts: the largest ${PIE_MAX - 1} are shown with an «Other» group (the total is unchanged and it is in the table).`));
-    if ((id === 'pie' || id === 'donut') && p.whole && out.otherIndex != null && out.otherCount !== data.otherCount && !changes.some((x) => x.key === 'topn')) changes.push(msg('aggregation', 'الأجزاء المعروضة أقل من الإجمالي: أُضيفت «أخرى» = الإجمالي − الأجزاء.', 'The parts shown are less than the total: «Other» = total − parts was added.'));
-    if (id === 'pareto') changes.push(msg('aggregation', 'الفئات مرتّبة تنازلياً مع خط الحصة التراكمية (٠–١٠٠٪) على محور ثانٍ.', 'Categories sorted descending with a cumulative-share line (0–100 %) on a second axis.'));
-    if (id === 'pareto' && out.otherIndex != null && out.otherCount !== data.otherCount && !c.topN) changes.push(msg('topn', 'فئات كثيرة: تُعرض أكبر ١٥ مع مجموعة «أخرى» (المجموع لا يتغيّر).', 'Many categories: the largest 15 are shown with an «Other» group (the total is unchanged).'));
-    if (id === 'combo') changes.push(msg('aggregation', p.mk.some((k) => k !== p.mk[0]) ? 'أعمدة للمقياس الأول وخط على محور ثانٍ بعنوانه ووحدته.' : 'السلسلة الأولى أعمدة والبقية خطوط على المحور نفسه.', p.mk.some((k) => k !== p.mk[0]) ? 'Columns for the first measure and a line on a second axis with its own title and unit.' : 'The first series as columns, the others as lines on the same axis.'));
-    if ((id === 'scatter' || id === 'bubble') && !payloadOf(work, id)) { const omit = work.labels.length - (out.points ? out.points.length : 0); if (omit > 0) changes.push(msg('aggregation', `${omit} فئة ينقصها أحد المقاييس لا تُرسم (المفقود ليس صفراً).`, `${omit} categories missing one of the measures are not drawn (missing is not zero).`)); }
-    if (id === 'scatter' || id === 'bubble') { if (!(payloadOf(work, id) && pointsOk(payloadOf(work, id), id === 'bubble'))) changes.push(msg('aggregation', `كل فئة نقطة (س = ${work.series[0]?.label ?? ''}، ص = ${work.series[1]?.label ?? ''}${id === 'bubble' ? `، الحجم = ${work.series[2]?.label ?? ''}` : ''}). العلاقة لا تعني سببية.`, `Each category becomes a point (x = ${work.series[0]?.label ?? ''}, y = ${work.series[1]?.label ?? ''}${id === 'bubble' ? `, size = ${work.series[2]?.label ?? ''}` : ''}). A relationship is not causation.`)); else changes.push(msg('aggregation', 'تُرسم نقاط محفوظة في التقرير. العلاقة لا تعني سببية.', 'Draws the points saved in the report. A relationship is not causation.')); }
+    if ((id === 'pie' || id === 'donut') && p.m > 1) changes.push(msg('aggregation', 'الأجزاء هي السلاسل (مكونات الكل الواحد) لفئة واحدة.', 'The parts are the series (components of the single total) of one category.'));
+    if ((id === 'pie' || id === 'donut') && out.otherIndex != null && out.otherCount > 1 && out.otherCount !== data.otherCount && !c.topN) changes.push(msg('topn', `أكثر من ${PIE_MAX} أجزاء: تعرض أكبر ${PIE_MAX - 1} مع مجموعة «أخرى» (المجموع لا يتغير وتظهر في الجدول).`, `More than ${PIE_MAX} parts: the largest ${PIE_MAX - 1} are shown with an «Other» group (the total is unchanged and it is in the table).`));
+    if ((id === 'pie' || id === 'donut') && p.whole && out.otherIndex != null && out.otherCount !== data.otherCount && !changes.some((x) => x.key === 'topn')) changes.push(msg('aggregation', 'الأجزاء المعروضة أقل من الإجمالي: أضيفت «أخرى» = الإجمالي − الأجزاء.', 'The parts shown are less than the total: «Other» = total − parts was added.'));
+    if (id === 'pareto') changes.push(msg('aggregation', 'الفئات مرتبة تنازليا مع خط الحصة التراكمية (٠–١٠٠٪) على محور ثان.', 'Categories sorted descending with a cumulative-share line (0–100 %) on a second axis.'));
+    if (id === 'pareto' && out.otherIndex != null && out.otherCount !== data.otherCount && !c.topN) changes.push(msg('topn', 'فئات كثيرة: تعرض أكبر ١٥ مع مجموعة «أخرى» (المجموع لا يتغير).', 'Many categories: the largest 15 are shown with an «Other» group (the total is unchanged).'));
+    if (id === 'combo') changes.push(msg('aggregation', p.mk.some((k) => k !== p.mk[0]) ? 'أعمدة للمقياس الأول وخط على محور ثان بعنوانه ووحدته.' : 'السلسلة الأولى أعمدة والبقية خطوط على المحور نفسه.', p.mk.some((k) => k !== p.mk[0]) ? 'Columns for the first measure and a line on a second axis with its own title and unit.' : 'The first series as columns, the others as lines on the same axis.'));
+    if ((id === 'scatter' || id === 'bubble') && !payloadOf(work, id)) { const omit = work.labels.length - (out.points ? out.points.length : 0); if (omit > 0) changes.push(msg('aggregation', `${omit} فئة ينقصها أحد المقاييس لا ترسم (المفقود ليس صفرا).`, `${omit} categories missing one of the measures are not drawn (missing is not zero).`)); }
+    if (id === 'scatter' || id === 'bubble') { if (!(payloadOf(work, id) && pointsOk(payloadOf(work, id), id === 'bubble'))) changes.push(msg('aggregation', `كل فئة نقطة (س = ${work.series[0]?.label ?? ''}، ص = ${work.series[1]?.label ?? ''}${id === 'bubble' ? `، الحجم = ${work.series[2]?.label ?? ''}` : ''}). العلاقة لا تعني سببية.`, `Each category becomes a point (x = ${work.series[0]?.label ?? ''}, y = ${work.series[1]?.label ?? ''}${id === 'bubble' ? `, size = ${work.series[2]?.label ?? ''}` : ''}). A relationship is not causation.`)); else changes.push(msg('aggregation', 'ترسم نقاط محفوظة في التقرير. العلاقة لا تعني سببية.', 'Draws the points saved in the report. A relationship is not causation.')); }
     if (['histogram', 'box', 'bullet', 'sankey', 'sunburst', 'waterfall'].includes(id) || (id === 'treemap' && out.tree && payloadOf(work, 'treemap'))) changes.push(msg('aggregation', 'يستخدم بيانات محفوظة في التقرير لهذا الشكل وليس جدول الفئات؛ الأرقام نفسها دون إعادة حساب.', 'Uses the data saved in the report for this shape (not the category table); the same figures, nothing recomputed.'));
-    if (id === 'heatmap') changes.push(msg('aggregation', 'السلاسل صفوف والفئات أعمدة، واللون يمثّل القيمة.', 'Series become rows, categories become columns; colour carries the value.'));
+    if (id === 'heatmap') changes.push(msg('aggregation', 'السلاسل صفوف والفئات أعمدة، واللون يمثل القيمة.', 'Series become rows, categories become columns; colour carries the value.'));
     if (id === 'treemap' && !payloadOf(work, 'treemap')) changes.push(msg('aggregation', 'مستوى واحد: كل فئة مستطيل بمساحة تتناسب مع قيمتها.', 'One level: each category is a rectangle with area proportional to its value.'));
   }
   // 4. display flags

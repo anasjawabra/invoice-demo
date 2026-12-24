@@ -7,7 +7,7 @@ export const EXECUTION_BASIS = {
   evidence: { ar: 'عليه دليل تنفيذ من المصدر', en: 'Source shows execution evidence' },
   unknown: { ar: 'أهلية التنفيذ / حالته غير معروفة', en: 'Execution eligibility / status unknown' }
 };
-export const AMOUNT_DEFINITION = { ar: 'قيمة المخالفة كما ورد في التقرير المصدري (ليست رصيداً مستحقاً ولا مبلغ فاتورة)', en: 'Violation amount as stated by the source report (not an outstanding balance, not an invoice amount)' };
+export const AMOUNT_DEFINITION = { ar: 'قيمة المخالفة كما ورد في التقرير المصدري (ليست رصيدا مستحقا ولا مبلغ فاتورة)', en: 'Violation amount as stated by the source report (not an outstanding balance, not an invoice amount)' };
 
 const sameValue = (a, b, type) => (type === 'amount' ? Math.abs(Number(a) - Number(b)) < 0.005 : String(a).trim() === String(b).trim());
 const typeOf = (reportId, name) => reportById(reportId)?.fields.find((x) => x.name === name)?.type;

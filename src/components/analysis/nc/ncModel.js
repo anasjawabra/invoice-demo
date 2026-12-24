@@ -6,19 +6,19 @@
 //   scope   → a patch of the analysis scope (an Amanah or a municipality), so the ACTIVE SCOPE (period, Amanah, source …) is always preserved
 //   expected→ the number the chart showed; the supporting table compares it with the list it gets back
 export const TABS = ['overview', 'reasons', 'priorities', 'quality'];
-export const TAB_LABEL = { overview: { ar: 'نظرة عامة', en: 'Overview' }, reasons: { ar: 'الأسباب والتركّز', en: 'Reasons and concentration' }, priorities: { ar: 'الأولويات والفواتير الداعمة', en: 'Priorities and supporting invoices' }, quality: { ar: 'جودة البيانات والمنهجية', en: 'Data quality and methodology' } };
+export const TAB_LABEL = { overview: { ar: 'نظرة عامة', en: 'Overview' }, reasons: { ar: 'الأسباب والتركز', en: 'Reasons and concentration' }, priorities: { ar: 'الأولويات والفواتير الداعمة', en: 'Priorities and supporting invoices' }, quality: { ar: 'جودة البيانات والمنهجية', en: 'Data quality and methodology' } };
 
 export const FACT_KIND = {
   source_reported: { ar: 'مبلغ من المصدر', en: 'Source-reported', cls: 'src' },
   calculated: { ar: 'محسوب', en: 'Calculated', cls: 'calc' },
-  reviewer_confirmed: { ar: 'مؤكَّد من مراجع', en: 'Reviewer-confirmed', cls: 'rev' },
+  reviewer_confirmed: { ar: 'مؤكد من مراجع', en: 'Reviewer-confirmed', cls: 'rev' },
   hypothesis: { ar: 'فرضية', en: 'Hypothesis', cls: 'hyp' },
   not_documented: { ar: 'غير موثق', en: 'Not documented', cls: 'nodoc' }
 };
 export const EVIDENCE = {
   source_record: { ar: 'سجل المصدر متاح', en: 'Source record available' },
   calculated: { ar: 'محسوب فقط', en: 'Calculated only' },
-  unverified: { ar: 'غير مؤكَّد', en: 'Unverified' },
+  unverified: { ar: 'غير مؤكد', en: 'Unverified' },
   missing: { ar: 'الدليل ناقص', en: 'Evidence missing' },
   none: { ar: 'لا سجل في المصدر', en: 'No source record' }
 };
@@ -59,7 +59,7 @@ export function buildCharts(a, ar) {
   // 1 · waterfall: gross unpaid → excluded unpaid → net unpaid (additive)
   const wfSteps = [
     { label: L2('إجمالي غير المسدد (شامل المستبعد)', 'Gross unpaid (incl. excluded)'), v: P.unpaidGross.amount, d: D({ population: 'unpaidGross' }, L2('إجمالي غير المسدد (شامل المستبعد)', 'Gross unpaid (incl. excluded)'), { count: P.unpaidGross.count, amount: P.unpaidGross.amount, basis: 'unpaidGross' }) },
-    { label: L2('المستبعد بقواعد معتمدة', 'Excluded under approved rules'), v: -P.excludedUnpaid.amount, d: D({ population: 'excluded' }, L2('المستبعد غير المسدد بقواعد معتمدة', 'Excluded unpaid under approved rules'), { count: P.excludedUnpaid.count, amount: P.excludedUnpaid.amount, basis: 'excluded' }) },
+    { label: L2('المستبعد بقواعد معتمدة', 'Excluded under approved rules'), v: -P.excludedUnpaid.amount, d: D({ population: 'excluded' }, L2('المستبعد غير المسدد بقواعد معتمدة', 'Excluded unpaid amount under approved rules'), { count: P.excludedUnpaid.count, amount: P.excludedUnpaid.amount, basis: 'excluded' }) },
     { label: L2('صافي غير المسدد', 'Net unpaid'), v: P.netUnpaid.amount, d: D({}, L2('صافي غير المسدد', 'Net unpaid'), { count: P.netUnpaid.count, amount: P.netUnpaid.amount, basis: 'net' }) }
   ];
   out.waterfall = { block: { type: 'chart', kind: 'waterfall', stepRoles: ['uncollected', 'exclusions', 'uncollected'], title: ar ? 'من إجمالي غير المسدد إلى صافي غير المسدد' : 'From gross unpaid to net unpaid', labels: wfSteps.map((s) => pick(s.label, ar)), series: [{ label: ar ? 'المبلغ' : 'Amount', values: wfSteps.map((s) => s.v) }], totals: [true, false, true] }, pick: (s) => wfSteps[s.i]?.d || null };
@@ -70,12 +70,12 @@ export function buildCharts(a, ar) {
     { key: 'not_due', label: L2('لم يحن استحقاقه', 'Not yet due'), role: 'notDue', amount: P.notYetDue.amount, count: P.notYetDue.count, nc: { due: 'not_due' } },
     ...(P.dueUnknown.count > 0 ? [{ key: 'unknown', role: 'dueUnknown', label: L2('تاريخ الاستحقاق غير متاح', 'Due date unavailable'), amount: P.dueUnknown.amount, count: P.dueUnknown.count, nc: { due: 'unknown' } }] : [])
   ];
-  out.due = { block: { type: 'chart', kind: 'stacked_hbar', title: ar ? 'صافي غير المسدد حسب موقف الاستحقاق' : 'Net unpaid by due position', labels: [ar ? 'صافي غير المسدد' : 'Net unpaid'], series: dueParts.map((p) => ({ label: pick(p.label, ar), role: p.role, values: [p.amount] })) },
+  out.due = { block: { type: 'chart', kind: 'stacked_hbar', title: ar ? 'صافي غير المسدد حسب حالة الاستحقاق' : 'Net unpaid by due date status', labels: [ar ? 'صافي غير المسدد' : 'Net unpaid'], series: dueParts.map((p) => ({ label: pick(p.label, ar), role: p.role, values: [p.amount] })) },
     pick: (s) => { if (s.j == null || s.kind === 'label') return D({}, L2('صافي غير المسدد', 'Net unpaid'), { count: P.netUnpaid.count, amount: P.netUnpaid.amount, basis: 'net' }); const p = dueParts[s.j]; return p ? D(p.nc, L2(`صافي غير المسدد — ${p.label.ar}`, `Net unpaid — ${p.label.en}`), { count: p.count, amount: p.amount, basis: 'net' }) : null; } };
 
   // 3 · net unpaid by documented non-collection reason, ranked (primary allocation: sums to the net)
   const reasons = a.reasons.slice().sort((x, y) => y.amount - x.amount || (x.documented === y.documented ? 0 : x.documented ? -1 : 1));
-  out.reasons = { block: { type: 'chart', kind: 'hbar', title: ar ? 'صافي غير المسدد حسب سبب عدم التحصيل الموثَّق' : 'Net unpaid by documented non-collection reason', labels: reasons.map(lg), series: [{ label: ar ? 'صافي غير المسدد' : 'Net unpaid', role: 'uncollected', values: reasons.map((r) => r.amount) }], keys: reasons.map((r) => r.key) },
+  out.reasons = { block: { type: 'chart', kind: 'hbar', title: ar ? 'صافي غير المسدد حسب سبب عدم التحصيل الموثق' : 'Net unpaid by documented non-collection reason', labels: reasons.map(lg), series: [{ label: ar ? 'صافي غير المسدد' : 'Net unpaid', role: 'uncollected', values: reasons.map((r) => r.amount) }], keys: reasons.map((r) => r.key) },
     pick: (s) => { const r = reasons[s.i]; return r ? D(r.filter.nc, L2(r.labelAr, r.labelEn), { count: r.count, amount: r.amount, basis: 'net' }) : null; }, rows: reasons };
 
   // 4 · aging buckets of net unpaid
@@ -92,7 +92,7 @@ export function buildCharts(a, ar) {
   const mu = top(a.byMunicipality.filter((x) => x.overdue > 0), 10, 'overdue');
   const muniScope = (x) => ({ amanah: x.amanah, muni: x.key }); // every row is a valid filter value now: a reference municipality or one of the explicit groups (not specified · issued directly · needs review)
   out.muni = { block: { type: 'chart', kind: 'hbar', title: ar ? 'المتأخر حسب البلدية (الأعلى 10)' : 'Overdue by municipality (top 10)', labels: mu.map(lg), series: [{ label: ar ? 'متأخر' : 'Overdue', role: 'overdue', values: mu.map((x) => x.overdue) }], keys: mu.map((x) => x.key) },
-    pick: (s) => { const x = mu[s.i]; if (!x) return null; const sc = muniScope(x); return sc ? D({ due: 'overdue' }, L2(`المتأخر — ${x.labelAr}`, `Overdue — ${x.labelEn}`), { amount: x.overdue, basis: 'net' }, sc) : { unsupported: true, reason: L2('هذا البند بلا بلدية محددة، فلا يوجد مرشّح لفواتيره', 'This item has no municipality, so there is no filter for its invoices') }; }, rows: mu };
+    pick: (s) => { const x = mu[s.i]; if (!x) return null; const sc = muniScope(x); return sc ? D({ due: 'overdue' }, L2(`المتأخر — ${x.labelAr}`, `Overdue — ${x.labelEn}`), { amount: x.overdue, basis: 'net' }, sc) : { unsupported: true, reason: L2('هذا البند بلا بلدية محددة، فلا يوجد مرشح لفواتيره', 'This item has no municipality, so there is no filter for its invoices') }; }, rows: mu };
 
   // 6 · Amanah × aging heat map (amounts; a cell with no invoice is hatched, never zero)
   const H = a.heat; const colKeep = H.cols.map((_, j) => (H.cols[j] !== 'unavailable' || H.values.some((r) => r[j] != null)));
@@ -113,18 +113,18 @@ const sumDoc = (a) => a.reasons.filter((r) => r.documented).reduce((t, r) => t +
 export function summaryLines(a, ar, f) {
   const P = a.populations; const m = f.money; const n = f.count; const lines = [];
   lines.push({ kind: 'source_reported', text: ar
-    ? `صدرت ${n(P.issued.count)} فاتورة في الفترة بقيمة ${m(P.issued.gross)}؛ بقي منها ${n(P.netUnpaid.count)} فاتورة غير مسددة بمبلغ ${m(P.netUnpaid.amount)} (صافي غير المسدد)${P.partlyPaid.count ? `، منها ${n(P.partlyPaid.count)} مسددة جزئياً والمتبقي ${m(P.partlyPaid.amount)}` : ''}. استُبعد ${m(P.excludedUnpaid.amount)} غير مسدد بقواعد معتمدة من إجمالي ${m(P.unpaidGross.amount)}.`
-    : `${invE(P.issued.count)} were issued in the period, worth ${m(P.issued.gross)}; ${n(P.netUnpaid.count)} remain unpaid for ${m(P.netUnpaid.amount)} (net unpaid)${P.partlyPaid.count ? `, of which ${n(P.partlyPaid.count)} are partly paid with ${m(P.partlyPaid.amount)} remaining` : ''}. ${m(P.excludedUnpaid.amount)} of unpaid amounts is excluded under approved rules, out of a gross ${m(P.unpaidGross.amount)}.` });
+    ? `صدرت ${n(P.issued.count)} فاتورة في الفترة بقيمة ${m(P.issued.gross)}؛ بقي منها ${n(P.netUnpaid.count)} فاتورة غير مسددة بمبلغ ${m(P.netUnpaid.amount)} (صافي غير المسدد)${P.partlyPaid.count ? `، منها ${n(P.partlyPaid.count)} مسددة جزئيا والمتبقي ${m(P.partlyPaid.amount)}` : ''}. استبعد ${m(P.excludedUnpaid.amount)} غير مسدد بقواعد معتمدة من إجمالي ${m(P.unpaidGross.amount)}.`
+    : `${invE(P.issued.count)} were issued in the period, worth ${m(P.issued.gross)}; ${n(P.netUnpaid.count)} remain unpaid for ${m(P.netUnpaid.amount)} (net unpaid)${P.partlyPaid.count ? `, of which ${n(P.partlyPaid.count)} are partially paid with ${m(P.partlyPaid.amount)} remaining` : ''}. ${m(P.excludedUnpaid.amount)} of unpaid amounts is excluded under approved rules, out of a gross ${m(P.unpaidGross.amount)}.` });
   const topA = a.byAmanah[0];
   lines.push({ kind: 'calculated', text: ar
     ? `من صافي غير المسدد، ${m(P.overdue.amount)} متأخر (${n(P.overdue.count)} فاتورة) و${m(P.notYetDue.amount)} لم يحن استحقاقه (${n(P.notYetDue.count)})${P.dueUnknown.count ? ` و${m(P.dueUnknown.amount)} بلا تاريخ استحقاق` : ''}.${topA && topA.overdue > 0 ? ` أكبر متأخرات لدى ${topA.labelAr}: ${m(topA.overdue)}.` : ''}`
     : `Of the net unpaid, ${m(P.overdue.amount)} is overdue (${invE(P.overdue.count)}) and ${m(P.notYetDue.amount)} is not yet due (${n(P.notYetDue.count)})${P.dueUnknown.count ? ` and ${m(P.dueUnknown.amount)} has no due date` : ''}.${topA && topA.overdue > 0 ? ` The largest overdue balance is with ${topA.labelEn}: ${m(topA.overdue)}.` : ''}` });
   const docN = sumDoc(a);
   lines.push({ kind: 'not_documented', text: ar
-    ? `${n(P.undocumented.count)} فاتورة بمبلغ ${m(P.undocumented.amount)} لا يسجّل المصدر سبباً لعدم تحصيلها${docN ? `؛ والسبب موثَّق في ${n(docN)} فاتورة (اعتراض مسجَّل)` : ''}. لم يُستنتج أي سبب من التأخر أو السداد الجزئي أو الإنفاذ أو نقص البيانات.`
+    ? `${n(P.undocumented.count)} فاتورة بمبلغ ${m(P.undocumented.amount)} لا يسجل المصدر سببا لعدم تحصيلها${docN ? `؛ والسبب موثق في ${n(docN)} فاتورة (اعتراض مسجل)` : ''}. لم يستنتج أي سبب من التأخر أو السداد الجزئي أو التنفيذ أو نقص البيانات.`
     : `${invE(P.undocumented.count)} worth ${m(P.undocumented.amount)} have no non-collection reason recorded in the source${docN ? `; the reason is documented for ${n(docN)} (a recorded objection)` : ''}. No reason is inferred from lateness, part payment, enforcement or missing data.` });
   if (a.unmatched?.count && !a.unmatched.scopedOut) lines.push({ kind: 'calculated', outside: true, text: ar
-    ? `${n(a.unmatched.count)} سجلاً من تقرير غير المسدد (${m(a.unmatched.amount)}) لا يقابله سجل في بيان التفاصيل؛ يُعرض منفصلاً وهو خارج كل الإجماليات أعلاه.`
+    ? `${n(a.unmatched.count)} سجلا من تقرير غير المسدد (${m(a.unmatched.amount)}) لا يقابله سجل في بيان التفاصيل؛ يعرض منفصلا وهو خارج كل الإجماليات أعلاه.`
     : `${n(a.unmatched.count)} unpaid-report records (${m(a.unmatched.amount)}) have no match in the details report; they are shown apart and are outside every total above.` });
   return lines;
 }
@@ -147,7 +147,7 @@ export function evidenceCoverage(a, ar, f) {
   const P = a.populations; const ok = a.reconciliation.filter((c) => c.ok).length; const all = a.reconciliation.length;
   return [
     { key: 'reason', text: ar ? `سبب موثق: ${f.count(P.documented.count)} فاتورة من ${f.count(P.netUnpaid.count)}` : `Reason documented: ${f.count(P.documented.count)} of ${invE(P.netUnpaid.count)}` },
-    { key: 'verify', text: ok === all ? (ar ? `حالة التحقق: ${f.count(all)} فحص مطابقة، كلها متحققة` : `Verification: all ${f.count(all)} reconciliation checks hold`) : (ar ? `حالة التحقق: ${f.count(ok)} من ${f.count(all)} فحصاً متحقق` : `Verification: ${f.count(ok)} of ${f.count(all)} checks hold`) }
+    { key: 'verify', text: ok === all ? (ar ? `حالة التحقق: ${f.count(all)} فحص مطابقة، كلها متحققة` : `Verification: all ${f.count(all)} reconciliation checks hold`) : (ar ? `حالة التحقق: ${f.count(ok)} من ${f.count(all)} فحصا متحقق` : `Verification: ${f.count(ok)} of ${f.count(all)} checks hold`) }
   ];
 }
 
@@ -158,14 +158,14 @@ export function managementQuestions(a, ar, f) {
   const qs = [];
   const topA = a.byAmanah[0];
   qs.push({ key: 'amanah', q: L2('أي أمانة لديها أكبر متأخرات؟', 'Which Amanah has the largest overdue balance?'),
-    ...(topA && topA.overdue > 0 ? { a: L2(`${topA.labelAr}: ${m(topA.overdue)} متأخراً على ${n(topA.count)} فاتورة غير مسددة.`, `${topA.labelEn}: ${m(topA.overdue)} overdue across ${n(topA.count)} unpaid invoices.`), open: [{ label: L2('عرض فواتير المتأخر', 'Show the overdue invoices'), drill: D({ due: 'overdue' }, L2(`المتأخر — ${topA.labelAr}`, `Overdue — ${topA.labelEn}`), { amount: topA.overdue, basis: 'net' }, topA.scopePatch) }] } : { na: true }) });
+    ...(topA && topA.overdue > 0 ? { a: L2(`${topA.labelAr}: ${m(topA.overdue)} متأخرا على ${n(topA.count)} فاتورة غير مسددة.`, `${topA.labelEn}: ${m(topA.overdue)} overdue across ${n(topA.count)} unpaid invoices.`), open: [{ label: L2('عرض فواتير المتأخر', 'Show the overdue invoices'), drill: D({ due: 'overdue' }, L2(`المتأخر — ${topA.labelAr}`, `Overdue — ${topA.labelEn}`), { amount: topA.overdue, basis: 'net' }, topA.scopePatch) }] } : { na: true }) });
   const topS = a.bySource[0];
   qs.push({ key: 'source', q: L2('أي مصدر إيراد يساهم بأكبر قدر من المتأخرات؟', 'Which revenue source contributes the most overdue?'),
-    ...(topS && topS.overdue > 0 ? { a: L2(`${topS.labelAr}: ${m(topS.overdue)} متأخراً.`, `${topS.labelEn}: ${m(topS.overdue)} overdue.`), open: [{ label: L2('عرض الفواتير', 'Show the invoices'), drill: D({ ...topS.filter.nc, due: 'overdue' }, L2(`المتأخر — ${topS.labelAr}`, `Overdue — ${topS.labelEn}`), { amount: topS.overdue, basis: 'net' }) }] } : { na: true }) });
+    ...(topS && topS.overdue > 0 ? { a: L2(`${topS.labelAr}: ${m(topS.overdue)} متأخرا.`, `${topS.labelEn}: ${m(topS.overdue)} overdue.`), open: [{ label: L2('عرض الفواتير', 'View invoices'), drill: D({ ...topS.filter.nc, due: 'overdue' }, L2(`المتأخر — ${topS.labelAr}`, `Overdue — ${topS.labelEn}`), { amount: topS.overdue, basis: 'net' }) }] } : { na: true }) });
   qs.push({ key: 'notdue', q: L2('كم المبلغ الذي لم يحن استحقاقه بعد؟', 'How much is not yet due?'),
-    ...(P.notYetDue.count > 0 ? { a: L2(`${m(P.notYetDue.amount)} على ${n(P.notYetDue.count)} فاتورة؛ لا إجراء مطلوب حالياً.`, `${m(P.notYetDue.amount)} across ${invE(P.notYetDue.count)}; no action is needed yet.`), open: [{ label: L2('عرض الفواتير', 'Show the invoices'), drill: D({ due: 'not_due' }, L2('لم يحن استحقاقه', 'Not yet due'), { count: P.notYetDue.count, amount: P.notYetDue.amount, basis: 'net' }) }] } : { a: L2('لا يوجد مبلغ غير مستحق بعد.', 'Nothing is unpaid-but-not-yet-due.') }) });
+    ...(P.notYetDue.count > 0 ? { a: L2(`${m(P.notYetDue.amount)} على ${n(P.notYetDue.count)} فاتورة؛ لا إجراء مطلوب حاليا.`, `${m(P.notYetDue.amount)} across ${invE(P.notYetDue.count)}; no action is needed yet.`), open: [{ label: L2('عرض الفواتير', 'View invoices'), drill: D({ due: 'not_due' }, L2('لم يحن استحقاقه', 'Not yet due'), { count: P.notYetDue.count, amount: P.notYetDue.amount, basis: 'net' }) }] } : { a: L2('لا يوجد مبلغ غير مستحق بعد.', 'Nothing is unpaid-but-not-yet-due.') }) });
   qs.push({ key: 'undoc', q: L2('كم المبلغ الذي لا يوجد له سبب عدم تحصيل موثق؟', 'How much has no documented non-collection reason?'),
-    ...(P.undocumented.count > 0 ? { a: L2(`${m(P.undocumented.amount)} على ${n(P.undocumented.count)} فاتورة من ${n(P.netUnpaid.count)}؛ لا يسجّل المصدر سبباً لها.`, `${m(P.undocumented.amount)} across ${n(P.undocumented.count)} of ${invE(P.netUnpaid.count)}; the source records no reason for them.`), open: [{ label: L2('عرض الفواتير', 'Show the invoices'), drill: D({ reason: 'undocumented' }, L2('سبب عدم التحصيل غير موثق', 'Reason not documented'), { count: P.undocumented.count, amount: P.undocumented.amount, basis: 'net' }) }] } : { a: L2('كل الفواتير غير المسددة لها سبب موثق.', 'Every unpaid invoice has a documented reason.') }) });
+    ...(P.undocumented.count > 0 ? { a: L2(`${m(P.undocumented.amount)} على ${n(P.undocumented.count)} فاتورة من ${n(P.netUnpaid.count)}؛ لا يسجل المصدر سببا لها.`, `${m(P.undocumented.amount)} across ${n(P.undocumented.count)} of ${invE(P.netUnpaid.count)}; the source records no reason for them.`), open: [{ label: L2('عرض الفواتير', 'View invoices'), drill: D({ reason: 'undocumented' }, L2('سبب عدم التحصيل غير موثق', 'Reason not documented'), { count: P.undocumented.count, amount: P.undocumented.amount, basis: 'net' }) }] } : { a: L2('جميع الفواتير غير المسددة لها سبب موثق.', 'Every unpaid invoice has a documented reason.') }) });
   const gc = G('review_amount_conflict'); const gm = G('request_missing_info'); const lk = Q('link_unresolved');
   const blocked = gc.count + gm.count;
   qs.push({ key: 'blocked', q: L2('أي الحالات متعطلة بسبب بيانات ناقصة أو متعارضة؟', 'Which cases are blocked by missing or conflicting data?'),
@@ -173,14 +173,14 @@ export function managementQuestions(a, ar, f) {
       ...(gc.count ? [{ label: L2('تعارض في المبلغ', 'Conflicting amount'), drill: D(gc.filter.nc, L2(titleOf(gc, true), titleOf(gc, false)), { count: gc.count, amount: gc.amount, basis: 'net' }) }] : []),
       ...(gm.count ? [{ label: L2('بيانات ناقصة', 'Missing information'), drill: D(gm.filter.nc, L2(titleOf(gm, true), titleOf(gm, false)), { count: gm.count, amount: gm.amount, basis: 'net' }) }] : [])] } : { a: L2('لا توجد فواتير متعطلة بسبب بيانات ناقصة أو متعارضة.', 'No invoice is blocked by missing or conflicting data.'), ...(lk && lk.count ? {} : {}) }) });
   const cu = Q('contract_unmatched');
-  qs.push({ key: 'contract', q: L2('أي فواتير الاستثمار تحتاج مراجعة ربط العقد؟', 'Which investment invoices need their contract link reviewed?'),
-    ...(cu && cu.count > 0 ? { a: L2(`${n(cu.count)} فاتورة استثمار (${m(cu.amount)}) لا يعرفها سجل العقود أو غير مربوطة بعقدها.`, `${n(cu.count)} investment invoices (${m(cu.amount)}) are unknown to the contract register or not linked to their contract.`), open: [{ label: L2('عرض الفواتير', 'Show the invoices'), drill: D(cu.filter.nc, L2(cu.labelAr, cu.labelEn), { count: cu.count, amount: cu.amount, basis: 'net' }) }] } : { a: L2('لا فواتير استثمار تحتاج مراجعة ربط العقد.', 'No investment invoice needs a contract-link review.') }) });
+  qs.push({ key: 'contract', q: L2('أي فواتير الاستثمار تحتاج إلى مراجعة ربط العقد؟', 'Which investment invoices need their contract link reviewed?'),
+    ...(cu && cu.count > 0 ? { a: L2(`${n(cu.count)} فاتورة استثمار (${m(cu.amount)}) لا يعرفها سجل العقود أو غير مرتبطة بعقدها.`, `${n(cu.count)} investment invoices (${m(cu.amount)}) are unknown to the contract register or not linked to their contract.`), open: [{ label: L2('عرض الفواتير', 'View invoices'), drill: D(cu.filter.nc, L2(cu.labelAr, cu.labelEn), { count: cu.count, amount: cu.amount, basis: 'net' }) }] } : { a: L2('لا توجد فواتير استثمار تحتاج إلى مراجعة ربطها بالعقد.', 'No investment invoice needs a contract-link review.') }) });
   const cf = pr('confirmed');
-  qs.push({ key: 'orders', q: L2('أي فواتير لها أمر إنفاذ مؤكَّد؟', 'Which invoices already have a confirmed enforcement order?'),
-    ...(cf && cf.count > 0 ? { a: L2(`${n(cf.count)} فاتورة (${m(cf.amount)}) مرتبطة بأمر إنفاذ مؤكَّد؛ وجود الأمر لا يعني حدوث سداد.`, `${invE(cf.count)} (${m(cf.amount)}) are linked to a confirmed enforcement order; an order does not mean any payment.`), open: [{ label: L2('عرض الفواتير', 'Show the invoices'), drill: D(cf.filter.nc, L2(cf.labelAr, cf.labelEn), { count: cf.count, amount: cf.amount, basis: 'net' }) }] } : { na: true, naNote: L2('لا توجد أوامر إنفاذ مؤكَّدة مرتبطة بفواتير هذا النطاق.', 'No confirmed enforcement order is linked to an invoice in this scope.') }) });
+  qs.push({ key: 'orders', q: L2('أي فواتير لها أمر تنفيذ مؤكد؟', 'Which invoices already have a confirmed enforcement order?'),
+    ...(cf && cf.count > 0 ? { a: L2(`${n(cf.count)} فاتورة (${m(cf.amount)}) مرتبطة بأمر تنفيذ مؤكد؛ وجود الأمر لا يعني حدوث سداد.`, `${invE(cf.count)} (${m(cf.amount)}) are linked to a confirmed enforcement order; an order does not mean any payment.`), open: [{ label: L2('عرض الفواتير', 'View invoices'), drill: D(cf.filter.nc, L2(cf.labelAr, cf.labelEn), { count: cf.count, amount: cf.amount, basis: 'net' }) }] } : { na: true, naNote: L2('لا توجد أوامر تنفيذ مؤكدة مرتبطة بفواتير هذا النطاق.', 'No confirmed enforcement order is linked to an invoice in this scope.') }) });
   const first = a.groups.filter((g) => g.count > 0 && !g.noAction)[0];
-  qs.push({ key: 'first', q: L2('ما الذي يجب مراجعته أولاً؟', 'What should be reviewed first?'),
-    ...(first ? { a: L2(`${titleOf(first, true)}: ${n(first.count)} فاتورة بمبلغ ${m(first.amount)}${first.maxOverdueDays ? `، وأطول تأخر ${n(first.maxOverdueDays)} يوماً` : ''}. الترتيب بحسب عوامل ظاهرة (المبلغ ثم أطول تأخر)، دون درجة مركّبة.`, `${titleOf(first, false)}: ${invE(first.count)} worth ${m(first.amount)}${first.maxOverdueDays ? `, longest overdue ${n(first.maxOverdueDays)} days` : ''}. Ranked by visible factors (amount, then longest overdue), without a composite score.`), open: [{ label: L2('عرض الفواتير', 'Show the invoices'), drill: D(first.filter.nc, L2(titleOf(first, true), titleOf(first, false)), { count: first.count, amount: first.amount, basis: 'net' }) }] } : { a: L2('لا فواتير غير مسددة تحتاج إجراءً.', 'No unpaid invoice needs action.') }) });
+  qs.push({ key: 'first', q: L2('ما الذي يجب مراجعته أولا؟', 'What should be reviewed first?'),
+    ...(first ? { a: L2(`${titleOf(first, true)}: ${n(first.count)} فاتورة بمبلغ ${m(first.amount)}${first.maxOverdueDays ? `، وأطول تأخر ${n(first.maxOverdueDays)} يوما` : ''}. الترتيب بحسب عوامل ظاهرة (المبلغ ثم أطول تأخر)، دون درجة مركبة.`, `${titleOf(first, false)}: ${invE(first.count)} worth ${m(first.amount)}${first.maxOverdueDays ? `, longest overdue ${n(first.maxOverdueDays)} days` : ''}. Ranked by visible factors (amount, then longest overdue), without a composite score.`), open: [{ label: L2('عرض الفواتير', 'View invoices'), drill: D(first.filter.nc, L2(titleOf(first, true), titleOf(first, false)), { count: first.count, amount: first.amount, basis: 'net' }) }] } : { a: L2('لا توجد فواتير غير مسددة تتطلب إجراء.', 'No unpaid invoice needs action.') }) });
   return qs;
 }
 
@@ -190,7 +190,7 @@ export const processDrill = (x) => D(x.filter.nc, L2(x.labelAr, x.labelEn), { co
 
 /** the process strings of a group card: «None recorded: 67» … (non-zero only) */
 export function processText(g, ar) {
-  const NAME = { confirmed: L2('أمر إنفاذ مؤكَّد', 'Confirmed order'), proposed: L2('ربط مقترح', 'Proposed link'), objection: L2('اعتراض مسجَّل', 'Objection recorded'), none: L2('لا إجراء مسجَّل', 'No process recorded') };
+  const NAME = { confirmed: L2('أمر تنفيذ مؤكد', 'Confirmed order'), proposed: L2('ربط مقترح', 'Proposed link'), objection: L2('اعتراض مسجل', 'Objection recorded'), none: L2('لا إجراء مسجل', 'No process recorded') };
   return Object.entries(g.process || {}).filter(([, v]) => v > 0).map(([k, v]) => `${pick(NAME[k], ar)}: ${v}`).join(' · ');
 }
 
@@ -198,4 +198,4 @@ export function processText(g, ar) {
 export const isCountCheck = (c) => /count/.test(c.key);
 
 /** the one-line provenance (synthetic data) */
-export const PROVENANCE = L2('بيانات تجريبية مُصطنعة وليست أرقام الوزارة الفعلية', 'Synthetic demonstration data, not the Ministry’s actual figures');
+export const PROVENANCE = L2('بيانات تجريبية مصطنعة وليست أرقام الوزارة الفعلية', 'Synthetic demonstration data, not the Ministry’s actual figures');

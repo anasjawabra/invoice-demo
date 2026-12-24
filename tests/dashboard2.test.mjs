@@ -13,7 +13,7 @@ import { DEFAULT_CONFIG } from '../src/data/revenueMetrics.js';
 import { loadComparison } from '../src/data/comparison.js';
 import { canOpenRoute, filterNav } from '../src/data/accessModel.js';
 import { dashboard2Model, timelineMode, ratioValue, forecastMonths, buildDashboardOutlook, loadDashboardOutlook, millionNumber, formatDashboardAmount, dashboardChartX, dashboardMapEncoding } from '../src/data/dashboard2.js';
-import { targetScopeIssue, dashboardPeriodPerformance, buildDashboardContributions, loadDashboardContributionPair, contributionRows } from '../src/data/dashboard2Performance.js';
+import { dashboardBillingPerformance, targetScopeIssue, dashboardPeriodPerformance, buildDashboardContributions, loadDashboardContributionPair, contributionRows } from '../src/data/dashboard2Performance.js';
 
 const cutoff = '2026-12-07';
 const store = loadStore(cutoff, { size: 'compact' });
@@ -59,6 +59,15 @@ await test('Unavailable ratios and comparisons stay unavailable', async () => {
   assert.equal(model.change, null);
   assert.equal(model.rateChange, null);
   assert.ok(timelineMode(model.timeline, true).every(r => r.previous === null));
+});
+
+await test('Monthly comparisons distinguish covered zero receipts from an unmatched month', async () => {
+  const snap = await data.snapshot(full);
+  const previous = {scope:{from:'2025-01-01',to:'2025-01-31'},cutoff:'2025-01-31',byMonth:[]};
+  const { timeline } = dashboard2Model(snap, previous, { comparable:true });
+  assert.equal(timeline[0].previous, 0);
+  assert.equal(timeline[1].previous, null);
+  assert.equal(timelineMode(timeline,true)[1].previous, null);
 });
 
 await test('Missing months do not become a complete cumulative amount', () => {
@@ -130,6 +139,25 @@ const targetFixture = {
   reference: { state:'ok', targetState:'ok', period:{start:'2026-01-01',end:'2026-12-31'} },
   scopeKind:'ministry', collectionAmountAnnual:{value:12000000}, monthlyCurve:{weights:Array(12).fill(1/12)}
 };
+await test('Billing compares net invoicing to its own saved amount, weighted for the selected period',()=>{
+  const scope={...full,from:'2026-04-01',to:'2026-04-15'};
+  const targets={...targetFixture,reference:{...targetFixture.reference,planId:'A',versionId:'2'}};
+  const plan={referenceState:'ok',planId:'A',versionId:'2',scope:{kind:'ministry'},content:{advanced:{billingTarget:24000000}}};
+  const period=dashboardPeriodPerformance({targets,scope,cutoff,series:{months:['2026-04'],values:[150000]}});
+  const input={targets,plan,scope,period,net:800000};
+  const billed=dashboardBillingPerformance(input);
+  near(period.target,500000);near(period.gap,-350000);
+  near(billed.target,1000000);near(billed.achievement,.8);near(billed.gap,-200000);
+  near(dashboardBillingPerformance({...input,net:1200000}).gap,200000);
+  near(dashboardBillingPerformance({...input,net:0}).achievement,0);
+  for (const override of [
+    {net:null},{plan:{...plan,versionId:'1'}},{plan:{...plan,masked:true}},
+    {plan:{...plan,content:{advanced:{collectionRate:.6}}}},
+    {plan:{...plan,content:{advanced:{billingTarget:0}}}},
+    {targets:{...targets,scopeKind:'available'}},{targets:{...targets,scopeKind:'plan_entities'}},
+    {scope:{...scope,amanah:'Jeddah Amanah'}},{scope:{...scope,source:'fines'}},{scope:{...scope,muni:'municipality'}}
+  ]) assert.equal(dashboardBillingPerformance({...input,...override}),null);
+});
 await test('Target uses the selected payment period, its monthly curve and signed differences', () => {
   const scope={...full,from:'2026-09-16',to:'2026-10-15'};
   const p=dashboardPeriodPerformance({targets:targetFixture,scope,cutoff,series:{months:['2026-09','2026-10'],values:[400000,500000]},outlook:{year:'2026',cutoff:scope.to,expectedYear:11000000}});

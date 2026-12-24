@@ -49,8 +49,17 @@ ok('dictionaries: only en and ar exist; every Arabic key has an English value an
   assert.deepEqual(Object.keys(translations).sort(), ['ar', 'en']);
   const noHan = (v, where) => { if (typeof v === 'string') assert.ok(!HAN.test(v), `${where} holds Han characters`); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) noHan(x, `${where}.${k}`); };
   for (const l of ['ar', 'en']) for (const [k, v] of Object.entries(translations[l])) { assert.ok(v != null && v !== '', `${l}.${k} is empty`); noHan(v, `${l}.${k}`); }
-  const missingEn = Object.keys(translations.ar).filter((k) => translations.en[k] == null);
-  assert.ok(missingEn.length === 0, `Arabic keys without English: ${missingEn.slice(0, 5)}`);
+  const placeholders = value => (value.match(/\{[\w.]+\}/g) || []).sort();
+  function compareEntries(ar, en, key) {
+    if (typeof ar === 'string') {
+      assert.equal(typeof en, 'string', key);
+      assert.deepEqual(placeholders(en), placeholders(ar), `Different placeholders in ${key}`);
+      return;
+    }
+    assert.deepEqual(Object.keys(en).sort(), Object.keys(ar).sort(), `Different keys in ${key}`);
+    for (const k of Object.keys(ar)) compareEntries(ar[k], en[k], `${key}.${k}`);
+  }
+  compareEntries(translations.ar, translations.en, 'translations');
   assert.ok(!Object.keys(translations.en).some((k) => /^switched_/.test(k) && k.endsWith(`_${ZH}`)), 'no language-switch toast key for the removed language');
 });
 

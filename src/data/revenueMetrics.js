@@ -69,42 +69,42 @@ export const EXCLUSION_RULE_SET_VERSION = 'EXCL-RULES v4 (meeting 21 Oct — dem
 export const EXCLUSION_RULES = [
   { id: 'DUP-1', category: 'duplicate', version: 1, priority: 11, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-07-01', owner: { en: 'Revenue data steward', ar: 'أمين بيانات الإيرادات' },
     label: { en: 'Duplicate invoice (R11)', ar: 'فاتورة مكررة' },
-    note: { en: 'Same customer, amount, product, revenue account and issue DATE with a different invoice number (AI duplicate detection). The earliest-numbered invoice is kept and the others are excluded. The same values in different years are NOT duplicates.', ar: 'نفس العميل والمبلغ والمنتج وحساب الإيراد وتاريخ الإصدار برقم فاتورة مختلف (كشف التكرار بالذكاء الاصطناعي). تبقى الفاتورة الأقدم رقماً وتُستبعد البقية. تكرار القيم في سنوات مختلفة ليس تكراراً.' } },
+    note: { en: 'AI flags invoices with different numbers as duplicates when the customer, amount, product, revenue account and issue date match. The system keeps the invoice with the earliest number and excludes the rest. Matching values in different years do not count as duplicates.', ar: 'نفس العميل والمبلغ والمنتج وحساب الإيراد وتاريخ الإصدار برقم فاتورة مختلف (كشف التكرار بالذكاء الاصطناعي). تبقى الفاتورة الأقدم رقما وتستبعد البقية. تكرار القيم في سنوات مختلفة ليس تكرارا.' } },
   { id: 'CR-1', category: 'struck_off_registry', version: 1, priority: 8, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-07-01', owner: { en: 'Revenue data steward', ar: 'أمين بيانات الإيرادات' },
     label: { en: 'Struck-off commercial registration (R10)', ar: 'سجلات مشطوبة' },
-    note: { en: 'Balady invoice joined with the commercial-registration view: status Deleted or Cancelled → excluded. The raw status is kept as received; Suspended is not listed.', ar: 'فاتورة بلدي مرتبطة بعرض السجل التجاري: الحالة محذوف أو ملغى → تُستبعد. تُحفظ الحالة الخام كما وردت؛ ولا تُدرج «معلّق».' } },
+    note: { en: 'An invoice from Balady is excluded if its linked commercial registration is marked Deleted or Cancelled. The original status is preserved. Suspended registrations are outside this rule.', ar: 'فاتورة بلدي مرتبطة بعرض السجل التجاري: الحالة محذوف أو ملغى → تستبعد. تحفظ الحالة الخام كما وردت؛ ولا تدرج «معلق».' } },
   { id: 'STY-1', category: 'service_company_stay', version: 1, priority: 6, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-21', owner: { en: 'Revenue management (meeting 21 Oct)', ar: 'إدارة الإيرادات (اجتماع 21 أكتوبر)' },
-    label: { en: 'Stay of execution – service companies (working label)', ar: 'إيقاف التنفيذ – الشركات الخدمية' },
-    note: { en: 'Added in the 21 Oct meeting: invoices of the National Water Company and service companies under a high-order stay of execution pending a committee. Customer on a configurable list (SERVICE_COMPANY_LIST). Takes precedence over R1. The label is a working label to confirm.', ar: 'أُضيف في اجتماع 21 أكتوبر: فواتير شركة المياه الوطنية والشركات الخدمية الواقعة تحت أمر عالٍ بإيقاف التنفيذ بانتظار لجنة. العميل ضمن قائمة قابلة للضبط. تسبق «فواتير لا تستند على عقود». التسمية مؤقتة للتأكيد.' } },
+    label: { en: 'Stay of execution – service companies (provisional label)', ar: 'إيقاف التنفيذ – الشركات الخدمية' },
+    note: { en: 'This rule was added at the meeting on 21 October. It covers invoices for the National Water Company and other service companies subject to an order suspending enforcement pending committee review. Customers are selected from a configurable list. This rule takes precedence over the rule for invoices without contracts. The label is provisional.', ar: 'أضيف في اجتماع 21 أكتوبر: فواتير شركة المياه الوطنية والشركات الخدمية الواقعة تحت أمر عال بإيقاف التنفيذ بانتظار لجنة. العميل ضمن قائمة قابلة للضبط. تسبق «فواتير لا تستند على عقود». التسمية مؤقتة للتأكيد.' } },
   { id: 'NOC-1', category: 'no_contract', version: 1, priority: 7, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
     label: { en: 'Invoices not based on contracts (R1)', ar: 'فواتير لا تستند على عقود' },
-    note: { en: 'Any invoice, from any Amanah or entity (central or internal), with an investment revenue account and no contract in Furas. The invoice is excluded as uncollected.', ar: 'أي فاتورة من أي أمانة أو جهة (مركزية أو داخلية) بحساب إيراد استثماري ولا عقد لها في فرص. تُستبعد كغير محصّلة.' } },
+    note: { en: 'Any invoice, from any Amanah or entity (central or internal), with an investment revenue account and no contract in Furas. The invoice is excluded as uncollected.', ar: 'أي فاتورة من أي أمانة أو جهة (مركزية أو داخلية) بحساب إيراد استثماري ولا عقد لها في فرص. تستبعد كغير محصلة.' } },
   { id: 'INC-1', category: 'incomplete_data', version: 1, priority: 4, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
     label: { en: 'Incomplete (R4)', ar: 'غير مكتمل' },
-    note: { en: 'Efaa «إشعار المطالبة بالأداء» report: status غير مكتمل → take the violation number, link it to the invoice number, exclude.', ar: 'تقرير إيفاء «إشعار المطالبة بالأداء»: الحالة غير مكتمل → يؤخذ رقم المخالفة ويُربط برقم الفاتورة وتُستبعد.' } },
+    note: { en: 'For an incomplete record in the Efaa payment demand notice report, the system matches the violation number to the invoice number and excludes the invoice.', ar: 'تقرير إيفاء «إشعار المطالبة بالأداء»: الحالة غير مكتمل → يؤخذ رقم المخالفة ويربط برقم الفاتورة وتستبعد.' } },
   { id: 'EXE-1', category: 'executed_against', version: 1, priority: 2, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
-    label: { en: 'Executed against – Efaa (R6)', ar: 'منفذ ضده – إيفاء' },
-    note: { en: 'Efaa «المنفذ ضده» report: every violation in the report (execution and violation numbers) is linked to its invoice and excluded. Complete / incomplete does not come from this report.', ar: 'تقرير إيفاء «المنفذ ضده»: كل مخالفة في التقرير (رقم التنفيذ ورقم المخالفة) تُربط بفاتورتها وتُستبعد. ولا يؤخذ منه الاكتمال/عدمه.' } },
+    label: { en: 'Subject to enforcement – Efaa (R6)', ar: 'منفذ ضده – إيفاء' },
+    note: { en: 'The system uses the enforcement and violation numbers in the Efaa report on parties subject to enforcement to match each violation to its invoice and exclude it. This report does not indicate whether records are complete.', ar: 'تقرير إيفاء «المنفذ ضده»: كل مخالفة في التقرير (رقم التنفيذ ورقم المخالفة) تربط بفاتورتها وتستبعد. ولا يؤخذ منه الاكتمال/عدمه.' } },
   { id: 'EFA-1', category: 'outside_efaa', version: 1, priority: 5, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
     label: { en: 'Outside Efaa (R5)', ar: 'خارج إيفاء' },
-    note: { en: 'Penalties (main class الجزاءات والغرامات) within the uncollected invoices that do not appear in Efaa. The Efaa number is linked to the invoice number. Written against Tahseel uncollected data.', ar: 'الجزاءات ضمن الفواتير غير المحصّلة التي لا تظهر في إيفاء. يُربط رقم إيفاء برقم الفاتورة. القاعدة مكتوبة على بيانات تحصيل غير المحصّلة.' } },
+    note: { en: 'This rule covers penalties on uncollected invoices missing from Efaa. It matches the Efaa number to the invoice number using data on uncollected invoices from Tahseel.', ar: 'الجزاءات ضمن الفواتير غير المحصلة التي لا تظهر في إيفاء. يربط رقم إيفاء برقم الفاتورة. القاعدة مكتوبة على بيانات تحصيل غير المحصلة.' } },
   { id: 'OBJ-1', category: 'objection', version: 1, priority: 3, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
     label: { en: 'Open objections (R7)', ar: 'اعتراضات قائمة' },
-    note: { en: 'Source: Efaa in the current form, Mumtathil also in future (appeal status column). Excluded: بانتظار توجيه العضو · بانتظار مراجعة اللجنة · مقبول جزئيًا · مكتمل مقبول. Kept collectable: مكتمل مرفوض. The status is shown on the invoice.', ar: 'المصدر: إيفاء في الشكل الحالي، وممتثل أيضًا مستقبلًا (عمود حالة الاستئناف). تُستبعد: بانتظار توجيه العضو · بانتظار مراجعة اللجنة · مقبول جزئيًا · مكتمل مقبول. تبقى قابلة للتحصيل: مكتمل مرفوض. وتظهر الحالة على الفاتورة.' } },
+    note: { en: 'Appeal status currently comes from Efaa. Mumtathil will also provide it in the future. The invoice is excluded if the appeal is awaiting a member’s instructions, awaiting committee review, partially accepted or closed as accepted. An invoice remains eligible for collection if the appeal is closed as rejected. The invoice shows the appeal status.', ar: 'المصدر: إيفاء في الشكل الحالي، وممتثل أيضا مستقبلا (عمود حالة الاستئناف). تستبعد: بانتظار توجيه العضو · بانتظار مراجعة اللجنة · مقبول جزئيا · مكتمل مقبول. تبقى قابلة للتحصيل: مكتمل مرفوض. وتظهر الحالة على الفاتورة.' } },
   { id: 'ENF-1', category: 'enforcement', version: 1, priority: 99, defaultEnabled: false, locked: true, basis: 'not_an_exclusion', approval: 'approved', effectiveFrom: '2026-07-01', owner: { en: 'Revenue data steward', ar: 'أمين بيانات الإيرادات' },
-    label: { en: 'Referred to enforcement (reported as a separate dimension)', ar: 'محال إلى التنفيذ (يُعرض كبُعد منفصل)' },
-    note: { en: 'Not applied: a source-cancelled invoice referred to enforcement stays cancelled (conditions and approver unconfirmed); enforcement is reported as a separate dimension.', ar: 'غير مطبّقة: الفاتورة الملغاة في المصدر والمحالة للتنفيذ تبقى ملغاة (الشروط وجهة الاعتماد غير مؤكدة)؛ ويُعرض الإنفاذ بُعداً منفصلاً.' } }
+    label: { en: 'Referred to enforcement (reported as a separate dimension)', ar: 'محال إلى التنفيذ (يعرض كبعد منفصل)' },
+    note: { en: 'Not applied: a source-cancelled invoice referred to enforcement stays cancelled (conditions and approver unconfirmed); enforcement is reported as a separate dimension.', ar: 'غير مطبقة: الفاتورة الملغاة في المصدر والمحالة للتنفيذ تبقى ملغاة (الشروط وجهة الاعتماد غير مؤكدة)؛ ويعرض التنفيذ بعدا منفصلا.' } }
 ,
   { id: 'SND-1', category: 'executed_against_sanad', version: 1, priority: 1, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
     label: { en: 'Linked to a confirmed enforcement order', ar: 'مرتبطة بأمر تنفيذ مؤكد' },
-    note: { en: 'Any UNCOLLECTED invoice found in Sanad (new cases) is excluded, whatever its Sanad status (D12). Applies only to uncollected invoices.', ar: 'أي فاتورة غير محصّلة تظهر في سند (قضايا جديدة) تُستبعد مهما كانت حالتها في سند (D12). تنطبق على الفواتير غير المحصّلة فقط.' } }
+    note: { en: 'Any UNCOLLECTED invoice found in Sanad (new cases) is excluded, whatever its Sanad status (D12). Applies only to uncollected invoices.', ar: 'أي فاتورة غير محصلة تظهر في سند (قضايا جديدة) تستبعد مهما كانت حالتها في سند (D12). تنطبق على الفواتير غير المحصلة فقط.' } }
 ,
   { id: 'ATT-1', category: 'amanah_statements', version: 1, priority: 10, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-19', owner: { en: 'Revenue management (meeting 19 Oct)', ar: 'إدارة الإيرادات (اجتماع 19 أكتوبر)' },
     label: { en: 'Amanah statements (R9)', ar: 'إفادات الأمانات' },
-    note: { en: "Loaded only through the exclusion upload template (the Amanah's file). Applies only to uncollected invoices.", ar: 'تُحمَّل فقط عبر قالب رفع الاستبعادات (ملف الأمانة). وتنطبق على الفواتير غير المحصّلة فقط.' } },
+    note: { en: "Loaded only through the exclusion upload template (the Amanah's file). Applies only to uncollected invoices.", ar: 'تحمل فقط عبر قالب رفع الاستبعادات (ملف الأمانة). وتنطبق على الفواتير غير المحصلة فقط.' } },
   { id: 'ENC-1', category: 'site_encroachment', version: 1, priority: 9, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-19', owner: { en: 'Revenue management (meeting 19 Oct)', ar: 'إدارة الإيرادات (اجتماع 19 أكتوبر)' },
     label: { en: 'Encroachments and site exploitation (R8)', ar: 'التعديات واستغلال المواقع (محضر التعدي)' },
-    note: { en: 'Investment invoices (outside Furas, may be internal) reported by the Amanah, loaded through the exclusion upload template. Applies only to uncollected invoices.', ar: 'فواتير استثمار (خارج فرص وقد تكون داخلية) تفيد بها الأمانة وتُحمَّل عبر قالب رفع الاستبعادات. وتنطبق على الفواتير غير المحصّلة فقط.' } },
+    note: { en: 'Investment invoices (outside Furas, may be internal) reported by the Amanah, loaded through the exclusion upload template. Applies only to uncollected invoices.', ar: 'فواتير استثمار (خارج فرص وقد تكون داخلية) تفيد بها الأمانة وتحمل عبر قالب رفع الاستبعادات. وتنطبق على الفواتير غير المحصلة فقط.' } },
 ];
 export const EXCLUSION_CATEGORIES = EXCLUSION_RULES.map((r) => r.category);
 export const ruleById = (id) => EXCLUSION_RULES.find((r) => r.id === id);
@@ -173,11 +173,11 @@ export function exclusionReasons(rec, cfg) {
   // Rule-driven (virtual) reason only when the rule is explicitly enabled.
   if (cfg.rules['OBJ-1'] && rec.objection?.open && !reasons.some((r) => r.ruleId === 'OBJ-1')) {
     const rule = ruleById('OBJ-1');
-    reasons.push({ category: 'objection', ruleId: 'OBJ-1', ruleVersion: 1, reviewStatus: 'rule_applied', priority: rule.priority, approval: rule.approval, evidence: { en: 'Open objection (rule OBJ-1 enabled).', ar: 'اعتراض مفتوح (القاعدة OBJ-1 مفعّلة).' } });
+    reasons.push({ category: 'objection', ruleId: 'OBJ-1', ruleVersion: 1, reviewStatus: 'rule_applied', priority: rule.priority, approval: rule.approval, evidence: { en: 'Open objection (rule OBJ-1 enabled).', ar: 'اعتراض مفتوح (القاعدة OBJ-1 مفعلة).' } });
   }
   if (cfg.rules['SND-1'] && (rec.enforcementLinks || []).some((l) => ['confirmed', 'open', 'suspended', 'closed'].includes(l.status)) && !reasons.some((r) => r.ruleId === 'SND-1')) {
     const rule = ruleById('SND-1');
-    reasons.push({ category: 'executed_against_sanad', ruleId: 'SND-1', ruleVersion: 1, reviewStatus: 'rule_applied', priority: rule.priority, approval: rule.approval, evidence: { en: 'An uncollected invoice found in Sanad (new cases).', ar: 'فاتورة غير محصّلة ظهرت في سند (قضايا جديدة).' } });
+    reasons.push({ category: 'executed_against_sanad', ruleId: 'SND-1', ruleVersion: 1, reviewStatus: 'rule_applied', priority: rule.priority, approval: rule.approval, evidence: { en: 'An uncollected invoice found in Sanad (new cases).', ar: 'فاتورة غير محصلة ظهرت في سند (قضايا جديدة).' } });
   }
   reasons.sort((a, b) => a.priority - b.priority);
   return reasons;
@@ -260,12 +260,12 @@ export const CATEGORY_LABELS = {
   cancelled: { en: 'Cancelled in the source (removed from the base)', ar: 'ملغاة في المصدر (خارج الأساس)' },
   excluded: { en: 'Excluded under a rule (review decision approved)', ar: 'مستبعدة وفق قاعدة (بقرار مراجعة معتمد)' },
   objection: { en: 'Under objection', ar: 'قيد الاعتراض' },
-  enforcement: { en: 'Enforcement (a separate dimension — no longer a collection category)', ar: 'الإنفاذ (بُعد منفصل — لم يعد فئة تحصيل)' },
+  enforcement: { en: 'Enforcement (a separate dimension — no longer a collection category)', ar: 'التنفيذ (بعد منفصل — لم يعد فئة تحصيل)' },
   linkage_unresolved: { en: 'Status or linkage unresolved', ar: 'حالة أو ربط غير محسوم' },
   ineligible_referral: { en: 'Ineligible for referral (incomplete data)', ar: 'غير مؤهلة للإحالة (بيانات ناقصة)' },
-  partial: { en: 'Partially collected', ar: 'محصّلة جزئياً' },
+  partial: { en: 'Partially collected', ar: 'محصلة جزئيا' },
   overdue: { en: 'Due and overdue', ar: 'مستحقة ومتأخرة' },
-  not_due: { en: 'Not yet due', ar: 'لم يحن موعد استحقاقها' }
+  not_due: { en: 'Not yet due', ar: 'لم يحن استحقاقها' }
 };
 
 const REFERRAL_REQUIRED_FIELDS = ['debtor_id_number'];
@@ -430,7 +430,7 @@ export function dataQualityOf(ledgerInScope, derived, cfg) {
     conflictAmountAtStake: conflicts.reduce((s, r) => s + r.grossAmount, 0),
     completenessNote: {
       en: `${checkable} of ${ledgerInScope.length} records have line-item evidence for an amount check; the rest could not be checked.`,
-      ar: `${checkable} من ${ledgerInScope.length} سجلاً لديها بنود تفصيلية للتحقق من المبلغ؛ والباقي تعذّر فحصه.`
+      ar: `${checkable} من ${ledgerInScope.length} سجلا لديها بنود تفصيلية للتحقق من المبلغ؛ والباقي تعذر فحصه.`
     }
   };
 }
@@ -648,7 +648,7 @@ export function monthlyFromCumulative(series) {
 // The appropriation attainment of the dashboard (revAdjusted) is a DIFFERENT measure with its own name and basis (revenueAnalysis.js) — it is not "the target".
 export const DEFAULT_TARGETS = referenceTargets(null, {
   year: APPROPRIATION_YEAR,
-  base: { fiscalYear: Number(DATA_CUTOFF.slice(0, 4)), collectionRate: { value: 0.6, status: 'demo', provenance: { en: 'Illustrative demo input — no approved collection-rate target was supplied. Replace via configuration.', ar: 'مُدخل توضيحي — لم يُزوَّد بهدف معتمد لمعدل التحصيل. استبدله عبر الإعدادات.' }, version: 1 } }
+  base: { fiscalYear: Number(DATA_CUTOFF.slice(0, 4)), collectionRate: { value: 0.6, status: 'demo', provenance: { en: 'Illustrative demo input — no approved collection-rate target was supplied. Replace via configuration.', ar: 'مدخل توضيحي — لم يزود بهدف معتمد لنسبة التحصيل. استبدله عبر الإعدادات.' }, version: 1 } }
 });
 
 export function curveWeights(targets) {
@@ -718,63 +718,63 @@ export const METRIC_DEFINITIONS = {
     denominator: null,
     dateBasis: { en: 'Invoice issue date within the selected period', ar: 'تاريخ إصدار الفاتورة ضمن الفترة المحددة' },
     population: 'B',
-    notes: { en: 'Uses the source header amount. Records whose amount conflicts with line items are flagged, not corrected.', ar: 'يستخدم مبلغ رأس الفاتورة من المصدر. تُعلَّم السجلات التي يتعارض مبلغها مع بنودها ولا تُصحَّح.' }
+    notes: { en: 'Uses the source header amount. Records whose amount conflicts with line items are flagged, not corrected.', ar: 'يستخدم مبلغ رأس الفاتورة من المصدر. تعلم السجلات التي يتعارض مبلغها مع بنودها ولا تصحح.' }
   },
   exclusions: {
     label: { en: 'Exclusions', ar: 'الاستبعادات' },
-    numerator: { en: 'Cancelled invoices + invoices with an approved exclusion under an enabled rule — each deducted once', ar: 'الفواتير الملغاة + الفواتير ذات الاستبعاد المعتمد وفق قاعدة مفعّلة — كل فاتورة تُخصم مرة واحدة' },
+    numerator: { en: 'Cancelled invoices + invoices with an approved exclusion under an enabled rule — each deducted once', ar: 'الفواتير الملغاة + الفواتير ذات الاستبعاد المعتمد وفق قاعدة مفعلة — كل فاتورة تخصم مرة واحدة' },
     denominator: null,
     dateBasis: { en: 'Effective at the data cutoff', ar: 'سارية عند تاريخ قطع البيانات' },
     population: 'B',
-    notes: { en: 'Exclusion changes the KPI denominator only. It does not mean the amount is uncollectible.', ar: 'الاستبعاد يغيّر مقام المؤشر فقط. ولا يعني أن المبلغ غير قابل للتحصيل.' }
+    notes: { en: 'Exclusion changes the KPI denominator only. It does not mean the amount is uncollectible.', ar: 'الاستبعاد يغير مقام المؤشر فقط. ولا يعني أن المبلغ غير قابل للتحصيل.' }
   },
   net: {
     label: { en: 'Net billed', ar: 'صافي المفوتر' },
-    numerator: { en: 'Gross billed − exclusions (deducted once)', ar: 'إجمالي المفوتر − الاستبعادات (تُخصم مرة واحدة)' },
+    numerator: { en: 'Gross billed − exclusions (deducted once)', ar: 'إجمالي المفوتر − الاستبعادات (تخصم مرة واحدة)' },
     denominator: null,
     dateBasis: { en: 'Invoice issue date within the period', ar: 'تاريخ إصدار الفاتورة ضمن الفترة' },
     population: 'B',
-    notes: { en: 'Ministry-described "adjusted invoice amount". Exclusion approval rules are unresolved.', ar: 'يُوصف بأنه "المبلغ المعدّل للفواتير". قواعد اعتماد الاستبعاد غير محسومة.' }
+    notes: { en: 'Ministry-described "adjusted invoice amount". Exclusion approval rules are unresolved.', ar: 'يوصف بأنه "المبلغ المعدل للفواتير". قواعد اعتماد الاستبعاد غير محسومة.' }
   },
   collected: {
-    label: { en: 'Collected (attributed to period invoices)', ar: 'المحصّل (منسوب لفواتير الفترة)' },
+    label: { en: 'Collected (attributed to period invoices)', ar: 'المحصل (منسوب لفواتير الفترة)' },
     numerator: { en: 'Payments up to the as-of date on invoices issued in the period (non-excluded)', ar: 'المدفوعات حتى تاريخ القياس على فواتير صادرة في الفترة (غير مستبعدة)' },
     denominator: null,
-    dateBasis: { en: 'Payment date ≤ data cutoff (or period end if configured)', ar: 'تاريخ الدفع ≤ تاريخ قطع البيانات (أو نهاية الفترة إن ضُبط)' },
+    dateBasis: { en: 'Payment date ≤ data cutoff (or period end if configured)', ar: 'تاريخ السداد ≤ تاريخ قطع البيانات (أو نهاية الفترة إن ضبط)' },
     population: 'B',
-    notes: { en: 'Partial payments count as received; adjustments reduce the billed base; overpayments are shown separately.', ar: 'تُحتسب الدفعات الجزئية كمحصّلة؛ والتسويات تخفض الأساس المفوتر؛ والمدفوعات الزائدة تُعرض منفصلة.' }
+    notes: { en: 'Partial payments count as received; adjustments reduce the billed base; overpayments are shown separately.', ar: 'تحتسب الدفعات الجزئية كمحصلة؛ والتسويات تخفض الأساس المفوتر؛ والمدفوعات الزائدة تعرض منفصلة.' }
   },
   received: {
-    label: { en: 'Received in period', ar: 'الإيرادات المحصلة بتاريخ الدفع خلال الفترة' },
+    label: { en: 'Received in period', ar: 'الإيرادات المحصلة بتاريخ السداد خلال الفترة' },
     numerator: { en: 'All payments dated within the period, on invoices of ANY issue period', ar: 'جميع المدفوعات المؤرخة ضمن الفترة على فواتير من أي فترة إصدار' },
     denominator: null,
-    dateBasis: { en: 'Payment date within the selected period', ar: 'تاريخ الدفع ضمن الفترة المحددة' },
+    dateBasis: { en: 'Payment date within the selected period', ar: 'تاريخ السداد ضمن الفترة المحددة' },
     population: 'A',
-    notes: { en: 'Different population from "Collected": includes receipts on earlier-period invoices. Never divided by period-issued net billed.', ar: 'مجتمع مختلف عن "المحصّل": يشمل الإيرادات المحصلة على فواتير فترات سابقة. لا يُقسم أبداً على صافي مفوتر الفترة.' }
+    notes: { en: 'Different population from "Collected": includes receipts on earlier-period invoices. Never divided by period-issued net billed.', ar: 'مجتمع مختلف عن "المحصل": يشمل الإيرادات المحصلة على فواتير فترات سابقة. لا يقسم أبدا على صافي مفوتر الفترة.' }
   },
   outstanding: {
-    label: { en: 'Uncollected', ar: 'غير المحصّل' },
-    numerator: { en: 'Net billed − collected, per invoice, floored at zero', ar: 'صافي المفوتر − المحصّل لكل فاتورة، بحد أدنى صفر' },
+    label: { en: 'Uncollected', ar: 'غير المحصل' },
+    numerator: { en: 'Net billed − collected, per invoice, floored at zero', ar: 'صافي المفوتر − المحصل لكل فاتورة، بحد أدنى صفر' },
     denominator: null,
     dateBasis: { en: 'As of the data cutoff', ar: 'حتى تاريخ قطع البيانات' },
     population: 'B',
     notes: { en: 'Includes not-yet-due amounts; see the noncollection breakdown for status.', ar: 'يشمل المبالغ التي لم يحن استحقاقها؛ راجع تفصيل عدم التحصيل.' }
   },
   collectedOverNet: {
-    label: { en: 'Collected ÷ net billed', ar: 'المحصّل ÷ صافي المفوتر' },
-    numerator: { en: 'Collected', ar: 'المحصّل' },
+    label: { en: 'Collected ÷ net billed', ar: 'المحصل ÷ صافي المفوتر' },
+    numerator: { en: 'Collected', ar: 'المحصل' },
     denominator: { en: 'Net billed (after approved exclusions)', ar: 'صافي المفوتر (بعد الاستبعادات المعتمدة)' },
     dateBasis: { en: 'Population B (invoices issued in the period)', ar: 'المجتمع B (فواتير صادرة في الفترة)' },
     population: 'B',
-    notes: { en: 'Analytical view. The meeting describes the Ministry collection rate over net billed, but exclusion rules are unresolved, so this is not labelled "official".', ar: 'عرض تحليلي. وصف الاجتماع معدل تحصيل الوزارة على صافي المفوتر، لكن قواعد الاستبعاد غير محسومة، لذا لا يُوصف بأنه "رسمي".' }
+    notes: { en: 'Analytical view. The meeting describes the Ministry collection rate over net billed, but exclusion rules are unresolved, so this is not labelled "official".', ar: 'مؤشر تحليلي. تحسب نسبة تحصيل الوزارة على أساس صافي المفوتر حسب ما ورد في الاجتماع. لم تعتمد قواعد الاستبعاد بعد، لذا فالنسبة غير رسمية.' }
   },
   collectedOverGross: {
-    label: { en: 'Collected ÷ gross billed', ar: 'المحصّل ÷ إجمالي المفوتر' },
-    numerator: { en: 'Collected (non-excluded invoices)', ar: 'المحصّل (فواتير غير مستبعدة)' },
+    label: { en: 'Collected ÷ gross billed', ar: 'المحصل ÷ إجمالي المفوتر' },
+    numerator: { en: 'Collected (non-excluded invoices)', ar: 'المحصل (فواتير غير مستبعدة)' },
     denominator: { en: 'Gross billed before exclusions', ar: 'إجمالي المفوتر قبل الاستبعادات' },
     dateBasis: { en: 'Population B', ar: 'المجتمع B' },
     population: 'B',
-    notes: { en: 'Analytical view before any exclusion. Not labelled official.', ar: 'عرض تحليلي قبل أي استبعاد. لا يُوصف بأنه رسمي.' }
+    notes: { en: 'Analytical view before any exclusion. Not labelled official.', ar: 'عرض تحليلي قبل أي استبعاد. لا يوصف بأنه رسمي.' }
   },
   targetAchievement: {
     label: { en: 'Achievement against the plan to date', ar: 'نسبة الإنجاز مقابل المخطط حتى تاريخه' },
@@ -782,6 +782,6 @@ export const METRIC_DEFINITIONS = {
     denominator: { en: 'The reference plan’s cumulative planned amount to the same date (plan target × the plan’s monthly distribution)', ar: 'المخطط التراكمي للخطة المرجعية حتى التاريخ نفسه (مستهدف الخطة × التوزيع الشهري للخطة)' },
     dateBasis: { en: 'The plan year to the data cutoff', ar: 'سنة الخطة حتى تاريخ قطع البيانات' },
     population: 'A',
-    notes: { en: 'The target is an input from the configured reference plan (its name and version are printed with the figure); it is never derived from data and is unavailable — not zero — when there is no usable reference plan.', ar: 'المستهدف مُدخل من الخطة المرجعية المحددة (يُطبع اسمها وإصدارها مع الرقم) وليس مشتقاً من البيانات؛ وهو غير متاح — وليس صفراً — عند غياب خطة مرجعية صالحة.' }
+    notes: { en: 'The target is an input from the configured reference plan (its name and version are printed with the figure); it is never derived from data and is unavailable — not zero — when there is no usable reference plan.', ar: 'المستهدف مدخل من الخطة المرجعية المحددة (يطبع اسمها وإصدارها مع الرقم) وليس مشتقا من البيانات؛ وهو غير متاح — وليس صفرا — عند غياب خطة مرجعية صالحة.' }
   }
 };

@@ -38,7 +38,7 @@ export function useDashboardDecisions() { return useDecisionsFeed({ plansSnap: N
 
 function useDecisionsFeed({ plansSnap, withPlan }) {
   const rev = useRevenue(); const { user } = useAuth(); const { lang } = useAr();
-  const today = rev.cfg.cutoff; const year = Number(today.slice(0, 4)); const sc = rev.scopeEff;
+  const today = rev.cfg.cutoff; const sc = rev.scopeEff; const year = Number(sc.to.slice(0, 4));
   const acc = useAccess(); const uk = userKeyOf(user);
   const scope = acc.effectiveScope('decisions'); const scopeKey = geoScopeKey(scope);
   const scopeKeys = useMemo(() => allowedEntityKeys(scope), [scopeKey]); // eslint-disable-line react-hooks/exhaustive-deps — the entity keys of the user's scope (null = everything)

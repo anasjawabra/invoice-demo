@@ -75,6 +75,23 @@ export function dashboardPeriodPerformance({ targets, scope, cutoff, series, out
     expected, expectedGap: finite(expected) ? expected-annualTarget : null, year: through.slice(0,4) };
 }
 
+// The optional billing assumption is saved for the whole plan. Use the same
+// period share as Plan Factors, never a collection target as a billing amount.
+export function dashboardBillingPerformance({plan, targets, scope, period, net}) {
+  if (!period || period.issue || !finite(net) || !(period.annualTarget > 0) ||
+      !finite(period.target) || period.target <= 0 || targets?.scopeKind !== 'ministry' ||
+      targets.reference?.masked || targets.reference?.state !== 'ok' ||
+      !targets.reference.planId || plan?.planId !== targets.reference.planId ||
+      plan.versionId !== targets.reference.versionId || plan.referenceState !== 'ok' ||
+      plan.masked || plan.content?.target?.masked || plan.scope?.kind !== 'ministry' ||
+      scope.amanah !== 'all' || (scope.muni && scope.muni !== 'all') ||
+      targetScopeIssue(targets,scope,period.through)) return null;
+  const annual = plan.content?.advanced?.billingTarget;
+  if (!finite(annual) || annual <= 0) return null;
+  const target = annual * (period.target / period.annualTarget);
+  return {annual, target, gap: net - target, achievement: ratioValue(net,target)};
+}
+
 export function buildDashboardContributions(current, previous, comparison, dimension = 'amanah') {
   const unavailable = { available: false, rows: [], total: null, increases: null, decreases: null };
   if (!comparison?.comparable || !current?.matrix?.amanahSource || !previous?.matrix?.amanahSource) return unavailable;

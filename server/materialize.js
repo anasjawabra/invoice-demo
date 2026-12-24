@@ -13,14 +13,14 @@ const RULE_BY_ID = Object.fromEntries(EXCLUSION_RULES.map((r) => [r.id, r]));
 const REVIEWER = { en: 'Revenue data steward (demo reviewer)', ar: 'أمين بيانات الإيرادات (مراجع تجريبي)' };
 
 const TEMPLATES = {
-  'DUP-1': { evidence: { en: 'Same customer, amount, product, revenue account and issue date as an earlier-numbered invoice (AI duplicate detection).', ar: 'نفس العميل والمبلغ والمنتج وحساب الإيراد وتاريخ الإصدار لفاتورة أقدم رقمًا (الكشف بالذكاء الاصطناعي).' }, sources: [{ system: 'الكشف بالذكاء الاصطناعي', field: 'مطابقة الفاتورة', value: 'مطابقة لفاتورة أقدم رقمًا في اليوم نفسه' }] },
+  'DUP-1': { evidence: { en: 'Same customer, amount, product, revenue account and issue date as an earlier-numbered invoice (AI duplicate detection).', ar: 'نفس العميل والمبلغ والمنتج وحساب الإيراد وتاريخ الإصدار لفاتورة أقدم رقما (الكشف بالذكاء الاصطناعي).' }, sources: [{ system: 'الكشف بالذكاء الاصطناعي', field: 'مطابقة الفاتورة', value: 'مطابقة لفاتورة أقدم رقما في اليوم نفسه' }] },
   'CR-1': { evidence: { en: 'CR status (raw) from the commercial-registration view.', ar: 'حالة السجل التجاري (خام) من عرض السجل التجاري.' }, sources: [] },
   'STY-1': { evidence: { en: 'The customer is on the list of companies under a stay of execution pending a committee.', ar: 'العميل ضمن قائمة الشركات الواقعة تحت إيقاف التنفيذ بانتظار لجنة.' }, sources: [{ system: 'قائمة الوزارة', field: 'العميل', value: 'ضمن القائمة' }] },
   'NOC-1': { evidence: { en: 'Furas has no contract for this invoice (investment revenue account).', ar: 'لا يوجد عقد لهذه الفاتورة في فرص (حساب إيراد استثماري).' }, sources: [{ system: 'فرص — العقود', field: 'رقم العقد', value: 'لا يوجد عقد' }] },
-  'INC-1': { evidence: { en: 'Status «incomplete» in the payment-claim notice report; the violation number is linked to the invoice.', ar: 'الحالة «غير مكتمل» في تقرير إشعار المطالبة بالأداء؛ ورقم المخالفة مربوط بالفاتورة.' }, sources: [{ system: 'إيفاء — تقرير إشعار المطالبة بالأداء', field: 'الحالة', value: 'غير مكتمل' }] },
-  'EXE-1': { evidence: { en: 'The violation appears in the executed-against report and is linked to the invoice.', ar: 'المخالفة واردة في تقرير المنفذ ضده ومربوطة بالفاتورة.' }, sources: [{ system: 'إيفاء — تقرير المنفذ ضده', field: 'رقم التنفيذ', value: 'وارد' }] },
-  'EFA-1': { evidence: { en: 'A penalty in the uncollected debt that does not appear in the Efaa list.', ar: 'جزاء ضمن المديونيات غير المحصّلة لا يظهر في قائمة إيفاء.' }, sources: [{ system: 'المديونيات مقابل قائمة إيفاء', field: 'رقم المخالفة', value: 'غير موجود في إيفاء' }] },
-  'OBJ-1': { evidence: { en: 'Open objection (appeal status in Efaa today; Mumtathil also in future).', ar: 'اعتراض قائم (حالة الاستئناف في إيفاء حاليًا، وفي ممتثل أيضًا مستقبلًا).' }, sources: [{ system: 'إيفاء + ممتثل', field: 'حالة الاستئناف', value: 'قائم' }] },
+  'INC-1': { evidence: { en: 'Status «incomplete» in the payment demand notice report; the violation number is linked to the invoice.', ar: 'الحالة «غير مكتمل» في تقرير إشعار المطالبة بالأداء؛ ورقم المخالفة مرتبط بالفاتورة.' }, sources: [{ system: 'إيفاء — تقرير إشعار المطالبة بالأداء', field: 'الحالة', value: 'غير مكتمل' }] },
+  'EXE-1': { evidence: { en: 'The violation appears in the report on parties subject to enforcement and is linked to the invoice.', ar: 'المخالفة واردة في تقرير المنفذ ضده ومرتبطة بالفاتورة.' }, sources: [{ system: 'إيفاء — تقرير المنفذ ضده', field: 'رقم التنفيذ', value: 'وارد' }] },
+  'EFA-1': { evidence: { en: 'A penalty in the uncollected debt that does not appear in the Efaa list.', ar: 'جزاء ضمن المديونيات غير المحصلة لا يظهر في قائمة إيفاء.' }, sources: [{ system: 'المديونيات مقابل قائمة إيفاء', field: 'رقم المخالفة', value: 'غير موجود في إيفاء' }] },
+  'OBJ-1': { evidence: { en: 'Open objection (appeal status in Efaa today; Mumtathil also in future).', ar: 'اعتراض قائم (حالة الاستئناف في إيفاء حاليا، وفي ممتثل أيضا مستقبلا).' }, sources: [{ system: 'إيفاء + ممتثل', field: 'حالة الاستئناف', value: 'قائم' }] },
   'ATT-1': { evidence: { en: 'A written statement of the Amanah that this invoice is not collectible (uploaded file).', ar: 'إفادة مكتوبة من الأمانة بأن هذه الفاتورة غير قابلة للتحصيل (ملف مرفوع).' }, sources: [{ system: 'ملف الأمانة (رفع يدوي)', field: 'الإفادة', value: 'مرفقة' }] },
   'ENC-1': { evidence: { en: 'Raised for exploiting a site without a contract (encroachment report of the Amanah).', ar: 'صدرت عن استغلال موقع دون عقد (محضر التعدي من الأمانة).' }, sources: [{ system: 'ملف الأمانة (رفع يدوي)', field: 'محضر التعدي', value: 'مرفق' }] },
   'ENF-1': { evidence: { en: 'Referred to enforcement.', ar: 'محال إلى التنفيذ.' }, sources: [] }
@@ -73,7 +73,7 @@ export function materialize(st, i, ctx = null) {
       effectiveFrom: status === 'approved' ? isoOf(st.issue[i] + st.exRev[i]) : issueDate, effectiveTo: null, reassessment: status === 'approved' ? 'scheduled_annual' : 'not_started'
     });
   }
-  const tahseel = cancelled ? 'ملغاة' : paid >= gross ? 'محصلة' : paid > 0 ? 'مسددة جزئياً' : 'غير محصلة';
+  const tahseel = cancelled ? 'ملغاة' : paid >= gross ? 'محصلة' : paid > 0 ? 'مسددة جزئيا' : 'غير محصلة';
   const rec = {
     id, idKey, index: i,
     entity: payer.ar, entityEn: payer.en, entityAr: payer.ar,
@@ -107,7 +107,7 @@ const structuredCloneSafe = (o) => (typeof structuredClone === 'function' ? stru
 export function detail(st, i, ctx) {
   const rec = materialize(st, i, ctx);
   const D = derive(ctx, i, ctx.cutoffN);
-  const derived = { gross: D.gross, adjustments: D.adj, billedAfterAdj: D.billed, exclusionsTotal: D.exclTotal, received: D.received, collected: D.collected, overpayment: D.overpayment, outstanding: D.outstanding, payStatus: D.payStatus, sourceCancelled: D.sourceCancelled, enfConflict: D.enfConflict, cancelled: D.cancelled, cancelledAmount: D.cancelledAmount, overlapsCancelled: D.overlaps, excluded: D.excluded, exclusionAmount: D.exclusionAmount, net: D.net, daysOverdue: D.daysOverdue, reasonMask: D.mask, nReasons: D.nReasons, primaryRuleId: D.primaryBit ? RULE_IDS[Math.log2(D.primaryBit)] : null };
+  const derived = { cancellationReview:D.cancellationReview, dueUnknown:D.dueUnknown, paidPending:D.paidPending, paymentReview:D.paymentReview, gross: D.gross, adjustments: D.adj, billedAfterAdj: D.billed, exclusionsTotal: D.exclTotal, received: D.received, collected: D.collected, overpayment: D.overpayment, outstanding: D.outstanding, payStatus: D.payStatus, sourceCancelled: D.sourceCancelled, enfConflict: D.enfConflict, cancelled: D.cancelled, cancelledAmount: D.cancelledAmount, overlapsCancelled: D.overlaps, excluded: D.excluded, exclusionAmount: D.exclusionAmount, net: D.net, daysOverdue: D.daysOverdue, reasonMask: D.mask, nReasons: D.nReasons, primaryRuleId: D.primaryBit ? RULE_IDS[Math.log2(D.primaryBit)] : null };
   const sourceRec = i < st.nGen ? sourceRecord(st, i, rec, D, ctx.cfg.cutoff) : null;
   const riskFlags = recordRiskFlags(st, ctx, i); // { duplicate | struck_off_registry: 'open' | 'settled' } — the rule the invoice page uses for its «needs review» findings
   rec.iim = iimDetail(st, i, rec, D);

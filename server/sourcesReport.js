@@ -17,14 +17,14 @@ export function sourcesReport(st, req = {}) {
   const acc = { ytd: Array.from({ length: NS }, mk), prior: Array.from({ length: NS }, mk), all: Array.from({ length: NS }, mk) };
   const checks = { idsStrictlyIncreasing: true, duplicateIds: 0, tobaccoPairsBroken: 0, whiteLandGroupsBroken: 0, groupShareNot100: 0, cancelledAndExcludedOverlap: 0 };
   let prevKey = -1; let otherYtd = 0; // «أخرى» invoices are outside إجمالي المفوتر: counted here, not in the headline population
-  for (let i = 0; i < st.nGen; i += 1) {
-    const k = st.idKey[i]; if (k <= prevKey) { checks.idsStrictlyIncreasing = false; if (k === prevKey) checks.duplicateIds += 1; } prevKey = k;
+  for (let i = 0; i < (st.tahseel ? st.n : st.nGen); i += 1) {
+    const k = st.tahseel ? i : st.idKey[i]; if (k <= prevKey) { checks.idsStrictlyIncreasing = false; if (k === prevKey) checks.duplicateIds += 1; } prevKey = k;
     if (!isVisible(st, i, tab)) continue;
     const s = st.src[i]; const a = [acc.all[s]]; const iss = st.issue[i];
     if (iss >= range.ytd[0] && iss <= range.ytd[1]) a.push(acc.ytd[s]);
     if (iss >= range.prior[0] && iss <= range.prior[1]) a.push(acc.prior[s]);
     derive(ctx, i, ctx.cutoffN);
-    if (iss >= range.ytd[0] && iss <= range.ytd[1] && mainClassIdx(st.gfs[i], originIdxOf(st.ent[i], st.scope[i])) === OTHER_MAIN_IDX) otherYtd += 1;
+    if (iss >= range.ytd[0] && iss <= range.ytd[1] && !st.tahseel && mainClassIdx(st.gfs[i], originIdxOf(st.ent[i], st.scope[i])) === OTHER_MAIN_IDX) otherYtd += 1;
     const g = grpOf(st.flags[i]); const e = extOf(st.flags[i]);
     for (const x of a) {
       x.invoices += 1; x.lines += st.lines[i]; x.payments += st.payCount[i]; x.gross += st.gross[i];
@@ -55,7 +55,7 @@ export function sourcesReport(st, req = {}) {
       sum += st.gross[i]; if (!(sum > 0)) checks.groupShareNot100 += 1;
     }
   }
-  let fixturesYtd = 0; for (let i = st.nGen; i < st.n; i += 1) if (st.owner[i] === 0 && isVisible(st, i, tab) && st.issue[i] >= range.ytd[0] && st.issue[i] <= range.ytd[1]) fixturesYtd += 1;
+  let fixturesYtd = 0; for (let i = st.tahseel ? st.n : st.nGen; i < st.n; i += 1) if (st.owner[i] === 0 && isVisible(st, i, tab) && st.issue[i] >= range.ytd[0] && st.issue[i] <= range.ytd[1]) fixturesYtd += 1;
   // financial view straight from the metric layer (the same numbers every screen shows)
   const sc = { from: `${y}-01-01`, to: today, amanah: 'all', source: 'all' };
   const scp = { from: `${Number(y) - 1}-01-01`, to: shiftYear(today, -1), amanah: 'all', source: 'all' };
@@ -69,11 +69,11 @@ export function sourcesReport(st, req = {}) {
     priorCountMatches: sumBy(finP, 'count') === sp.totals.count, priorGrossMatches: Math.abs(sumBy(finP, 'gross') - sp.totals.gross) < 1,
     countByLoopMatchesSnapshot: acc.ytd.reduce((t, x) => t + x.invoices, 0) + fixturesYtd - otherYtd === sn.population.issuedInPeriod
   };
-  const sources = SOURCES.map((s, k) => ({
+  const sources = SOURCES.filter(s => st.tahseel || s.key !== 'other_revenue').map((s, k) => ({
     key: s.key, platform: s.platform, profile: SOURCE_PROFILE[s.key] || null,
     ytd: { ...acc.ytd[k], financial: finY[s.key] || null }, prior: { ...acc.prior[k], financial: finP[s.key] || null }, allTime: { invoices: acc.all[k].invoices, lines: acc.all[k].lines, payments: acc.all[k].payments },
     assumptions: ASSUMPTIONS.filter((a) => a.sources.includes('all') || a.sources.includes(s.key)).map((a) => a.id)
   }));
   const visReq = st.requests.filter((q) => requestVisible(st, q, tab)); const enforcement = { whiteLandsOrders: visReq.filter((q) => q.system === 'white_lands').length, sanadRequests: visReq.filter((q) => (q.system || 'sanad') === 'sanad').length };
-  return { fixturesYtd, today, period: { from: sc.from, to: sc.to, priorFrom: scp.from, priorTo: scp.to }, sources, totals, reconcile, checks, enforcement, params: PARAMS, generatedAt: isoOf(ctx.cutoffN) };
+  return { ...(st.tahseel ? {primarySource:'TAHSEEL', version:st.meta.version} : {}), fixturesYtd, today, period: { from: sc.from, to: sc.to, priorFrom: scp.from, priorTo: scp.to }, sources, totals, reconcile, checks, enforcement, params: PARAMS, generatedAt: isoOf(ctx.cutoffN) };
 }

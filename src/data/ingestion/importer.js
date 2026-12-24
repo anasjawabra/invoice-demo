@@ -28,9 +28,9 @@ function normalizeCell(fd, cell) {
   return { value: v, raw, flags, usable: true };
 }
 export const FIELD_FLAG_LABEL = {
-  possible_date_coercion: { ar: 'قد يكون إكسل حوّل رقم البند إلى تاريخ — يُعامل نصاً ولا يُفسَّر', en: 'Excel may have turned the clause number into a date — kept as text, not interpreted' },
+  possible_date_coercion: { ar: 'قد يكون إكسل حول رقم البند إلى تاريخ — يعامل نصا ولا يفسر', en: 'Excel may have turned the clause number into a date — kept as text, not interpreted' },
   placeholder: { ar: 'قيمة نائبة (---)', en: 'Placeholder (---)' },
-  ambiguous_date: { ar: 'تاريخ ملتبس لم يُفسَّر', en: 'Ambiguous date not interpreted' },
+  ambiguous_date: { ar: 'تاريخ ملتبس لم يفسر', en: 'Ambiguous date not interpreted' },
   invalid_date: { ar: 'تاريخ غير صالح', en: 'Invalid date' },
   invalid_amount: { ar: 'مبلغ غير صالح', en: 'Invalid amount' }
 };

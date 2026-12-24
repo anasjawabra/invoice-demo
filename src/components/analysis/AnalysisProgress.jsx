@@ -10,7 +10,7 @@ const STATUS_LABEL = {
   completed: { en: 'Completed', ar: 'اكتمل' },
   completed_with_limitations: { en: 'Completed with data limitations', ar: 'اكتمل مع قيود في البيانات' },
   failed: { en: 'Failed', ar: 'فشل' },
-  cancelled: { en: 'Cancelled', ar: 'أُلغي' }
+  cancelled: { en: 'Cancelled', ar: 'ألغي' }
 };
 
 const STAGE_STATE_LABEL = {
@@ -19,8 +19,8 @@ const STAGE_STATE_LABEL = {
   completed: { en: 'Done', ar: 'تمت' },
   failed: { en: 'Failed', ar: 'فشلت' },
   skipped: { en: 'Skipped', ar: 'تم تخطيها' },
-  cancelled: { en: 'Cancelled', ar: 'أُلغيت' },
-  not_run: { en: 'Not run', ar: 'لم تُنفّذ' }
+  cancelled: { en: 'Cancelled', ar: 'ألغيت' },
+  not_run: { en: 'Not run', ar: 'لم تنفذ' }
 };
 
 export const isTerminal = (task) => ['completed', 'completed_with_limitations', 'failed', 'cancelled'].includes(task.status);
@@ -40,12 +40,12 @@ export function summarizeProgress(task) {
 }
 
 const CHIP_LABEL = {
-  queued: { en: 'Preparing analysis', ar: 'جارٍ تحضير التحليل' },
-  running: { en: 'Preparing analysis', ar: 'جارٍ تحضير التحليل' },
+  queued: { en: 'Preparing analysis', ar: 'جار تحضير التحليل' },
+  running: { en: 'Preparing analysis', ar: 'جار تحضير التحليل' },
   completed: { en: 'Completed', ar: 'اكتمل' },
   completed_with_limitations: { en: 'Completed with limitations', ar: 'اكتمل مع قيود' },
   failed: { en: 'Failed', ar: 'فشل' },
-  cancelled: { en: 'Cancelled', ar: 'أُلغي' }
+  cancelled: { en: 'Cancelled', ar: 'ألغي' }
 };
 
 // A compact progress card: the name of the analysis (never «analysis in progress» on a finished report), one status chip, only the stages that really ran or are running,
@@ -61,13 +61,13 @@ export default function AnalysisProgress({ task, variant = 'modal', stale = fals
   const issues = task.warnings || [];
   const failed = task.stages.find((s) => s.status === 'failed');
   const failMsg = failed ? ({
-    invalid_period: L('The period is invalid (start is after end). Nothing was calculated.', 'الفترة غير صالحة (البداية بعد النهاية). لم يُحسب شيء.'),
-    reconciliation_failed: L('Totals did not reconcile with their breakdowns, so results were withheld.', 'لم تتطابق الإجماليات مع تفصيلاتها، لذلك حُجبت النتائج.'),
+    invalid_period: L('The period is invalid (start is after end). Nothing was calculated.', 'الفترة غير صالحة (البداية بعد النهاية). لم يحسب شيء.'),
+    reconciliation_failed: L('Totals did not reconcile with their breakdowns, so results were withheld.', 'لم تتطابق الإجماليات مع تفصيلاتها، لذلك حجبت النتائج.'),
     invoice_not_accessible: L('The invoice is not available in your access scope.', 'الفاتورة غير متاحة ضمن نطاق صلاحيتك.'),
-    case_not_found: L('The enforcement case was not found.', 'لم يُعثر على قضية الإنفاذ.'),
-    baseline_unavailable: L('Not enough history to build the independent baseline, so the scenario cannot be calculated.', 'لا يوجد سجل كافٍ لبناء خط الأساس المستقل، لذا تعذّر احتساب السيناريو.'),
+    case_not_found: L('The enforcement case was not found.', 'لم يعثر على قضية التنفيذ.'),
+    baseline_unavailable: L('Not enough history to build the independent baseline, so the scenario cannot be calculated.', 'لا يوجد سجل كاف لبناء خط الأساس المستقل، لذا تعذر احتساب السيناريو.'),
     injected_failure: L('A processing step failed.', 'فشلت خطوة معالجة.')
-  }[failed.error] || L('A processing step failed. No results were produced.', 'فشلت خطوة معالجة. لم تُنتج نتائج.')) : null;
+  }[failed.error] || L('A processing step failed. No results were produced.', 'فشلت خطوة معالجة. لم تنتج نتائج.')) : null;
   const name = B(task.resultTitle || task.title);
   const shown = ran.length ? ran : task.stages.slice(0, 1);
 
@@ -89,13 +89,13 @@ export default function AnalysisProgress({ task, variant = 'modal', stale = fals
       {terminal && <div className="pg__count">{L(`${done} of ${ran.length} stages completed`, `اكتملت ${done} من ${ran.length} مراحل`)}</div>}
       {issues.length > 0 && (
         <details className="pg__issues">
-          <summary>{L(`${issues.length} material issue(s)`, `${issues.length} ملاحظة جوهرية`)}</summary>
+          <summary>{L(`Material issues: ${issues.length}`, `${issues.length} ملاحظة جوهرية`)}</summary>
           <ul>{issues.map((w, i) => <li key={i}>{B(w.text)}</li>)}</ul>
         </details>
       )}
       {failMsg && <div className="pg__fail" role="alert">{failMsg}</div>}
-      {task.status === 'cancelled' && <div className="pg__fail pg__fail--soft">{L('Cancelled. No results were produced.', 'أُلغي التحليل. لم تُنتج نتائج.')}</div>}
-      {stale && terminal && <div className="pg__stale">{L('Filters or data changed after this analysis ran — run it again before relying on it.', 'تغيّرت التصفية أو البيانات بعد تشغيل هذا التحليل — أعد تشغيله قبل الاعتماد عليه.')}</div>}
+      {task.status === 'cancelled' && <div className="pg__fail pg__fail--soft">{L('Cancelled. No results were produced.', 'ألغي التحليل. لم تنتج نتائج.')}</div>}
+      {stale && terminal && <div className="pg__stale">{L('Filters or data changed after this analysis ran — run it again before relying on it.', 'تغيرت التصفية أو البيانات بعد تشغيل هذا التحليل — أعد تشغيله قبل الاعتماد عليه.')}</div>}
       <div className="pg__actions">
         {!terminal && onBackground && variant === 'modal' && task.kind !== 'invoice' && <button type="button" className="btn btn-sm" onClick={onBackground}>{L('Run in background', 'تشغيل في الخلفية')}</button>}
         {!terminal && task.cancellable && onCancel && <button type="button" className="btn btn-sm" onClick={onCancel}>{L('Cancel', 'إلغاء')}</button>}

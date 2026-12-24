@@ -5,8 +5,8 @@ import { stored } from './furasLabels.js';
 const cell = (v) => (v == null ? '' : String(v));
 export const csvText = (rows) => '﻿' + rows.map((r) => r.map((v) => { const t = cell(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(',')).join('\r\n') + '\r\n';
 
-const HEAD_LIST = { en: ['Contract number', 'Opportunity name', 'Investor (masked)', 'Execution status', 'Start date', 'End date', 'Contract value (total, VAT basis not stated)', 'Annual value', 'Total value incl. VAT', 'Amanah (source)', 'Service type', 'Opportunities', 'Records'],
-  ar: ['رقم العقد', 'اسم الفرصة', 'المستثمر (مقنّع)', 'حالة التنفيذ', 'تاريخ البداية', 'تاريخ النهاية', 'قيمة العقد (الإجمالية، أساس الضريبة غير محدد)', 'القيمة السنوية', 'القيمة الإجمالية شاملة الضريبة', 'الأمانة (المصدر)', 'نوع الخدمة', 'الفرص', 'السجلات'] };
+const HEAD_LIST = { en: ['Contract number', 'Opportunity name', 'Investor (masked)', 'Contract execution status', 'Start date', 'End date', 'Contract value (total, VAT basis not stated)', 'Annual value', 'Total value incl. VAT', 'Amanah (source)', 'Service type', 'Opportunities', 'Records'],
+  ar: ['رقم العقد', 'اسم الفرصة', 'المستثمر (مقنع)', 'حالة التنفيذ', 'تاريخ البداية', 'تاريخ النهاية', 'قيمة العقد (الإجمالية، أساس الضريبة غير محدد)', 'القيمة السنوية', 'القيمة الإجمالية شاملة الضريبة', 'الأمانة (المصدر)', 'نوع الخدمة', 'الفرص', 'السجلات'] };
 const one = (x) => (x.state === 'single' ? x.value : '');
 export function contractsCsvRows(rows, ar = false) {
   const text = (kind, v) => stored(kind, v, ar).text;
@@ -18,7 +18,7 @@ export function contractsCsvRows(rows, ar = false) {
     ...(demo ? [r.investors.map((i) => i.demoName?.[ar ? 'ar' : 'en'] || '').filter(Boolean).join(' | ')] : [])])];
 }
 
-const HEAD_INST = { en: ['Opportunity', 'Batch no.', 'Batch year', 'Months', 'Type', 'Due date', 'Period end', 'Invoice date', 'Payment date', 'Payable (PAYMENTAMOUNT)', 'VAT (VATAMOUNT, not added)', 'Paid (BATCHAMOUNTPAID)', 'Outstanding (BATCHAMOUNTBALANCE)', 'Status (as stored)'],
+const HEAD_INST = { en: ['Opportunity', 'Installment number', 'Installment year', 'Months', 'Type', 'Due date', 'Period end', 'Invoice date', 'Payment date', 'Payable (PAYMENTAMOUNT)', 'VAT (VATAMOUNT, not added)', 'Paid (BATCHAMOUNTPAID)', 'Outstanding (BATCHAMOUNTBALANCE)', 'Status (as recorded)'],
   ar: ['الفرصة', 'رقم الدفعة', 'سنة الدفعة', 'الأشهر', 'النوع', 'تاريخ الاستحقاق', 'نهاية الفترة', 'تاريخ الفاتورة', 'تاريخ السداد', 'المستحق (PAYMENTAMOUNT)', 'الضريبة (VATAMOUNT، غير مضافة)', 'المسدد (BATCHAMOUNTPAID)', 'المتبقي (BATCHAMOUNTBALANCE)', 'الحالة (كما هي)'] };
 export function installmentsCsvRows(payments, ar = false) {
   return [HEAD_INST[ar ? 'ar' : 'en'], ...payments.map((p) => [p.opportunityNumber, p.batchNumber, p.batchYear, p.batchMonths, p.paymentType, p.dueDate, p.batchEndDate, p.invoiceDate, p.paymentDate, p.payable, p.vatAmount, p.paid, p.outstanding, stored('payStatus', p.status, ar).text])];

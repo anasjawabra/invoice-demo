@@ -46,7 +46,7 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
   useEffect(() => { onState?.(doc === undefined ? 'loading' : state); }, [doc, state]); // eslint-disable-line react-hooks/exhaustive-deps -- the page shows the same state in its header
   const recordedKey = (d) => SCENARIO_DOCS.find((s) => s.id === d.scenarioId)?.recordKey;
 
-  const attach = async (fn) => { setMsg(null); const r = await fn(); if (!r.ok) setMsg({ bad: true, t: L('The browser could not store the document.', 'تعذّر على المتصفح حفظ المستند.') }); else { setAttachOpen(false); setPick(''); setRun({ status: 'idle' }); setShowPreview(false); setPg(1); } await reload(); };
+  const attach = async (fn) => { setMsg(null); const r = await fn(); if (!r.ok) setMsg({ bad: true, t: L('The browser could not store the document.', 'تعذر على المتصفح حفظ المستند.') }); else { setAttachOpen(false); setPick(''); setRun({ status: 'idle' }); setShowPreview(false); setPg(1); } await reload(); };
   const onFile = (file, input) => {
     if (!file) return; if (file.size > MAX_BYTES) { setMsg({ bad: true, t: L('The file is larger than 15 MB.', 'حجم الملف أكبر من 15 ميغابايت.') }); return; }
     attach(async () => attachUpload(store, orderId, { name: file.name, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }, { by: by || null, catalog })).finally(() => { if (input) input.value = ''; });
@@ -88,7 +88,7 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
           <label>{L('PDF, Word (.docx) or image', 'PDF أو Word (.docx) أو صورة')}
             <input className="input" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.tif,.tiff" disabled={!canUpload} onChange={(e) => onFile(e.target.files?.[0], e.target)} aria-label={L('Upload a Sanad document', 'رفع مستند سند')} />
           </label>
-          <Info>{L('Any uploaded file is kept and can be previewed, but the simulation reads NOTHING from it unless it is exactly one of the synthetic documents below.', 'يُحفظ أي ملف مرفوع ويمكن معاينته، لكن المحاكاة لا تقرأ منه شيئاً ما لم يكن بالضبط أحد المستندات التجريبية أدناه.')}</Info>
+          <Info>{L('Any uploaded file is kept and can be previewed, but the simulation reads NOTHING from it unless it is exactly one of the synthetic documents below.', 'يحفظ أي ملف مرفوع ويمكن معاينته، لكن المحاكاة لا تقرأ منه شيئا ما لم يكن بالضبط أحد المستندات التجريبية أدناه.')}</Info>
         </div>
         <div className="sd-attach__box">
           <b style={{ fontSize: 13 }}>{L('Pick a synthetic scenario document', 'اختيار مستند تجريبي من السيناريوهات')}</b>
@@ -98,7 +98,7 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
               {SCENARIO_DOCS.map((s) => <option key={s.id} value={s.id}>{`${s.n} · ${B(s.title)} (${s.recordKey})`}</option>)}
             </Select>
           </label>
-          {wrongRecord && <div className="rp-warn" role="alert" style={{ fontSize: 12 }}>{L(`This synthetic document belongs to record ${chosen.recordKey}. Attached to this record it will show conflicts with the Sanad data.`, `هذا المستند التجريبي يخص السجل ${chosen.recordKey}. إرفاقه بهذا السجل سيُظهر تعارضات مع بيانات سند.`)}</div>}
+          {wrongRecord && <div className="rp-warn" role="alert" style={{ fontSize: 12 }}>{L(`This synthetic document belongs to record ${chosen.recordKey}. Attached to this record it will show conflicts with the Sanad data.`, `هذا المستند التجريبي يخص السجل ${chosen.recordKey}. إرفاقه بهذا السجل سيظهر تعارضات مع بيانات سند.`)}</div>}
           <div><button type="button" className="btn btn-sm btn-primary" disabled={!pick || !canUpload} onClick={() => attach(() => attachScenarioDoc(store, orderId, pick, { by: by || null, catalog }))}>{L('Attach the document', 'إرفاق المستند')}</button></div>
         </div>
       </div>
@@ -113,12 +113,12 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
         {doc !== undefined && <span className={`rv-tag ${chipCls}`} data-testid="sanad-doc-state">{B(st)}</span>}
       </div>
       <div className="sd-sim" role="note"><b>{B(SIM_LABEL)}</b><Info>{B(SIM_EXPLAIN)}</Info></div>
-      {doc === undefined && <div role="status" className="muted">{L('Loading…', 'جارٍ التحميل…')}</div>}
+      {doc === undefined && <div role="status" className="muted">{L('Loading…', 'جار التحميل…')}</div>}
       {(!canUpload || !canReview) && doc !== undefined && <div className="rp-limit" data-testid="doc-denied">{L(`Your role cannot do everything here (attaching, extracting and reviewing documents). ${rev.gates['enforcement.upload'].reason?.en || ''}`, `دورك لا يتيح كل الإجراءات هنا (إرفاق المستندات واستخراجها ومراجعتها). ${rev.gates['enforcement.upload'].reason?.ar || ''}`)}</div>}
 
       {doc === null && (
         <div className={`sd-missing${optional ? ' sd-missing--optional' : ''}`}>
-          <div className="sd-missing__flag" role={optional ? 'note' : 'alert'}>⚑ {B(MISSING_DOC_FLAG)}<span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{L('The record stays visible; attach a document to continue.', 'يبقى السجل ظاهراً؛ أرفق مستنداً للمتابعة.')}</span></div>
+          <div className="sd-missing__flag" role={optional ? 'note' : 'alert'}>⚑ {B(MISSING_DOC_FLAG)}<span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{L('The record stays visible; attach a document to continue.', 'يبقى السجل ظاهرا؛ أرفق مستندا للمتابعة.')}</span></div>
           {attachControls}
         </div>
       )}
@@ -126,7 +126,7 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
       {doc && (
         <div className="sd-doc">
           <div className="sd-row"><span className="sd-doc__name" dir="ltr">{doc.name}</span>
-            {known ? <span className="rv-tag rv-tag--warn">{L(DOC_MARK_EN, DOC_MARK)}</span> : <span className="rv-tag">{L('Uploaded file — not a scenario document', 'ملف مرفوع — ليس مستنداً تجريبياً من السيناريوهات')}</span>}
+            {known ? <span className="rv-tag rv-tag--warn">{L(DOC_MARK_EN, DOC_MARK)}</span> : <span className="rv-tag">{L('Uploaded file — not a scenario document', 'ملف مرفوع — ليس مستندا تجريبيا من السيناريوهات')}</span>}
             {doc.source === 'scenario' && doc.virtual && <span className="rv-tag">{L('supplied with the record', 'مرفق مع السجل')}</span>}
             {recordedKey(doc) && recordedKey(doc) !== orderId && <span className="rv-tag rv-tag--bad">{L(`belongs to ${recordedKey(doc)}`, `يخص ${recordedKey(doc)}`)}</span>}
           </div>
@@ -142,12 +142,12 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
           {attachOpen && attachControls}
           {busy && (
             <div className="sd-progress" role="status" aria-live="polite">
-              <span>{B(SIM_LABEL)} — {run.total ? L(`Extracting data — page ${run.page} of ${run.total}`, `جارٍ استخراج البيانات — الصفحة ${run.page} من ${run.total}`) : L('Extracting data — starting…', 'جارٍ استخراج البيانات — بدء المعالجة…')}</span>
+              <span>{B(SIM_LABEL)} — {run.total ? L(`Extracting data — page ${run.page} of ${run.total}`, `جار استخراج البيانات — الصفحة ${run.page} من ${run.total}`) : L('Extracting data — starting…', 'جار استخراج البيانات — بدء المعالجة…')}</span>
               <progress max={run.total || 1} value={run.page || 0} />
             </div>
           )}
           {run.status === 'unsupported' && (
-            <div className="sd-notice sd-notice--warn" role="alert"><b>{B(SIM_LABEL)}</b><div>{B(ERROR_LABEL.not_a_scenario_document)}</div><div className="muted" style={{ fontSize: 12 }}>{L('No value was extracted and nothing was stored as an extraction.', 'لم تُستخرج أي قيمة ولم يُحفظ أي استخراج.')}</div></div>
+            <div className="sd-notice sd-notice--warn" role="alert"><b>{B(SIM_LABEL)}</b><div>{B(ERROR_LABEL.not_a_scenario_document)}</div><div className="muted" style={{ fontSize: 12 }}>{L('No value was extracted and nothing was stored as an extraction.', 'لم تستخرج أي قيمة ولم يحفظ أي استخراج.')}</div></div>
           )}
           {state === 'failed' && !busy && (
             <div className="sd-notice sd-notice--bad" role="alert"><b>{L(`Extraction failed (attempt ${ex.attempts})`, `فشل الاستخراج (المحاولة ${ex.attempts})`)}</b>
@@ -156,8 +156,8 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
           )}
           {fed && (
             <div className={`sd-notice ${fed.ok ? '' : 'sd-notice--warn'}`} role="status">
-              {fed.ok ? <>{L(`${fed.refs} invoice number(s) were sent to the order's review table (step 3 below). Nothing is linked and no invoice changes until a reviewer confirms.`, `أُرسل ${fed.refs} رقم فاتورة إلى جدول مراجعة الأمر (الخطوة ٣ أدناه). لا يُربط شيء ولا تتغير أي فاتورة حتى يؤكد المراجع.`)} <a href="#review">{L('Go to the review', 'الانتقال إلى المراجعة')}</a></>
-                : L('The extraction was kept here but could not be sent to the order review (read-only role or storage error).', 'حُفظ الاستخراج هنا لكن تعذّر إرساله إلى مراجعة الأمر (دور للقراءة فقط أو خطأ تخزين).')}
+              {fed.ok ? <>{L(`Invoice numbers sent to the order’s review table (step 3 below): ${fed.refs}. A reviewer must confirm the links before any invoice changes.`, `أرسل ${fed.refs} رقم فاتورة إلى جدول مراجعة الأمر (الخطوة ٣ أدناه). لا يربط شيء ولا تتغير أي فاتورة حتى يؤكد المراجع.`)} <a href="#review">{L('Go to the review', 'الانتقال إلى المراجعة')}</a></>
+                : L('The extraction was kept here but could not be sent to the order review (read-only role or storage error).', 'حفظ الاستخراج هنا لكن تعذر إرساله إلى مراجعة الأمر (دور للقراءة فقط أو خطأ تخزين).')}
             </div>
           )}
           {showPreview && state !== 'extracted' && state !== 'under_review' && state !== 'reviewed' && <SanadDocumentPreview doc={doc} page={pg} onPage={setPg} />}
@@ -166,14 +166,14 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
               <span className="rv-tag rv-tag--ok">{L(`Extraction completed (attempt ${ex.attempts})`, `اكتمل الاستخراج (المحاولة ${ex.attempts})`)}</span>
               <span className="muted">{provider ? B(provider.label) : ex.providerId}</span>
               {ex.simulated && !inOrder && canReview && <button type="button" className="btn btn-sm" onClick={sendToReview}>{L('Send the invoice numbers to the order review', 'إرسال أرقام الفواتير إلى مراجعة الأمر')}</button>}
-              <span className="muted">{L(`${counts.pending} awaiting a decision · ${counts.decided} decided · ${counts.conflicts} conflict(s) · ${counts.missing} not found`, `${counts.pending} بانتظار قرار · ${counts.decided} تم البتّ فيها · ${counts.conflicts} تعارض · ${counts.missing} غير موجود`)}</span>
+              <span className="muted">{L(`${counts.pending} awaiting a decision · ${counts.decided} decided · Conflicts: ${counts.conflicts} · ${counts.missing} not found`, `${counts.pending} بانتظار قرار · ${counts.decided} تم البت فيها · ${counts.conflicts} تعارض · ${counts.missing} غير موجود`)}</span>
             </div>
           )}
         </div>
       )}
       {msg && <div role="status" className={msg.bad ? 'rp-bad' : 'rp-ok'}>{msg.t}</div>}
       {doc && ex?.status === 'completed' && <SanadDocumentReview order={order} doc={doc} extraction={ex} reviews={reviews} canReview={canReview} onReview={onReview} />}
-      {doc && ex?.status === 'completed' && <div className="muted" style={{ fontSize: 12 }}>{L('A decision here records what a reviewer decided about the document value. It does not change the source Sanad record.', 'القرار هنا يسجّل ما قرره المراجع بشأن قيمة المستند، ولا يغيّر سجل سند المصدر.')}</div>}
+      {doc && ex?.status === 'completed' && <div className="muted" style={{ fontSize: 12 }}>{L('A decision here records what a reviewer decided about the document value. It does not change the source Sanad record.', 'القرار هنا يسجل ما قرره المراجع بشأن قيمة المستند، ولا يغير سجل سند المصدر.')}</div>}
     </div>
   );
 }

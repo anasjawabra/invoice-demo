@@ -80,8 +80,8 @@ for (const cov of [null, 0.7]) {
       if (!keys) assert.ok(near(v, cov == null ? 21585.3e6 : 22893.5e6, 0.5e6), 'national: 66 % → 21.59 bn, 70 % → 22.89 bn');
       else { assert.ok(v < S.view.content.target.amount, 'the viewer’s total is part of the plan’s'); assert.equal(S.basis.scopeKind, 'available'); assert.equal(S.tg.scopeKind, 'available'); assert.equal(S.tg.scopeLabel.ar, 'إجمالي الجهات المتاحة لك'); }
       const t = S.tg.collectionAmountAnnual;
-      assert.equal(t.value, v, 'report targets (Smart Reports, assistant, fixed reports, analysis tasks)'); assert.equal(t.status, cov == null ? 'demo' : 'plan', 'seed = illustrative; a user plan is never «approved»'); assert.equal(t.versionId, S.basis.versionId); assert.equal(S.tg.reference.name, S.view.name);
-      assert.equal(S.ach.annualTarget, v, 'target achievement (analysis task / Smart Reports / assistant)'); assert.equal(S.ach.status, cov == null ? 'demo' : 'plan');
+      assert.equal(t.value, v, 'report targets (Smart reports, assistant, fixed reports, analysis tasks)'); assert.equal(t.status, cov == null ? 'demo' : 'plan', 'seed = illustrative; a user plan is never «approved»'); assert.equal(t.versionId, S.basis.versionId); assert.equal(S.tg.reference.name, S.view.name);
+      assert.equal(S.ach.annualTarget, v, 'target achievement (analysis task / Smart reports / assistant)'); assert.equal(S.ach.status, cov == null ? 'demo' : 'plan');
       assert.equal(S.tp.annualTarget, v, 'target vs forecast'); assert.equal(S.tp.targetStatus, cov == null ? 'demo' : 'plan'); assert.equal(S.tp.targetVersion, S.basis.versionId);
       assert.ok(/^completed/.test(S.task.status), `the analysis task ran (${S.task.status} ${S.task.error?.message || ''})`);
       const tr = strings(S.task.result).join(' '); assert.ok(tr.includes(fmtMoney(v, { lang: 'en' })) || tr.includes(fmtMoney(v, { lang: 'ar' })) || tr.includes(fmtBn(v, { lang: 'en' })) || tr.includes(fmtBn(v, { lang: 'ar' })), 'the analysis task’s own result names the same target');
@@ -112,9 +112,9 @@ for (const cov of [null, 0.7]) {
           assert.ok(txt.includes(pct), `${name} (${lang}): forecast achievement ${pct}`);
           assert.ok(txt.includes(M(S.basis.actualToDate)), `${name} (${lang}): actual to date`);
           const sourceName = lang === 'en' && S.view.planId === SEED_ID ? `${YEAR} Collection Plan — illustrative (demo data)` : S.view.name;
-          assert.ok(txt.includes(sourceName), `${name} (${lang}): the SOURCE PLAN is named in the interface language`); assert.ok(!/معتمد|approved/i.test(txt.replace(/not an approved model|غير معتمد|نموذجًا معتمدًا|نموذجاً معتمداً/g, '')), `${name} (${lang}): a plan target is never called approved`);
+          assert.ok(txt.includes(sourceName), `${name} (${lang}): the SOURCE PLAN is named in the interface language`); assert.ok(!/معتمد|approved/i.test(txt.replace(/not an approved model|غير معتمد|نموذجا معتمدا|نموذجا معتمدا/g, '')), `${name} (${lang}): a plan target is never called approved`);
           assert.ok(lang === 'en' ? /even/i.test(txt) && /assumption/i.test(txt) : /افتراض/.test(txt), `${name} (${lang}): the even split is labelled an assumption`);
-          assert.ok(lang === 'en' ? /Not aligned with the forecasting teams/.test(txt) : /غير مُواءَم مع منهجية فرق التوقع/.test(txt), `${name} (${lang}): the non-alignment note`);
+          assert.ok(lang === 'en' ? /Not aligned with the forecasting teams/.test(txt) : /غير مواءم مع منهجية فرق التوقع/.test(txt), `${name} (${lang}): the non-alignment note`);
           assert.ok(txt.includes('runrate3_v2'), `${name} (${lang}): the method id`);
           if (keys) assert.ok(txt.includes(lang === 'en' ? 'Total of the entities available to you' : 'إجمالي الجهات المتاحة لك'), `${name} (${lang}): the restricted label`);
           else assert.ok(!txt.includes('إجمالي الجهات المتاحة لك') && !txt.includes('available to you'), `${name} (${lang}): no restricted label for the national scope`);
@@ -158,7 +158,7 @@ await ok('the bullet chart alternative reads the day-prorated planned-to-date (n
 await ok('a national target against a narrower organisation keeps its caveat; the analysis task labels follow the baseline (no «trend»), and every surface reads the viewer’s targets', async () => {
   const sc = scopeFor(RESTRICTED); const fy = await dataFor().series({ ...sc, from: `${YEAR}-01-01`, to: T }, { asOf: T });
   assert.equal(targetAchievementFrom(fy, sc, cfg, DEFAULT_TARGETS).scopeCaveat, true, 'the Ministry target is not compared with a narrower organisation');
-  const src = fs.readFileSync('src/analysis/analysisTasks.js', 'utf8'); assert.ok(!/Fit trend|مُلاءمة الاتجاه|the approved target without|المستهدف المعتمد دون/.test(src), 'the stale stage labels are gone');
+  const src = fs.readFileSync('src/analysis/analysisTasks.js', 'utf8'); assert.ok(!/Fit trend|ملاءمة الاتجاه|the approved target without|المستهدف المعتمد دون/.test(src), 'the stale stage labels are gone');
   const ctx = fs.readFileSync('src/context/RevenueContext.jsx', 'utf8'); assert.ok(/viewerTargets\(viewerKeys/.test(ctx) && /allowedEntityKeys\(access\.geoScope\)/.test(ctx) && !/targets = DEFAULT_TARGETS/.test(ctx), 'the context hands every report the viewer’s targets (the entities of the ACCOUNT\'s own scope)');
   const fx = fs.readFileSync('src/components/insights/FixedReports.jsx', 'utf8'); assert.ok(/forecastReceipts\(data, scopeBase, cfg, \{ targets \}\)/.test(fx), 'fixed reports forecast with the viewer’s targets');
 });
@@ -175,9 +175,9 @@ await ok('dictionary: every planning metric has all definition fields in AR and 
   }
   const all = JSON.stringify([PLANNING_METRICS, FORMULA_GROUPS, DIRECTORY]);
   assert.ok(!/billing_insufficient|maxTotal|normalCdf|clamped to \[0\.01|1 − Φ|"name":\{"ar":"الاحتمال"/.test(all), 'the old probability and «billing is insufficient» definitions are removed');
-  const g = FORMULA_GROUPS.find((x) => x.rows.some((r) => r.name.ar === 'احتمالية تحقيق المستهدف: غير مقدَّرة')); assert.ok(g, 'the group holds the «probability: not estimated» row');
+  const g = FORMULA_GROUPS.find((x) => x.rows.some((r) => r.name.ar === 'احتمالية تحقيق المستهدف: غير مقدرة')); assert.ok(g, 'the group holds the «probability: not estimated» row');
   const p = PLANNING_METRICS.find((m) => m.key === 'probabilityStatus'); assert.ok(/36/.test(p.definition.en) && /load date/i.test(p.definition.en) && /تحميل/.test(p.definition.ar), 'what data would be needed is stated');
-  assert.ok(/runrate3_v2/.test(PLANNING_METRICS.find((m) => m.key === 'forecastBaseline').f) && /غير مُواءَم/.test(PLANNING_METRICS.find((m) => m.key === 'forecastBaseline').definition.ar));
+  assert.ok(/runrate3_v2/.test(PLANNING_METRICS.find((m) => m.key === 'forecastBaseline').f) && /غير مواءم/.test(PLANNING_METRICS.find((m) => m.key === 'forecastBaseline').definition.ar));
   assert.ok(!/0\.005/.test(PLANNING_METRICS.find((m) => m.key === 'planDeviation').f), 'no tolerance band in the deviation formula (spec §0.4)');
   for (const r of g.rows) assert.ok(r.f && r.where && r.name?.ar && r.meaning?.ar && r.unit && r.owner, 'formula rows keep the existing structure');
   // PD1: the dictionary has a TEXT search box and category links (the planning category); still no financial filter panel (scope / period / amount / source selectors, no live data)

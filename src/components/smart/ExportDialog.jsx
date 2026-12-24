@@ -34,13 +34,13 @@ export function ChartsDisclosure({ model, format, L, ar }) {
   const T = (a, e) => (ar ? a : e);
   const same = format === 'pdf' || format === 'docx';
   const tableOnly = format === 'xlsx' || format === 'csv';
-  const modeText = (e) => (e.pptx === 'native' ? T('رسم أصلي قابل للتحرير', 'native, editable chart') : e.pptx === 'table' ? T('جدول أصلي مظلّل', 'native shaded table') : T('صورة — البيانات في الجدول', 'picture — the data is in the table'));
+  const modeText = (e) => (e.pptx === 'native' ? T('رسم أصلي قابل للتحرير', 'native, editable chart') : e.pptx === 'table' ? T('جدول أصلي مظلل', 'native shaded table') : T('صورة — البيانات في الجدول', 'picture — the data is in the table'));
   const head = same ? (format === 'pdf' ? T('الرسم نفسه كما على الشاشة (متجه) مع جدول بياناته', 'The same drawing as on screen (vector), with its data table') : T('الرسم نفسه كما على الشاشة (صورة) مع جدول بياناته', 'The same drawing as on screen (picture), with its data table'))
     : tableOnly ? T('الأرقام في جداول (لا رسوم)', 'The figures are in tables (no charts)')
       : T(`${sum.native} أصلي قابل للتحرير · ${sum.picture} صورة · ${sum.table} جدول`, `${sum.native} native editable · ${sum.picture} picture · ${sum.table} table`);
   return (
     <div className="sr-exp__f" data-testid="export-charts">
-      {format === 'pptx' && sum.fallbacks.length > 0 && <p className="sr-exp__warnline" role="status"><GlyphIcon glyph="⚠" /> {T(`${sum.fallbacks.length} من ${sum.total} رسوم ستظهر في PowerPoint كصورة أو جدول (غير قابلة للتحرير كرسم) — البيانات في الجدول.`, `${sum.fallbacks.length} of ${sum.total} charts will appear in PowerPoint as a picture or table (not editable as a chart) — the data is in the table.`)}</p>}
+      {format === 'pptx' && sum.fallbacks.length > 0 && <p className="sr-exp__warnline" role="status"><GlyphIcon glyph="⚠" /> {T(`${sum.fallbacks.length} من ${sum.total} رسوم ستظهر في PowerPoint كصور أو جداول، ولن تكون قابلة للتحرير كرسوم بيانية. تتوفر البيانات في الجدول.`, `${sum.fallbacks.length} of ${sum.total} charts will appear in PowerPoint as a picture or table (not editable as a chart) — the data is in the table.`)}</p>}
       <details className="sr-exp__charts">
         <summary>{T('كيف ستظهر الرسوم في الملف', 'How charts appear in the file')} <small className="muted">— {head}</small></summary>
         {!tableOnly && <ul>{plan.map((e, i) => (
@@ -70,7 +70,7 @@ export default function ExportDialog({ open, onClose, versions, activeId, L: La,
       <div className="ds-dialog__body">
         <h2 id="sr-exp-title" className="ds-dialog__title">{L('Export report', 'تصدير التقرير')}</h2>
         {versions.length > 1 && <label className="sr-exp__f">{L('Report version', 'نسخة التقرير')}<Select className="input" value={ver?.id} onChange={(e) => pickVersion(e.target.value)}>{versions.map((v, i) => <option key={v.id} value={v.id}>{i === 0 ? L('Latest — ', 'الأحدث — ') : ''}{titleOf(v)}</option>)}</Select></label>}
-        {ver?.meta && <div className="sr-exp__ver muted" dir="auto">{ver.meta.version ? <b>{L(`Version ${ver.meta.version}`, `الإصدار ${ver.meta.version}`)}</b> : null}{ver.meta.version ? ' · ' : ''}{L('generated ', 'أُنشئ ')}<bdi dir="ltr">{fmtRiyadh(ver.meta.generatedAt)}</bdi> {L('(Riyadh time)', '(توقيت الرياض)')} · {L('data to ', 'بيانات حتى ')}<bdi dir="ltr">{ver.meta.cutoff}</bdi><br />{L('The file holds exactly this version.', 'سيحتوي الملف هذا الإصدار بعينه.')}</div>}
+        {ver?.meta && <div className="sr-exp__ver muted" dir="auto">{ver.meta.version ? <b>{L(`Version ${ver.meta.version}`, `الإصدار ${ver.meta.version}`)}</b> : null}{ver.meta.version ? ' · ' : ''}{L('generated ', 'أنشئ ')}<bdi dir="ltr">{fmtRiyadh(ver.meta.generatedAt)}</bdi> {L('(Riyadh time)', '(توقيت الرياض)')} · {L('data to ', 'بيانات حتى ')}<bdi dir="ltr">{ver.meta.cutoff}</bdi><br />{L('The file holds exactly this version.', 'سيحتوي الملف على هذا الإصدار تحديدا.')}</div>}
         {ver?.scopeNote && <div className="sr-exp__ver muted" dir="auto" data-testid="export-scope">{ver.scopeNote}</div>}
         {ver?.exportable === false && <div className="sr-warn" role="alert">{ver.blocked}</div>}
         <fieldset className="sr-exp__f"><legend>{L('Format', 'الصيغة')}</legend>
@@ -79,13 +79,13 @@ export default function ExportDialog({ open, onClose, versions, activeId, L: La,
         </fieldset>
         <fieldset className="sr-exp__f"><legend>{L('Language', 'اللغة')}</legend>
           <div className="sr-exp__row">{[['ar', 'العربية'], ['en', 'English']].map(([k, n]) => <label key={k} className="sr-exp__opt"><input type="radio" name="sr-exp-lang" checked={lang === k} disabled={!langsOf(ver).includes(k)} onChange={() => setLang(k)} /> {n}</label>)}</div>
-          {!canSwitch && <small className="muted" role="note">{ver?.langReason || L('This report can only be exported in the language it was prepared in.', 'يُصدَّر هذا التقرير باللغة التي أُعدّ بها فقط.')}{ownLang(ver) ? L(` Available language: ${ownLang(ver) === 'ar' ? 'Arabic' : 'English'}.`, ` اللغة المتاحة: ${ownLang(ver) === 'ar' ? 'العربية' : 'الإنجليزية'}.`) : ''}</small>}
+          {!canSwitch && <small className="muted" role="note">{ver?.langReason || L('This report can only be exported in the language it was prepared in.', 'يصدر هذا التقرير باللغة التي أعد بها فقط.')}{ownLang(ver) ? L(` Available language: ${ownLang(ver) === 'ar' ? 'Arabic' : 'English'}.`, ` اللغة المتاحة: ${ownLang(ver) === 'ar' ? 'العربية' : 'الإنجليزية'}.`) : ''}</small>}
         </fieldset>
         {ver && <ChartsDisclosure model={modelIn(ver, lang)} format={format} L={L} ar={ar} />}
         <div role="status" aria-live="polite" className="sr-exp__state">
-          {state.s === 'busy' && L('Preparing the file…', 'جارٍ تجهيز الملف…')}
+          {state.s === 'busy' && L('Preparing the file…', 'جار تجهيز الملف…')}
           {state.s === 'done' && <span>{L('Downloaded: ', 'تم التنزيل: ')}<bdi dir="ltr">{state.file}</bdi></span>}
-          {state.s === 'error' && <span className="sr-warn">{L('The file could not be created.', 'تعذّر إنشاء الملف.')}</span>}
+          {state.s === 'error' && <span className="sr-warn">{L('The file could not be created.', 'تعذر إنشاء الملف.')}</span>}
         </div>
         <div className="ds-dialog__actions" style={{ gap: 8 }}>
           <button type="button" className="btn" onClick={onClose}>{L('Close', 'إغلاق')}</button>

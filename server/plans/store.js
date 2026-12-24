@@ -184,7 +184,7 @@ export function migrateDb(db, now = nowIso()) {
     if (!db.userDefaults || typeof db.userDefaults !== 'object' || Array.isArray(db.userDefaults)) db.userDefaults = {};
     db.schemaVersion = 2; // an empty / already-new store is only stamped
     if (total.plans) {
-      addAudit(db, { actor: SYSTEM_ACTOR, action: 'migrate', at: now, summary: { ar: `ترحيل مخزن الخطط إلى النموذج المبسّط (${total.plans} خطة): لا تُحذف أي قيمة`, en: `The plans store was migrated to the simplified model (${total.plans} plans); no value was dropped` }, details: { fromSchema: from, toSchema: 2, ...total } });
+      addAudit(db, { actor: SYSTEM_ACTOR, action: 'migrate', at: now, summary: { ar: `ترحيل مخزن الخطط إلى النموذج المبسط (${total.plans} خطة): لا تحذف أي قيمة`, en: `The plans store was migrated to the simplified model (${total.plans} plans); no value was dropped` }, details: { fromSchema: from, toSchema: 2, ...total } });
       result = total;
     }
   }
@@ -192,7 +192,7 @@ export function migrateDb(db, now = nowIso()) {
     const had = db.settings && typeof db.settings === 'object' && !Array.isArray(db.settings) ? db.settings : {};
     db.settings = { systemDefaultPlanId: typeof had.systemDefaultPlanId === 'string' ? had.systemDefaultPlanId : null, systemDefaultConfigured: had.systemDefaultConfigured === true };
     if (db.plans.length && from >= 2) {
-      addAudit(db, { actor: SYSTEM_ACTOR, action: 'migrate', at: now, summary: { ar: `ترحيل مخزن الخطط إلى المخطط 3: إضافة إعدادات النظام (الخطة الافتراضية العامة)؛ لم تُحذف أي خطة ولا أي خطة افتراضية شخصية ولا أي خطة مرجعية`, en: 'The plans store was migrated to schema 3: shared settings added (the global default plan); no plan, personal default or reference was dropped' }, details: { fromSchema: from, toSchema: SCHEMA_VERSION, plans: db.plans.length, personalDefaults: Object.keys(db.userDefaults || {}).length, references: Object.keys(db.references || {}).length } });
+      addAudit(db, { actor: SYSTEM_ACTOR, action: 'migrate', at: now, summary: { ar: `ترحيل مخزن الخطط إلى المخطط 3: إضافة إعدادات النظام (الخطة الافتراضية العامة)؛ لم تحذف أي خطة ولا أي خطة افتراضية شخصية ولا أي خطة مرجعية`, en: 'The plans store was migrated to schema 3: shared settings added (the global default plan); no plan, personal default or reference was dropped' }, details: { fromSchema: from, toSchema: SCHEMA_VERSION, plans: db.plans.length, personalDefaults: Object.keys(db.userDefaults || {}).length, references: Object.keys(db.references || {}).length } });
       result = result || { plans: 0 };
     }
   }

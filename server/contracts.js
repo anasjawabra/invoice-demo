@@ -9,7 +9,7 @@
 // «Proposed rule — requires confirmation» (`proposedRules`): 'unlinked' (due, no invoice linked), «term ended» and overdue-with-no-grace-period are rules of this demo applied to the generated
 // schedule and ledger. 'unlinked' needs a complete schedule, a reliable contract identity, validated invoice linkage and an agreed due-date / grace rule, none of which a capped Furas
 // extract provides — so none of them is a finding about real contracts.
-import { ENTITIES, ITEMS, CR_STATUS, CHANNELS, isoOf } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, ITEMS, CR_STATUS, CHANNELS, isoOf } from '../src/data/catalog.js';
 import { municipalityFields, demoMunicipalityCode } from '../src/data/municipalityModel.js';
 import { ratio } from '../src/data/revenueMetrics.js';
 import { openOverdueDays, paymentLateness } from '../src/data/lateness.js';
@@ -101,8 +101,8 @@ function cardOf(st, ctx, ct) {
     execution: {
       amount: reqs.reduce((s, q) => s + q.amount, 0), linkedDebt, unidentifiedAmount: reqs.filter((q) => !q.identified).reduce((s, q) => s + q.amount, 0), invoicesIdentified: reqs.some((q) => q.identified), addedToNetUncollected: false,
       note: reqs.length && !reqs.some((q) => q.identified)
-        ? { ar: 'طلب التنفيذ مرتبط بالعقد دون فواتير محددة — يُعرض على مستوى العقد ولا يُضاف إلى صافي غير المحصل مرة ثانية.', en: 'Execution request is linked to the contract with no invoices identified — shown at contract level and not added to net uncollected again.' }
-        : reqs.length ? { ar: 'الفواتير المحددة في طلب التنفيذ تُعرض بحالتها الفعلية (قد تكون مستبعدة بقاعدة سند)؛ والطلب نفسه لا يغيّر أي مبلغ ولا يعني تحصيلاً.', en: 'Invoices named in the execution request show their own status (they may be excluded under the Sanad rule); the request itself changes no amount and does not mean collection.' } : null
+        ? { ar: 'طلب التنفيذ مرتبط بالعقد دون فواتير محددة — يعرض على مستوى العقد ولا يضاف إلى صافي غير المحصل مرة ثانية.', en: 'Execution request is linked to the contract with no invoices identified — shown at contract level and not added to net uncollected again.' }
+        : reqs.length ? { ar: 'الفواتير المحددة في طلب التنفيذ تعرض بحالتها الفعلية (قد تكون مستبعدة بقاعدة سند)؛ والطلب نفسه لا يغير أي مبلغ ولا يعني تحصيلا.', en: 'Invoices named in the execution request show their own status (they may be excluded under the Sanad rule); the request itself changes no amount and does not mean collection.' } : null
     },
     crChain: reqs.map((q) => ({ sanadRequest: q.enforceNum, document: `${q.documents[0].type} — ${q.documents[0].item}`, crNo: q.crNo || ct.crNo, method: q.documents[0].method, confidence: q.documents[0].confidence, crViewStatusRaw: CR_STATUS[ct.crSt] || null }))
   };

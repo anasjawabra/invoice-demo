@@ -214,7 +214,7 @@ const snapshotOf = (db, plan, content, actor, now, revision, label = null) => ({
  */
 export function createPlan(actor, input, store = planStore()) {
   const b = isObj(input) ? input : {};
-  if (b.copyOf != null && typeof b.copyOf !== 'string') throw invalid([verr('copy_of_invalid', 'copyOf', 'معرّف الخطة المنسوخة غير صالح', 'The copied plan id is not valid')]);
+  if (b.copyOf != null && typeof b.copyOf !== 'string') throw invalid([verr('copy_of_invalid', 'copyOf', 'معرف الخطة المنسوخة غير صالح', 'The copied plan id is not valid')]);
   return store.mutate((db) => {
     const src = b.copyOf != null ? load(actor, db, b.copyOf) : null;
     let raw = isObj(b.content) ? b.content : null;
@@ -268,7 +268,7 @@ export function updatePlan(actor, id, input, store = planStore()) {
 /** PUT /plans/default {planId|null} — the CALLER's own default plan (it must be one they can see; null clears it). Never affects other users or the organisation reference. */
 export function setPersonalDefault(actor, input, store = planStore()) {
   const b = isObj(input) ? input : {};
-  if (!('planId' in b) || (b.planId !== null && typeof b.planId !== 'string')) throw invalid([verr('plan_required', 'planId', 'معرّف الخطة مطلوب (أو null للمسح)', 'A plan id is required (or null to clear)')]);
+  if (!('planId' in b) || (b.planId !== null && typeof b.planId !== 'string')) throw invalid([verr('plan_required', 'planId', 'معرف الخطة مطلوب (أو null للمسح)', 'A plan id is required (or null to clear)')]);
   return store.mutate((db) => {
     const map = { ...(db.userDefaults || {}) };
     if (b.planId === null) delete map[actor.userId];
@@ -284,7 +284,7 @@ export function setPersonalDefault(actor, input, store = planStore()) {
  */
 export function setSystemDefault(actor, input, store = planStore()) {
   const b = isObj(input) ? input : {};
-  if (typeof b.planId !== 'string' || !b.planId) throw invalid([verr('plan_required', 'planId', 'معرّف الخطة مطلوب', 'A plan id is required')]);
+  if (typeof b.planId !== 'string' || !b.planId) throw invalid([verr('plan_required', 'planId', 'معرف الخطة مطلوب', 'A plan id is required')]);
   if (!canSetReference(actor.geoScope, { readOnly: actor.readOnly })) throw refusal(actor.readOnly ? 'read_only_role' : 'scope');
   return store.mutate((db) => {
     const plan = load(actor, db, b.planId); const now = nowIso();
@@ -303,7 +303,7 @@ export const getSystemDefault = (actor, store = planStore()) => ({ defaults: def
 export function setReference(actor, input, store = planStore()) {
   const b = isObj(input) ? input : {}; const year = b.year;
   if (!Number.isInteger(year) || year < 1990 || year > 2200) throw invalid([verr('year_invalid', 'year', 'السنة غير صالحة', 'The year is not valid')]);
-  if (b.planId !== null && typeof b.planId !== 'string') throw invalid([verr('plan_required', 'planId', 'معرّف الخطة مطلوب (أو null للمسح)', 'A plan id is required (or null to clear)')]);
+  if (b.planId !== null && typeof b.planId !== 'string') throw invalid([verr('plan_required', 'planId', 'معرف الخطة مطلوب (أو null للمسح)', 'A plan id is required (or null to clear)')]);
   if (!canSetReference(actor.geoScope, { readOnly: actor.readOnly })) throw refusal(actor.readOnly ? 'read_only_role' : 'scope');
   return store.mutate((db) => {
     const now = nowIso(); const key = String(year); const prev = db.references[key] || null;
@@ -329,7 +329,7 @@ export function importLegacy(actor, input, store = planStore()) {
   if (!Number.isInteger(year) || year < 1990 || year > 2200) throw invalid([verr('year_invalid', 'year', 'السنة غير صالحة', 'The year is not valid')]);
   if (!isObj(b.store)) throw invalid([verr('store_required', 'store', 'سجل الجهاز القديم مطلوب', 'The legacy device record is required')]);
   let size = 0; try { size = JSON.stringify(b.store).length; } catch { size = Infinity; }
-  if (size > MAX_LEGACY_BYTES) throw invalid([verr('store_too_large', 'store', 'سجل الجهاز كبير جدًا', 'The device record is too large')]);
+  if (size > MAX_LEGACY_BYTES) throw invalid([verr('store_too_large', 'store', 'سجل الجهاز كبير جدا', 'The device record is too large')]);
   if (actor.readOnly) throw refusal('read_only_role');
   const sr = scopeRefusal(actor, { kind: 'ministry' }); if (sr) throw refusal(sr); // the imported plan is Ministry-scope
   return store.mutate((db) => {

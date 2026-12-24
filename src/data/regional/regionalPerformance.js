@@ -16,7 +16,7 @@ import { HQ_LABEL } from '../appropriations';
 // Records / entities WITHOUT a verified region (the Housing Sector and any entity not in the verified region→Amanah mapping) form the separate `unattributed` row — included in `total`, NEVER put in an invented region.
 // Reconciliation: Σ regions + unattributed = total = the KPI strip's collected / net (asserted by tests). Only AUTHORISED entities exist anywhere in the dataset (cells, names, raw rows).
 import { KSA_PROVINCES } from '../ksaProvinces';
-import { ENTITIES } from '../catalog';
+import { LEDGER_ENTITIES as ENTITIES } from '../catalog';
 import { REVENUE_SOURCES } from '../revenueLedger';
 import { allowedEntityKeys } from '../reportAccess';
 import { loadComparison } from '../comparison';
@@ -30,7 +30,7 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const sum = (a, f = (x) => x) => a.reduce((t, x) => t + (f(x) || 0), 0);
 const div = (a, b) => (b > EPS ? a / b : null);
 export const UNATTRIBUTED_LABEL = bi('بدون إسناد جغرافي', 'No geographic attribution');
-export const UNATTRIBUTED_NOTE = bi('جهات أو سجلات بلا منطقة موثّقة؛ محسوبة في الإجمالي ولا تُسنَد إلى منطقة.', 'Entities or records without a verified region; counted in the total and never assigned to a region.');
+export const UNATTRIBUTED_NOTE = bi('جهات أو سجلات بلا منطقة موثقة؛ محسوبة في الإجمالي ولا تسند إلى منطقة.', 'Entities or records without a verified region; counted in the total and never assigned to a region.');
 export const REGION_OF = Object.freeze(Object.fromEntries(KSA_PROVINCES.flatMap((p) => p.amanahKeys.map((k) => [k, p.iso]))));
 export const LEVEL_LABELS = Object.freeze({ region: bi('المنطقة', 'Region'), entity: bi('الأمانة', 'Amanah'), municipality: bi('البلدية', 'Municipality'), unattributed: UNATTRIBUTED_LABEL, total: bi('الإجمالي', 'Total') });
 
@@ -207,11 +207,11 @@ const COLUMNS = {
   changeRate: ['changeRate', 'collectionRate', 'prevRate', 'status']
 };
 const COLUMN_DEFS = {
-  collected: { label: bi('المحصّل (فواتير الفترة)', 'Collected (period invoices)'), kind: 'money', metric: 'collected' }, collectionRate: { label: bi('نسبة التحصيل من صافي المفوتر', 'Collection rate against net invoiced'), kind: 'pct', metric: 'collectionRate' },
-  net: { label: bi('صافي المفوتر', 'Net invoiced'), kind: 'money' }, prevCollected: { label: bi('المحصّل في فترة المقارنة', 'Collected, comparison period'), kind: 'money' },
+  collected: { label: bi('المحصل (فواتير الفترة)', 'Collected (period invoices)'), kind: 'money', metric: 'collected' }, collectionRate: { label: bi('نسبة التحصيل من صافي المفوتر', 'Collection rate against net billed'), kind: 'pct', metric: 'collectionRate' },
+  net: { label: bi('صافي المفوتر', 'Net billed'), kind: 'money' }, prevCollected: { label: bi('المحصل في فترة المقارنة', 'Collected, comparison period'), kind: 'money' },
   prevRate: { label: bi('نسبة التحصيل في فترة المقارنة', 'Collection rate, comparison period'), kind: 'pct' },
   status: { label: bi('نطاق أداء التحصيل', 'Collection-performance band'), kind: 'status' },
-  changeCollected: { label: bi('التغير في المحصّل (%)', 'Change in collected (%)'), kind: 'pct', metric: 'changeCollected' }, changeRate: { label: bi('التغير في نسبة التحصيل (نقطة مئوية)', 'Change in collection rate (pp)'), kind: 'pp', metric: 'changeRate' }
+  changeCollected: { label: bi('التغير في المحصل (%)', 'Change in collected (%)'), kind: 'pct', metric: 'changeCollected' }, changeRate: { label: bi('التغير في نسبة التحصيل (نقطة مئوية)', 'Change in collection rate (pp)'), kind: 'pp', metric: 'changeRate' }
 };
 export const columnsFor = (metricId) => (COLUMNS[metricId] || COLUMNS.collected).map((id, i) => {
   const def = COLUMN_DEFS[id];

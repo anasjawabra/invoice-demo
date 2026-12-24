@@ -12,10 +12,10 @@ export default function ReviewPriorities({ review, loading = false }) {
   if (!review || !review.allowed) return null;
   return (
     <section className="card st-card ins-review" aria-labelledby="ins-rev-h">
-      <div className="ins-sum__head"><h2 className="ins-h" id="ins-rev-h" style={{ margin: 0 }}>{L('أبرز ما يحتاج مراجعة', 'Top findings to review')}</h2>
+      <div className="ins-sum__head"><h2 className="ins-h" id="ins-rev-h" style={{ margin: 0 }}>{L('أبرز ما يحتاج إلى مراجعة', 'Top findings to review')}</h2>
         {review.link.show ? <Link className="action-link" to={review.link.to}>{pick(review.link.label, lang)} {ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</Link> : null}</div>
-      {loading ? <div className="muted" role="status">{L('جارٍ تجهيز البنود…', 'Preparing the items…')}</div> : review.cases.length === 0
-        ? <div className="muted" role="status">{L('لا بنود تدعمها البيانات في هذا النطاق.', 'The data supports no findings in this scope.')}</div>
+      {loading ? <div className="muted" role="status">{L('جار تجهيز البنود…', 'Preparing the items…')}</div> : review.cases.length === 0
+        ? <div className="muted" role="status">{L('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق.', 'The data supports no findings in this scope.')}</div>
         : (
           <ul className="ins-rev__list">{review.cases.map((c) => (
             <li key={c.key}>

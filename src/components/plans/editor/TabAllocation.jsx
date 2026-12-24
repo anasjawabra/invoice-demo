@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
+import TabMonthly, { monthLabel } from './TabMonthly';
+import { distributionSummary } from '../../../data/plans/planRules';
 import { AmountInput, Chip, Icon, Notice } from './editorBits';
 import { allocationTableModel, barStatus, entityName, milText, referenceDifference, riyalText, shareText } from './editorLogic';
 
@@ -41,11 +43,11 @@ const ORIGIN = (tx, o) => (o ? tx(`origin.${o}`) : '—');
  * «التخصيص» — ONE table that follows the page's view scope: Ministry / all → the plan's Amanahs / entities; a specific Amanah with municipalities → ONLY that Amanah's authorised municipalities («تخصيص المستهدف حسب البلدية»),
  * the Amanah's amount read-only and the reconciliation Σ municipal + «غير موزع على البلديات» = the Amanah's target; an Amanah without municipalities keeps its own row. Switching the view scope never edits the plan.
  */
-export default function TabAllocation({ ctx }) {
+export default function TabAllocation({ ctx, month }) {
+  const [expanded, setExpanded] = useState(null);
   const { tx, lang, content, baseContent, update, canEdit, reason, access, viewScope, openPreview, referenceView, plan, edits } = ctx;
   const m = allocationTableModel({ content, baseContent, viewScope, geoScope: access.geoScope, lang });
   const dis = !canEdit; const why = dis ? reason : undefined; const unit = tx('unit.million');
-  const diff = m.mode === 'entities' ? referenceDifference({ plan, content, referenceView }) : null;
 
   if (m.mode === 'municipalities') {
     const r = m.reconcile; const a = m.amanah;
@@ -103,6 +105,12 @@ export default function TabAllocation({ ctx }) {
   }
 
   const b = m.bar;
+  const monthlyLabel = month ? monthLabel(month, lang) : tx('tab.monthly');
+  const split = key => distributionSummary(content, { entityKey: key });
+  const monthValue = model => model.complete ? model.months.find(r => r.ym === month)?.amount : null;
+  const values = new Map(m.rows.map(row => [row.key, split(row.key)]));
+  const amounts = m.rows.filter(row => row.hasRow).map(row => monthValue(values.get(row.key)));
+  const totalMonth = amounts.length && amounts.every(Number.isFinite) ? amounts.reduce((sum, v) => sum + v, 0) : null;
   const bl = content.baseline && Array.isArray(content.baseline.entities) ? content.baseline : null; // a DERIVED plan: the frozen baseline per entity, read-only
   const blRow = (k) => (bl ? bl.entities.find((e) => e.entityKey === k) || null : null);
   const blCell = (k, f) => { const r = blRow(k); return r ? milText(r[f]) : '—'; };
@@ -121,51 +129,71 @@ export default function TabAllocation({ ctx }) {
       <div className="pe-tablewrap">
         <table className="pe-table pe-table--stack">
           <caption className="sr-only">{tx(m.titleKey)}</caption>
-          <thead><tr><th scope="col">{tx('alloc.colEntity')}</th><th scope="col">{tx('alloc.colAmount')} ({unit})</th><th scope="col">{tx('alloc.colShare')}</th>{bl && <><th scope="col">{tx('alloc.colAnnual')}</th><th scope="col">{tx('alloc.colActual', { cutoff: bl.cutoff })}</th><th scope="col">{tx('alloc.colRemaining')}</th><th scope="col">{tx('alloc.colSurplus')}</th></>}<th scope="col">{tx('alloc.colOrigin')}</th><th scope="col"><span className="sr-only">{tx('common.actions')}</span></th></tr></thead>
+          <thead><tr><th scope="col">{tx('alloc.colEntity')}</th><th scope="col">{tx('alloc.colAmount')} ({unit})</th><th scope="col">{tx('alloc.colShare')}</th><th scope="col">{monthlyLabel}</th>{bl && <><th scope="col">{tx('alloc.colAnnual')}</th><th scope="col">{tx('alloc.colActual', { cutoff: bl.cutoff })}</th><th scope="col">{tx('alloc.colRemaining')}</th><th scope="col">{tx('alloc.colSurplus')}</th></>}<th scope="col">{tx('alloc.colOrigin')}</th><th scope="col"><span className="sr-only">{tx('common.actions')}</span></th></tr></thead>
           <tbody>
             {m.rows.map((row) => (
-              <tr key={row.key} className={row.highlight ? 'is-highlight' : undefined} aria-current={row.highlight ? 'true' : undefined}>
+              <React.Fragment key={row.key}>
+              <tr className={row.highlight ? 'is-highlight' : undefined} aria-current={row.highlight ? 'true' : undefined}>
                 <th scope="row" data-label={tx('alloc.colEntity')}>{row.name}{row.outOfScope && <Chip kind="bad">{tx('alloc.outOfScope')}</Chip>}{row.changed && <Chip kind="warn" title={row.baseAmount == null ? tx('alloc.savedNone') : tx('alloc.savedWas', { value: milText(row.baseAmount) })}>{tx('alloc.changed')}</Chip>}</th>
                 <td data-label={`${tx('alloc.colAmount')} (${unit})`}>
                   <AmountInput compact id={`pe-a-${row.key.replace(/\W+/g, '-')}`} value={row.amount} disabled={dis} disabledReason={why} label={`${row.name} — ${tx('alloc.colAmount')}`} onCommit={(v) => edits.setEntity(row.key, v)} />
                   {!row.hasRow && <div className="pe-notarget">{tx('alloc.noEntityRow')}</div>}
                 </td>
                 <td data-label={tx('alloc.colShare')} dir="ltr">{row.hasRow ? shareText(row.share) : '—'}</td>
+                <td data-label={monthlyLabel}>
+                  {row.hasRow && !row.outOfScope ? <button type="button" className="tc-expand" aria-expanded={expanded === row.key}
+                    aria-label={tx('tab.monthly') + ' · ' + row.name} onClick={() => setExpanded(expanded === row.key ? null : row.key)}>
+                    {month ? <bdi dir="ltr">{milText(monthValue(values.get(row.key))) || '—'}</bdi>
+                      : values.get(row.key).overridden ? tx('monthly.hasOverride') : tx('tab.monthly')}
+                    <span aria-hidden="true">{expanded === row.key ? '−' : '+'}</span>
+                  </button> : '—'}
+                </td>
                 {bl && <>{['annual', 'actual', 'remaining', 'surplus'].map((f) => <td key={f} className="pe-ro" data-label={tx(`alloc.col${f[0].toUpperCase()}${f.slice(1)}`, { cutoff: bl.cutoff })} dir="ltr">{blCell(row.key, f)}</td>)}</>}
                 <td data-label={tx('alloc.colOrigin')}>{ORIGIN(tx, row.origin)}</td>
                 <td className="pe-td-act">{row.hasRow && <button type="button" className="pe-iconbtn" disabled={dis} title={why || tx('alloc.clearRow')} aria-label={`${tx('alloc.clearRow')}: ${row.name}`} onClick={() => edits.setEntity(row.key, null)}><Icon name="close" size={15} /></button>}</td>
               </tr>
+              {expanded === row.key && row.hasRow && !row.outOfScope && <tr className="tc-expanded">
+                <td colSpan={bl ? 10 : 6}><TabMonthly ctx={ctx} fixedEntity={row.key} rowEditor /></td>
+              </tr>}
+              </React.Fragment>
             ))}
             {!m.single && b && (
               <tr className="pe-tr-sum">
                 <th scope="row" data-label={tx('alloc.colEntity')}>{tx('alloc.totalAllocated')}</th>
                 <td data-label={`${tx('alloc.colAmount')} (${unit})`} dir="ltr" title={riyalText(b.allocated, lang)}>{milText(b.allocated)}</td>
-                <td data-label={tx('alloc.colShare')} dir="ltr">{b.target > 0 ? shareText(b.allocated / b.target) : '—'}</td>{bl && <>{[bl.annualTarget, bl.actualToCutoff, bl.remaining, bl.surplus].map((v, i) => <td key={i} className="pe-ro" dir="ltr">{milText(v)}</td>)}</>}<td data-label={tx('alloc.colOrigin')}>—</td><td />
+                <td data-label={tx('alloc.colShare')} dir="ltr">{b.target > 0 ? shareText(b.allocated / b.target) : '—'}</td><td data-label={monthlyLabel} dir="ltr">{month ? milText(totalMonth) || '—' : '—'}</td>{bl && <>{[bl.annualTarget, bl.actualToCutoff, bl.remaining, bl.surplus].map((v, i) => <td key={i} className="pe-ro" dir="ltr">{milText(v)}</td>)}</>}<td data-label={tx('alloc.colOrigin')}>—</td><td />
               </tr>
             )}
           </tbody>
         </table>
       </div>
       <p className="pe-note">{tx('alloc.targetFixedNote')}</p>
-      {diff && (
-        <section className="pe-diff" aria-labelledby="pe-diff-h">
-          <h4 id="pe-diff-h" className="pe-h4">{tx('alloc.diffTitle', { name: diff.referenceName })}</h4>
-          <div className="pe-tablewrap">
-            <table className="pe-table pe-table--stack">
-              <thead><tr><th scope="col">{tx('alloc.colEntity')}</th><th scope="col">{tx('alloc.diffThis')}</th><th scope="col">{tx('alloc.diffRef')}</th><th scope="col">{tx('alloc.diffDelta')}</th></tr></thead>
-              <tbody>{diff.rows.map((r) => (
-                <tr key={r.entityKey}>
-                  <th scope="row" data-label={tx('alloc.colEntity')}>{entityName(r.entityKey, lang)}</th>
-                  <td data-label={tx('alloc.diffThis')} dir="ltr">{milText(r.entityPlan)}</td>
-                  <td data-label={tx('alloc.diffRef')} dir="ltr">{r.reference == null ? '—' : milText(r.reference)}</td>
-                  <td data-label={tx('alloc.diffDelta')} dir="ltr">{r.difference == null ? '—' : `${r.difference > 0 ? '+' : r.difference < 0 ? '−' : ''}${milText(Math.abs(r.difference))}`}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-          <p className="pe-note">{diff.note[lang]}</p>
-        </section>
-      )}
+      <ReferenceDifference ctx={ctx} />
     </div>
+  );
+}
+
+export function ReferenceDifference({ ctx }) {
+  const { plan, content, referenceView, tx, lang } = ctx;
+  const diff = referenceDifference({ plan, content, referenceView });
+  if (!diff) return null;
+  return (
+    <section className="pe-diff" aria-labelledby="pe-diff-h">
+      <h4 id="pe-diff-h" className="pe-h4">{tx('alloc.diffTitle', { name: diff.referenceName })}</h4>
+      <div className="pe-tablewrap">
+        <table className="pe-table pe-table--stack">
+          <thead><tr><th scope="col">{tx('alloc.colEntity')}</th><th scope="col">{tx('alloc.diffThis')}</th><th scope="col">{tx('alloc.diffRef')}</th><th scope="col">{tx('alloc.diffDelta')}</th></tr></thead>
+          <tbody>{diff.rows.map((r) => (
+            <tr key={r.entityKey}>
+              <th scope="row" data-label={tx('alloc.colEntity')}>{entityName(r.entityKey, lang)}</th>
+              <td data-label={tx('alloc.diffThis')} dir="ltr">{milText(r.entityPlan)}</td>
+              <td data-label={tx('alloc.diffRef')} dir="ltr">{r.reference == null ? '—' : milText(r.reference)}</td>
+              <td data-label={tx('alloc.diffDelta')} dir="ltr">{r.difference == null ? '—' : `${r.difference > 0 ? '+' : r.difference < 0 ? '−' : ''}${milText(Math.abs(r.difference))}`}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="pe-note">{diff.note[lang]}</p>
+    </section>
   );
 }

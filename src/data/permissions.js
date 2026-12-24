@@ -9,31 +9,31 @@ import { describeGeoScope, normalizeGeoScope } from './geoScope';
 const M = (id, group, nameAr, nameEn, routes, descriptionAr, descriptionEn, scoped = true) => ({ id, group, nameAr, nameEn, ar: nameAr, en: nameEn, routes, descriptionAr, descriptionEn, scoped });
 
 export const MODULES = [
-  M('dashboard', 'revenue', 'إدارة الإيرادات', 'Revenue Management', ['/insights-2'],
+  M('dashboard', 'revenue', 'قمرة القيادة', 'Executive dashboard', ['/insights-2'],
     'المؤشرات والرسوم والأرقام الإجمالية وتصدير تقرير اللوحة.', 'The indicators, charts and totals, and the dashboard report export.'),
-  M('invoices_collected', 'revenue', 'الفواتير المحصّلة', 'Collected Invoices', ['/invoices', '/invoices/:id'],
-    'سجل الفواتير المحصّلة وصفحة الفاتورة ومستنداتها وتصدير القوائم.', 'The collected-invoice register, the invoice page and its documents, and the list export.'),
-  M('invoices_uncollected', 'revenue', 'الفواتير غير المحصّلة', 'Uncollected Invoices', ['/collection', '/analysis/:taskId'],
+  M('invoices_collected', 'revenue', 'الفواتير المحصلة', 'Collected invoices', ['/invoices', '/invoices/:id'],
+    'سجل الفواتير المحصلة وصفحة الفاتورة ومستنداتها وتصدير القوائم.', 'The collected-invoice register, the invoice page and its documents, and the list export.'),
+  M('invoices_uncollected', 'revenue', 'الفواتير غير المحصلة', 'Uncollected invoices', ['/collection', '/analysis/:taskId'],
     'قائمة عمل المتأخرات وتحليل أسباب عدم التحصيل وتصديرهما.', 'The uncollected worklist and the non-collection analysis, and their export.'),
-  M('enforcement', 'revenue', 'إدارة أوامر التنفيذ', 'Enforcement Management', ['/enforcement', '/enforcement-orders/*'],
+  M('enforcement', 'revenue', 'إدارة أوامر التنفيذ', 'Enforcement order management', ['/enforcement', '/enforcement-orders/*'],
     'أوامر التنفيذ والمخالفات والتحصيلات المرتبطة، ورفع الملفات والمستندات ومراجعة الروابط.', 'Enforcement orders, violations and linked collections, with file and document upload and link review.'),
-  M('exclusions', 'revenue', 'إدارة الاستبعادات', 'Exclusions Management', ['/exclusions'],
+  M('exclusions', 'revenue', 'إدارة الاستبعادات', 'Exclusion management', ['/exclusions'],
     'سجل الاستبعادات وأسبابها، ورفع قالب الاستبعادات وتطبيقها وإزالتها.', 'The exclusions register and its reasons, with the exclusions upload, apply and removal.'),
-  M('contracts', 'revenue', 'العقود الاستثمارية', 'Investment Contracts', ['/contracts', '/contracts/:no'],
+  M('contracts', 'revenue', 'العقود الاستثمارية', 'Investment contracts', ['/contracts', '/contracts/:no'],
     'بطاقات العقود وبيانات المستثمر والأقساط والفواتير المرتبطة.', 'Contract cards, investor details, instalments and the linked invoices.'),
   M('planning', 'revenue', 'تخطيط التحصيل', 'Collection Planning', ['/planning'],
     'المستهدفات السنوية والتوقعات وتعديلها.', 'The annual targets and the forecasts, and editing them.'),
-  M('smart_reports', 'revenue', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant', ['/assistant', '/smart-reports'],
+  M('smart_reports', 'revenue', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant', ['/assistant', '/smart-reports', '/reports'],
     'إنشاء التقارير وسجلها ونسخها المحفوظة وتصديرها.', 'Create reports, their history and saved versions, and export them.'),
-  M('decisions', 'revenue', 'غرفة القرارات', 'Decision Room', ['/decisions'],
+  M('decisions', 'revenue', 'غرفة القرارات', 'Decision room', ['/decisions', '/review'],
     'القرارات المنتظرة وبنودها، مع علامات المتابعة والملاحظات (بلا إسناد مهام).', 'The decisions awaiting action and their items, with follow-up flags and notes (no task assignment).'),
-  M('data_sources', 'reference', 'مصادر البيانات', 'Data Sources', ['/products*'],
+  M('data_sources', 'reference', 'مصادر البيانات', 'Data sources', ['/products*'],
     'بطاقات المصادر وتقريرها، ورفع سجلات الفواتير.', 'The source cards and their report, and the invoice-records upload.'),
   M('metrics', 'reference', 'قاموس المقاييس', 'Metrics Dictionary', ['/reference/metrics*'],
     'تعريفات المقاييس والمصطلحات (بلا أرقام).', 'The metric and term definitions (no figures).', false),
-  M('users', 'administration', 'إدارة المستخدمين', 'User Management', ['/settings/users'],
+  M('users', 'administration', 'إدارة المستخدمين', 'User management', ['/settings/users'],
     'إنشاء المستخدمين وتعديلهم وتعطيلهم وإسناد الدور والنطاق الجغرافي وإصدار رموز التفعيل.', 'Create, edit and deactivate users, set the role and geographic scope and issue activation codes.', false),
-  M('roles', 'administration', 'الأدوار والصلاحيات', 'Roles and Permissions', ['/settings/roles'],
+  M('roles', 'administration', 'الأدوار والصلاحيات', 'Roles and permissions', ['/settings/roles'],
     'إنشاء الأدوار وتعديلها وحذفها وسجل التدقيق.', 'Create, edit and delete roles, and the audit trail.', false),
   M('system_settings', 'administration', 'إعدادات الدخول والأمان', 'Sign-in and security settings', ['/settings/security'],
     'مدة الجلسة والخمول واستعادة كلمة المرور والتحقق الإضافي والبريد.', 'Session lifetime, inactivity, password recovery, additional verification and email.', false)
@@ -69,11 +69,11 @@ export const ADMIN_KEEP_MODULES = ['users', 'roles', 'system_settings'];
    * Auditor                     — every module for reading and exporting (including the user / role pages and the audit trail), with the role-level «Read-only» switch ON: it can change nothing. */
 const BUSINESS = ['dashboard', 'invoices_collected', 'invoices_uncollected', 'enforcement', 'exclusions', 'contracts', 'planning', 'smart_reports', 'decisions', 'data_sources', 'metrics'];
 export const STARTER_ROLES = [
-  { id: ADMIN_ROLE_ID, nameAr: 'مدير النظام', nameEn: 'Administrator', descriptionAr: 'كل الوحدات، ويحتفظ دائمًا بإدارة المستخدمين والأدوار. دور محمي لا يُحذف.', descriptionEn: 'Every module, and always keeps user and role management. A protected role that cannot be deleted.', modules: [...MODULE_IDS], readOnly: false, starter: true, protected: true },
-  { id: 'role-financial', nameAr: 'مدير مالي / محلل', nameEn: 'Financial Manager / Analyst', descriptionAr: 'كل وحدات الإيرادات والمرجع: يطّلع ويصدّر ويرفع الاستبعادات والسجلات ويحدّث المستهدفات، دون إدارة المستخدمين والأدوار.', descriptionEn: 'Every revenue and reference module: sees, exports, uploads exclusions and records and updates targets, without user and role management.', modules: BUSINESS, readOnly: false, starter: true, protected: false },
-  { id: 'role-collection', nameAr: 'موظف تحصيل', nameEn: 'Collection Officer', descriptionAr: 'يتابع الفواتير المحصّلة وغير المحصّلة وقوائم العمل ويضع علامات المتابعة والملاحظات، دون الاستبعادات أو أوامر التنفيذ أو التخطيط أو رفع الملفات.', descriptionEn: 'Works the collected and uncollected invoices and worklists and records follow-up flags and notes, without exclusions, enforcement, planning or file uploads.', modules: ['dashboard', 'invoices_collected', 'invoices_uncollected', 'contracts', 'decisions', 'smart_reports', 'metrics'], readOnly: false, starter: true, protected: false },
+  { id: ADMIN_ROLE_ID, nameAr: 'مدير النظام', nameEn: 'Administrator', descriptionAr: 'كل الوحدات، ويحتفظ دائما بإدارة المستخدمين والأدوار. دور محمي لا يحذف.', descriptionEn: 'Every module, and always keeps user and role management. A protected role that cannot be deleted.', modules: [...MODULE_IDS], readOnly: false, starter: true, protected: true },
+  { id: 'role-financial', nameAr: 'مدير مالي / محلل', nameEn: 'Financial Manager / Analyst', descriptionAr: 'كل وحدات الإيرادات والمرجع: يطلع ويصدر ويرفع الاستبعادات والسجلات ويحدث المستهدفات، دون إدارة المستخدمين والأدوار.', descriptionEn: 'Every revenue and reference module: sees, exports, uploads exclusions and records and updates targets, without user and role management.', modules: BUSINESS, readOnly: false, starter: true, protected: false },
+  { id: 'role-collection', nameAr: 'موظف تحصيل', nameEn: 'Collection Officer', descriptionAr: 'يتابع الفواتير المحصلة وغير المحصلة وقوائم العمل ويضع علامات المتابعة والملاحظات، دون الاستبعادات أو أوامر التنفيذ أو التخطيط أو رفع الملفات.', descriptionEn: 'Works the collected and uncollected invoices and worklists and records follow-up flags and notes, without exclusions, enforcement, planning or file uploads.', modules: ['dashboard', 'invoices_collected', 'invoices_uncollected', 'contracts', 'decisions', 'smart_reports', 'metrics'], readOnly: false, starter: true, protected: false },
   { id: 'role-enforcement', nameAr: 'مراجع التنفيذ', nameEn: 'Enforcement Reviewer', descriptionAr: 'يدير أوامر التنفيذ: يرفع الملفات والمستندات ويراجع الروابط بين الأمر والفواتير ويؤكدها أو يرفضها.', descriptionEn: 'Manages enforcement orders: uploads files and documents and reviews, confirms or rejects the links between an order and invoices.', modules: ['invoices_collected', 'invoices_uncollected', 'enforcement', 'contracts', 'decisions', 'smart_reports', 'metrics'], readOnly: false, starter: true, protected: false },
-  { id: AUDITOR_ROLE_ID, nameAr: 'مدقق', nameEn: 'Auditor', descriptionAr: 'يطّلع على كل الوحدات وسجل التدقيق ويصدّر، دون أي تغيير أو رفع أو مراجعة (دور للقراءة فقط).', descriptionEn: 'Sees every module and the audit trail and may export, but changes nothing: no uploads, confirmations or edits (a read-only role).', modules: [...MODULE_IDS], readOnly: true, starter: true, protected: false }
+  { id: AUDITOR_ROLE_ID, nameAr: 'مدقق', nameEn: 'Auditor', descriptionAr: 'يطلع على كل الوحدات وسجل التدقيق ويصدر، دون أي تغيير أو رفع أو مراجعة (دور للقراءة فقط).', descriptionEn: 'Sees every module and the audit trail and may export, but changes nothing: no uploads, confirmations or edits (a read-only role).', modules: [...MODULE_IDS], readOnly: true, starter: true, protected: false }
 ].map((r) => ({ ...r, modules: normalizeModules(r.modules) }));
 export const starterRoleById = (id) => STARTER_ROLES.find((r) => r.id === id) || null;
 

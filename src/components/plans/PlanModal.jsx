@@ -7,10 +7,12 @@ import { useAr } from '../../utils/useAr';
 
 export default function PlanModal({ title, subtitle, onClose, children, footer, size = 'md', dismissible = true }) {
   const { L } = useAr(); const ref = useRef(null); const id = useId(); const opener = useRef(typeof document !== 'undefined' ? document.activeElement : null);
+  const dismiss = useRef(null);
+  dismiss.current = dismissible ? onClose : null;
   useEffect(() => {
     const el = ref.current; const prev = opener.current;
     const first = el && el.querySelector('[data-autofocus]'); (first || el)?.focus?.({ preventScroll: true });
-    const key = (e) => { if (e.key === 'Escape' && dismissible) { e.stopPropagation(); onClose?.(); } };
+    const key = (e) => { if (e.key === 'Escape' && dismiss.current) { e.stopPropagation(); dismiss.current(); } };
     document.addEventListener('keydown', key);
     const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', key); document.body.style.overflow = overflow; if (prev && prev.isConnected) prev.focus?.({ preventScroll: true }); };

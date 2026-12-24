@@ -46,7 +46,7 @@ export function PriorityWhy({ priority, id }) {
     <div className="dr-why" id={id}>
       <b>{L('لماذا هذه الأولوية؟', 'Why this priority?')}</b>
       <ul>{priority.factors.map((f, i) => <li key={i}><span className={`dr-grade dr-grade--${f.grade}`}>{B({ ar: { high: 'مرتفع', medium: 'متوسط', low: 'منخفض' }[f.grade], en: { high: 'High', medium: 'Medium', low: 'Low' }[f.grade] })}</span> <b>{B(f.label)}</b>: {B(f.text)} <small className="muted">({B(f.threshold)})</small></li>)}</ul>
-      {priority.capped && <div className="muted">{L('خُفّضت إلى متوسطة لأن الدليل ما زال يحتاج تحققاً.', 'Held at Medium because the evidence still needs verification.')}</div>}
+      {priority.capped && <div className="muted">{L('خفضت إلى متوسطة لأن الدليل ما زال يحتاج إلى تحقق.', 'Held at Medium because the evidence still needs verification.')}</div>}
       <div className="muted">{B(PRIORITY_RULE)}</div>
     </div>
   );
