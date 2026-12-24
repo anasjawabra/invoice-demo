@@ -27,6 +27,6 @@ export const measure = (data, scope, cfg, basis = BASIS.PERIOD_END) => data.snap
 
 export function basisLabel(scope, basis, today, lang = 'ar') {
   const d = fmtDateText(asOfDate(scope, basis, today), lang); const ar = lang === 'ar';
-  if (basis === BASIS.TO_DATE) return ar ? `المحصّل حتى اليوم ${d}` : `Collected up to today ${d}`;
-  return scope.to < today ? (ar ? `المحصّل حتى نهاية الفترة ${d}` : `Collected up to the period end ${d}`) : (ar ? `المحصّل حتى ${d} (نهاية الفترة المفتوحة = اليوم)` : `Collected up to ${d} (the open period ends today)`);
+  if (basis === BASIS.TO_DATE) return ar ? `المحصل حتى اليوم ${d}` : `Collected up to today ${d}`;
+  return scope.to < today ? (ar ? `المحصل حتى نهاية الفترة ${d}` : `Collected up to the period end ${d}`) : (ar ? `المحصل حتى ${d} (نهاية الفترة المفتوحة = اليوم)` : `Collected up to ${d} (the open period ends today)`);
 }

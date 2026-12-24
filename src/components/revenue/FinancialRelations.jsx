@@ -24,13 +24,13 @@ export default function FinancialRelations({ totals: T }) {
   const pc = (v) => `${(v * 100).toFixed(v > 0 && v < 0.001 ? 2 : 1)}%`;
   const items = [
     ...(T.exclusions > 0 ? [
-      { id: 'excl', cls: 'excl', name: L('Exclusions', 'الاستبعادات'), amount: T.exclusions, about: L('The uncollected part of invoices excluded under the confirmed reasons (struck-off records, open objections, no contract, stay of execution, incomplete, outside Efaa, executed against, encroachments, Amanah statements, duplicates), plus invoices cancelled in the source. Exclusions come only from uncollected invoices.', 'الجزء غير المحصّل من الفواتير المستبعدة وفق الأسباب المعتمدة (سجلات مشطوبة، اعتراضات قائمة، لا تستند إلى عقود، إيقاف التنفيذ، غير مكتمل، خارج إيفاء، منفذ ضده، تعديات، إفادات الأمانات، فواتير مكررة)، إضافة إلى الفواتير الملغاة في المصدر. الاستبعاد يكون من الفواتير غير المحصّلة فقط.') }
+      { id: 'excl', cls: 'excl', name: L('Exclusions', 'الاستبعادات'), amount: T.exclusions, about: L('The uncollected part of invoices excluded under the confirmed reasons (struck-off records, open objections, no contract, stay of execution, incomplete, outside Efaa, executed against, encroachments, Amanah statements, duplicates), plus invoices cancelled in the source. Exclusions come only from uncollected invoices.', 'الجزء غير المحصل من الفواتير المستبعدة وفق الأسباب المعتمدة (سجلات مشطوبة، اعتراضات قائمة، لا تستند إلى عقود، إيقاف التنفيذ، غير مكتمل، خارج إيفاء، منفذ ضده، تعديات، إفادات الأمانات، فواتير مكررة)، إضافة إلى الفواتير الملغاة في المصدر. الاستبعاد يكون من الفواتير غير المحصلة فقط.') }
     ] : []),
     { id: 'net', cls: 'net', name: L('Net billed', 'صافي المفوتر'), amount: T.net, about: L('Gross billed − exclusions: the amount that is claimed from payers.', 'إجمالي المفوتر − الاستبعادات: المبلغ المطلوب تحصيله من الدافعين.') },
     { id: 'coll', cls: 'coll', name: L('Collected', 'المحصل'), amount: T.collected, base: 'net', about: L('Payments received on the invoices issued in the period, up to the reference date (capped at each invoice).', 'المدفوعات المستلمة على فواتير الفترة حتى التاريخ المرجعي (بحد أقصى قيمة كل فاتورة).') },
-    { id: 'unc', cls: 'unc', name: L('Uncollected', 'غير المحصّل'), amount: T.outstanding, base: 'net', about: L('Net billed − collected: still to be collected on the period’s invoices.', 'صافي المفوتر − المحصّل: ما بقي للتحصيل على فواتير الفترة.') }
+    { id: 'unc', cls: 'unc', name: L('Uncollected', 'غير المحصل'), amount: T.outstanding, base: 'net', about: L('Net billed − collected: still to be collected on the period’s invoices.', 'صافي المفوتر − المحصل: ما بقي للتحصيل على فواتير الفترة.') }
   ];
-  const open = sel === 'gap' ? { name: L('Alignment space', 'مساحة فارغة للمحاذاة'), amount: null, about: L('No amount: it only keeps the second bar under the net-billed segment so collected and uncollected read as parts of net billed.', 'بلا مبلغ: تُبقي الشريط الثاني تحت شريحة صافي المفوتر ليُقرأ المحصّل وغير المحصّل كجزأين من الصافي.') } : items.find((x) => x.id === sel);
+  const open = sel === 'gap' ? { name: L('Alignment space', 'مساحة فارغة للمحاذاة'), amount: null, about: L('No amount: it only keeps the second bar under the net-billed segment so collected and uncollected read as parts of net billed.', 'بلا مبلغ: تبقي الشريط الثاني تحت شريحة صافي المفوتر ليقرأ المحصل وغير المحصل كجزأين من الصافي.') } : items.find((x) => x.id === sel);
   return (
     <div className="rv-rel" role="group" aria-label={L('Financial relationships', 'العلاقات المالية')}>
       <div className="rv-rel__cap"><span>{L('Gross billed', 'إجمالي المفوتر')} <b dir="ltr">{short(T.gross)}</b> = {L('exclusions', 'الاستبعادات')} <b dir="ltr">{short(T.exclusions)}</b> + {L('net billed', 'صافي المفوتر')} <b dir="ltr">{short(T.net)}</b></span></div>
@@ -38,10 +38,10 @@ export default function FinancialRelations({ totals: T }) {
         {T.exclusions > 0 && <Seg id="excl" cls="excl" w={T.exclusions} title={L('Exclusions', 'الاستبعادات')} amount={T.exclusions} />}
         <Seg id="net" cls="net" w={T.net} title={L('Net billed', 'صافي المفوتر')} amount={T.net} />
       </div>
-      <div className="rv-rel__row" aria-label={L('Net billed splits into collected and uncollected', 'صافي المفوتر = المحصّل + غير المحصّل')}>
+      <div className="rv-rel__row" aria-label={L('Net billed splits into collected and uncollected', 'صافي المفوتر = المحصل + غير المحصل')}>
         {T.exclusions > 0 && <Seg id="gap" cls="gap" w={T.exclusions} title="" amount={T.exclusions} />}
-        <Seg id="coll" cls="coll" w={T.collected} title={L('Collected', 'المحصّل')} amount={T.collected} extra={ratioText(T.collectedOverNet, ar)} />
-        <Seg id="unc" cls="unc" w={T.outstanding} title={L('Uncollected', 'غير المحصّل')} amount={T.outstanding} />
+        <Seg id="coll" cls="coll" w={T.collected} title={L('Collected', 'المحصل')} amount={T.collected} extra={ratioText(T.collectedOverNet, ar)} />
+        <Seg id="unc" cls="unc" w={T.outstanding} title={L('Uncollected', 'غير المحصل')} amount={T.outstanding} />
       </div>
       <ul className="rv-rel__legend" aria-label={L('Every segment of the bars', 'كل أجزاء الشريطين')}>
         {items.map((it) => (
@@ -55,7 +55,7 @@ export default function FinancialRelations({ totals: T }) {
         </div>
       )}
       <div className="rv-rel__cap">
-        <span>{L('Net billed', 'صافي المفوتر')} <b dir="ltr">{short(T.net)}</b> = {L('collected', 'المحصّل')} <b dir="ltr">{short(T.collected)}</b> + {L('uncollected', 'غير المحصّل')} <b dir="ltr">{short(T.outstanding)}</b></span>
+        <span>{L('Net billed', 'صافي المفوتر')} <b dir="ltr">{short(T.net)}</b> = {L('collected', 'المحصل')} <b dir="ltr">{short(T.collected)}</b> + {L('uncollected', 'غير المحصل')} <b dir="ltr">{short(T.outstanding)}</b></span>
         <span>{L('Collection rate', 'نسبة التحصيل')} <b dir="ltr">{ratioText(T.collectedOverNet, ar)}</b></span>
         <span>{L('Exclusion rate', 'نسبة الاستبعاد')} <b dir="ltr">{ratioText(T.exclusionRate, ar)}</b></span>
       </div>

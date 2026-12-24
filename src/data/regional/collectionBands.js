@@ -40,8 +40,8 @@ export const CHANGE_BANDS = Object.freeze({
   changeRate: Object.freeze({ unit: 'pp', critical: 15, attention: 5 })
 });
 export const BAND_RULES = Object.freeze({
-  rate: Object.freeze({ id: 'rate', family: 'rate', unit: 'pct', classes: COLLECTION_RATE_BANDS.classes, cuts: COLLECTION_RATE_BANDS.cuts, measure: bi('نسبة التحصيل (المحصّل ÷ صافي المفوتر)', 'Collection rate (collected ÷ net invoiced)'),
-    source: bi('السلّم الموثّق المشترك للنسب المئوية (40 / 60 / 80%)؛ صافي المفوتر = إجمالي المفوتر − الاستبعادات.', 'The documented shared percentage scale (40 / 60 / 80 %); net invoiced = gross invoiced − exclusions.') }),
+  rate: Object.freeze({ id: 'rate', family: 'rate', unit: 'pct', classes: COLLECTION_RATE_BANDS.classes, cuts: COLLECTION_RATE_BANDS.cuts, measure: bi('نسبة التحصيل (المحصل ÷ صافي المفوتر)', 'Collection rate (collected ÷ net invoiced)'),
+    source: bi('السلم الموثق المشترك للنسب المئوية (40 / 60 / 80%)؛ صافي المفوتر = إجمالي المفوتر − الاستبعادات.', 'The documented shared percentage scale (40 / 60 / 80 %); net invoiced = gross invoiced − exclusions.') }),
   changeCollected: Object.freeze({ id: 'changeCollected', family: 'change', unit: 'pct', classes: Object.freeze(['critical', 'attention', 'slight', 'ok']), decrease: CHANGE_BANDS.changeCollected, measure: bi('التغير النسبي في المحصل عن فترة المقارنة', 'Relative change in collected vs the comparison period'),
     source: bi('حدود حجم الانخفاض: 25% فأكثر أحمر، 10% إلى أقل من 25% برتقالي، أقل من 10% أصفر؛ الارتفاع أو عدم التغير أخضر. تصف الألوان التغير وليست تقييم مخاطر.', 'Size of a decrease: 25 % or more red, 10 % to under 25 % orange, under 10 % yellow; an increase or no change green. The colours describe the change; they are not a risk rating.') }),
   changeRate: Object.freeze({ id: 'changeRate', family: 'change', unit: 'pp', classes: Object.freeze(['critical', 'attention', 'slight', 'ok']), decrease: CHANGE_BANDS.changeRate, measure: bi('تغير نسبة التحصيل (نقطة مئوية) عن فترة المقارنة', 'Change in the collection rate (percentage points) vs the comparison period'),
@@ -70,7 +70,7 @@ export function classOf(ruleId, driver) { return ruleId === 'rate' ? classifyRat
 /* ---------------------------------------------------------------- texts */
 const GLYPHS = { rate: { critical: '▼▼', attention: '▼', slight: '◐', ok: '✓', na: '○' }, change: { critical: '▼▼', attention: '▼', slight: '▽', ok: '▲', na: '○' } };
 const NAMES = {
-  rate: { critical: bi('نسبة منخفضة جدًا', 'Very low rate'), attention: bi('نسبة منخفضة', 'Low rate'), slight: bi('نسبة متوسطة', 'Medium rate'), ok: bi('نسبة مرتفعة', 'High rate') },
+  rate: { critical: bi('نسبة منخفضة جدا', 'Very low rate'), attention: bi('نسبة منخفضة', 'Low rate'), slight: bi('نسبة متوسطة', 'Medium rate'), ok: bi('نسبة مرتفعة', 'High rate') },
   change: { critical: bi('انخفاض كبير', 'Large decrease'), attention: bi('انخفاض', 'Decrease'), slight: bi('انخفاض طفيف', 'Slight decrease'), ok: bi('ارتفاع أو دون تغيير', 'Increase or no change') }
 };
 const NA_NAMES = { rate: bi('غير متاح', 'Not available'), change: bi('غير متاح', 'Not available') };
@@ -102,7 +102,7 @@ export function legendClasses(ruleId) {
   return R.classes.map((cls, index) => ({ index, cls, glyph: glyphOf(ruleId, cls), color: CLASS_COLORS[cls], name: nameOf(ruleId, cls), label: rangeText(ruleId, cls) }));
 }
 export const thresholdRows = legendClasses;
-export const NA_LEGEND = (ruleId) => ({ cls: 'na', glyph: GLYPHS.rate.na, name: nameOf(ruleId, 'na'), label: ruleId === 'rate' ? bi('بيانات غير متاحة أو لا صافي مفوتر صالح (صفر أو أقل) — ليست 0%', 'Data unavailable or no valid net invoiced (zero or less) — not 0%') : bi('لا فترة مماثلة سابقة للمقارنة — ليس صفرًا', 'No comparable previous period — not zero') });
+export const NA_LEGEND = (ruleId) => ({ cls: 'na', glyph: GLYPHS.rate.na, name: nameOf(ruleId, 'na'), label: ruleId === 'rate' ? bi('بيانات غير متاحة أو لا صافي مفوتر صالح (صفر أو أقل) — ليست 0%', 'Data unavailable or no valid net invoiced (zero or less) — not 0%') : bi('لا فترة مماثلة سابقة للمقارنة — ليس صفرا', 'No comparable previous period — not zero') });
 /** the whole table, ready to print: { [rule]: { measure, source, classes:[…], na } } */
 export const RULE_TABLE = Object.freeze(Object.fromEntries(RULE_IDS.map((id) => [id, { id, measure: BAND_RULES[id].measure, source: BAND_RULES[id].source, classes: legendClasses(id), na: NA_LEGEND(id) }])));
 

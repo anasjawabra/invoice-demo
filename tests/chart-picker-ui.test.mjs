@@ -152,7 +152,7 @@ ok('the view message names the change in both languages and says «same numbers�
 ok('skipped charts: each one is named with its OWN reason (not only «pies»)', () => {
   const m = assignChartIds(model()); const r = applyView(m, { ...emptyView(), chartKind: 'pie' });
   assert.ok(r.skippedList.length >= 1); const t = skippedLine(r.skippedList, 'en'); assert.ok(t.startsWith('Left as they were:') && t.includes('Gross to net') && /waterfall|reconciliation/i.test(t), t); assert.ok(!/\.;/.test(t) && !t.includes('..'), 'no doubled punctuation: ' + t);
-  assert.ok(skippedLine(r.skippedList, 'ar').startsWith('لم يتغيّر:')); assert.equal(skippedLine([], 'en'), '');
+  assert.ok(skippedLine(r.skippedList, 'ar').startsWith('لم يتغير:')); assert.equal(skippedLine([], 'en'), '');
   const big = Array.from({ length: 6 }, (_, i) => ({ chartId: `c${i}`, title: `T${i}`, reason: { ar: 'س', en: 'why' } })); assert.ok(skippedLine(big, 'en').includes('(+3 more)'));
 });
 
@@ -173,14 +173,14 @@ ok('the customize panel renders its groups, pressed state, disabled options with
   const html = renderToStaticMarkup(React.createElement(ChartCustomize, { id: 'cc1', block: byAmanah({ bySource: alt }), cfg: { topN: 5 }, lang: 'en', dirty: true, onDraft() {}, onApply() {}, onCancel() {}, onReset() {} }));
   assert.ok(html.includes('role="region"') && html.includes('aria-pressed="true"') && html.includes('aria-disabled="true"'));
   assert.ok(html.includes('needs a new report version') && html.includes('Top 5 + Other') && html.includes('What will change') && html.includes('Reset to recommended'));
-  const ar = renderToStaticMarkup(React.createElement(ChartCustomize, { id: 'cc2', block: byAmanah(), cfg: {}, lang: 'ar', dirty: false, onDraft() {}, onApply() {}, onCancel() {}, onReset() {} })); assert.ok(ar.includes('ما سيتغيّر') && ar.includes('تطبيق') && ar.includes('إعادة إلى الموصى به'));
+  const ar = renderToStaticMarkup(React.createElement(ChartCustomize, { id: 'cc2', block: byAmanah(), cfg: {}, lang: 'ar', dirty: false, onDraft() {}, onApply() {}, onCancel() {}, onReset() {} })); assert.ok(ar.includes('ما سيتغير') && ar.includes('تطبيق') && ar.includes('إعادة إلى الموصى به'));
 });
 ok('the toolbar: «Change chart» (aria-haspopup=dialog) and «Customize» (aria-expanded) with the current type; a saved config shows «Modified» + «Reset to recommended»', () => {
   const b = byAmanah(); const mk = (view, lang, picker = 'full') => renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(ChartFrame, { block: b, chartId: 'amanah:0', view, onViewChange() {}, lang, picker })));
   const html = mk(emptyView(), 'en'); assert.ok(html.includes('aria-haspopup="dialog"') && html.includes('Change chart') && html.includes('Customize') && html.includes('aria-expanded="false"') && html.includes('Horizontal bar') && !html.includes('Modified'));
   assert.ok(html.includes('View data table') && html.includes('data-chart-id="amanah:0"'), 'the data table fold stays');
   const mod = mk(setChartConfig(emptyView(), 'amanah:0', { kind: 'bar' }, b), 'en'); assert.ok(mod.includes('Modified') && mod.includes('Reset to recommended') && mod.includes('Column'));
-  const ar = mk(setChartConfig(emptyView(), 'amanah:0', { kind: 'bar' }, b), 'ar'); assert.ok(ar.includes('تغيير الرسم') && ar.includes('تخصيص') && ar.includes('معدّل') && ar.includes('عرض جدول البيانات'));
+  const ar = mk(setChartConfig(emptyView(), 'amanah:0', { kind: 'bar' }, b), 'ar'); assert.ok(ar.includes('تغيير الرسم') && ar.includes('تخصيص') && ar.includes('معدل') && ar.includes('عرض جدول البيانات'));
   const compact = mk(emptyView(), 'en', 'compact'); assert.ok(compact.includes('aria-label="Change chart"') && !compact.includes('<span>Change chart</span>'));
   const plain = renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(ChartFrame, { block: b, view: emptyView(), lang: 'en', picker: false }))); assert.ok(!plain.includes('Change chart'), 'picker:false is the plain chart');
 });
@@ -199,7 +199,7 @@ const FILES = ['src/components/charts/ChartPicker.jsx', 'src/components/charts/C
 ok('the picker is an accessible dialog: role=dialog, aria-modal, a heading label, Esc closes, focus is trapped and returned, radios with roving tabindex, disabled options keep their visible reason', () => {
   const s = read('src/components/charts/ChartPicker.jsx');
   for (const t of ['role="dialog"', 'aria-modal="true"', 'aria-labelledby', "e.key === 'Escape'", "e.key !== 'Tab'", 'role="radio"', 'aria-checked', 'aria-disabled', 'tabIndex={tabbable ? 0 : -1}', 'role="radiogroup"', 'aria-expanded={showMore}', 'aria-live="polite"', 'anchorRef.current', 'createPortal']) assert.ok(s.includes(t), t);
-  for (const t of ['Recommended', 'Current', 'More charts', 'What will change', 'Apply', 'Cancel', 'Reset to recommended', 'View data table', 'Not available: ', 'ما سيتغيّر', 'مخططات أخرى', 'موصى به', 'الحالي']) assert.ok(s.includes(t), t);
+  for (const t of ['Recommended', 'Current', 'More charts', 'What will change', 'Apply', 'Cancel', 'Reset to recommended', 'View data table', 'Not available: ', 'ما سيتغير', 'مخططات أخرى', 'موصى به', 'الحالي']) assert.ok(s.includes(t), t);
   assert.ok(s.includes('cp-card__why') && !/title=\{[^}]*reason/.test(s), 'the reason is visible text, not only a tooltip');
   const f = read('src/components/charts/ChartFrame.jsx'); assert.ok(f.includes('aria-haspopup="dialog"') && f.includes('aria-expanded={cust}') && f.includes('aria-controls'));
 });

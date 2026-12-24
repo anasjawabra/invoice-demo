@@ -41,7 +41,7 @@ export default function MetricDetail() {
         <p className="gl-formula" dir="auto">{B(e.formula)}</p>
         {e.symbolic && <p className="gl-formula gl-formula--sym" dir="ltr"><code>{e.symbolic}</code></p>}
         {e.inputs?.length > 0 && <div className="rv-table-wrap" tabIndex={0}><table className="rv-table"><caption className="sr-only">{L('Inputs of the formula', 'مدخلات المعادلة')}</caption>
-          <thead><tr><th scope="col">{L('Input', 'المُدخل')}</th><th scope="col">{L('Meaning', 'المعنى')}</th></tr></thead>
+          <thead><tr><th scope="col">{L('Input', 'المدخل')}</th><th scope="col">{L('Meaning', 'المعنى')}</th></tr></thead>
           <tbody>{e.inputs.map(([a, b], i) => <tr key={i}><th scope="row">{B(a)}</th><td dir="auto">{B(b)}</td></tr>)}</tbody></table></div>}
       </>)}
 
@@ -68,13 +68,13 @@ export default function MetricDetail() {
         <thead><tr><th scope="col">{L('Source system', 'المصدر')}</th><th scope="col">{L('Role', 'الدور')}</th></tr></thead>
         <tbody>{e.sources.map((s, i) => <tr key={s}><th scope="row">{B(e.sourceLabels[i])}</th><td dir="auto">{SOURCE_ROLE[s] ? B(SOURCE_ROLE[s]) : '—'}</td></tr>)}</tbody></table></div>)}
 
-      {e.used?.length > 0 && sec('used', L('Where it is used in the application', 'أين يُستخدم في التطبيق'), <ul className="gl-list gl-list--links">{e.used.map((u) => <li key={u.to}><Link to={u.to}>{B(u.label)}</Link></li>)}</ul>)}
+      {e.used?.length > 0 && sec('used', L('Where it is used in the application', 'أين يستخدم في التطبيق'), <ul className="gl-list gl-list--links">{e.used.map((u) => <li key={u.to}><Link to={u.to}>{B(u.label)}</Link></li>)}</ul>)}
 
       {sec('schema', L('Schema and mapping', 'المخطط والربط'), <>
         <p className="gl-schema-note"><SchemaBadge state={sc.state} /> <span>{B(SCHEMA_STATES[sc.state].full)}</span></p>
         {sc.state === 'none' && e.schemaNote && <p dir="auto">{B(e.schemaNote)}</p>}
-        {sc.state === 'none' && !e.schemaNote && <p className="muted" dir="auto">{L('The definition and formula above remain valid; no source columns are documented for this entry yet.', 'يبقى التعريف والمعادلة أعلاه ساريين؛ ولا توجد أعمدة مصدر موثّقة لهذا البند بعد.')}</p>}
-        {sc.state === 'available' && <p className="muted" dir="auto">{L('The columns below are those the project specification records for this entry. No mapping to them is confirmed yet, so treat them as candidates, not as the final mapping.', 'الأعمدة أدناه هي ما توثّقه مواصفات المشروع لهذا البند. لم يُؤكَّد الربط بها بعد، فهي مرشّحة وليست الربط النهائي.')}</p>}
+        {sc.state === 'none' && !e.schemaNote && <p className="muted" dir="auto">{L('The definition and formula above remain valid; no source columns are documented for this entry yet.', 'يبقى التعريف والمعادلة أعلاه ساريين؛ ولا توجد أعمدة مصدر موثقة لهذا البند بعد.')}</p>}
+        {sc.state === 'available' && <p className="muted" dir="auto">{L('The columns below are those the project specification records for this entry. No mapping to them is confirmed yet, so treat them as candidates, not as the final mapping.', 'الأعمدة أدناه هي ما توثقه مواصفات المشروع لهذا البند. لم يؤكد الربط بها بعد، فهي مرشحة وليست الربط النهائي.')}</p>}
         {sc.rows.length > 0 && <div className="rv-table-wrap" tabIndex={0}><table className="rv-table gl-map"><caption className="sr-only">{L('Schema mapping', 'ربط المخطط')}</caption>
           <thead><tr><th scope="col">{L('Source system', 'المصدر')}</th><th scope="col">{L('Schema and table', 'المخطط والجدول')}</th><th scope="col">{L('Column', 'العمود')}</th><th scope="col">{L('Business meaning', 'المعنى')}</th><th scope="col">{L('Transformation / calculation', 'التحويل أو الحساب')}</th><th scope="col">{L('Join keys and relationships', 'مفاتيح الربط والعلاقات')}</th><th scope="col">{L('Mapping status', 'حالة الربط')}</th></tr></thead>
           <tbody>{sc.rows.map((r, i) => (
@@ -87,8 +87,8 @@ export default function MetricDetail() {
               <td dir="auto">{r.join || '—'}</td>
               <td>{r.verified ? <span className="rv-tag">{L('Verified', 'مؤكد')}</span> : <span className="rv-tag rv-tag--warn">{L('Not yet confirmed', 'غير مؤكد بعد')}</span>}{r.specStatus && STATUS[r.specStatus] && <small className="gl-sub"> {B(STATUS[r.specStatus])}</small>}{r.note && <small className="gl-sub"> {B(r.note)}</small>}{!r.schema && r.gap ? <small className="gl-sub" dir="auto"> {r.gap}</small> : null}</td>
             </tr>))}</tbody></table></div>}
-        {sc.rows.length > 0 && sc.total > sc.rows.length && <p className="muted" style={{ fontSize: 12 }}>{L(`Showing ${sc.rows.length} of ${sc.total} documented columns; the project specification holds the full lineage.`, `يُعرض ${sc.rows.length} من ${sc.total} عموداً موثّقاً؛ وتحتفظ مواصفات المشروع بالسلسلة الكاملة.`)}</p>}
-        {sc.rows.length > 0 && <p className="muted" style={{ fontSize: 12 }} dir="auto">{L('Schema text is technical and kept in English as documented. Databank, Incorta, Makeen and similar are tools or access routes, not source systems, and are not listed as sources.', 'نصوص المخطط تقنية وتبقى بالإنجليزية كما وردت في الوثائق. بنك البيانات وIncorta وMakeen ونحوها أدوات أو مسارات وصول وليست مصادر بيانات، ولا تُعرض كمصادر.')}</p>}
+        {sc.rows.length > 0 && sc.total > sc.rows.length && <p className="muted" style={{ fontSize: 12 }}>{L(`Showing ${sc.rows.length} of ${sc.total} documented columns; the project specification holds the full lineage.`, `يعرض ${sc.rows.length} من ${sc.total} عمودا موثقا؛ وتحتفظ مواصفات المشروع بالسلسلة الكاملة.`)}</p>}
+        {sc.rows.length > 0 && <p className="muted" style={{ fontSize: 12 }} dir="auto">{L('Schema text is technical and kept in English as documented. Databank, Incorta, Makeen and similar are tools or access routes, not source systems, and are not listed as sources.', 'نصوص المخطط تقنية وتبقى بالإنجليزية كما وردت في الوثائق. بنك البيانات وIncorta وMakeen ونحوها أدوات أو مسارات وصول وليست مصادر بيانات، ولا تعرض كمصادر.')}</p>}
       </>)}
     </div>
   );

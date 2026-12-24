@@ -31,7 +31,7 @@ const stripAl = (w) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w);
 // ---------------------------------------------------------------- alias tables (extra names; the catalogue's own names are added automatically)
 const AMANAH_ALIASES = {
   'Riyadh Amanah': { ar: ['الرياض', 'رياض'], en: ['riyadh', 'riyad', 'riad', 'ryad', 'ar riyadh', 'er riyadh'] },
-  'Jeddah Amanah': { ar: ['جدة', 'جده', 'جدّة'], en: ['jeddah', 'jiddah', 'jedda', 'jidda', 'jaddah', 'jeddah city'] },
+  'Jeddah Amanah': { ar: ['جدة', 'جده'], en: ['jeddah', 'jiddah', 'jedda', 'jidda', 'jaddah', 'jeddah city'] },
   'Eastern Province Amanah': { ar: ['المنطقة الشرقية', 'الشرقية', 'الأمانة الشرقية', 'الدمام', 'دمام'], en: ['eastern province', 'eastern region', 'eastern', 'east province', 'dammam', 'damam', 'sharqiyah', 'ash sharqiyah'] },
   'Makkah Amanah': { ar: ['مكة', 'مكة المكرمة', 'العاصمة المقدسة'], en: ['makkah', 'makka', 'mecca', 'mekka', 'macca', 'makkah al mukarramah', 'holy capital'] },
   'Al Madinah Amanah': { ar: ['المدينة المنورة', '=المدينة', 'مدينة المنورة', 'طيبة'], en: ['madinah', 'madina', 'medina', 'medinah', 'al madinah', 'madinah al munawwarah', 'medina al munawara'] },

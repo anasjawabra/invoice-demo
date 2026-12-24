@@ -79,7 +79,7 @@ function html(el, lang = 'ar') {
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const txt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-ok('the module matrix has the 14 rows of S1 with the exact Arabic and English names, in order, each with ONE switch showing «مفعّل / غير مفعّل» as text', () => {
+ok('the module matrix has the 14 rows of S1 with the exact Arabic and English names, in order, each with ONE switch showing «مفعل / غير مفعل» as text', () => {
   assert.deepEqual(MODULES.map((m) => [m.id, m.nameAr, m.nameEn]), S1);
   for (const lang of ['ar', 'en']) {
     const h = html(React.createElement(ModuleMatrix, { selected: ['dashboard', 'users'], onChange: noop }), lang);
@@ -89,7 +89,7 @@ ok('the module matrix has the 14 rows of S1 with the exact Arabic and English na
     assert.ok(h.includes(tt('common.on', lang)) && h.includes(tt('common.off', lang)), 'state as text'); assert.ok(h.includes(tt('mods.enableAll', lang)) && h.includes(tt('mods.disableAll', lang)));
     assert.ok(!/\.(view|export|upload|manage|followup)\b/.test(txt(h)), 'no action codes'); assert.ok(!/<ul[^>]*><li[^>]*><ul/.test(h), 'no nested tree'); assert.ok(!h.includes('⟦'));
   }
-  assert.equal(tt('common.on', 'ar'), 'مفعّل'); assert.equal(tt('common.off', 'ar'), 'غير مفعّل'); assert.equal(tt('mods.enableAll', 'ar'), 'تفعيل الكل'); assert.equal(tt('mods.disableAll', 'ar'), 'تعطيل الكل');
+  assert.equal(tt('common.on', 'ar'), 'مفعل'); assert.equal(tt('common.off', 'ar'), 'غير مفعل'); assert.equal(tt('mods.enableAll', 'ar'), 'تفعيل الكل'); assert.equal(tt('mods.disableAll', 'ar'), 'تعطيل الكل');
 });
 
 /* ------------------------------------------------------------------ 2. role form logic */
@@ -124,7 +124,7 @@ ok('role form markup: names, optional descriptions, the matrix, ONE read-only ch
       assert.ok(h.includes(tt('common.cancel', lang)) && h.includes(esc(tt(r ? 'common.save' : 'role.create', lang)))); assert.ok(h.includes('role="dialog"') && h.includes('aria-modal="true"')); assert.ok(!h.includes('⟦'));
     }
   }
-  assert.equal(tt('role.readOnly', 'ar'), 'للقراءة فقط'); assert.equal(tt('role.readOnlyHelp', 'ar'), 'يمكنه فتح الوحدات والتصدير ولا يغيّر شيئًا.');
+  assert.equal(tt('role.readOnly', 'ar'), 'للقراءة فقط'); assert.equal(tt('role.readOnlyHelp', 'ar'), 'يمكنه فتح الوحدات والتصدير ولا يغير شيئا.');
   const prot = html(React.createElement(RoleForm, { role: { ...role, protected: true, modules: MODULE_IDS }, canManage: true, onClose: noop, onSaved: noop }), 'en');
   assert.ok(prot.includes(esc(tt('mods.locked', 'en'))) && prot.includes(esc(tt('role.readOnlyLocked', 'en'))), 'Administrator: locked on users and roles, with the reason');
 });

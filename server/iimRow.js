@@ -80,10 +80,10 @@ void ENTITIES; void gfsCodeAt;
 
 // the investment-invoice outcomes (IIM-16): internal → an information note (never a deviation); central and found in Furas → linked; central and NOT found → a flag with the possible causes
 export const INVESTMENT_NO_CONTRACT_CAUSES = [
-  { ar: 'فاتورة شاشة إلكترونية صادرة يدويًا', en: 'An electronic-screen invoice issued manually' },
+  { ar: 'فاتورة شاشة إلكترونية صادرة يدويا', en: 'An electronic-screen invoice issued manually' },
   { ar: 'استغلال الموقع بعد انتهاء العقد', en: 'Use of the site after the contract ended' },
   { ar: 'احتمال خطأ في التصنيف', en: 'A possible classification error' },
-  { ar: 'عقد منتهٍ دون تجديد', en: 'A contract that expired without renewal' }
+  { ar: 'عقد منته دون تجديد', en: 'A contract that expired without renewal' }
 ];
 export function investmentOutcome(st, i, im) {
   if (im.mainClass !== MAIN.investment) return null;

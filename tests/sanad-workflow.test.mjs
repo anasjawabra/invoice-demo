@@ -73,7 +73,7 @@ ok('d) no number in Sanad → document extraction offered, manual entry / search
 
 ok('banner texts are exact', () => {
   assert.equal(BANNER.match.ar, 'رقم الفاتورة والقيمة متطابقان'); assert.equal(BANNER.not_found.ar, 'رقم الفاتورة غير موجود في المصادر المتاحة — يحتاج إلى مراجعة'); assert.equal(BANNER.amount_diff.ar, 'اختلاف بين قيمة الفواتير وقيمة أمر التنفيذ');
-  const src = fs.readFileSync('src/components/revenue/OrderJourney.jsx', 'utf8'); for (const t of ['تأكيد ربط الفواتير المحددة بأمر التنفيذ', 'التأكيد وحده هو ما يطبّق الاستبعاد؛ الاستخراج أو الربط المقترح لا يؤثر في أي مبلغ']) assert.ok(src.includes(t), t);
+  const src = fs.readFileSync('src/components/revenue/OrderJourney.jsx', 'utf8'); for (const t of ['تأكيد ربط الفواتير المحددة بأمر التنفيذ', 'التأكيد وحده هو ما يطبق الاستبعاد؛ الاستخراج أو الربط المقترح لا يؤثر في أي مبلغ']) assert.ok(src.includes(t), t);
 });
 
 ok('amount basis: the invoice amount is the BILLED value, never the outstanding balance; each invoice counts once however many references name it; a number matching several invoices is never chosen', () => {

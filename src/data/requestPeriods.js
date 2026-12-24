@@ -49,9 +49,9 @@ export function parseExtraPeriod(s, today) {
     || s.match(new RegExp(`(?:^|\\s)(?:بين|between)\\s+(?:شهر\\s+)?[بلف]?(${MON_ALT})${NB}\\s+(?:and\\s+)?(?:شهر\\s+)?[بلفو]?(${MON_ALT})${NB}`));
   if (mr) {
     const m1 = monthNo(mr[1]); const m2 = monthNo(mr[2]); const yrs = [...new Set((s.match(/\b(20\d{2})\b/g) || []))];
-    if (yrs.length > 1) return bad('ذكرتَ أكثر من سنة مع نطاق الأشهر. حدّد سنة واحدة للنطاق (مثلاً «من يناير إلى مارس 2026»).', 'You named more than one year with the month range. Give one year (for example “January to March 2026”).');
+    if (yrs.length > 1) return bad('ذكرت أكثر من سنة مع نطاق الأشهر. حدد سنة واحدة للنطاق (مثلا «من يناير إلى مارس 2026»).', 'You named more than one year with the month range. Give one year (for example “January to March 2026”).');
     const explicit = yrs.length === 1; let y = explicit ? Number(yrs[0]) : curY;
-    if (m2 < m1) return bad('النطاق يعبر نهاية السنة (من شهر لاحق إلى شهر أبكر). اذكر بداية النطاق ونهايته بالتاريخ الكامل، مثلاً «2025-11-01 إلى 2026-02-28».', 'The range crosses the year end (a later month to an earlier month). Give the start and end as full dates, for example “2025-11-01 to 2026-02-28”.');
+    if (m2 < m1) return bad('النطاق يعبر نهاية السنة (من شهر لاحق إلى شهر أبكر). اذكر بداية النطاق ونهايته بالتاريخ الكامل، مثلا «2025-11-01 إلى 2026-02-28».', 'The range crosses the year end (a later month to an earlier month). Give the start and end as full dates, for example “2025-11-01 to 2026-02-28”.');
     if (!explicit && `${y}-${pad(m1)}-01` > today) y -= 1; // «من نوفمبر إلى ديسمبر» in October means the last such months
     const from = `${y}-${pad(m1)}-01`; const end = lastDayOf(y, m2);
     if (from < DATA_START) return { period: { from, to: end, label: 'range', beforeData: true } };
@@ -62,8 +62,8 @@ export function parseExtraPeriod(s, today) {
   const qr = s.match(/\bq([1-4])\s*(?:to|through|thru|until|-|–|—|الي|حتي)\s*q([1-4])\b/) || s.match(/(?:ال)?ربع\s+(?:ال)?(اول|ثاني|ثالث|رابع)\s+(?:الي|حتي)\s+(?:ال)?ربع\s+(?:ال)?(اول|ثاني|ثالث|رابع)/) || s.match(/\b(first|second|third|fourth)\s+quarter\s+(?:to|through|until)\s+(?:the\s+)?(first|second|third|fourth)\s+quarter\b/);
   if (qr) {
     const q1 = quarterNo(qr[1]); const q2 = quarterNo(qr[2]); const yrs = [...new Set((s.match(/\b(20\d{2})\b/g) || []))];
-    if (yrs.length > 1) return bad('ذكرتَ أكثر من سنة مع نطاق الأرباع. حدّد سنة واحدة.', 'You named more than one year with the quarter range. Give one year.');
-    if (q2 < q1) return bad('نطاق الأرباع يبدأ بربع لاحق على نهايته. اذكر الربع الأبكر أولاً.', 'The quarter range starts with a later quarter than it ends with. Name the earlier quarter first.');
+    if (yrs.length > 1) return bad('ذكرت أكثر من سنة مع نطاق الأرباع. حدد سنة واحدة.', 'You named more than one year with the quarter range. Give one year.');
+    if (q2 < q1) return bad('نطاق الأرباع يبدأ بربع لاحق على نهايته. اذكر الربع الأبكر أولا.', 'The quarter range starts with a later quarter than it ends with. Name the earlier quarter first.');
     const y = yrs.length ? Number(yrs[0]) : curY; const from = `${y}-${pad((q1 - 1) * 3 + 1)}-01`; const end = lastDayOf(y, q2 * 3);
     if (from > today) return { period: { from, to: end, label: 'range', notStarted: true } };
     return { period: { from, to: end > today ? today : end, label: 'range', naturalEnd: end } };
@@ -74,13 +74,13 @@ export function parseExtraPeriod(s, today) {
   if (years.length >= 2) {
     const yr = sNoIso.match(/\b(20\d{2})\s*(?:to|through|until|-|–|—|الي|حتي|و)\s*(20\d{2})\b/) || sNoIso.match(/(?:between|بين)\s+(20\d{2})\s+(?:and|و)\s+(20\d{2})\b/);
     if (yr) {
-      const y1 = Number(yr[1]); const y2 = Number(yr[2]); if (y2 < y1) return bad('نطاق السنوات يبدأ بسنة لاحقة. اذكر السنة الأبكر أولاً.', 'The year range starts with the later year. Name the earlier year first.');
+      const y1 = Number(yr[1]); const y2 = Number(yr[2]); if (y2 < y1) return bad('نطاق السنوات يبدأ بسنة لاحقة. اذكر السنة الأبكر أولا.', 'The year range starts with the later year. Name the earlier year first.');
       const from = `${y1}-01-01` < DATA_START ? DATA_START : `${y1}-01-01`; const end = `${y2}-12-31`;
       if (`${y1}-01-01` > today) return { period: { from: `${y1}-01-01`, to: end, label: 'range', notStarted: true } };
       return { period: { from, to: end > today ? today : end, label: 'range', naturalEnd: end } };
     }
     const ys = years.slice().sort(); const lo = ys[0]; const hi = ys[ys.length - 1];
-    return bad('ذكرتَ أكثر من سنة في طلب واحد. أي سنة أو نطاق سنوات تريد؟ (مثلاً «2026» أو «من 2025 إلى 2026»)', 'You named more than one year in one request. Which year or range of years do you want? (for example “2026” or “2025 to 2026”)',
+    return bad('ذكرت أكثر من سنة في طلب واحد. أي سنة أو نطاق سنوات تريد؟ (مثلا «2026» أو «من 2025 إلى 2026»)', 'You named more than one year in one request. Which year or range of years do you want? (for example “2026” or “2025 to 2026”)',
       [...ys.map((y) => ({ label: { ar: `عام ${y}`, en: `Year ${y}` }, text: `أنشئ تقرير الإيرادات لعام ${y}` })), { label: { ar: `من ${lo} إلى ${hi}`, en: `${lo} to ${hi}` }, text: `أنشئ تقرير الإيرادات من ${lo} إلى ${hi}` }]);
   }
   // ---- last / previous quarter = the previous COMPLETE calendar quarter

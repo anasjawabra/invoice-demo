@@ -118,7 +118,7 @@ export function forecastCore({ hist, fyValues, cfg, sc, horizonMonths, targets =
   return {
     method,
     ready,
-    reasonNotReady: ready ? null : { en: `At least ${FORECAST_METHOD.minPoints} complete months of receipts history are needed; ${completeValues.length} available in scope. A partial month is never extrapolated.`, ar: `يلزم ${FORECAST_METHOD.minPoints} أشهر مكتملة على الأقل من سجل الإيرادات المحصلة؛ المتاح ${completeValues.length} في النطاق. ولا يُستخرج تقدير من شهر ناقص.` },
+    reasonNotReady: ready ? null : { en: `At least ${FORECAST_METHOD.minPoints} complete months of receipts history are needed; ${completeValues.length} available in scope. A partial month is never extrapolated.`, ar: `يلزم ${FORECAST_METHOD.minPoints} أشهر مكتملة على الأقل من سجل الإيرادات المحصلة؛ المتاح ${completeValues.length} في النطاق. ولا يستخرج تقدير من شهر ناقص.` },
     cutoff: cfg.cutoff,
     scope: sc,
     history: { months: hist.months, values: hist.values, adjusted, completeMonths, completeValues },
@@ -136,21 +136,21 @@ export function forecastCore({ hist, fyValues, cfg, sc, horizonMonths, targets =
       projectedTotalLow: null,
       projectedTotalHigh: null
     },
-    bandLabel: { en: 'No supported range: an interval built from a handful of monthly points would not be a validated interval.', ar: 'لا يتوفر نطاق مدعوم: فاصل مبني على بضع نقاط شهرية ليس فاصلاً مُتحقَّقاً منه.' },
+    bandLabel: { en: 'No supported range: an interval built from a handful of monthly points would not be a validated interval.', ar: 'لا يتوفر نطاق مدعوم: فاصل مبني على بضع نقاط شهرية ليس فاصلا متحققا منه.' },
     probabilityStatus: 'unsupported',
     probabilityMessage: { en: 'Not enough data to estimate a reliable probability', ar: 'لا تتوفر بيانات كافية لتقدير احتمالية موثوقة' },
     assumptions: [
       { en: `Baseline: the average monthly receipts of the last ${FORECAST_METHOD.windowMonths} complete months continue unchanged.`, ar: `الأساس: يستمر بلا تغيير متوسط التحصيل الشهري لآخر ${FORECAST_METHOD.windowMonths} أشهر مكتملة.` },
-      { en: partial ? `The rest of ${cutoffMonth} (${rest.days} of ${rest.dim} days) is prorated by calendar days; the incomplete month is not a data point.` : 'The cut-off is a month end: the forecast starts with the next month.', ar: partial ? `المتبقي من شهر ${cutoffMonth} (${rest.days} من ${rest.dim} يومًا) يُحتسب بالتناسب على أيام الشهر؛ والشهر غير المكتمل ليس نقطة بيانات.` : 'قطع البيانات نهاية شهر: يبدأ التنبؤ من الشهر التالي.' },
-      { en: 'No seasonality, billing-calendar effects, recovery of overdue balances or policy changes are modelled.', ar: 'لا تُنمذج الموسمية أو تأثير التقويم المالي أو استرداد المتأخرات أو تغيّر السياسات.' },
-      { en: 'The annual target is NOT used by the forecast.', ar: 'لا يُستخدم المستهدف السنوي في التنبؤ.' }
+      { en: partial ? `The rest of ${cutoffMonth} (${rest.days} of ${rest.dim} days) is prorated by calendar days; the incomplete month is not a data point.` : 'The cut-off is a month end: the forecast starts with the next month.', ar: partial ? `المتبقي من شهر ${cutoffMonth} (${rest.days} من ${rest.dim} يوما) يحتسب بالتناسب على أيام الشهر؛ والشهر غير المكتمل ليس نقطة بيانات.` : 'قطع البيانات نهاية شهر: يبدأ التنبؤ من الشهر التالي.' },
+      { en: 'No seasonality, billing-calendar effects, recovery of overdue balances or policy changes are modelled.', ar: 'لا تنمذج الموسمية أو تأثير التقويم المالي أو استرداد المتأخرات أو تغير السياسات.' },
+      { en: 'The annual target is NOT used by the forecast.', ar: 'لا يستخدم المستهدف السنوي في التنبؤ.' }
     ],
     limitations: [
       { en: `Based on only ${completeValues.length} complete monthly points of demo data; ${FORECAST_METHOD.alignment.en}.`, ar: `يعتمد على ${completeValues.length} نقاط شهرية مكتملة فقط من بيانات تجريبية؛ ${FORECAST_METHOD.alignment.ar}.` },
       backtest
-        ? { en: `Backtest (rolling origin, this same baseline): n=${backtest.n}${backtest.mape != null ? `, MAPE ${(backtest.mape * 100).toFixed(0)}%` : ''}. A small sample; not a guarantee of future accuracy.`, ar: `الاختبار الرجعي (أصل متحرك، خط الأساس نفسه): n=${backtest.n}${backtest.mape != null ? `، متوسط الخطأ النسبي ${(backtest.mape * 100).toFixed(0)}%` : ''}. عينة صغيرة وليست ضماناً للدقة المستقبلية.` }
-        : { en: 'Not enough history for a measured backtest, so no accuracy figure is shown.', ar: 'لا يوجد سجل كافٍ لاختبار رجعي مقاس، لذلك لا تُعرض نسبة دقة.' },
-      { en: 'No probability of reaching the target and no confidence range are produced: the history cannot validate them.', ar: 'لا تُقدَّم احتمالية لبلوغ المستهدف ولا نطاق ثقة: فالسجل لا يتيح التحقق منهما.' },
+        ? { en: `Backtest (rolling origin, this same baseline): n=${backtest.n}${backtest.mape != null ? `, MAPE ${(backtest.mape * 100).toFixed(0)}%` : ''}. A small sample; not a guarantee of future accuracy.`, ar: `الاختبار الرجعي (أصل متحرك، خط الأساس نفسه): n=${backtest.n}${backtest.mape != null ? `، متوسط الخطأ النسبي ${(backtest.mape * 100).toFixed(0)}%` : ''}. عينة صغيرة وليست ضمانا للدقة المستقبلية.` }
+        : { en: 'Not enough history for a measured backtest, so no accuracy figure is shown.', ar: 'لا يوجد سجل كاف لاختبار رجعي مقاس، لذلك لا تعرض نسبة دقة.' },
+      { en: 'No probability of reaching the target and no confidence range are produced: the history cannot validate them.', ar: 'لا تقدم احتمالية لبلوغ المستهدف ولا نطاق ثقة: فالسجل لا يتيح التحقق منهما.' },
       ...(exceptionalAll.length && !excludeExceptional ? [{ en: `${exceptionalAll.length} large one-off payment(s) are inside the history and are kept in the baseline (the planning page does the same).`, ar: `يضم السجل ${exceptionalAll.length} دفعة كبيرة استثنائية تبقى ضمن خط الأساس (كما في صفحة التخطيط).` }] : [])
     ]
   };
@@ -170,7 +170,7 @@ export function deviationWords(amount) {
   if (amount == null || !Number.isFinite(amount)) return null;
   if (amount > 0) return { ar: 'أعلى من المخطط حتى تاريخه', en: 'above the plan to date' };
   if (amount < 0) return { ar: 'أقل من المخطط حتى تاريخه', en: 'below the plan to date' };
-  return { ar: 'مساوٍ للمخطط حتى تاريخه', en: 'equal to the plan to date' };
+  return { ar: 'مساو للمخطط حتى تاريخه', en: 'equal to the plan to date' };
 }
 export function targetVsForecast(forecast, targets = DEFAULT_TARGETS) {
   const months = forecast.horizon.months;
@@ -210,7 +210,7 @@ export function targetVsForecast(forecast, targets = DEFAULT_TARGETS) {
     gapToTarget: forecast.ready && annualTarget != null ? annualTarget - f.projectedTotal : null,
     monthlyTarget,
     position,
-    note: { en: 'Forecast and target are independent; the forecast is not adjusted to meet the target. The forecast gives no probability of reaching it.', ar: 'التنبؤ والمستهدف مستقلان؛ ولا يُعدَّل التنبؤ ليطابق المستهدف. ولا يقدّم التنبؤ احتمالية لبلوغه.' }
+    note: { en: 'Forecast and target are independent; the forecast is not adjusted to meet the target. The forecast gives no probability of reaching it.', ar: 'التنبؤ والمستهدف مستقلان؛ ولا يعدل التنبؤ ليطابق المستهدف. ولا يقدم التنبؤ احتمالية لبلوغه.' }
   };
 }
 
@@ -223,11 +223,11 @@ export function planPositionSentence(tp, fmt, lang = 'en') {
   if (tp.targetSourceLine) parts.push(`${ar ? tp.targetSourceLine.ar : tp.targetSourceLine.en}.`);
   else if (tp.targetScopeLabel) parts.push(ar ? `نطاق المستهدف: ${tp.targetScopeLabel.ar}.` : `Target scope: ${tp.targetScopeLabel.en}.`);
   if (tp.plannedToDate > 0 && tp.actualToDate != null) {
-    const prof = tp.planProfile?.assumption ? (ar ? ' (افتراض: توزيع متساوٍ للمستهدف على أشهر الخطة)' : ' (assumption: the target spread evenly over the plan months)') : '';
+    const prof = tp.planProfile?.assumption ? (ar ? ' (افتراض: توزيع متساو للمستهدف على أشهر الخطة)' : ' (assumption: the target spread evenly over the plan months)') : '';
     const pct = tp.deviationPct != null ? ` (${(tp.deviationPct * 100).toFixed(1)}%)` : '';
     const w = tp.deviationLabel;
     parts.push(ar
-      ? `حتى ${tp.cutoff}: المحصّل ${fmt(tp.actualToDate)} مقابل المخطط حتى تاريخه ${fmt(tp.plannedToDate)}${prof}؛ الانحراف ${fmt(tp.deviationAmount)}${pct}${w ? ` — ${w.ar}` : ''}.`
+      ? `حتى ${tp.cutoff}: المحصل ${fmt(tp.actualToDate)} مقابل المخطط حتى تاريخه ${fmt(tp.plannedToDate)}${prof}؛ الانحراف ${fmt(tp.deviationAmount)}${pct}${w ? ` — ${w.ar}` : ''}.`
       : `To ${tp.cutoff}: collected ${fmt(tp.actualToDate)} against planned to date ${fmt(tp.plannedToDate)}${prof}; deviation ${fmt(tp.deviationAmount)}${pct}${w ? ` — ${w.en}` : ''}.`);
   }
   if (tp.scopeCaveat) parts.push(ar ? 'نطاق التنبؤ يختلف عن الجهات التي يغطيها المستهدف، فالمقارنة إرشادية فقط.' : 'The forecast scope differs from what the target covers, so the comparison is indicative only.');
@@ -258,7 +258,7 @@ export function applyScenario(forecast, snapshot, scenario = DEFAULT_SCENARIO) {
     fiscalYearTotal: forecast.fiscalYear.receiptsYtd + total,
     method: {
       en: 'Scenario = independent forecast × (1 + billing change) + a share of the current overdue/partial outstanding recovered evenly over the horizon. Simple arithmetic on user inputs, not a prediction.',
-      ar: 'السيناريو = التنبؤ المستقل × (1 + تغيّر الفوترة) + حصة من المتأخرات/الجزئية الحالية تُحصَّل بالتساوي على الأفق. حساب بسيط على مدخلات المستخدم وليس تنبؤاً.'
+      ar: 'السيناريو = التنبؤ المستقل × (1 + تغير الفوترة) + حصة من المتأخرات/الجزئية الحالية تحصل بالتساوي على الأفق. حساب بسيط على مدخلات المستخدم وليس تنبؤا.'
     },
     inputs: { ...scenario, overdueBase: overdue }
   };
@@ -311,7 +311,7 @@ export async function interventionFollowUp(data, intervention, cfgIn = {}) {
     sparse,
     caveat: {
       en: `Association only — not proof the intervention caused the change. Compared invoices issued ${intervention.baselineFrom}–${addDays(intervention.startDate, -1)} (n=${before.totals.count}) with ${intervention.startDate}–${cfg.cutoff} (n=${after.totals.count}); the recent group has had less time to collect.`,
-      ar: `ارتباط فقط وليس دليلاً على أن التدخل هو السبب. قورنت الفواتير الصادرة ${intervention.baselineFrom}–${addDays(intervention.startDate, -1)} (n=${before.totals.count}) مع ${intervention.startDate}–${cfg.cutoff} (n=${after.totals.count})؛ والمجموعة الأحدث أمامها وقت أقل للتحصيل.`
+      ar: `ارتباط فقط وليس دليلا على أن التدخل هو السبب. قورنت الفواتير الصادرة ${intervention.baselineFrom}–${addDays(intervention.startDate, -1)} (n=${before.totals.count}) مع ${intervention.startDate}–${cfg.cutoff} (n=${after.totals.count})؛ والمجموعة الأحدث أمامها وقت أقل للتحصيل.`
     }
   };
 }

@@ -31,7 +31,7 @@ async function resilientFetch(url, init, { retries = 3, signal } = {}) {
       last = e; if (a < retries) await sleep(350 * (a + 1) ** 2);
     }
   }
-  const err = new Error('تعذّر الوصول إلى خدمة البيانات (Failed to fetch). تحقق من تشغيل الخدمة ثم أعد المحاولة.'); err.cause = last; err.network = true; throw err;
+  const err = new Error('تعذر الوصول إلى خدمة البيانات (Failed to fetch). تحقق من تشغيل الخدمة ثم أعد المحاولة.'); err.cause = last; err.network = true; throw err;
 }
 
 export class ApiError extends Error { constructor(status, body) { super(body?.message || body?.error || `HTTP ${status}`); this.status = status; this.body = body; } }

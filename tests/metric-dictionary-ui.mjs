@@ -26,7 +26,7 @@ try {
     assert.match(text, lang === 'en' ? /Current demo policy S9/ : /سياسة العرض الحالية S9/);
     assert.match(text, lang === 'en' ? /Pending business confirmation/ : /بانتظار تأكيد الجهة المختصة/);
     assert.match(text, lang === 'en' ? /due date \+ grace ≥ cutoff/ : /تاريخ الاستحقاق \+ فترة السماح ≥ تاريخ القطع/);
-    assert.equal(await articles.filter({ hasText: lang === 'en' ? 'Planning inputs have not been measured' : 'لم يُقَس اكتمال مدخلات التخطيط' }).count(), 5);
+    assert.equal(await articles.filter({ hasText: lang === 'en' ? 'Planning inputs have not been measured' : 'لم يقس اكتمال مدخلات التخطيط' }).count(), 5);
     for (const [i, view] of ['metrics', 'rules', 'formulas', 'mapping'].entries()) {
       // Native buttons support keyboard activation in both RTL and LTR.
       const button = page.locator('.metric-dictionary-views button').nth(i);

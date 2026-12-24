@@ -13,20 +13,20 @@
 // 3 · «Not available in the current data» — the one wording for information the current data does not support (a field that exists in the schema is not data).
 
 export const NOT_AVAILABLE = { ar: 'غير متاح في البيانات الحالية', en: 'Not available in the current data' };
-export const PROPOSED_RULE = { ar: 'قاعدة مقترحة — تتطلب تأكيداً', en: 'Proposed rule — requires confirmation' };
+export const PROPOSED_RULE = { ar: 'قاعدة مقترحة — تتطلب تأكيدا', en: 'Proposed rule — requires confirmation' };
 
 export const ORIGIN = {
   illustrative: {
     ar: 'توضيحي', en: 'Illustrative',
     help: {
-      ar: 'قيمة مُولَّدة لهذا العرض. لا تأتي من سجل مصدر.',
+      ar: 'قيمة مولدة لهذا العرض. لا تأتي من سجل مصدر.',
       en: 'A value generated for this demo. It does not come from a source record.'
     }
   },
   source: {
     ar: 'من المصدر', en: 'From source',
     help: {
-      ar: 'القيمة المعروضة قُرئت من سجل مصدر محدّد.',
+      ar: 'القيمة المعروضة قرئت من سجل مصدر محدد.',
       en: 'The displayed value was read from a named source record.'
     }
   }
@@ -44,7 +44,7 @@ export const originOf = (origin, field) => (origin && origin.sourceRecord && Arr
 
 // the statement shown beside the origin tags
 export const ORIGIN_NOTE = {
-  ar: 'كل قيمة في هذه الصفحة مُولَّدة لهذا العرض. تُوسَم القيمة «من المصدر» فقط حين تُقرأ فعلاً من سجل مصدر؛ وتحقّق ربط الحقل بعمود في المخطط لا يكفي. لا توجد هنا أي قيمة من المصدر.',
+  ar: 'كل قيمة في هذه الصفحة مولدة لهذا العرض. توسم القيمة «من المصدر» فقط حين تقرأ فعلا من سجل مصدر؛ وتحقق ربط الحقل بعمود في المخطط لا يكفي. لا توجد هنا أي قيمة من المصدر.',
   en: 'Every value on this page is generated for the demo. A value is marked “From source” only when it is actually read from a source record; a verified mapping of the field to a schema column is not enough. No value here is from a source.'
 };
 
@@ -56,13 +56,13 @@ export const UNLINKED_RULE = {
   label: { ar: 'مستحقة — لا توجد فاتورة مرتبطة', en: 'Due — no invoice linked' },
   short: PROPOSED_RULE,
   statement: {
-    ar: `${PROPOSED_RULE.ar}: قسط من الجدول المُولَّد حلّ موعده ولا توجد في السجل المُولَّد فاتورة مرتبطة بعقده. تُطبَّق على السجل التوضيحي المُولَّد فقط؛ وليست نتيجة من مستخرج فرص (المستخرج محدود ولا يتيح التحقق من الجداول)، وغير معتمدة.`,
+    ar: `${PROPOSED_RULE.ar}: قسط من الجدول المولد حل موعده ولا توجد في السجل المولد فاتورة مرتبطة بعقده. تطبق على السجل التوضيحي المولد فقط؛ وليست نتيجة من مستخرج فرص (المستخرج محدود ولا يتيح التحقق من الجداول)، وغير معتمدة.`,
     en: `${PROPOSED_RULE.en}: an installment of the generated schedule is due and no invoice is linked to its contract in the generated ledger. It is applied to the GENERATED demo ledger only; it is not a finding from the Furas extract (a capped extract cannot validate schedules) and it is not approved.`
   },
   prerequisites: [
-    { key: 'complete_schedule', ar: 'جدول دفعات كامل ومتحقَّق منه للعقد', en: 'a complete, validated payment schedule for the contract' },
-    { key: 'contract_identity', ar: 'هوية عقد موثوقة (رقم العقد وحده لا يحدد سجلاً واحداً)', en: 'a reliable contract identity (a contract number alone does not identify one record)' },
-    { key: 'invoice_linkage', ar: 'ربط فاتورة بقسط متحقَّق منه', en: 'validated linkage between an invoice and an installment' },
+    { key: 'complete_schedule', ar: 'جدول دفعات كامل ومتحقق منه للعقد', en: 'a complete, validated payment schedule for the contract' },
+    { key: 'contract_identity', ar: 'هوية عقد موثوقة (رقم العقد وحده لا يحدد سجلا واحدا)', en: 'a reliable contract identity (a contract number alone does not identify one record)' },
+    { key: 'invoice_linkage', ar: 'ربط فاتورة بقسط متحقق منه', en: 'validated linkage between an invoice and an installment' },
     { key: 'due_grace_rule', ar: 'قاعدة معتمدة لتاريخ الاستحقاق وفترة السماح', en: 'an agreed due-date and grace-period rule' }
   ]
 };
@@ -77,7 +77,7 @@ export const PROPOSED_RULES = {
   },
   overdue_no_grace: {
     label: { ar: 'متأخرة', en: 'Overdue' },
-    statement: { ar: 'يُحسب التأخر من تاريخ الاستحقاق دون فترة سماح. فترة السماح قرار أعمال لم يُتخذ؛ والتأخر الملحوظ في السداد لا يحدّدها.', en: 'Overdue is counted from the due date with no grace period. The grace period is a business decision not yet taken; observed payment lateness does not set it.' }
+    statement: { ar: 'يحسب التأخر من تاريخ الاستحقاق دون فترة سماح. فترة السماح قرار أعمال لم يتخذ؛ والتأخر الملحوظ في السداد لا يحددها.', en: 'Overdue is counted from the due date with no grace period. The grace period is a business decision not yet taken; observed payment lateness does not set it.' }
   }
 };
 export const proposedRules = () => Object.fromEntries(Object.keys(PROPOSED_RULES).map((k) => [k, { status: 'proposed', scope: 'generated_demo_ledger', ...(k === UNLINKED_RULE.key ? { prerequisites: UNLINKED_RULE.prerequisites.map((p) => p.key) } : {}) }]));
@@ -86,17 +86,17 @@ export const proposedRules = () => Object.fromEntries(Object.keys(PROPOSED_RULES
 export const LIMIT_KIND = {
   not_available: { ar: NOT_AVAILABLE.ar, en: NOT_AVAILABLE.en },
   proposed: PROPOSED_RULE,
-  limited_sample: { ar: 'عيّنة محدودة — لا تُعمَّم', en: 'Limited sample — not generalised' },
+  limited_sample: { ar: 'عينة محدودة — لا تعمم', en: 'Limited sample — not generalised' },
   demo: { ar: 'بيانات توضيحية', en: 'Illustrative demo data' }
 };
 export const DATA_LIMITS = [
-  { key: 'demo_values', kind: 'demo', ar: 'كل قيمة معروضة مُولَّدة، وتتبع البنية المتحقَّق منها (عقد ← دفعات ← فواتير) لا القيم الحقيقية.', en: 'Every displayed value is generated. It follows the verified structure (contract → installments → invoices), not real values.' },
-  { key: 'contract_number', kind: 'not_available', ar: 'مطابقة رقم العقد بين دفعات فرص وعقوده ملحوظة في البيانات، لكنها مطابقة رقم لا مفتاح سجل: قد يتكرر الرقم في أكثر من سجل عقد، فتتعدد نتيجة الربط، ولا تحدد البيانات الحالية أي سجل هو الحالي. العدّ بالأرقام المميزة تقدير مؤقت.', en: 'The match of the contract number between the Furas payments and the contracts is observed in the data, but it is a number match, not a record key: a number can appear on several contract records, so the join can return several, and the current data does not say which record is current. Counting distinct numbers is a provisional estimate.' },
-  { key: 'dates', kind: 'not_available', ar: 'تاريخ بداية العقد شبه غير معبّأ، وتاريخ النهاية معبّأ لجزء من العقود فقط؛ وتُعرض هنا قيم مُولَّدة لا تاريخ مصدر.', en: 'The contract start date is almost never filled and the end date only for part of the contracts; the dates shown here are generated, not source dates.' },
-  { key: 'schedule', kind: 'limited_sample', ar: 'مستخرج الدفعات عيّنة محدودة: لا يمكن التحقق منه من جداول كاملة ولا «دفعة س من ص» ولا مجاميع الدفعات؛ فالجدول المعروض مُولَّد.', en: 'The payment extract is a limited sample: complete schedules, “n of N” and installment totals cannot be verified from it, so the schedule shown is generated.' },
-  { key: 'frequency', kind: 'limited_sample', ar: 'في العيّنة الدفعات في معظمها سنوية ولم يُلاحَظ تحصيل شهري؛ هذا ملاحظة لا قاعدة، ودورية الدفعات المعروضة قيمة توضيحية.', en: 'In the sample payments are mostly annual and monthly collection was not observed. That is an observation, not a rule; the payment interval shown is an illustrative value.' },
-  { key: 'collection', kind: 'not_available', ar: 'المبلغ المحصّل وغير المسدّد غير موجود في حقول الدفعات في فرص؛ يعتمد على تحصيل ومطابقة فاتورة/دفعة متحقَّق منها.', en: 'Collected and unpaid amounts are not in the Furas payment fields; they depend on Tahseel and validated invoice-to-payment matching.' },
-  { key: 'invoice_link', kind: 'not_available', ar: 'العلاقة بين القسط والفاتورة غير متحقَّق منها: رقم الفاتورة في فرص ليس على القسط، ولا تُربط الفواتير بالأقساط من مظهر الرقم؛ الربط المعروض مُولَّد. ولا يُستنتج هذا الربط من مطابقة رقم العقد.', en: 'The installment-to-invoice relationship is not verified: the bill number in Furas is not on the installment, and invoices are not linked to installments by how a number looks; the links shown are generated. It is not inferred from the contract-number match.' },
+  { key: 'demo_values', kind: 'demo', ar: 'كل قيمة معروضة مولدة، وتتبع البنية المتحقق منها (عقد ← دفعات ← فواتير) لا القيم الحقيقية.', en: 'Every displayed value is generated. It follows the verified structure (contract → installments → invoices), not real values.' },
+  { key: 'contract_number', kind: 'not_available', ar: 'مطابقة رقم العقد بين دفعات فرص وعقوده ملحوظة في البيانات، لكنها مطابقة رقم لا مفتاح سجل: قد يتكرر الرقم في أكثر من سجل عقد، فتتعدد نتيجة الربط، ولا تحدد البيانات الحالية أي سجل هو الحالي. العد بالأرقام المميزة تقدير مؤقت.', en: 'The match of the contract number between the Furas payments and the contracts is observed in the data, but it is a number match, not a record key: a number can appear on several contract records, so the join can return several, and the current data does not say which record is current. Counting distinct numbers is a provisional estimate.' },
+  { key: 'dates', kind: 'not_available', ar: 'تاريخ بداية العقد شبه غير معبأ، وتاريخ النهاية معبأ لجزء من العقود فقط؛ وتعرض هنا قيم مولدة لا تاريخ مصدر.', en: 'The contract start date is almost never filled and the end date only for part of the contracts; the dates shown here are generated, not source dates.' },
+  { key: 'schedule', kind: 'limited_sample', ar: 'مستخرج الدفعات عينة محدودة: لا يمكن التحقق منه من جداول كاملة ولا «دفعة س من ص» ولا مجاميع الدفعات؛ فالجدول المعروض مولد.', en: 'The payment extract is a limited sample: complete schedules, “n of N” and installment totals cannot be verified from it, so the schedule shown is generated.' },
+  { key: 'frequency', kind: 'limited_sample', ar: 'في العينة الدفعات في معظمها سنوية ولم يلاحظ تحصيل شهري؛ هذا ملاحظة لا قاعدة، ودورية الدفعات المعروضة قيمة توضيحية.', en: 'In the sample payments are mostly annual and monthly collection was not observed. That is an observation, not a rule; the payment interval shown is an illustrative value.' },
+  { key: 'collection', kind: 'not_available', ar: 'المبلغ المحصل وغير المسدد غير موجود في حقول الدفعات في فرص؛ يعتمد على تحصيل ومطابقة فاتورة/دفعة متحقق منها.', en: 'Collected and unpaid amounts are not in the Furas payment fields; they depend on Tahseel and validated invoice-to-payment matching.' },
+  { key: 'invoice_link', kind: 'not_available', ar: 'العلاقة بين القسط والفاتورة غير متحقق منها: رقم الفاتورة في فرص ليس على القسط، ولا تربط الفواتير بالأقساط من مظهر الرقم؛ الربط المعروض مولد. ولا يستنتج هذا الربط من مطابقة رقم العقد.', en: 'The installment-to-invoice relationship is not verified: the bill number in Furas is not on the installment, and invoices are not linked to installments by how a number looks; the links shown are generated. It is not inferred from the contract-number match.' },
   { key: 'status', kind: 'not_available', ar: 'قوائم قيم الحالة موجودة لكن معانيها غير مؤكدة؛ حالة العقد المعروضة قيمة توضيحية.', en: 'Status value lists exist but their meanings are not confirmed; the contract status shown is an illustrative value.' },
-  { key: 'service_type', kind: 'not_available', ar: 'للعقد في المصدر نوع خدمة بست قيم لم تُؤكَّد معانيها؛ «بند الإيراد» هنا تصنيف توضيحي وليس حقلاً منه.', en: 'The source has a contract service type with six values whose meanings are not confirmed; “Revenue item” here is an illustrative classification, not that field.' }
+  { key: 'service_type', kind: 'not_available', ar: 'للعقد في المصدر نوع خدمة بست قيم لم تؤكد معانيها؛ «بند الإيراد» هنا تصنيف توضيحي وليس حقلا منه.', en: 'The source has a contract service type with six values whose meanings are not confirmed; “Revenue item” here is an illustrative classification, not that field.' }
 ];

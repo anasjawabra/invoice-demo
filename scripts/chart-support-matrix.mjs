@@ -57,7 +57,7 @@ export function surfaces(w, lang) {
   const ex = exclusionsReasonChart(rows, lang); res.push({ page: 'exclusions', label: { ar: 'إدارة الاستبعادات', en: 'Exclusions' }, picker: 'full', blocks: ex ? [ex] : [] });
   const f = list(w.st, { scope: w.scope, cfg, filters: {}, page: 0, pageSize: 1, facets: ['source'] }).facets?.source;
   const mkSummary = (id, measure, role, title) => { const r = rankedBlock({ dim: 'source', items: f, measure, role, title, valueTitle: title, ar, nf: String }); return r.block ? summaryBlock(r.block, { id, dim: 'source', measure, total: r.total, ar }) : null; };
-  res.push({ page: 'invoice_summaries', label: { ar: 'ملخصات الفواتير (المحصّل / غير المحصّل)', en: 'Invoice summaries (collected / uncollected)' }, picker: 'compact', blocks: [mkSummary('source', 'collected', 'collected', ar ? 'المحصّل حسب مصدر الإيراد' : 'Collected by revenue source'), mkSummary('source', 'outstanding', 'uncollected', ar ? 'غير المحصّل حسب مصدر الإيراد' : 'Unpaid by revenue source')].filter(Boolean) });
+  res.push({ page: 'invoice_summaries', label: { ar: 'ملخصات الفواتير (المحصل / غير المحصل)', en: 'Invoice summaries (collected / uncollected)' }, picker: 'compact', blocks: [mkSummary('source', 'collected', 'collected', ar ? 'المحصل حسب مصدر الإيراد' : 'Collected by revenue source'), mkSummary('source', 'outstanding', 'uncollected', ar ? 'غير المحصل حسب مصدر الإيراد' : 'Unpaid by revenue source')].filter(Boolean) });
   return res;
 }
 

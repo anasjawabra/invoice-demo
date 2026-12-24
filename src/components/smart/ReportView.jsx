@@ -50,7 +50,7 @@ function Table({ b }) {
           <thead><tr>{t.headers.map((h, i) => <th key={i} aria-sort={aria(i)}><button type="button" className="rv-sort" onClick={() => click(i)} title={L('اضغط للفرز', 'Click to sort')}>{h}{sort && sort.col === i ? <span aria-hidden="true">{sort.dir === 'asc' ? <GlyphIcon glyph="▲" /> : <GlyphIcon glyph="▼" />}</span> : null}</button></th>)}</tr></thead>
           <tbody>
             {shown.map((i) => { const r = t.rows[i]; const link = b.links?.[i]; return (
-              <tr key={i} className={link ? 'rv-row--link' : undefined}>{r.map((c, j) => <td key={j} dir={j === 0 ? 'auto' : 'ltr'} title={b.headers[j].kind === 'money' && typeof b.rows[i][j] === 'number' ? fmtSar(b.rows[i][j], lang) : undefined}>{j === 0 && link ? <Link to={link} title={L('افتح الفواتير غير المحصّلة لهذا الصف', 'Open the uncollected invoices for this row')}>{c}</Link> : c}</td>)}</tr>
+              <tr key={i} className={link ? 'rv-row--link' : undefined}>{r.map((c, j) => <td key={j} dir={j === 0 ? 'auto' : 'ltr'} title={b.headers[j].kind === 'money' && typeof b.rows[i][j] === 'number' ? fmtSar(b.rows[i][j], lang) : undefined}>{j === 0 && link ? <Link to={link} title={L('افتح الفواتير غير المحصلة لهذا الصف', 'Open the uncollected invoices for this row')}>{c}</Link> : c}</td>)}</tr>
             ); })}
             {!t.rows.length && <tr><td colSpan={t.headers.length}><div className="rv-empty">{L('لا توجد بيانات ضمن هذا النطاق.', 'No data in this selection.')}</div></td></tr>}
             {t.total && t.rows.length > 0 && <tr style={{ fontWeight: 700 }}>{t.total.map((c, j) => <td key={j} dir={j === 0 ? 'auto' : 'ltr'}>{c}</td>)}</tr>}
@@ -101,7 +101,7 @@ export default function ReportView({ model, base = null, view = null, onChartVie
         <details className="rv-more">
           <summary>{L('تفاصيل التقرير', 'Report details')}</summary>
           <div className="sr-chips" aria-label={L('سياق التقرير', 'Report context')}>{model.context.filter((c) => c.k !== 'basis' && c.k !== 'data').map((c) => <span key={c.k} className="sr-chip"><em>{c.label}</em> <bdi>{hum(c.value)}</bdi></span>)}</div>
-          <div className="sr-note"><b>{L('أساس التقرير', 'Basis')}:</b> {hum(model.context.find((c) => c.k === 'basis')?.value)} · <b>{L('البيانات', 'Data')}:</b> {model.context.find((c) => c.k === 'data')?.value} · {L('أُعدّ في', 'Prepared')} {fmtRiyadh(model.generatedAt)} ({L('بتوقيت الرياض', 'Riyadh time')})</div>
+          <div className="sr-note"><b>{L('أساس التقرير', 'Basis')}:</b> {hum(model.context.find((c) => c.k === 'basis')?.value)} · <b>{L('البيانات', 'Data')}:</b> {model.context.find((c) => c.k === 'data')?.value} · {L('أعد في', 'Prepared')} {fmtRiyadh(model.generatedAt)} ({L('بتوقيت الرياض', 'Riyadh time')})</div>
         </details>
       </div>
       {model.headline.map((b, i) => <Block key={`h${i}`} b={b} chartCtx={chartCtx} />)}

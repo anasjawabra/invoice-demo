@@ -60,13 +60,13 @@ export default function SanadDocumentPreview({ doc, page = 1, onPage, onCount })
           </span>
         ) : fmt ? <span className="rv-tag">{B(FORMAT_LABEL[fmt] || FORMAT_LABEL.unknown)}</span> : null}
       </div>
-      {status === 'loading' && <div role="status" className="muted">{L('Loading the document…', 'جارٍ تحميل المستند…')}</div>}
-      {status === 'error' && <div role="alert" className="rp-bad">{L('The document could not be shown.', 'تعذّر عرض المستند.')} {err}</div>}
+      {status === 'loading' && <div role="status" className="muted">{L('Loading the document…', 'جار تحميل المستند…')}</div>}
+      {status === 'error' && <div role="alert" className="rp-bad">{L('The document could not be shown.', 'تعذر عرض المستند.')} {err}</div>}
       {fmt === 'pdf' && <canvas ref={canvas} role="img" aria-label={`${doc.name} — ${L('page', 'صفحة')} ${pg}`} style={{ display: status === 'ready' ? 'block' : 'none' }} />}
       {fmt === 'docx' && docx[pg - 1] && <pre dir="auto" tabIndex={0} aria-label={`${doc.name} — ${L('page', 'صفحة')} ${pg}`} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: 13, margin: 0, padding: 12, border: '1px solid var(--line)', borderRadius: 4, background: 'var(--surface)' }}>{docx[pg - 1].text}</pre>}
       {fmt === 'image' && imgUrl && <img className="sd-img" src={imgUrl} alt={doc.name} />}
       {status === 'ready' && fmt && !paged && fmt !== 'image' && <div className="rp-limit rp-limit--warn" role="alert"><b>{B(UNREAD_REASON[fmt === 'doc' ? 'unsupported_format' : 'unknown_format'])}</b></div>}
-      {status === 'ready' && fmt === 'image' && <div className="muted" style={{ fontSize: 12 }}>{L('An image: shown as it is. No text is read from it.', 'صورة: تُعرض كما هي. لا يُقرأ منها أي نص.')}</div>}
+      {status === 'ready' && fmt === 'image' && <div className="muted" style={{ fontSize: 12 }}>{L('An image: shown as it is. No text is read from it.', 'صورة: تعرض كما هي. لا يقرأ منها أي نص.')}</div>}
     </div>
   );
 }

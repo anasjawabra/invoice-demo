@@ -31,8 +31,8 @@ function useDebounced(value, ms) {
   return v;
 }
 const SORT_OPTIONS = [
-  { value: 'issue:desc', ar: 'الأحدث إصداراً', en: 'Newest issued' }, { value: 'issue:asc', ar: 'الأقدم إصداراً', en: 'Oldest issued' },
-  { value: 'collected:desc', ar: 'المحصّل: الأعلى أولاً', en: 'Collected: highest first' }, { value: 'collected:asc', ar: 'المحصّل: الأقل أولاً', en: 'Collected: lowest first' },
+  { value: 'issue:desc', ar: 'الأحدث إصدارا', en: 'Newest issued' }, { value: 'issue:asc', ar: 'الأقدم إصدارا', en: 'Oldest issued' },
+  { value: 'collected:desc', ar: 'المحصل: الأعلى أولا', en: 'Collected: highest first' }, { value: 'collected:asc', ar: 'المحصل: الأقل أولا', en: 'Collected: lowest first' },
   { value: 'id:asc', ar: 'رقم الفاتورة', en: 'Invoice number' }
 ];
 const FACETS = ['source']; // the ONE breakdown of this page: collected by REVENUE SOURCE
@@ -127,7 +127,7 @@ export default function Invoices({ backgroundParams }) {
     { key: 'full', label: L('Fully paid', 'مسددة بالكامل'), value: kpi ? nf(kpi.fully) : null, sub: L('invoices collected in full', 'فواتير سددت بالكامل') },
     { key: 'part', label: L('Partly paid', 'مسددة جزئيا'), value: kpi ? nf(kpi.partly) : null, sub: L('collected in part — included in the register', 'يشمل السجل الفواتير التي سدد جزء من قيمتها') }
   ];
-  const valueTitle = L('Collected', 'المحصّل');
+  const valueTitle = L('Collected', 'المحصل');
 
   return (
     <div className="il-page">
@@ -163,7 +163,7 @@ export default function Invoices({ backgroundParams }) {
         )}
         {!loading && !error && total === 0 && filtered
           ? <NoResults lang={lang} title={L('No collected invoices match these filters', 'لا توجد فواتير محصلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every collected invoice of the default period.', 'امسح التصفية لعرض جميع الفواتير المحصلة في الفترة الافتراضية.')} onReset={clearAll} />
-          : <InvoiceListTable mode="collected" ariaLabel={L('Collected invoices', 'الفواتير المحصّلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} highlightId={idParam} />}
+          : <InvoiceListTable mode="collected" ariaLabel={L('Collected invoices', 'الفواتير المحصلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} highlightId={idParam} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
       </ListPanel>
       {!picking && (

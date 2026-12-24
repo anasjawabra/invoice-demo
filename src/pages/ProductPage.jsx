@@ -40,10 +40,10 @@ export default function ProductPage() {
   if (T && T.count > 0) {
     if (T.rate != null && T.rate < targetRate) challenges.push({ k: 'rate', text: L(`Collection rate ${(T.rate * 100).toFixed(1)}% is below the ${(targetRate * 100).toFixed(0)}% target.`, `نسبة التحصيل ${(T.rate * 100).toFixed(1)}% دون المستهدف ${(targetRate * 100).toFixed(0)}%.`) });
     const top = EXCLUSION_REASONS.map((r) => ({ r, s: snap.ruleStats?.[r.ruleId] })).filter((x) => x.s?.primaryCount > 0).sort((a, b) => b.s.primaryAmount - a.s.primaryAmount)[0];
-    if (top && T.exclusionsRules > 0) challenges.push({ k: 'excl', text: L(`Exclusions remove ${short(T.exclusionsRules)}; the largest reason is «${top.r.en}» (${count(top.s.primaryCount)} invoices).`, `الاستبعادات تُخرج ${short(T.exclusionsRules)}؛ وأكبر سبب «${top.r.ar}» (${count(top.s.primaryCount)} فاتورة).`), to: '/exclusions' });
+    if (top && T.exclusionsRules > 0) challenges.push({ k: 'excl', text: L(`Exclusions remove ${short(T.exclusionsRules)}; the largest reason is «${top.r.en}» (${count(top.s.primaryCount)} invoices).`, `الاستبعادات تخرج ${short(T.exclusionsRules)}؛ وأكبر سبب «${top.r.ar}» (${count(top.s.primaryCount)} فاتورة).`), to: '/exclusions' });
     if (T.net > 0 && T.overdueOutstanding > 0) challenges.push({ k: 'overdue', text: L(`${short(T.overdueOutstanding)} is overdue (${((T.overdueOutstanding / T.net) * 100).toFixed(1)}% of net billed).`, `${short(T.overdueOutstanding)} متأخر السداد (${((T.overdueOutstanding / T.net) * 100).toFixed(1)}% من صافي المفوتر).`), to: '/collection' });
     if (noContract?.total > 0) challenges.push({ k: 'nocontract', text: L(`${count(noContract.total)} investment invoices are not linked to a contract.`, `${count(noContract.total)} فاتورة استثمار غير مرتبطة بعقد.`) });
-    if (!challenges.length) challenges.push({ k: 'ok', text: L('No material challenge in this selection.', 'لا تحدٍّ جوهري في هذا الاختيار.') });
+    if (!challenges.length) challenges.push({ k: 'ok', text: L('No material challenge in this selection.', 'لا تحد جوهري في هذا الاختيار.') });
   }
   // Furas: contracts, receivables, expected collection and contracting growth (from the contract schedules)
   const cards = cd?.cards || [];
@@ -66,7 +66,7 @@ export default function ProductPage() {
         <>
           <div className="rv-tiles">
             <MetricTile label={L('Billed', 'إجمالي المفوتر')} value={short(T.gross)} sub={L(`${count(T.count)} invoices`, `${count(T.count)} فاتورة`)} />
-            <MetricTile label={L('Collected', 'المحصّل')} value={short(T.collected)} sub={L('of net billed', 'من صافي المفوتر')} />
+            <MetricTile label={L('Collected', 'المحصل')} value={short(T.collected)} sub={L('of net billed', 'من صافي المفوتر')} />
             <MetricTile label={L('Total uncollected', 'إجمالي غير المحصل')} value={short(T.uncollectedTotal)} sub={L(`of which excluded ${short(T.exclusionsRules)}`, `منه مستبعد ${short(T.exclusionsRules)}`)} />
             <MetricTile label={L('Collection rate', 'نسبة التحصيل')} value={T.rate == null ? '—' : <PctBadge kind="share" v={T.rate} text={`${(T.rate * 100).toFixed(1)}%`} />} sub={mainChallenge(T, { targetRate, L })} />
           </div>
@@ -80,10 +80,10 @@ export default function ProductPage() {
             <section className="card card-pad" aria-label={L('Contracts and receivables', 'العقود والمستحقات')}>
               <h2 className="h3" style={{ marginTop: 0 }}>{L('Contracts and receivables (central invoices only)', 'العقود والمستحقات (الفواتير المركزية فقط)')}</h2>
               <div className="rv-tiles">
-                <MetricTile label={L('Contract values', 'قيم العقود')} value={short(sum((t) => t.contractValue))} sub={L(`${count(cards.length)} contracts · sum of the generated schedules`, `${count(cards.length)} عقود · مجموع الجداول المُولَّدة`)} />
+                <MetricTile label={L('Contract values', 'قيم العقود')} value={short(sum((t) => t.contractValue))} sub={L(`${count(cards.length)} contracts · sum of the generated schedules`, `${count(cards.length)} عقود · مجموع الجداول المولدة`)} />
                 <MetricTile label={L('Net invoiced and due to date (before collections)', 'صافي المفوتر المستحق حتى تاريخه (قبل التحصيل)')} value={short(sum((t) => t.netDueToDate))} sub={L('net invoiced (gross − exclusions, cancellation included) on installments whose due date has come, before the collections matched to them; installments with no linked invoice (collection unknown) and future installments are not included', 'صافي المفوتر (الإجمالي − الاستبعادات، والإلغاء ضمنها) على دفعات حل موعدها، قبل التحصيل المطابق لها؛ لا تشمل الدفعات بلا توجد فاتورة مرتبطة (تحصيلها غير معروف) ولا الدفعات المستقبلية')} />
-                <MetricTile label={L('Collected', 'المحصّل')} value={short(sum((t) => t.collected))} sub={L('on the contract payments', 'من دفعات العقود')} />
-                <MetricTile label={L('Expected collection', 'المتوقع تحصيله')} value={short(sum((t) => t.netUncollected))} sub={L('invoiced and not yet collected (overdue + not yet due)', 'مفوتر ولم يُحصَّل (متأخر + لم يحن)')} />
+                <MetricTile label={L('Collected', 'المحصل')} value={short(sum((t) => t.collected))} sub={L('on the contract payments', 'من دفعات العقود')} />
+                <MetricTile label={L('Expected collection', 'المتوقع تحصيله')} value={short(sum((t) => t.netUncollected))} sub={L('invoiced and not yet collected (overdue + not yet due)', 'مفوتر ولم يحصل (متأخر + لم يحن)')} />
               </div>
               <div className="rv-tiles">
                 <MetricTile label={L('Contracting growth', 'نمو التعاقد')} value={vPrev > 0 ? `${(((vThis - vPrev) / vPrev) * 100).toFixed(1)}%` : '—'} sub={L(`New contracts ${yr}: ${count(nThis.length)} (${short(vThis)}) · ${yr - 1}: ${count(nPrev.length)} (${short(vPrev)})`, `عقود جديدة ${yr}: ${count(nThis.length)} (${short(vThis)}) · ${yr - 1}: ${count(nPrev.length)} (${short(vPrev)})`)} />
@@ -94,15 +94,15 @@ export default function ProductPage() {
           )}
 
           {canList && <section className="card card-pad" aria-label={L('Invoices', 'الفواتير')}>
-            <h2 className="h3" style={{ marginTop: 0 }}>{L('Largest uncollected invoices', 'أكبر الفواتير غير المحصّلة')}</h2>
+            <h2 className="h3" style={{ marginTop: 0 }}>{L('Largest uncollected invoices', 'أكبر الفواتير غير المحصلة')}</h2>
             <div className="rv-table-wrap" tabIndex={0}>
               <table className="rv-table">
-                <thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Amanah / entity', 'الأمانة / الجهة')}</th><th>{L('Origin', 'مصدر الفاتورة')}</th><th className="num">{L('Uncollected (SAR)', 'غير المحصّل (ريال)')}</th><th>{L('Exclusion reason', 'سبب الاستبعاد')}</th></tr></thead>
+                <thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Amanah / entity', 'الأمانة / الجهة')}</th><th>{L('Origin', 'مصدر الفاتورة')}</th><th className="num">{L('Uncollected (SAR)', 'غير المحصل (ريال)')}</th><th>{L('Exclusion reason', 'سبب الاستبعاد')}</th></tr></thead>
                 <tbody>
                   {(lst?.rows || []).map((r) => (
                     <tr key={r.id}><td><Link to={invoicePath(r.id)} dir="ltr">{r.id}</Link></td><td>{ar ? r.amanahAr : r.amanahEn}</td><td>{ar ? ORIGIN_AR[r.origin] : ORIGIN_EN[r.origin]}</td><td className="num" dir="ltr">{sar(r.outstanding + r.exclusionAmount)}</td><td>{r.exclusionReason ? (ar ? r.exclusionReason.reasonAr : r.exclusionReason.reasonEn) : '—'}</td></tr>
                   ))}
-                  {!(lst?.rows || []).length && <tr><td colSpan={5}><div className="rv-empty">{L('No uncollected invoices in this selection.', 'لا فواتير غير محصّلة في هذا الاختيار.')}</div></td></tr>}
+                  {!(lst?.rows || []).length && <tr><td colSpan={5}><div className="rv-empty">{L('No uncollected invoices in this selection.', 'لا فواتير غير محصلة في هذا الاختيار.')}</div></td></tr>}
                 </tbody>
               </table>
             </div>

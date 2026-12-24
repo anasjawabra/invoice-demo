@@ -160,19 +160,19 @@ await ok('a municipal-only viewer NEVER receives the Amanah total: the target is
 });
 
 /* ------------------------------------------------------------------ municipality scope */
-await ok('a report scoped to ONE Amanah reads its allocation; one municipality reads its explicit allocation or «لم يُحدد مستهدف لهذه البلدية» — the actual stays, the target-dependent figures are unavailable, the Amanah target is never reused', async () => {
+await ok('a report scoped to ONE Amanah reads its allocation; one municipality reads its explicit allocation or «لم يحدد مستهدف لهذه البلدية» — the actual stays, the target-dependent figures are unavailable, the Amanah target is never reused', async () => {
   setPlansForTest({ plans: [PM], references: { [YEAR]: referenceEntry(PM.id) } });
   const am = targetsForScope(DEFAULT_TARGETS, { ...sc, amanah: RIY }); assert.equal(am.collectionAmountAnnual.value, 1.2e9); assert.equal(am.scopeKind, 'amanah'); assert.deepEqual(am.viewScope, { amanah: RIY, muni: 'all' });
   const mk = (id) => `${RIY}|${id}`;
   const m0 = targetsForScope(DEFAULT_TARGETS, { ...sc, amanah: RIY, muni: mk(rm[0]) }); assert.equal(m0.collectionAmountAnnual.value, 300e6); assert.equal(m0.scopeKind, 'municipality'); assert.ok(near(cumulativeTargetToDate(m0, T), 300e6 * (310 / 365), 300e6 * 0.02));
   const m5 = targetsForScope(DEFAULT_TARGETS, { ...sc, amanah: RIY, muni: mk(rm[5]) }); assert.equal(m5.collectionAmountAnnual.value, null); assert.equal(m5.reference.targetState, 'no_municipal_target');
-  assert.ok(targetUnavailableText(m5, 'ar').includes('لم يُحدد مستهدف لهذه البلدية')); assert.notEqual(m5.collectionAmountAnnual.value, 1.2e9); assert.notEqual(m5.collectionAmountAnnual.value, 0);
+  assert.ok(targetUnavailableText(m5, 'ar').includes('لم يحدد مستهدف لهذه البلدية')); assert.notEqual(m5.collectionAmountAnnual.value, 1.2e9); assert.notEqual(m5.collectionAmountAnnual.value, 0);
   const group = targetsForScope(DEFAULT_TARGETS, { ...sc, amanah: RIY, muni: `${RIY}|DIRECT` }); assert.equal(group.collectionAmountAnnual.value, null, 'an explicit municipality group has no municipal target');
   assert.equal(targetsForScope(DEFAULT_TARGETS, sc), DEFAULT_TARGETS, 'no single Amanah: the viewer target unchanged');
   // the analysis task for the municipality scope: actual shown, achievement unavailable with the sentence
   const msc = { ...sc, amanah: RIY, muni: mk(rm[5]) };
   const task = await runTask(createTaskState('forecast', { scope: msc }), { data, cases: [], decisions: {}, cfg: { ...DEFAULT_CONFIG, cutoff: T }, targets: DEFAULT_TARGETS });
-  assert.ok(/^completed/.test(task.status), task.status); const tx = strings(task.result).join(' '); assert.ok(tx.includes('لم يُحدد مستهدف لهذه البلدية') || tx.includes('No target has been set for this municipality'), 'the result says there is no municipal target');
+  assert.ok(/^completed/.test(task.status), task.status); const tx = strings(task.result).join(' '); assert.ok(tx.includes('لم يحدد مستهدف لهذه البلدية') || tx.includes('No target has been set for this municipality'), 'the result says there is no municipal target');
   const fy = await data.series({ ...msc, from: `${YEAR}-01-01`, to: T }, { asOf: T });
   const ach = targetAchievementFrom(fy, msc, cfg, targetsForScope(DEFAULT_TARGETS, msc)); assert.equal(ach.scopeCaveat, false, 'the target is bound to this very view'); assert.ok(ach.unavailable); assert.equal(ach.achievement.calculable, false); assert.ok(ach.receiptsYtd >= 0);
   // the Amanah view caveat: the Amanah target with an Amanah scope is NOT a narrower-scope context-only comparison
@@ -192,7 +192,7 @@ await ok('the report model (the source of every export) carries the source plan 
   }
   const none = targetsForScope(DEFAULT_TARGETS, { ...sc, amanah: RIY, muni: `${RIY}|${rm[5]}` }); const ach2 = targetAchievementFrom(fy, { ...sc, amanah: RIY, muni: `${RIY}|${rm[5]}` }, cfg, none);
   const model2 = buildReportModel({ spec: { kind: 'smart', depth: 'summary', focus: 'revenue', scope: { ...msc, muni: `${RIY}|${rm[5]}`, preset: 'ytd' }, sections: ['executive'], title: 'x', compare: 'none' }, lang: 'ar', out: { snapshot: sn, forecast: { ready: false, reasonNotReady: { ar: 'x', en: 'x' } }, targetPos: null, achievement: ach2, cards: [], anomalies: [] }, targets: none, cases: [], meta: null, generatedAt: new Date('2026-11-06T09:00:00Z') });
-  assert.ok((model2.chips || model2.context || []).find((c) => c.k === 'plan').value.includes('لم يُحدد مستهدف لهذه البلدية'));
+  assert.ok((model2.chips || model2.context || []).find((c) => c.k === 'plan').value.includes('لم يحدد مستهدف لهذه البلدية'));
   // a report with no target figure carries no plan chip
   const plain = buildReportModel({ spec: { kind: 'smart', depth: 'summary', focus: 'revenue', scope: { ...sc, preset: 'ytd' }, sections: ['executive'], title: 'x', compare: 'none' }, lang: 'ar', out: { snapshot: snapshot(st, { scope: sc, cfg }), forecast: { ready: false, reasonNotReady: { ar: 'x', en: 'x' } }, targetPos: null, achievement: null, cards: [], anomalies: [] }, targets: DEFAULT_TARGETS, cases: [], meta: null, generatedAt: new Date('2026-11-06T09:00:00Z') });
   assert.ok(!(plain.chips || plain.context || []).some((c) => c.k === 'plan'));

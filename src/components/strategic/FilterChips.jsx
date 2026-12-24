@@ -12,5 +12,5 @@ export default function FilterChips({ page = 'dashboard', ...rest }) {
   // F-20: the calculation settings (grace days, collection basis, CR statuses, rules) change every figure — say so when they are not the defaults
   const cfgChanged = (() => { const c = rev.cfg || {}; const J = JSON.stringify; return c.graceDays !== DEFAULT_CONFIG.graceDays || c.collectionsAsOf !== DEFAULT_CONFIG.collectionsAsOf || J(c.crStatuses) !== J(DEFAULT_CONFIG.crStatuses) || J(c.rules) !== J(DEFAULT_CONFIG.rules); })();
   const cfg = FILTER_PAGES[page] || FILTER_PAGES.dashboard;
-  return <ScopeFilters {...cfg} {...rest} footer={cfgChanged ? <div className="ft-notice" role="note">{L('إعدادات الاحتساب معدّلة عن الافتراضي', 'Calculation settings differ from the defaults')}</div> : null} />;
+  return <ScopeFilters {...cfg} {...rest} footer={cfgChanged ? <div className="ft-notice" role="note">{L('إعدادات الاحتساب معدلة عن الافتراضي', 'Calculation settings differ from the defaults')}</div> : null} />;
 }

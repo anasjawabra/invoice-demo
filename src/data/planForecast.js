@@ -15,10 +15,10 @@ import { lastCompleteMonthBefore, remainingOf, PLAN_STATE_TEXT, planMonthLabel, 
 const bi = (ar, en) => ({ ar, en });
 export const FORECAST_METHOD_ID = 'runrate3_v2';
 export const FORECAST_WINDOW_MONTHS = 3;
-export const FORECAST_ALIGNMENT = bi('غير مُواءَم مع منهجية فرق التوقع — قيد التنسيق', 'Not aligned with the forecasting teams’ methodology — coordination pending');
+export const FORECAST_ALIGNMENT = bi('غير مواءم مع منهجية فرق التوقع — قيد التنسيق', 'Not aligned with the forecasting teams’ methodology — coordination pending');
 export const FORECAST_METHOD_LABEL = bi('متوسط التحصيل الشهري لآخر 3 أشهر مكتملة (خط أساس توضيحي)', 'Average monthly receipts of the last 3 complete months (illustrative baseline)');
 export const PROBABILITY_MESSAGE = bi('لا تتوفر بيانات كافية لتقدير احتمالية موثوقة', 'Not enough data to estimate a reliable probability');
-export const PROBABILITY_REASON = bi('السبب: السجل المكتمل أقل من 36 شهرًا، ولا سجل لمستهدفات سابقة معتمدة، ولا تاريخ تحميل للمدفوعات يتيح اختبار التوقع على ما كان معروفًا في كل تاريخ.', 'Reason: fewer than 36 complete months of history, no record of earlier approved targets, and no load date on payments to test the forecast on what was known at each date.');
+export const PROBABILITY_REASON = bi('السبب: السجل المكتمل أقل من 36 شهرا، ولا سجل لمستهدفات سابقة معتمدة، ولا تاريخ تحميل للمدفوعات يتيح اختبار التوقع على ما كان معروفا في كل تاريخ.', 'Reason: fewer than 36 complete months of history, no record of earlier approved targets, and no load date on payments to test the forecast on what was known at each date.');
 
 const mean = (a) => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : 0);
 
@@ -91,7 +91,7 @@ export function forecastPlan(basis, { history = null, now = null } = {}) {
   for (const x of history.months) if (x && typeof x.ym === 'string' && candidate && x.ym <= candidate && fin2(x.value) && x.value >= 0) seen.set(x.ym, x.value);
   const pool = [...seen.entries()].sort((a, c) => (a[0] < c[0] ? -1 : 1)).map(([ym, value]) => ({ ym, value }));
   if (pool.length < FORECAST_WINDOW_MONTHS) {
-    return empty('insufficient_history', bi(`لا يكفي سجل لخط الأساس: المتاح ${pool.length} من ${FORECAST_WINDOW_MONTHS} أشهر مكتملة مرصودة — لا يُستخرج تقدير من شهر ناقص ولا يُعدّ الشهر الناقص صفرًا`, `Not enough history for the baseline: ${pool.length} of ${FORECAST_WINDOW_MONTHS} complete observed months — no estimate is extrapolated from a partial month and a missing month is never treated as zero`), { ...common, remaining: remainingOf(basisRows(b), b.reportingCutoff), available: pool.length, needed: FORECAST_WINDOW_MONTHS });
+    return empty('insufficient_history', bi(`لا يكفي سجل لخط الأساس: المتاح ${pool.length} من ${FORECAST_WINDOW_MONTHS} أشهر مكتملة مرصودة — لا يستخرج تقدير من شهر ناقص ولا يعد الشهر الناقص صفرا`, `Not enough history for the baseline: ${pool.length} of ${FORECAST_WINDOW_MONTHS} complete observed months — no estimate is extrapolated from a partial month and a missing month is never treated as zero`), { ...common, remaining: remainingOf(basisRows(b), b.reportingCutoff), available: pool.length, needed: FORECAST_WINDOW_MONTHS });
   }
   const win = pool.slice(-FORECAST_WINDOW_MONTHS); const months = win.map((x) => x.ym); const rate = mean(win.map((x) => x.value));
   const a = planMonthLabel(months[0]); const z = planMonthLabel(months[2]);
@@ -107,10 +107,10 @@ export function forecastPlan(basis, { history = null, now = null } = {}) {
   const wl = window.label;
   const assumptions = [
     bi(`الأساس: متوسط التحصيل الشهري لآخر 3 أشهر مكتملة مرصودة (${wl.ar.replace('آخر 3 أشهر مكتملة: ', '')}) = ${fmtMoney(rate, { lang: 'ar' })}، ويستمر بلا تغيير.`, `Baseline: the average monthly collections of the last 3 complete observed months (${wl.en.replace('Last 3 complete months: ', '')}) = ${fmtMoney(rate, { lang: 'en' })}, continuing unchanged.`),
-    bi(`المتبقي من الفترة ${rem.days} يومًا بعد ${b.reportingCutoff}، ويُحتسب لكل شهر بنسبة أيامه المتبقية إلى أيام الشهر (المكافئ ${rem.months.toFixed(3)} شهر)؛ والمحصّل حتى تاريخ الإغلاق بما فيه الشهر غير المكتمل يُحتسب مرة واحدة.`, `${rem.days} days of the period remain after ${b.reportingCutoff}, taken per month as remaining days ÷ days in the month (${rem.months.toFixed(3)} months); the collections to the cut-off, including the partial month, are counted once.`),
-    bi('الشهر الناقص أو غير المرصود لا يُحتسب صفرًا ولا يدخل في المتوسط؛ وقد تسبق نافذة الأساس تاريخ الإغلاق أو بداية الفترة.', 'A missing or unobserved month is never counted as zero and is not in the average; the baseline window may end before the cut-off or start before the period.'),
+    bi(`المتبقي من الفترة ${rem.days} يوما بعد ${b.reportingCutoff}، ويحتسب لكل شهر بنسبة أيامه المتبقية إلى أيام الشهر (المكافئ ${rem.months.toFixed(3)} شهر)؛ والمحصل حتى تاريخ الإغلاق بما فيه الشهر غير المكتمل يحتسب مرة واحدة.`, `${rem.days} days of the period remain after ${b.reportingCutoff}, taken per month as remaining days ÷ days in the month (${rem.months.toFixed(3)} months); the collections to the cut-off, including the partial month, are counted once.`),
+    bi('الشهر الناقص أو غير المرصود لا يحتسب صفرا ولا يدخل في المتوسط؛ وقد تسبق نافذة الأساس تاريخ الإغلاق أو بداية الفترة.', 'A missing or unobserved month is never counted as zero and is not in the average; the baseline window may end before the cut-off or start before the period.'),
     bi('لا موسمية، ولا استرداد لأرصدة متأخرة، ولا أثر لأي إجراء تحصيل مفترض؛ والمستهدف لا يدخل في حساب التقدير.', 'No seasonality, no recovery of overdue balances, no benefit credited to any collection action; the target is not an input of the estimate.'),
-    bi('هذا خط أساس توضيحي (وتيرة حديثة) وليس نموذجًا معتمدًا ولا نطاق ثقة له، وليس احتمالًا.', 'This is an illustrative baseline (a recent run-rate), not an approved model: it has no confidence range and is not a probability.')
+    bi('هذا خط أساس توضيحي (وتيرة حديثة) وليس نموذجا معتمدا ولا نطاق ثقة له، وليس احتمالا.', 'This is an illustrative baseline (a recent run-rate), not an approved model: it has no confidence range and is not a probability.')
   ];
   return {
     state: 'ok', message: null, planId: b.planId, versionId: b.versionId, scopeKey: b.scopeKey, period: b.period,
@@ -123,9 +123,9 @@ export function forecastPlan(basis, { history = null, now = null } = {}) {
 
 /* ---- the UPCOMING period forecast ---------------------------------------------------------------------------------------------------------------------------------------------------- */
 export const UPCOMING_UNSUPPORTED = {
-  too_far: (gap) => bi(`لا يُقدَّر توقع لهذه الخطة بعد: تبدأ الفترة بعد ${gap} يوماً من آخر بيانات فعلية، وهو أبعد من ${UPCOMING_FORECAST_MAX_GAP_DAYS} يوماً الذي يُمدَّد فيه متوسط آخر 3 أشهر مكتملة. يظهر التوقع تلقائياً حين تقترب الفترة أو تبدأ.`, `No forecast can be estimated for this plan yet: the period starts ${gap} days after the last actual data, beyond the ${UPCOMING_FORECAST_MAX_GAP_DAYS} days over which the average of the last 3 complete months is carried forward. The forecast appears automatically when the period gets closer or starts.`),
+  too_far: (gap) => bi(`لا يقدر توقع لهذه الخطة بعد: تبدأ الفترة بعد ${gap} يوما من آخر بيانات فعلية، وهو أبعد من ${UPCOMING_FORECAST_MAX_GAP_DAYS} يوما الذي يمدد فيه متوسط آخر 3 أشهر مكتملة. يظهر التوقع تلقائيا حين تقترب الفترة أو تبدأ.`, `No forecast can be estimated for this plan yet: the period starts ${gap} days after the last actual data, beyond the ${UPCOMING_FORECAST_MAX_GAP_DAYS} days over which the average of the last 3 complete months is carried forward. The forecast appears automatically when the period gets closer or starts.`),
   no_data_date: () => bi('لا تاريخ بيانات فعلية لتقدير التوقع.', 'There is no actual-data date to estimate the forecast from.'),
-  not_upcoming: () => bi('الفترة بدأت: يُحسب التوقع بالطريقة المعتادة.', 'The period has started: the forecast uses the usual method.')
+  not_upcoming: () => bi('الفترة بدأت: يحسب التوقع بالطريقة المعتادة.', 'The period has started: the forecast uses the usual method.')
 };
 function upcomingForecast(b, history, generatedAt, empty) {
   const T = b.target?.value > 0 ? b.target.value : null; const up = b.upcoming || {}; const asOf = up.asOf || null;
@@ -142,7 +142,7 @@ function upcomingForecast(b, history, generatedAt, empty) {
   for (const x of history.months) if (x && typeof x.ym === 'string' && candidate && x.ym <= candidate && fin2(x.value) && x.value >= 0) seen.set(x.ym, x.value);
   const pool = [...seen.entries()].sort((a, c) => (a[0] < c[0] ? -1 : 1)).map(([ym, value]) => ({ ym, value }));
   if (pool.length < FORECAST_WINDOW_MONTHS) {
-    return empty('insufficient_history', bi(`لا يكفي سجل لخط الأساس: المتاح ${pool.length} من ${FORECAST_WINDOW_MONTHS} أشهر مكتملة مرصودة — لا يُعدّ الشهر الناقص صفرًا`, `Not enough history for the baseline: ${pool.length} of ${FORECAST_WINDOW_MONTHS} complete observed months — a missing month is never treated as zero`), { ...base, available: pool.length, needed: FORECAST_WINDOW_MONTHS });
+    return empty('insufficient_history', bi(`لا يكفي سجل لخط الأساس: المتاح ${pool.length} من ${FORECAST_WINDOW_MONTHS} أشهر مكتملة مرصودة — لا يعد الشهر الناقص صفرا`, `Not enough history for the baseline: ${pool.length} of ${FORECAST_WINDOW_MONTHS} complete observed months — a missing month is never treated as zero`), { ...base, available: pool.length, needed: FORECAST_WINDOW_MONTHS });
   }
   const win = pool.slice(-FORECAST_WINDOW_MONTHS); const months = win.map((x) => x.ym); const rate = mean(win.map((x) => x.value));
   const a = planMonthLabel(months[0]); const z = planMonthLabel(months[2]);
@@ -153,9 +153,9 @@ function upcomingForecast(b, history, generatedAt, empty) {
   const wl = window.label; const req = b.pace?.required ?? null;
   const assumptions = [
     bi(`الأساس: متوسط التحصيل الشهري لآخر 3 أشهر مكتملة مرصودة قبل ${asOf} (${wl.ar.replace('آخر 3 أشهر مكتملة: ', '')}) = ${fmtMoney(rate, { lang: 'ar' })}، ويستمر بلا تغيير طوال الفترة.`, `Baseline: the average monthly collections of the last 3 complete observed months before ${asOf} (${wl.en.replace('Last 3 complete months: ', '')}) = ${fmtMoney(rate, { lang: 'en' })}, continuing unchanged through the period.`),
-    bi(`المتوقع للفترة = الوتيرة × (أيام كل شهر في الفترة ÷ أيام الشهر) = ${rem.months.toFixed(3)} شهر لـ ${rem.days} يوماً؛ لا يدخل فيه أي تحصيل سابق لبداية الفترة (الأساس المجمّد فترة أخرى).`, `Expected for the period = the rate × (the period's days of each month ÷ the days of that month) = ${rem.months.toFixed(3)} months for ${rem.days} days; no collection before the period start is included (a frozen baseline is another period).`),
+    bi(`المتوقع للفترة = الوتيرة × (أيام كل شهر في الفترة ÷ أيام الشهر) = ${rem.months.toFixed(3)} شهر لـ ${rem.days} يوما؛ لا يدخل فيه أي تحصيل سابق لبداية الفترة (الأساس المجمد فترة أخرى).`, `Expected for the period = the rate × (the period's days of each month ÷ the days of that month) = ${rem.months.toFixed(3)} months for ${rem.days} days; no collection before the period start is included (a frozen baseline is another period).`),
     bi('لا موسمية، ولا استرداد لأرصدة متأخرة، ولا أثر لأي إجراء تحصيل مفترض؛ والمستهدف والجدول الشهري لا يدخلان في حساب التقدير.', 'No seasonality, no recovery of overdue balances, no benefit credited to any collection action; neither the target nor the monthly schedule is an input of the estimate.'),
-    bi('هذا خط أساس توضيحي (وتيرة حديثة) وليس نموذجًا معتمدًا ولا نطاق ثقة له، وليس احتمالًا، وليس المستهدف ولا الجدول المخطط.', 'This is an illustrative baseline (a recent run-rate), not an approved model: it has no confidence range, is not a probability, and is neither the target nor the planned schedule.')
+    bi('هذا خط أساس توضيحي (وتيرة حديثة) وليس نموذجا معتمدا ولا نطاق ثقة له، وليس احتمالا، وليس المستهدف ولا الجدول المخطط.', 'This is an illustrative baseline (a recent run-rate), not an approved model: it has no confidence range, is not a probability, and is neither the target nor the planned schedule.')
   ];
   return {
     state: 'ok', message: null, upcoming: true, upcomingSupport: sup, planId: b.planId, versionId: b.versionId, scopeKey: b.scopeKey, period: b.period,

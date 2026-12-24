@@ -131,7 +131,7 @@ ok('changing the Amanah clears an incompatible municipality AND says so; an unch
   const defs = defsFor(['period', 'amanah', 'municipality']); const values = scopeToValues(scope({ amanah: 'Riyadh Amanah', muni: 'Riyadh Amanah|North' }));
   const r = cascadePatch(defs, values, { amanah: 'Jeddah Amanah' });
   assert.equal(r.values.municipality, 'all'); assert.deepEqual(r.cleared, ['municipality']);
-  assert.equal(clearedNoticeText(defs, r.cleared, 'ar'), 'أُزيلت البلدية لأن الأمانة تغيّرت'); assert.match(clearedNoticeText(defs, r.cleared, 'en'), /municipality was cleared/);
+  assert.equal(clearedNoticeText(defs, r.cleared, 'ar'), 'أزيلت البلدية لأن الأمانة تغيرت'); assert.match(clearedNoticeText(defs, r.cleared, 'en'), /municipality was cleared/);
   assert.deepEqual(cascadePatch(defs, values, { amanah: 'Riyadh Amanah' }).cleared, [], 'same Amanah: nothing changes');
   assert.deepEqual(cascadePatch(defs, scopeToValues(scope({ amanah: 'Riyadh Amanah' })), { amanah: 'Jeddah Amanah' }).cleared, [], 'municipality was already «all»: nothing to announce');
   assert.deepEqual(cascadePatch(defs, values, { amanah: 'all' }).cleared, ['municipality']);

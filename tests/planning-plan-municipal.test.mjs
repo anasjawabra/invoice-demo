@@ -135,10 +135,10 @@ await ok('a MUNICIPALITY WITH an allocation: target = its allocation; achievemen
   assert.equal(measures.target, 400_000_000); assert.equal(measures.expected.pct, fc.expectedAchievementPct); assert.equal(measures.municipalState, 'allocated'); assert.deepEqual(measures.viewScope, vsco); assert.ok(measures.scopeKey.endsWith(`|muni:${MU}`));
 });
 
-await ok('a MUNICIPALITY WITHOUT an allocation: «لم يُحدد مستهدف لهذه البلدية», actual and the target-independent forecast amount shown, every target-dependent measure null with a reason — never 0, never the Amanah target', async () => {
+await ok('a MUNICIPALITY WITHOUT an allocation: «لم يحدد مستهدف لهذه البلدية», actual and the target-independent forecast amount shown, every target-dependent measure null with a reason — never 0, never the Amanah target', async () => {
   const MU = J(6); const view = mk(); const { basis, fc, measures } = await run(view, { amanah: JD, muni: MU });
   const act = directSum('2026-01-01', TODAY, [JD], jKey(MU)); assert.ok(act > 0);
-  assert.equal(basis.state, 'no_municipal_target'); assert.equal(basis.reason, 'no_municipal_target'); assert.equal(basis.municipalState, 'no_municipal_target'); assert.equal(basis.message.ar, 'لم يُحدد مستهدف لهذه البلدية'); assert.equal(NO_MUNICIPAL_TARGET.ar, basis.message.ar); assert.ok(basis.message.en.length > 0);
+  assert.equal(basis.state, 'no_municipal_target'); assert.equal(basis.reason, 'no_municipal_target'); assert.equal(basis.municipalState, 'no_municipal_target'); assert.equal(basis.message.ar, 'لم يحدد مستهدف لهذه البلدية'); assert.equal(NO_MUNICIPAL_TARGET.ar, basis.message.ar); assert.ok(basis.message.en.length > 0);
   assert.equal(basis.target.value, null); assert.equal(basis.actualToDate, act, 'the actual is still shown');
   for (const k of ['plannedToDate', 'achievementToDate', 'vsPlanRatio']) assert.equal(basis[k], null, k);
   assert.equal(basis.vsPlanReason, 'no_municipal_target'); assert.equal(basis.deviation.amount, null); assert.equal(basis.deviation.pct, null); assert.equal(basis.deviation.unavailable, 'no_municipal_target');
@@ -151,7 +151,7 @@ await ok('a MUNICIPALITY WITHOUT an allocation: «لم يُحدد مستهدف �
   // the measures
   assert.equal(measures.state, 'no_municipal_target'); assert.equal(measures.calculable, true); assert.equal(measures.target, null); assert.equal(measures.actual, act); assert.equal(measures.achievementToDate, null); assert.equal(measures.plannedToDate, null); assert.equal(measures.vsPlanRatio, null);
   assert.equal(measures.deviation.amount, null); assert.equal(measures.expected.state, 'ok'); assert.equal(measures.expected.amount, fc.forecastTotal); assert.equal(measures.expected.pct, null); assert.equal(measures.expected.gap, null); assert.equal(measures.expected.pctUnavailable, 'no_municipal_target');
-  assert.ok(measures.reasons.some((r) => r.code === 'no_municipal_target' && r.ar === 'لم يُحدد مستهدف لهذه البلدية'));
+  assert.ok(measures.reasons.some((r) => r.code === 'no_municipal_target' && r.ar === 'لم يحدد مستهدف لهذه البلدية'));
   // NEVER the Amanah target, never a division of it
   const text = JSON.stringify({ basis: { ...basis, municipal: null }, measures: { ...measures, municipal: null } }); assert.ok(!text.includes('3000000000') && !text.includes('1900000000'), 'the Amanah target is no municipal figure anywhere'); assert.equal(basis.municipal.amanahTarget, 3_000_000_000, 'only as the Amanah context line, never as the municipality target');
 });

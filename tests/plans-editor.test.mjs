@@ -79,7 +79,7 @@ ok('a specific Amanah WITH municipalities → the SAME table lists only its muni
   assert.equal(m.reconcile.allocated + m.reconcile.unallocated, m.reconcile.amanahAmount, 'Σ municipal + «غير موزع على البلديات» = the Amanah target');
   assert.equal(m.reconcile.unallocatedLabel.ar, 'غير موزع على البلديات');
   const withRow = m.rows.filter((r) => r.hasTarget); const without = m.rows.filter((r) => !r.hasTarget);
-  assert.equal(withRow.length, 2); assert.ok(without.every((r) => r.amount === null && r.label.ar === 'لم يُحدد مستهدف لهذه البلدية'), 'no automatic division: no row ⇒ no target');
+  assert.equal(withRow.length, 2); assert.ok(without.every((r) => r.amount === null && r.label.ar === 'لم يحدد مستهدف لهذه البلدية'), 'no automatic division: no row ⇒ no target');
   assert.equal(L.allocationTableModel({ content: c, viewScope: { amanah: RIY, muni: 'all' }, geoScope: ALL_SCOPE }).reconcile.allocated, 0, 'another Amanah\'s municipal rows are not mixed in');
 });
 ok('the municipality picked in the filter is highlighted; an excess is reconciled as excess; the Amanah\'s target change never edits municipal rows', () => {
@@ -120,7 +120,7 @@ ok('a municipal-only viewer: only the municipalities they hold, no Amanah total,
 ok('markup: Ministry view → entity title; Amanah view → «تخصيص المستهدف حسب البلدية», reconciliation, no-target message, highlighted municipality', () => {
   const c = withMunicipal(ministryContent());
   const a = render({ plan: PLAN, content: c, viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation' });
-  assert.ok(a.includes('تخصيص المستهدف حسب الجهة')); assert.ok(!a.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(a.includes('توزيع المتبقي')); assert.ok(a.includes('إعادة توزيع المستهدف كاملاً')); assert.ok(!a.includes('توزيع المتبقي على البلديات'));
+  assert.ok(a.includes('تخصيص المستهدف حسب الجهة')); assert.ok(!a.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(a.includes('توزيع المتبقي')); assert.ok(a.includes('إعادة توزيع المستهدف كاملا')); assert.ok(!a.includes('توزيع المتبقي على البلديات'));
   const b = render({ plan: PLAN, content: c, viewScope: { amanah: JED, muni: jedMunis[0].refId }, initialTab: 'allocation' });
   assert.ok(b.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(b.includes(UNALLOCATED_TO_MUNICIPALITIES_LABEL.ar)); assert.ok(b.includes(NO_MUNICIPAL_TARGET_LABEL.ar)); assert.ok(b.includes('توزيع المتبقي على البلديات'));
   assert.ok(b.includes('للقراءة هنا'), 'the Amanah target is read-only here'); assert.ok(b.includes('البلدية المختارة'), 'the filter municipality is highlighted'); assert.ok(b.includes('المستهدف والتوزيع الشهري</button>'), 'one target tab includes the scoped municipal editor');
@@ -136,7 +136,7 @@ ok('markup: the entity-plan difference from the reference plan is shown and neve
   const d = L.referenceDifference({ plan: PLAN, content: entityPlan, referenceView: ref });
   assert.equal(d.rows.find((r) => r.entityKey === JED).difference, 5_000_000); assert.equal(d.rows.find((r) => r.entityKey === RIY).difference, 0);
   const html = render({ plan: PLAN, content: entityPlan, viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation', referenceView: ref });
-  assert.ok(html.includes('الفرق عن الخطة المرجعية «المرجعية»')); assert.ok(html.includes('لا يُعدَّل أي من المبلغين'));
+  assert.ok(html.includes('الفرق عن الخطة المرجعية «المرجعية»')); assert.ok(html.includes('لا يعدل أي من المبلغين'));
   assert.equal(L.referenceDifference({ plan: PLAN, content: ministryContent(), referenceView: ref }), null, 'a Ministry plan has no entity-plan difference');
 });
 
@@ -183,8 +183,8 @@ ok('markup: the monthly tab carries the explicit equal-assumption label (never s
   const ar = render({ plan: PLAN, content: ministryContent(), viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'monthly' });
   assert.ok(ar.includes(EQUAL_PROFILE_LABEL.ar)); assert.ok(render({ plan: PLAN, content: ministryContent(), initialTab: 'monthly' }, 'en').includes(EQUAL_PROFILE_LABEL.en));
   const man = L.applyPreview('monthly_equal', L.setProfile(ministryContent(), null, 'manual'), L.buildPreview('monthly_equal', L.setProfile(ministryContent(), null, 'manual'), { months: ['2026-01', '2026-02'] })).content;
-  const h = render({ plan: PLAN, content: man, initialTab: 'monthly' }); assert.ok(h.includes('المجموع')); assert.ok(h.includes('المتبقي')); assert.ok(h.includes('لا يُعاد تحجيم الأشهر'));
-  const none = render({ plan: PLAN, content: emptyContent({ name: 'x' }), initialTab: 'monthly' }); assert.ok(none.includes('لم يُختر نمط التوزيع الشهري'));
+  const h = render({ plan: PLAN, content: man, initialTab: 'monthly' }); assert.ok(h.includes('المجموع')); assert.ok(h.includes('المتبقي')); assert.ok(h.includes('لا يعاد تحجيم الأشهر'));
+  const none = render({ plan: PLAN, content: emptyContent({ name: 'x' }), initialTab: 'monthly' }); assert.ok(none.includes('لم يختر نمط التوزيع الشهري'));
 });
 
 /* ------------------------------------------------------------------ target / aid / advanced */
@@ -206,7 +206,7 @@ ok('advanced tab: collection rate + billing target, with the note that only the 
   assert.ok(render({ plan: PLAN, content: c, initialTab: 'advanced' }, 'en').includes('billing-sufficiency factor only'));
 });
 ok('basics tab: the calendar-year preset states its assumption; the scope choices follow the actor\'s authority', () => {
-  const h = render({ plan: PLAN, content: ministryContent(), initialTab: 'basics' }); assert.ok(h.includes('افتراض: تُعامل السنة المالية')); assert.ok(h.includes('2026-01-01'));
+  const h = render({ plan: PLAN, content: ministryContent(), initialTab: 'basics' }); assert.ok(h.includes('افتراض: تعامل السنة المالية')); assert.ok(h.includes('2026-01-01'));
   const geo = { all: false, grants: [{ amanah: JED, municipalities: 'all', direct: true, notSpecified: true }], nonMunicipal: false };
   const ch = L.scopeChoices(geo); assert.deepEqual(ch.allowed, [JED]); assert.equal(ch.ministryOk, false);
   assert.equal(L.scopeChoices(ALL_SCOPE).ministryOk, true);
@@ -224,9 +224,9 @@ ok('save validation: only unmet rules, as plain messages with the explicit fix a
   assert.equal(L.saveChecksOf(full, { access }).ok, true);
   const mex = L.saveChecksOf(L.setMuniAmount(withMunicipal(full), JED, jedMunis[2].refId, 900_000_000), { access }); assert.ok(mex.failed.includes('municipal_within_entity'));
   const html = render({ plan: PLAN, content: half, initialTab: 'allocation' });
-  assert.ok(html.includes('قبل الحفظ يلزم')); assert.ok(html.includes('class="pe-validation"')); assert.ok(html.includes('غير موزَّع 30 مليون ريال') || html.includes('غير موزَّع 30')); assert.ok(html.includes('توزيع المتبقي</button>'));
+  assert.ok(html.includes('قبل الحفظ يلزم')); assert.ok(html.includes('class="pe-validation"')); assert.ok(html.includes('غير موزع 30 مليون ريال') || html.includes('غير موزع 30')); assert.ok(html.includes('توزيع المتبقي</button>'));
   assert.ok(!render({ plan: PLAN, content: full, initialTab: 'allocation' }).includes('class="pe-validation"'), 'nothing to say when every rule is met');
-  for (const w of ['تفعيل', 'مسودة', 'فعّالة', 'مؤرشفة', 'activat', 'draft', 'archiv']) assert.ok(!html.includes(w), `no «${w}»`);
+  for (const w of ['تفعيل', 'مسودة', 'فعالة', 'مؤرشفة', 'activat', 'draft', 'archiv']) assert.ok(!html.includes(w), `no «${w}»`);
   const sv = renderToStaticMarkup(React.createElement(ValidationPanel, { checks: [], serverValidation: { message: 'تعذّر الحفظ', errors: [{ ar: 'خطأ', en: 'err' }] }, tx: (k) => tt(k, 'ar'), lang: 'ar', canEdit: true, onGoto() {}, onAction() {} }));
   assert.ok(sv.includes('تعذّر الحفظ') && sv.includes('خطأ'), 'a refused save\'s messages are shown');
 });
@@ -243,7 +243,7 @@ ok('read-only: every control disabled with the reason shown; save-affecting butt
   const html = render({ plan: PLAN, content: ministryContent(), viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation', readOnlyReason: reason });
   assert.ok(html.includes('التعديل غير متاح لك')); assert.ok(html.includes('دورك للقراءة فقط'));
   const inputs = html.match(/<input[^>]*class="input pe-amt__in"[^>]*>/g) || []; assert.ok(inputs.length > 10 && inputs.every((i) => i.includes('disabled')), 'every amount field is disabled');
-  const btns = html.match(/<button[^>]*>(?:توزيع المتبقي|إعادة توزيع المستهدف كاملاً)<\/button>/g) || []; assert.equal(btns.length, 2); assert.ok(btns.every((b) => b.includes('disabled') && b.includes('دورك للقراءة فقط')));
+  const btns = html.match(/<button[^>]*>(?:توزيع المتبقي|إعادة توزيع المستهدف كاملا)<\/button>/g) || []; assert.equal(btns.length, 2); assert.ok(btns.every((b) => b.includes('disabled') && b.includes('دورك للقراءة فقط')));
   assert.ok(!html.includes('class="pe-validation"'), 'a read-only person is not asked to fix anything');
   const en = render({ plan: PLAN, content: ministryContent(), initialTab: 'target', readOnlyReason: reason }, 'en'); assert.ok(en.includes('Editing is not available to you') && en.includes('Your role is read-only'));
   const t = render({ plan: PLAN, content: ministryContent(), initialTab: 'target', readOnlyReason: reason }); assert.ok(/<input[^>]*id="pe-target"[^>]*disabled/.test(t));
@@ -287,8 +287,8 @@ ok('AR/EN parity: every key has both languages with the same placeholders; every
 ok('wording: never «معتمد/معتمدة», no approval / draft / activation / archive wording, no retired terms', () => {
   const all = JSON.stringify(TEXT);
   assert.ok(!/معتمد/.test(all), '«معتمد» must not appear'); assert.ok(!/المقبوضات|مقبوض|Najiz|approved|Approved/.test(all));
-  for (const w of ['مسودة', 'فعّالة', 'تفعيل', 'مؤرشفة', 'Activate', 'activation', 'Draft', 'draft', 'archived', 'Archived']) assert.ok(!all.includes(w), `no «${w}» in the editor text`);
-  assert.equal(tt('foot.close', 'ar'), 'إغلاق'); assert.equal(tt('alloc.btnRemainder', 'ar'), 'توزيع المتبقي'); assert.equal(tt('alloc.btnAll', 'ar'), 'إعادة توزيع المستهدف كاملاً'); assert.equal(tt('alloc.btnMuniRemainder', 'ar'), 'توزيع المتبقي على البلديات');
+  for (const w of ['مسودة', 'فعالة', 'تفعيل', 'مؤرشفة', 'Activate', 'activation', 'Draft', 'draft', 'archived', 'Archived']) assert.ok(!all.includes(w), `no «${w}» in the editor text`);
+  assert.equal(tt('foot.close', 'ar'), 'إغلاق'); assert.equal(tt('alloc.btnRemainder', 'ar'), 'توزيع المتبقي'); assert.equal(tt('alloc.btnAll', 'ar'), 'إعادة توزيع المستهدف كاملا'); assert.equal(tt('alloc.btnMuniRemainder', 'ar'), 'توزيع المتبقي على البلديات');
   assert.equal(tt('amount.exact', 'en', { value: '5 SAR' }), 'Exact amount: 5 SAR');
 });
 ok('source hygiene: the editor never calls the plans API, has no activation / versions / status code, no secrets, no console, no new icon family', () => {

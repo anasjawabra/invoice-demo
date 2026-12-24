@@ -6,7 +6,7 @@ const cell = (v) => (v == null ? '' : String(v));
 export const csvText = (rows) => '﻿' + rows.map((r) => r.map((v) => { const t = cell(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(',')).join('\r\n') + '\r\n';
 
 const HEAD_LIST = { en: ['Contract number', 'Opportunity name', 'Investor (masked)', 'Execution status', 'Start date', 'End date', 'Contract value (total, VAT basis not stated)', 'Annual value', 'Total value incl. VAT', 'Amanah (source)', 'Service type', 'Opportunities', 'Records'],
-  ar: ['رقم العقد', 'اسم الفرصة', 'المستثمر (مقنّع)', 'حالة التنفيذ', 'تاريخ البداية', 'تاريخ النهاية', 'قيمة العقد (الإجمالية، أساس الضريبة غير محدد)', 'القيمة السنوية', 'القيمة الإجمالية شاملة الضريبة', 'الأمانة (المصدر)', 'نوع الخدمة', 'الفرص', 'السجلات'] };
+  ar: ['رقم العقد', 'اسم الفرصة', 'المستثمر (مقنع)', 'حالة التنفيذ', 'تاريخ البداية', 'تاريخ النهاية', 'قيمة العقد (الإجمالية، أساس الضريبة غير محدد)', 'القيمة السنوية', 'القيمة الإجمالية شاملة الضريبة', 'الأمانة (المصدر)', 'نوع الخدمة', 'الفرص', 'السجلات'] };
 const one = (x) => (x.state === 'single' ? x.value : '');
 export function contractsCsvRows(rows, ar = false) {
   const text = (kind, v) => stored(kind, v, ar).text;

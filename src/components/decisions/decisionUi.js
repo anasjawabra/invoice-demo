@@ -54,7 +54,7 @@ export function stripOf(summary) {
 
 /* ---------------- follow-up controls ---------------- */
 export const FOLLOW_STATEMENT = bi(
-  'تمت المتابعة تعني أنه رُوجع أو تمت متابعته؛ لا تعني أن المشكلة المالية حُلّت أو أن الفاتورة سُدّدت أو أن التوصية اعتُمدت. العلامة لا تنفّذ إجراءً تنفيذياً ولا تغيّر مستهدفاً ولا تعدّل أي سجل.',
+  'تمت المتابعة تعني أنه روجع أو تمت متابعته؛ لا تعني أن المشكلة المالية حلت أو أن الفاتورة سددت أو أن التوصية اعتمدت. العلامة لا تنفذ إجراء تنفيذيا ولا تغير مستهدفا ولا تعدل أي سجل.',
   'Follow-up completed means the item was reviewed or followed up; it does not mean the financial issue is resolved, the invoice paid or the recommendation approved. A flag never executes enforcement, changes a target or alters any record.'
 );
 export const NO_PERMISSION = bi('هذا الدور للقراءة فقط: لا يمكنه تغيير علامة المتابعة أو إضافة ملاحظة.', 'This role is read-only: it cannot change a follow-up flag or add a note.');
@@ -70,12 +70,12 @@ export function followControls(flag = 'none', canReview = false) {
 }
 export const FOLLOW_ERRORS = {
   no_permission: NO_PERMISSION, already_flagged: bi('البند موسوم للمتابعة بالفعل.', 'The item is already flagged.'), not_flagged: bi('لا توجد علامة متابعة على هذا البند.', 'The item has no follow-up flag.'),
-  text_required: bi('اكتب الملاحظة أولاً.', 'Write the note first.'), actor_required: bi('تعذّر تحديد المستخدم.', 'The user could not be identified.')
+  text_required: bi('اكتب الملاحظة أولا.', 'Write the note first.'), actor_required: bi('تعذر تحديد المستخدم.', 'The user could not be identified.')
 };
 
 /* ---------------- labels ---------------- */
 export const FLAG_BUTTONS = { flag: bi('وضع علامة للمتابعة', 'Flag for follow-up'), complete: bi('تمت المتابعة', 'Follow-up completed'), unflag: bi('إزالة علامة المتابعة', 'Remove the follow-up flag') };
-export const CONDITION_LABELS = { open: bi('مفتوحة ماليًا', 'Financially open'), closed: bi('لم تعد قائمة في البيانات', 'No longer present in the data') };
+export const CONDITION_LABELS = { open: bi('مفتوحة ماليا', 'Financially open'), closed: bi('لم تعد قائمة في البيانات', 'No longer present in the data') };
 export const EVIDENCE_STATUS = {
   source_record: bi('سجل المصدر', 'Source record'), calculated: bi('محسوب', 'Calculated'), unverified: bi('غير متحقق منه', 'Unverified'), missing: bi('غير متاح', 'Missing')
 };
@@ -85,13 +85,13 @@ export const PERIOD_BASIS = {
   standing: bi('رصيد قائم حتى تاريخ القطع (لا يتأثر بالفترة)', 'Standing balance to the cutoff (not affected by the period)')
 };
 export const DATE_BASIS_NOTE = bi(
-  'الفترة المختارة تُطبَّق على تاريخ إصدار الفاتورة. بنود خطة التحصيل تقيس السنة المالية حتى تاريخ التقرير، وبنود الأقساط والأوامر رصيد قائم؛ ويذكر كل بند أساسه.',
+  'الفترة المختارة تطبق على تاريخ إصدار الفاتورة. بنود خطة التحصيل تقيس السنة المالية حتى تاريخ التقرير، وبنود الأقساط والأوامر رصيد قائم؛ ويذكر كل بند أساسه.',
   'The selected period applies to the invoice issue date. Plan items measure the fiscal year to the reporting date, installment and order items are standing balances; each item states its basis.'
 );
 export const SECTION_LABELS = {
   facts: bi('حقائق موثقة', 'Verified facts'), calculated: bi('فروقات محسوبة', 'Calculated deviations'), unknown: bi('أسباب غير معروفة', 'Unknown causes'), proposed: bi('مقترحات للمراجعة', 'Proposed review steps')
 };
-export const PROPOSED_NOTE = bi('مقترح — ليس قراراً معتمداً', 'Proposed — not an approved decision');
+export const PROPOSED_NOTE = bi('مقترح — ليس قرارا معتمدا', 'Proposed — not an approved decision');
 
 /* ---------------- formatting ---------------- */
 /** a value of a `calculated` / `comparison` entry in its unit: SAR · pct (a fraction) · pp (points) · count · days */
@@ -102,7 +102,7 @@ export function formatValue(value, unit, lang = 'ar') {
     case 'SAR': return fmtMoney(v, { lang });
     case 'pct': return `${(v * 100).toFixed(1)}%`;
     case 'pp': return `${v >= 0 ? '' : '−'}${Math.abs(v).toFixed(1)} ${ar ? 'نقطة' : 'pp'}`;
-    case 'days': return `${Math.round(v)} ${ar ? 'يوماً' : 'days'}`;
+    case 'days': return `${Math.round(v)} ${ar ? 'يوما' : 'days'}`;
     default: return Math.round(v).toLocaleString('en-US');
   }
 }

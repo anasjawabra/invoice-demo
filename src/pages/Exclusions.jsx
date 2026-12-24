@@ -109,15 +109,15 @@ export default function Exclusions() {
   const amtParts = parts(K.excluded);
   const netUnpaid = K.collectible; // uncollected AFTER exclusions (what remains collectible) — a different denominator, named in the tooltip
   const kpiItems = [
-    { key: 'amt', label: L('Total excluded amount', 'إجمالي المبلغ المستبعد'), value: amtParts.num, unit: amtParts.label, title: sar(K.excluded), sub: L('unpaid part of the excluded invoices', 'الجزء غير المسدّد من الفواتير المستبعدة') },
+    { key: 'amt', label: L('Total excluded amount', 'إجمالي المبلغ المستبعد'), value: amtParts.num, unit: amtParts.label, title: sar(K.excluded), sub: L('unpaid part of the excluded invoices', 'الجزء غير المسدد من الفواتير المستبعدة') },
     { key: 'n', label: L('Excluded invoices', 'عدد الفواتير المستبعدة'), value: count(K.excludedCount), unit: L('invoices', 'فاتورة'), sub: L('each counted once, under its effective reason', 'تحتسب كل فاتورة مرة واحدة حسب سبب الاستبعاد المعتمد') },
-    { key: 'share', label: L('Excluded share of uncollected before exclusions', 'نسبة المستبعد من إجمالي غير المحصّل قبل الاستبعاد'), value: share == null ? '—' : `${(share * 100).toFixed(1)}%`, title: share == null ? undefined : `${sar(K.excluded)} ÷ ${sar(K.uncollectedTotal)}`,
-      sub: share == null ? L('no uncollected amount in this scope', 'لا يوجد غير محصّل في هذا النطاق') : L(`of ${short(K.uncollectedTotal)} uncollected before exclusions`, `من ${short(K.uncollectedTotal)} غير محصّل قبل الاستبعاد`),
-      infoLabel: L('How the percentage is calculated', 'كيف تُحسب النسبة'),
+    { key: 'share', label: L('Excluded share of uncollected before exclusions', 'نسبة المستبعد من إجمالي غير المحصل قبل الاستبعاد'), value: share == null ? '—' : `${(share * 100).toFixed(1)}%`, title: share == null ? undefined : `${sar(K.excluded)} ÷ ${sar(K.uncollectedTotal)}`,
+      sub: share == null ? L('no uncollected amount in this scope', 'لا يوجد غير محصل في هذا النطاق') : L(`of ${short(K.uncollectedTotal)} uncollected before exclusions`, `من ${short(K.uncollectedTotal)} غير محصل قبل الاستبعاد`),
+      infoLabel: L('How the percentage is calculated', 'كيف تحسب النسبة'),
       info: (<>
-        <b>{L('Excluded amount ÷ uncollected before exclusions × 100', 'المبلغ المستبعد ÷ إجمالي غير المحصّل قبل الاستبعاد × 100')}</b>
-        <span>{L(`Denominator = uncollected before exclusions = net uncollected after exclusions (${sar(netUnpaid)}) + the excluded amount (${sar(K.excluded)}) = ${sar(K.uncollectedTotal)}.`, `المقام = إجمالي غير المحصّل قبل الاستبعاد = صافي غير المحصّل بعد الاستبعاد (${sar(netUnpaid)}) + المبلغ المستبعد (${sar(K.excluded)}) = ${sar(K.uncollectedTotal)}.`)}</span>
-        <span>{L('This is NOT the net uncollected after exclusions (what remains collectible). The percentage uses the exact amounts, not the rounded figures shown.', 'وهو ليس صافي غير المحصّل بعد الاستبعاد (المتبقي للتحصيل). وتُحسب النسبة من المبالغ الدقيقة لا من الأرقام المقرّبة المعروضة.')}</span>
+        <b>{L('Excluded amount ÷ uncollected before exclusions × 100', 'المبلغ المستبعد ÷ إجمالي غير المحصل قبل الاستبعاد × 100')}</b>
+        <span>{L(`Denominator = uncollected before exclusions = net uncollected after exclusions (${sar(netUnpaid)}) + the excluded amount (${sar(K.excluded)}) = ${sar(K.uncollectedTotal)}.`, `المقام = إجمالي غير المحصل قبل الاستبعاد = صافي غير المحصل بعد الاستبعاد (${sar(netUnpaid)}) + المبلغ المستبعد (${sar(K.excluded)}) = ${sar(K.uncollectedTotal)}.`)}</span>
+        <span>{L('This is NOT the net uncollected after exclusions (what remains collectible). The percentage uses the exact amounts, not the rounded figures shown.', 'وهو ليس صافي غير المحصل بعد الاستبعاد (المتبقي للتحصيل). وتحسب النسبة من المبالغ الدقيقة لا من الأرقام المقربة المعروضة.')}</span>
       </>) }
   ];
 
@@ -133,8 +133,8 @@ export default function Exclusions() {
       {uploadOnly ? <ExclusionUpload /> : <>
       <ScopeFilters {...FILTER_PAGES.exclusions} local={{ ...local, values: localValues, onChange: onLocalChange }} onClearLocal={clearLocal} onChange={() => setPage(0)}
         trailing={<SortField value={`${sort.key}:${sort.dir}`} onChange={v => { const [key, dir] = v.split(':'); setSort({key,dir}); }} options={[
-          {value:'exclusionAmount:desc',en:'Excluded: highest first',ar:'الأعلى استبعاداً'},
-          {value:'exclusionAmount:asc',en:'Excluded: lowest first',ar:'الأقل استبعاداً'},
+          {value:'exclusionAmount:desc',en:'Excluded: highest first',ar:'الأعلى استبعادا'},
+          {value:'exclusionAmount:asc',en:'Excluded: lowest first',ar:'الأقل استبعادا'},
           {value:'id:asc',en:'Invoice number',ar:'رقم الفاتورة'}
         ]} />}
         search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري، دافع أو عقد', en: 'Invoice, SADAD, subscription, violation, CR, payer or contract' } }}
@@ -149,7 +149,7 @@ export default function Exclusions() {
           <span className="muted ex-reasons__view">{L(`All ${count(withCount.length)} reasons, by excluded amount`, `جميع الأسباب (${count(withCount.length)}) بحسب المبلغ المستبعد`)}{noInvoices > 0 ? L(` · ${count(noInvoices)} other reason(s) have no invoices in this scope`, ` · ${count(noInvoices)} سبب آخر بلا فواتير في هذا النطاق`) : ''}</span>
         </div>
         <div className="table-wrap" tabIndex={0}>
-          <table className="ex-rtable" data-no-stack="" aria-label={L('Exclusion reasons: invoices and excluded amount — also the data of the chart', 'أسباب الاستبعاد: عدد الفواتير والمبلغ المستبعد — وهي أيضاً بيانات الرسم')}>
+          <table className="ex-rtable" data-no-stack="" aria-label={L('Exclusion reasons: invoices and excluded amount — also the data of the chart', 'أسباب الاستبعاد: عدد الفواتير والمبلغ المستبعد — وهي أيضا بيانات الرسم')}>
             <thead><tr><th scope="col">{L('Exclusion reason', 'سبب الاستبعاد')}</th><th scope="col" className="num">{L('Invoices', 'عدد الفواتير')}</th><th scope="col" className="num">{L('Excluded amount', 'المبلغ المستبعد')}</th><th scope="col">{L('View', 'عرض')}</th></tr></thead>
             <tbody>
               {visible.map((r) => (
@@ -162,7 +162,7 @@ export default function Exclusions() {
                     </td>
                     <td className="num">{count(r.count)}</td>
                     <td className="num" dir="ltr" title={sar(r.amount)}>{short(r.amount)}</td>
-                    <td className="ex-act">{r.count === 0 ? <span className="muted">—</span> : reason === r.ruleId ? <span className="ex-sel" aria-current="true">{L('Selected', 'محدّد')}</span> : <button type="button" className="rv-link" aria-pressed="false" onClick={() => select(r.ruleId)}>{L('View', 'عرض')}</button>}</td>
+                    <td className="ex-act">{r.count === 0 ? <span className="muted">—</span> : reason === r.ruleId ? <span className="ex-sel" aria-current="true">{L('Selected', 'محدد')}</span> : <button type="button" className="rv-link" aria-pressed="false" onClick={() => select(r.ruleId)}>{L('View', 'عرض')}</button>}</td>
                   </tr>
                   {open === r.ruleId && (
                     <tr className="ex-rmore" id={`ex-more-${r.ruleId}`}><td colSpan={4}>
@@ -201,7 +201,7 @@ export default function Exclusions() {
           ? <NoResults lang={ar ? 'ar' : 'en'} title={L('No excluded invoices match these filters', 'لا توجد فواتير مستبعدة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every excluded invoice of the default period.', 'امسح التصفية لعرض جميع الفواتير المستبعدة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="excluded" rows={list} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} ariaLabel={L('Excluded invoices', 'الفواتير المستبعدة')} />}
         <Pager page={page} total={total} size={PAGE_SIZE} onPage={setPage} />
-        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{L('Invoice amount is the original amount; the excluded amount is the unpaid remainder that leaves the collectible base (a partial payment stays collected). Where several reasons apply, the effective one is shown and the others are listed under it; the amount is excluded once.', 'مبلغ الفاتورة هو المبلغ الأصلي؛ والمبلغ المستبعد هو المتبقي غير المسدد الذي يخرج من القابل للتحصيل (وتبقى الدفعة الجزئية محصّلة). وإذا انطبق أكثر من سبب يُعرض السبب الفعلي وتُسرد الأسباب الأخرى تحته؛ ويُستبعد المبلغ مرة واحدة.')}</p>
+        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{L('Invoice amount is the original amount; the excluded amount is the unpaid remainder that leaves the collectible base (a partial payment stays collected). Where several reasons apply, the effective one is shown and the others are listed under it; the amount is excluded once.', 'مبلغ الفاتورة هو المبلغ الأصلي؛ والمبلغ المستبعد هو المتبقي غير المسدد الذي يخرج من القابل للتحصيل (وتبقى الدفعة الجزئية محصلة). وإذا انطبق أكثر من سبب يعرض السبب الفعلي وتسرد الأسباب الأخرى تحته؛ ويستبعد المبلغ مرة واحدة.')}</p>
       </ListPanel>
       </>}
     </div>

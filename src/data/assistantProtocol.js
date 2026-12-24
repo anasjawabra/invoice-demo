@@ -22,10 +22,10 @@ const cnt = (n) => Number(n || 0).toLocaleString('en-US');
 
 export const AGING_BUCKETS = [
   { key: '0', from: -Infinity, to: 0, label: BI('لم يحن استحقاقه', 'Not yet due') },
-  { key: '1-30', from: 1, to: 30, label: BI('1–30 يوماً', '1–30 days') },
-  { key: '31-90', from: 31, to: 90, label: BI('31–90 يوماً', '31–90 days') },
-  { key: '91-180', from: 91, to: 180, label: BI('91–180 يوماً', '91–180 days') },
-  { key: '180+', from: 181, to: Infinity, label: BI('أكثر من 180 يوماً', 'Over 180 days') }
+  { key: '1-30', from: 1, to: 30, label: BI('1–30 يوما', '1–30 days') },
+  { key: '31-90', from: 31, to: 90, label: BI('31–90 يوما', '31–90 days') },
+  { key: '91-180', from: 91, to: 180, label: BI('91–180 يوما', '91–180 days') },
+  { key: '180+', from: 181, to: Infinity, label: BI('أكثر من 180 يوما', 'Over 180 days') }
 ];
 
 // Ageing from the DUE date (when there is one). Not-yet-due amounts are their own bucket, never arrears.
@@ -86,7 +86,7 @@ export function buildProtocolAnswer(intent, out, ctx) {
   } else if (intent === 'why_decline') {
     const ex = out.explanation;
     if (!ex) {
-      text = L(`${scopeTxt}. The change explanation was not computed for this question.`, `${scopeTxt}. لم يُحتسب تفسير التغير لهذا السؤال.`);
+      text = L(`${scopeTxt}. The change explanation was not computed for this question.`, `${scopeTxt}. لم يحتسب تفسير التغير لهذا السؤال.`);
     } else if (!ex.comparable) {
       text = L(`${scopeTxt}. A like-for-like comparison is not available, so I cannot say whether collection fell. ${pickBi(ex.needsVerification[0], 'en')}`, `${scopeTxt}. لا تتوفر مقارنة مماثلة لذا لا أستطيع القول إن التحصيل انخفض. ${pickBi(ex.needsVerification[0], 'ar')}`);
     } else {
@@ -116,14 +116,14 @@ export function buildProtocolAnswer(intent, out, ctx) {
   if (result?.hypotheses?.length) sections.push({ kind: 'hypothesis', title: BI('فرضية تحتاج إلى تحقق', 'Hypothesis to verify'), items: result.hypotheses.map((h) => h.text) });
   if (result?.recommendations?.length) sections.push({ kind: 'recommendation', title: BI('توصية', 'Recommendation'), items: result.recommendations.slice(0, 3).map((r) => r.text) });
   const limits = [...(result?.missing || []).map((m) => m.text), ...(result?.limitations || [])];
-  if (snap.unapprovedRulesApplied.length) limits.unshift(BI(`قواعد استبعاد غير معتمدة مطبّقة (${snap.unapprovedRulesApplied.join('، ')}) — النتائج المتأثرة بها غير معتمدة.`, `Unapproved exclusion rules applied (${snap.unapprovedRulesApplied.join(', ')}) — affected results are unapproved.`));
+  if (snap.unapprovedRulesApplied.length) limits.unshift(BI(`قواعد استبعاد غير معتمدة مطبقة (${snap.unapprovedRulesApplied.join('، ')}) — النتائج المتأثرة بها غير معتمدة.`, `Unapproved exclusion rules applied (${snap.unapprovedRulesApplied.join(', ')}) — affected results are unapproved.`));
   if (limits.length) sections.push({ kind: 'limits', title: BI('حدود التحليل', 'Limits of the analysis'), items: limits });
 
   const def = {
-    overview: BI('نسبة التحصيل = المحصّل ÷ صافي المفوتر × 100؛ صافي المفوتر = إجمالي المفوتر − الاستبعادات = المحصّل + غير المحصّل', 'Collection rate = collected ÷ net billed × 100; net billed = gross billed − exclusions = collected + uncollected'),
+    overview: BI('نسبة التحصيل = المحصل ÷ صافي المفوتر × 100؛ صافي المفوتر = إجمالي المفوتر − الاستبعادات = المحصل + غير المحصل', 'Collection rate = collected ÷ net billed × 100; net billed = gross billed − exclusions = collected + uncollected'),
     uncollected: BI('الرصيد القائم = رصيد غير مسدد بعد المطابقة − الملغى − المستبعد غير المتداخل', 'Net uncollected = unpaid balance after matching − cancelled − non-overlapping exclusions'),
-    why_decline: BI('تغير المحصّل ÷ صافي المفوتر بنقاط مئوية مقابل فترة مماثلة', 'Change in collected ÷ net billed, percentage points vs a like-for-like period'),
-    exclusions: BI('الاستبعادات = الملغى + فواتير ذات سبب استبعاد معتمد (سبب رئيسي واحد، تُخصم مرة واحدة من إجمالي المفوتر)', 'Exclusions = cancelled + invoices with an approved exclusion (one primary reason; deducted once from gross billed)')
+    why_decline: BI('تغير المحصل ÷ صافي المفوتر بنقاط مئوية مقابل فترة مماثلة', 'Change in collected ÷ net billed, percentage points vs a like-for-like period'),
+    exclusions: BI('الاستبعادات = الملغى + فواتير ذات سبب استبعاد معتمد (سبب رئيسي واحد، تخصم مرة واحدة من إجمالي المفوتر)', 'Exclusions = cancelled + invoices with an approved exclusion (one primary reason; deducted once from gross billed)')
   };
   const headline = intent === 'uncollected' ? M(S.netUncollected) : intent === 'why_decline' ? (out.explanation?.deltaPp != null ? `${out.explanation.deltaPp.toFixed(1)} pp` : '—') : formatRatio(T.collectedOverNet, lang);
   const meta = {
@@ -146,7 +146,7 @@ export function buildProtocolAnswer(intent, out, ctx) {
     { n: 6, title: BI('التحقق من المطابقة والتكرار والاستبعادات', 'Check matching, duplicates and exclusions'), detail: BI(bridge ? `${bridge.invoiceCountInReport} فاتورة في التقرير بعد إزالة التكرار؛ غير مطابق ${cnt(bridge.unmatched.count)}؛ تداخل ملغى/مستبعد ${cnt(T.overlapCount)}` : `ملغى ${cnt(T.cancelledCount)}؛ مستبعد ${cnt(T.excludedCount)}؛ تداخل ${cnt(T.overlapCount)}`, bridge ? `${bridge.invoiceCountInReport} report invoice(s) after de-duplication; unmatched ${cnt(bridge.unmatched.count)}; cancelled/excluded overlap ${cnt(T.overlapCount)}` : `cancelled ${cnt(T.cancelledCount)}; excluded ${cnt(T.excludedCount)}; overlap ${cnt(T.overlapCount)}`) },
     { n: 7, title: BI('فصل الحقائق عن الفرضيات', 'Separate facts from hypotheses'), detail: BI(`${sections.filter((s) => s.kind === 'fact' || s.kind === 'cause').length} قسم حقائق/أسباب موثقة؛ ${(result?.hypotheses || []).length} فرضية`, `${sections.filter((s) => s.kind === 'fact' || s.kind === 'cause').length} fact/documented-cause section(s); ${(result?.hypotheses || []).length} hypothesis(es)`) },
     { n: 8, title: BI('تفسير النتيجة مع الأدلة', 'Explain the result with evidence'), detail: BI(`${(result?.references || []).length} فاتورة مرجعية قابلة للفتح`, `${(result?.references || []).length} reference invoice(s) you can open`) },
-    { n: 9, title: BI('اقتراح إجراء مناسب', 'Propose a suitable action'), detail: BI(`${(result?.recommendations || []).length} توصية (الأثر حد أعلى حسابي وليس تنبؤاً)`, `${(result?.recommendations || []).length} recommendation(s) (impact is an arithmetic upper bound, not a prediction)`) },
+    { n: 9, title: BI('اقتراح إجراء مناسب', 'Propose a suitable action'), detail: BI(`${(result?.recommendations || []).length} توصية (الأثر حد أعلى حسابي وليس تنبؤا)`, `${(result?.recommendations || []).length} recommendation(s) (impact is an arithmetic upper bound, not a prediction)`) },
     { n: 10, title: BI('إظهار حدود التحليل', 'State the limits'), detail: BI(`${limits.length} حد/نقص معروض`, `${limits.length} limit(s)/gap(s) shown`) }
   ];
 

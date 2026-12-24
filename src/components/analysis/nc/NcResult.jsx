@@ -89,8 +89,8 @@ export default function NcResult({ analysis, version, versions, onSelectVersion,
           <div className="nc-head__scope"><b dir="auto">{sc.line}</b><span className="nc-head__period">{sc.period}</span></div>
           <p className={`nc-saved${saveState?.saved ? '' : ' nc-saved--warn'}`} role="status">
             {saveState?.saved
-              ? L(`Saved result · generated ${when} (Riyadh) · data to ${version.cutoff} · version ${version.n}`, `نتيجة محفوظة · أُنشئت ${iso(when)} (توقيت الرياض) · بيانات حتى ${iso(version.cutoff)} · الإصدار ${version.n}`)
-              : L(`Not saved — this result is available in this session only${saveState?.reason ? ` (${saveState.reason.en})` : ''} · generated ${when} · data to ${version.cutoff}`, `غير محفوظة — النتيجة متاحة في هذه الجلسة فقط${saveState?.reason ? ` (${saveState.reason.ar})` : ''} · أُنشئت ${iso(when)} · بيانات حتى ${iso(version.cutoff)}`)}
+              ? L(`Saved result · generated ${when} (Riyadh) · data to ${version.cutoff} · version ${version.n}`, `نتيجة محفوظة · أنشئت ${iso(when)} (توقيت الرياض) · بيانات حتى ${iso(version.cutoff)} · الإصدار ${version.n}`)
+              : L(`Not saved — this result is available in this session only${saveState?.reason ? ` (${saveState.reason.en})` : ''} · generated ${when} · data to ${version.cutoff}`, `غير محفوظة — النتيجة متاحة في هذه الجلسة فقط${saveState?.reason ? ` (${saveState.reason.ar})` : ''} · أنشئت ${iso(when)} · بيانات حتى ${iso(version.cutoff)}`)}
           </p>
           <div className="nc-head__acts">
             {versions.length > 1 && onSelectVersion && (
@@ -100,16 +100,16 @@ export default function NcResult({ analysis, version, versions, onSelectVersion,
                 </Select>
               </label>
             )}
-            {onRefresh && <button type="button" className="btn btn-sm" onClick={onRefresh} disabled={refreshing}>{refreshing ? L('Refreshing…', 'جارٍ التحديث…') : L('Refresh analysis', 'تحديث التحليل')}</button>}
+            {onRefresh && <button type="button" className="btn btn-sm" onClick={onRefresh} disabled={refreshing}>{refreshing ? L('Refreshing…', 'جار التحديث…') : L('Refresh analysis', 'تحديث التحليل')}</button>}
             {onExport && !exportDenied && <button type="button" className="btn btn-sm btn-primary" onClick={onExport}>{L('Export report', 'تصدير التقرير')}</button>}
             {onExport && exportDenied && <button type="button" className="btn btn-sm btn-primary" disabled title={exportDenied} data-reason={exportDenied}>{L('Export report', 'تصدير التقرير')}</button>}
           </div>
           <p className="nc-prov">{ar ? PROVENANCE.ar : PROVENANCE.en}</p>
-          <p className="nc-prov">{L('Rule-generated analysis. Review the evidence and limitations before making decisions.', 'تحليل مولّد آليًا بالقواعد. راجع الأدلة والقيود قبل اتخاذ القرارات.')}</p>
+          <p className="nc-prov">{L('Rule-generated analysis. Review the evidence and limitations before making decisions.', 'تحليل مولد آليا بالقواعد. راجع الأدلة والقيود قبل اتخاذ القرارات.')}</p>
         </section>
 
-        {newerVersion && <div className="nc-banner" role="status">{L(`A newer version (${newerVersion}) was just created. `, `أُنشئ إصدار أحدث (${newerVersion}) للتو. `)}<button type="button" className="nc-linkbtn" onClick={onOpenNewer}>{L('Open it', 'فتحه')}</button></div>}
-        {stale && <div className="nc-banner nc-banner--warn" role="status">{L('Exclusion settings, review decisions or data changed after this version was generated. The figures shown are the saved ones; refresh the analysis to recalculate.', 'تغيّرت إعدادات الاستبعاد أو قرارات المراجعة أو البيانات بعد إنشاء هذا الإصدار. الأرقام المعروضة هي المحفوظة؛ حدّث التحليل لإعادة الحساب.')}</div>}
+        {newerVersion && <div className="nc-banner" role="status">{L(`A newer version (${newerVersion}) was just created. `, `أنشئ إصدار أحدث (${newerVersion}) للتو. `)}<button type="button" className="nc-linkbtn" onClick={onOpenNewer}>{L('Open it', 'فتحه')}</button></div>}
+        {stale && <div className="nc-banner nc-banner--warn" role="status">{L('Exclusion settings, review decisions or data changed after this version was generated. The figures shown are the saved ones; refresh the analysis to recalculate.', 'تغيرت إعدادات الاستبعاد أو قرارات المراجعة أو البيانات بعد إنشاء هذا الإصدار. الأرقام المعروضة هي المحفوظة؛ حدث التحليل لإعادة الحساب.')}</div>}
         {toast && <div className="nc-banner nc-banner--warn" role="status">{toast}</div>}
 
         <div id="nc-tabs" className="nc-tabs" role="tablist" aria-label={L('Report sections', 'أقسام التقرير')} onKeyDown={onKey}>

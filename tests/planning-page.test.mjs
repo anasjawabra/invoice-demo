@@ -100,7 +100,7 @@ ok('factors: three SEPARATE groups (facts · hypotheses · missing data), each i
   for (const g of ['facts', 'hypotheses', 'missing']) { assert.ok(FACT[g].length >= 3, g); for (const it of FACT[g]) { assert.ok(it.id && it.text.ar && it.text.en, `${g}/${it.id}`); } }
   assert.ok(FACT.hypotheses.every((h) => /^فرضية/.test(h.text.ar) && /^Hypothesis/.test(h.text.en)), 'hypotheses are stated as hypotheses');
   const ids = FACT.missing.map((m) => m.id); for (const id of ['m_plan', 'm_target', 'm_source', 'm_load', 'm_recovery']) assert.ok(ids.includes(id), id);
-  const all = JSON.stringify(FACT); assert.ok(!/الحد الأقصى الممكن|maximum possible|مبررات/.test(all)); assert.ok(!/تأخر المستثمر|investor delay/.test(all)); assert.ok(!/مفعّلة|activated|معتمد/.test(all.replace(/غير معتمد/g, '')), 'no activation / approval wording');
+  const all = JSON.stringify(FACT); assert.ok(!/الحد الأقصى الممكن|maximum possible|مبررات/.test(all)); assert.ok(!/تأخر المستثمر|investor delay/.test(all)); assert.ok(!/مفعلة|activated|معتمد/.test(all.replace(/غير معتمد/g, '')), 'no activation / approval wording');
   const billing = FACT.facts.find((f) => f.id === 'billing_vs_required'); assert.ok(billing && /\d+(\.\d+)?%/.test(billing.text.en), 'billing vs the billing the plan requires to date (from the plan\'s own collection-rate assumption)');
   assert.ok(FACT.facts.find((f) => f.id === 'outstanding').text.ar.includes(moneyAr(RES.totals.remaining)));
   const noAdv = planFactorsFor({ basis: B, forecast: F, inputs: SEEDF.D, actions: RES, advanced: {} }); assert.ok(!noAdv.facts.some((f) => f.id === 'billing_vs_required'), 'without the plan\'s collection-rate / billing assumption there is no billing-sufficiency fact');

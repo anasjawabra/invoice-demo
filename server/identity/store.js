@@ -105,14 +105,14 @@ function migrateToSimplified(db, now) {
     if (dropped.length) {
       u.tokenVersion = (u.tokenVersion || 1) + 1; // the user's access narrowed: current sessions end
       db.audit.push({ id: randomId('aud'), at: now, actorId: 'migration', actorName: 'ترحيل النظام', actorNameEn: 'System migration', action: 'migration', targetType: 'user', targetId: u.id,
-        summary: `ترحيل ${u.username} إلى دور واحد ونطاق واحد: احتُفظ بالأول وأُسقط ${dropped.length}`, summaryEn: `${u.username} migrated to ONE role and ONE scope: the first assignment kept, ${dropped.length} dropped`,
+        summary: `ترحيل ${u.username} إلى دور واحد ونطاق واحد: احتفظ بالأول وأسقط ${dropped.length}`, summaryEn: `${u.username} migrated to ONE role and ONE scope: the first assignment kept, ${dropped.length} dropped`,
         before: { assignments: [first, ...dropped].map((a) => ({ roleId: a.roleId, scope: SCOPE_TEXT(a.scope) })) }, after: { roleId: u.roleId, scope: SCOPE_TEXT(u.scope), dropped: dropped.map((a) => ({ roleId: a.roleId, scope: SCOPE_TEXT(a.scope) })) } });
       summary.dropped.push(u.username);
     }
     u.updatedAt = now; summary.users.push(u.username); changed = true;
   }
   if (changed) db.audit.push({ id: randomId('aud'), at: now, actorId: 'migration', actorName: 'ترحيل النظام', actorNameEn: 'System migration', action: 'migration', targetType: 'session', targetId: 'schema-v2',
-    summary: `ترحيل الهوية إلى النموذج المبسّط (الإصدار 2): ${summary.roles.length} أدوار، ${summary.users.length} مستخدمين، ${summary.dropped.length} فقدوا إسنادًا إضافيًا`,
+    summary: `ترحيل الهوية إلى النموذج المبسط (الإصدار 2): ${summary.roles.length} أدوار، ${summary.users.length} مستخدمين، ${summary.dropped.length} فقدوا إسنادا إضافيا`,
     summaryEn: `Identity migrated to the simplified model (schema 2): ${summary.roles.length} roles, ${summary.users.length} users, ${summary.dropped.length} lost extra assignments`,
     after: { roles: summary.roles, users: summary.users, usersWithDroppedAssignments: summary.dropped, rolesWithNewWritePower: summary.widened } });
   return changed;

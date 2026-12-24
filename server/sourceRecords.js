@@ -43,7 +43,7 @@ const monthBefore = (iso) => { let y = +iso.slice(0, 4); let m = +iso.slice(5, 7
 function disclosureInvoiceStatus(rec, pf, cutoff) {
   if (rec.cancelled) return [4, 'ملغاة', 'Cancelled'];
   if (pf.paid >= rec.grossAmount - 0.5) return [2, 'مسددة', 'Paid'];
-  if (pf.paid > 0) return [5, 'مسددة جزئياً', 'Partly paid'];
+  if (pf.paid > 0) return [5, 'مسددة جزئيا', 'Partly paid'];
   if (rec.dueDate < cutoff) return [3, 'منتهية الصلاحية', 'Expired'];
   return [1, 'صادرة', 'Issued'];
 }
@@ -88,7 +88,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
       fld('DISCLOSURE_YEAR', 'سنة الإفصاح', 'Disclosure year', dy), fld('DISCLOSURE_MONTH', 'شهر الإفصاح', 'Disclosure month', dm), ...geoFields,
       fld('FACILITY_KEY', 'كود المنشأة', 'Facility key', facilityKey), fld(tob ? 'FACILITY_NAME' : 'ARABIC_FACILITY_NAME', 'اسم المنشأة', 'Facility name', facName),
       fld('STATUS_KEY', 'كود حالة الفاتورة', 'Invoice status key', rawStatus[0]), fld('ARABIC_STATUS_NAME', 'حالة الفاتورة', 'Invoice status', rawStatus[1]),
-      fld('TYPE_KEY', 'كود نوع الفاتورة', 'Invoice type key', grp === GRP.TB_REPLACEMENT ? 2 : 1), fld('ARABIC_TYPE_NAME', 'نوع الفاتورة', 'Invoice type', grp === GRP.TB_REPLACEMENT ? 'فاتورة إفصاح معدّل' : 'فاتورة إفصاح شهري')
+      fld('TYPE_KEY', 'كود نوع الفاتورة', 'Invoice type key', grp === GRP.TB_REPLACEMENT ? 2 : 1), fld('ARABIC_TYPE_NAME', 'نوع الفاتورة', 'Invoice type', grp === GRP.TB_REPLACEMENT ? 'فاتورة إفصاح معدل' : 'فاتورة إفصاح شهري')
     ];
     if (tob) invoiceFields.push(fld('CUSTOMER_ID_NO', 'رقم هوية المصدر باسمه الفاتورة', 'Customer ID', nationalIdOf(st.payer[i])), fld('CUSTOMER_ID_TYPE', 'نوع الهوية', 'ID type', 1));
     invoiceFields.push(
@@ -106,8 +106,8 @@ export function sourceRecord(st, i, rec, D, cutoff) {
     if (tob) discFields.push(fld('TAX', 'الضريبة', 'VAT', tax), fld('DISCLOSED_BY_NAME', 'اسم المفصح', 'Disclosed by', personName(st.payer[i] + 7).ar), fld('SALES_TYPE_KEY', 'نوع المبيعات', 'Sales type key', 1), fld('ARABIC_SALES_TYPE_NAME', 'نوع المبيعات', 'Sales type', 'مبيعات منتجات التبغ'));
     else discFields.push(fld('OCCUPANCY_DAYS', 'عدد أيام الإفصاح', 'Disclosed days', days), fld('PRICE_PER_DAY_PERCENTAGE', 'السعر اليومي للنسبة', 'Daily price of the percentage', Math.round((fee / days) * 100) / 100), fld('APPROVED_OCCUPANCIES', 'الإفصاحات المعتمدة', 'Approved lines', Math.max(1, Math.round(days / 3))), fld('REJECTED_OCCUPANCIES', 'الإفصاحات المرفوضة', 'Rejected lines', hash(idKey % 1e6, 5) % 3), fld('CREATED_BY', 'التقديم بواسطة', 'Created by', personName(st.payer[i] + 7).ar), fld('IS_APPROVED', 'الاعتماد', 'Approved', 'نعم'), fld('IS_DELETED', 'الحذف', 'Deleted', 'لا'), fld('IS_ACTIVE', 'هل الإفصاح ساري', 'Active', replacedBy ? 'لا' : 'نعم'));
     discFields.push(
-      fld('STATUS_KEY', 'كود الحالة', 'Status key', replacedBy ? 3 : 2), fld('ARABIC_STATUS_NAME', 'حالة الإفصاح', 'Disclosure status', replacedBy ? 'مستبدل بإفصاح معدّل' : 'معتمد'),
-      fld('TYPE_KEY', 'كود النوع', 'Type key', grp === GRP.TB_REPLACEMENT ? 2 : 1), fld('ARABIC_TYPE_NAME', 'نوع الإفصاح', 'Disclosure type', grp === GRP.TB_REPLACEMENT ? 'معدّل' : 'شهري'),
+      fld('STATUS_KEY', 'كود الحالة', 'Status key', replacedBy ? 3 : 2), fld('ARABIC_STATUS_NAME', 'حالة الإفصاح', 'Disclosure status', replacedBy ? 'مستبدل بإفصاح معدل' : 'معتمد'),
+      fld('TYPE_KEY', 'كود النوع', 'Type key', grp === GRP.TB_REPLACEMENT ? 2 : 1), fld('ARABIC_TYPE_NAME', 'نوع الإفصاح', 'Disclosure type', grp === GRP.TB_REPLACEMENT ? 'معدل' : 'شهري'),
       ...(tob ? [fld('REPLACED_WITH_KEY', 'الإفصاح الجديد', 'Replaced with', replacedBy ? Number(DISCLOSURE.num(replacedBy)) : null)] : [])
     );
     out.views.push(view('DISCLOSURES', 'TB_ENT_DISCLOSURES', BI('الإفصاح الشهري', 'Monthly disclosure'), discFields));
@@ -125,7 +125,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
         : [fld('REGISTRATION_NUMBER', 'رقم السجل', 'Registration number', crNo), fld('ARABIC_TYPE_NAME', 'نوع المنشأة', 'Facility type', ['فندق', 'شقق مخدومة', 'نزل', 'مجمع سكني'][hash(st.payer[i], 15) % 4]), fld('ROOMS_COUNT', 'عدد الغرف', 'Rooms', rooms), fld('COMMERCIAL_RECORD', 'السجل التجاري', 'Commercial record', crNo), fld('RESPONSIBLE_NAME', 'اسم المسؤول', 'Responsible', personName(st.payer[i] + 3).ar), fld('RESPONSIBLE_MOBILE', 'جوال المسؤول', 'Responsible mobile', mobileOf(st.payer[i]))]),
       fld('DISTRICT', 'الحي', 'District', DISTRICTS[hash(st.payer[i], 16) % DISTRICTS.length]), fld(tob ? 'CR_NO' : 'COMMERCIAL_RECORD', 'السجل التجاري', 'CR number', crNo)
     ]));
-    if (replacedBy) out.related.push({ kind: 'replaced_by', label: BI('استُبدلت بفاتورة إفصاح معدّل', 'Replaced by an amended-disclosure invoice'), invoiceId: invoiceIdFor(st.ent[i], st.scope[i], replacedBy), note: BI('هذه الفاتورة ملغاة؛ تُخصم مرة واحدة وتُحتسب الفاتورة المعدّلة فقط.', 'This invoice is cancelled and deducted once; only the amended invoice is counted.') });
+    if (replacedBy) out.related.push({ kind: 'replaced_by', label: BI('استبدلت بفاتورة إفصاح معدل', 'Replaced by an amended-disclosure invoice'), invoiceId: invoiceIdFor(st.ent[i], st.scope[i], replacedBy), note: BI('هذه الفاتورة ملغاة؛ تخصم مرة واحدة وتحتسب الفاتورة المعدلة فقط.', 'This invoice is cancelled and deducted once; only the amended invoice is counted.') });
     if (replaces) out.related.push({ kind: 'replaces', label: BI('تحل محل فاتورة الإفصاح الأصلي', 'Replaces the original-disclosure invoice'), invoiceId: invoiceIdFor(st.ent[i], st.scope[i], replaces) });
     out.checks = { disclosureBase: base, feePercent: pct, fee, vat: tax, amountEqualsFeePlusVat: Math.abs(fee + tax - gross) < 0.5, walletPaid: pf.wallet, sadadPaid: pf.other };
     out.facility = { key: facilityKey, name: facName };
@@ -148,7 +148,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
     const origDue = isoOf(st.due[i] - given);
     const ownerNat = hash(st.payer[i], 23) % 100 < 80 ? 'NationalId' : 'CR';
     const ownerName = payer.ar; const idNo = ownerNat === 'CR' ? crNoOf(st.payer[i]) : nationalIdOf(st.payer[i]);
-    const paidStatus = rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مدفوعة' : pf.paid > 0 ? 'مدفوعة جزئياً' : 'غير مدفوعة';
+    const paidStatus = rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مدفوعة' : pf.paid > 0 ? 'مدفوعة جزئيا' : 'غير مدفوعة';
     const invStatus = rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مسددة' : 'منشورة';
     out.providingSystem = 'منظومة الأراضي البيضاء (DS_035 ... DS_088)';
     out.importVersion = IMPORT_VERSIONS.white_lands;
@@ -156,9 +156,9 @@ export function sourceRecord(st, i, rec, D, cutoff) {
       fld('InvoiceId', 'معرف الفاتورة', 'Invoice id', 8000000 + (idKey % 1e8)), fld('DeedOwnerRequestId', 'معرف طلب مالك الصك', 'Deed-owner request id', 9000000 + (idKey % 1e8)), fld('LandfessDeedId', 'معرف صك الأراضي البيضاء', 'White-land deed id', deedId),
       fld('IdNumber', 'رقم الهوية', 'Id number', idNo), fld('FullName', 'الاسم الكامل', 'Full name', ownerName), fld('OwnerType', 'نوع المالك', 'Owner type', ownerNat), fld('OwnerTypeAr', 'نوع المالك بالعربية', 'Owner type (ar)', ownerNat === 'CR' ? 'سجل تجاري' : 'هوية وطنية'),
       fld('InvoicePrice', 'قيمة الفاتورة', 'Invoice price', gross), fld('InvoicePaidAmount', 'المبلغ المدفوع', 'Paid amount', pf.paid), fld('InvoiceRestAmount', 'المبلغ المتبقي', 'Rest amount', rec.cancelled ? 0 : Math.max(0, gross - pf.paid)),
-      fld('EvaluatedArea', 'المساحة المقيّمة', 'Evaluated area (m2)', evalArea), fld('DeedArea', 'مساحة الصك', 'Deed area (m2)', deedArea),
+      fld('EvaluatedArea', 'المساحة المقيمة', 'Evaluated area (m2)', evalArea), fld('DeedArea', 'مساحة الصك', 'Deed area (m2)', deedArea),
       fld('InvoiceDate', 'تاريخ الفاتورة', 'Invoice date', issueD), fld('PublishedDate', 'تاريخ النشر', 'Published date', addDays(issueD, 1)), fld('LastTimeToPay', 'آخر موعد للسداد', 'Last time to pay', rec.dueDate), fld('DueDate', 'تاريخ الاستحقاق', 'Due date', origDue), fld('PaidDate', 'تاريخ السداد', 'Paid date', pf.last),
-      fld('InvoiceStatusName', 'حالة الفاتورة', 'Invoice status', invStatus), fld('PaidStatusName', 'حالة الدفع', 'Paid status', paidStatus), fld('PublishText', 'نص النشر', 'Publish text', `نُشرت الفاتورة ضمن دورة الفرز ${cycleYear} (بيانات تجريبية)`),
+      fld('InvoiceStatusName', 'حالة الفاتورة', 'Invoice status', invStatus), fld('PaidStatusName', 'حالة الدفع', 'Paid status', paidStatus), fld('PublishText', 'نص النشر', 'Publish text', `نشرت الفاتورة ضمن دورة الفرز ${cycleYear} (بيانات تجريبية)`),
       fld('StageName', 'اسم المرحلة', 'Stage', month === 1 ? 'المرحلة الأولى' : 'المرحلة التكميلية'), fld('PeriodName', 'اسم الدورة', 'Period', `دورة ${cycleYear}`), fld('CityName', 'اسم المدينة', 'City', city),
       fld('StagePeriodStartDate', 'تاريخ بداية الدورة', 'Period start', `${cycleYear}-01-01`), fld('StagePeriodEndDate', 'تاريخ نهاية الدورة', 'Period end', `${cycleYear}-12-31`),
       fld('FarzCycleId', 'معرف دورة الفرز', 'Sorting-cycle id', cycleYear * 100 + 1), fld('DeedStagePeriodId', 'معرف دورة مرحلة الصك', 'Deed stage-period id', headKey % 1e7), fld('SadadNum', 'رقم سداد', 'SADAD number', sadad)
@@ -188,10 +188,10 @@ export function sourceRecord(st, i, rec, D, cutoff) {
       out.views.push(view('DS_041_TimeLimitRequest', 'BIDSCIDLELANDS_ds_041_development_period_extension_1', BI('طلب تمديد المهلة', 'Time-limit extension request'), [
         fld('Id', 'معرف الطلب', 'Request id', 4000000 + (idKey % 1e8)), fld('InvoiceId', 'معرف الفاتورة', 'Invoice id', 8000000 + (idKey % 1e8)), fld('RequestStatusName', 'حالة الطلب', 'Request status', ext === 1 ? 'مقبول' : ext === 2 ? 'مرفوض' : 'قيد المراجعة'),
         fld('Reason', 'سبب الطلب', 'Reason', 'طلب مهلة إضافية لإكمال التطوير (نص تجريبي)'), fld('ReceivedDate', 'تاريخ الاستلام', 'Received', recv), fld('TimeLimitApprovalStatus', 'حالة موافقة التمديد', 'Approval status', ext),
-        fld('GivenPeriod', 'المدة الممنوحة (يوم)', 'Given period (days)', ext === 1 ? given : null), fld('RefuseDate', 'تاريخ الرفض', 'Refuse date', ext === 2 ? addDays(recv, 10) : null), fld('RefusalReasonName', 'سبب الرفض', 'Refusal reason', ext === 2 ? 'لم يستوفِ الاشتراطات' : null),
+        fld('GivenPeriod', 'المدة الممنوحة (يوم)', 'Given period (days)', ext === 1 ? given : null), fld('RefuseDate', 'تاريخ الرفض', 'Refuse date', ext === 2 ? addDays(recv, 10) : null), fld('RefusalReasonName', 'سبب الرفض', 'Refusal reason', ext === 2 ? 'لم يستوف الاشتراطات' : null),
         fld('LastTimeToPay', 'آخر موعد للسداد بعد التمديد', 'Last time to pay after extension', rec.dueDate), fld('InvoiceLastTimeToPay', 'آخر موعد للسداد (الفاتورة الأصلية)', 'Original last time to pay', origDue)
       ]));
-      out.related.push({ kind: 'extension', label: BI(ext === 1 ? `تمديد معتمد ${given} يوماً` : ext === 2 ? 'طلب تمديد مرفوض' : 'طلب تمديد قيد المراجعة', ext === 1 ? `Extension approved: ${given} days` : ext === 2 ? 'Extension refused' : 'Extension pending') });
+      out.related.push({ kind: 'extension', label: BI(ext === 1 ? `تمديد معتمد ${given} يوما` : ext === 2 ? 'طلب تمديد مرفوض' : 'طلب تمديد قيد المراجعة', ext === 1 ? `Extension approved: ${given} days` : ext === 2 ? 'Extension refused' : 'Extension pending') });
     }
     if (flags & F.OBJECTION) {
       out.views.push(view('DS_040_IdleLandObjections', 'BIDSCIDLELANDS_ds_040_objections_1', BI('الاعتراض', 'Objection'), [
@@ -204,13 +204,13 @@ export function sourceRecord(st, i, rec, D, cutoff) {
         fld('ViolationId', 'معرف المخالفة', 'Violation id', 2000000 + (idKey % 1e8)), fld('DeedNumber', 'رقم الصك', 'Deed number', deedNo), fld('InvoiceId', 'معرف الفاتورة', 'Invoice id', 8000000 + (idKey % 1e8)), fld('ViolationStatusName', 'حالة المخالفة', 'Status', 'نافذة'),
         fld('InitialFineAmount', 'قيمة الغرامة الابتدائية (غير مضافة للفاتورة)', 'Initial fine (NOT added to the invoice)', Math.round(gross * 0.1)), fld('ViolationPercentage', 'نسبة المخالفة %', 'Violation %', 10), fld('ViolationPaidStatusName', 'حالة سداد الغرامة', 'Fine paid status', 'غير مدفوعة')
       ]));
-      out.related.push({ kind: 'violation_info', label: BI('مخالفة مرتبطة: غرامتها معلومة ولا تُضاف إلى مبلغ الفاتورة', 'Linked violation: its fine is information and is not added to the invoice amount') });
+      out.related.push({ kind: 'violation_info', label: BI('مخالفة مرتبطة: غرامتها معلومة ولا تضاف إلى مبلغ الفاتورة', 'Linked violation: its fine is information and is not added to the invoice amount') });
     }
     out.related.push({ kind: 'deed', label: BI(owners > 1 ? `صك مشترك بين ${owners} ملاك — فاتورة لكل مالك` : 'صك بمالك واحد', owners > 1 ? `Deed shared by ${owners} owners - one invoice per owner` : 'Single-owner deed'), deedNo,
       invoices: group.map((g) => ({ id: invoiceIdFor(st.ent[g], st.scope[g], st.idKey[g]), amount: st.gross[g], share: Math.round((st.gross[g] / groupGross) * 10000) / 100, current: g === i })) });
     if (st.exec[i] >= 0 && st.requests[st.exec[i]]?.system === 'white_lands') {
       const q = st.requests[st.exec[i]];
-      out.links.push({ system: 'ملف التنفيذ الشامل للأراضي البيضاء', dataset: 'white_lands_enforcement', importVersion: IMPORT_VERSIONS.white_lands_enforcement, keyField: 'رقم أمر التنفيذ', key: q.enforceNum, role: 'enforcement', note: BI('التنفيذ لا يُحتسب تحصيلاً، ومبلغ الأمر لا يُضاف إلى المديونية.', 'Execution is not collection and the order amount is not added to the debt.') });
+      out.links.push({ system: 'ملف التنفيذ الشامل للأراضي البيضاء', dataset: 'white_lands_enforcement', importVersion: IMPORT_VERSIONS.white_lands_enforcement, keyField: 'رقم أمر التنفيذ', key: q.enforceNum, role: 'enforcement', note: BI('التنفيذ لا يحتسب تحصيلا، ومبلغ الأمر لا يضاف إلى المديونية.', 'Execution is not collection and the order amount is not added to the debt.') });
     }
     out.checks = { owners, ownershipSharePct: Math.round(share * 10000) / 100, groupGross, zoneRate: rate, evaluatedAreaTimesRate: Math.round(evalArea * rate), extension: ext, extensionDays: given, objection: !!(flags & F.OBJECTION) };
     out.land = { landId, deedNo, city };
@@ -237,7 +237,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
       out.views.push(view('DS_001_Issued_Commercial_Licenses', 'Commerial_License_atbl', BI('الرخصة التجارية (سجل الرخصة)', 'Commercial licence record'), [
         fld('LIC_ID', 'رقم الرخصة', 'Licence id', licId), fld('REQ_ID', 'رقم الطلب', 'Request id', reqId), fld('IS_CURRENT_LICENSE', 'آخر طلب على الرخصة؟', 'Latest request on the licence', 1), fld('ISSUE_DATE_G', 'تاريخ بداية الرخصة', 'Licence start', issue),
         fld('SADAD_END_DATE', 'تاريخ نهاية الرخصة', 'Licence end', addDays(issue, 365)), fld('NAME_REQ_TYPE', 'نوع الطلب', 'Request type', svc[1]), fld('NAME_REQ_STATES', 'وصف حالة الطلب', 'Request status', 'مكتمل'),
-        fld('STATUS_DESC_MAP', 'حالة الرخصة (المعتمدة)', 'Approved licence status', billStatus === 1 ? 'سارية' : billStatus >= 2 ? 'ملغية' : 'سارية'), fld('SHOP_AREA', 'مساحة المحل (مشتقة افتراضياً)', 'Shop area (derived by assumption)', area),
+        fld('STATUS_DESC_MAP', 'حالة الرخصة (المعتمدة)', 'Approved licence status', billStatus === 1 ? 'سارية' : billStatus >= 2 ? 'ملغية' : 'سارية'), fld('SHOP_AREA', 'مساحة المحل (مشتقة افتراضيا)', 'Shop area (derived by assumption)', area),
         fld('D_ACTIVITIES_NAME', 'النشاط التفصيلي', 'Detailed activity', act[0]), fld('ISIC_NUMBER', 'كود نشاط أيزك', 'ISIC code', act[2]), fld('WORKER_TYPE_ID', 'كود نوع العاملين', 'Worker type', 1 + (hash(st.payer[i], 57) % 3)),
         fld('NAME_BOARD_TYPE', 'نوع اللوحة', 'Board type', ['لوحة عادية', 'لوحة مضيئة'][hash(st.payer[i], 58) % 2]), fld('ENTRY_MODE', 'كود مصدر إدخال الرخصة', 'Entry mode', 1), fld('STATUS_ID_BILLS', 'كود حالة الفاتورة', 'Bill status', billStatus),
         fld('BILL_NUMBER', 'رقم آخر فاتورة مرتبطة بالرخصة', 'Last bill linked to the licence', sadad), fld('CREATE_DATE_BILLS', 'تاريخ إنشاء الفاتورة', 'Bill created', rec.issueDate), fld('PAID_DATE', 'تاريخ دفع الفاتورة', 'Bill paid', pf.last), fld('FULL_NAME_OWNER', 'اسم مالك الرخصة', 'Owner', payer.ar), fld('IS_RENEWAL', 'تجديد؟', 'Renewal', isRenew ? 'نعم' : 'لا')
@@ -262,7 +262,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
     const violationValue = diff ? Math.round((gross * (0.5 + (hash(idKey % 1e6, 72) % 80) / 100)) / 10) * 10 : gross;
     const act = ACTIVITIES[hash(st.payer[i], 73) % ACTIVITIES.length];
     const size = [['S', 'صغيرة'], ['M', 'متوسطة'], ['L', 'كبيرة']][hash(st.payer[i], 74) % 3];
-    const paidRaw = rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مسددة' : pf.paid > 0 ? 'مسددة جزئياً' : 'غير مسددة';
+    const paidRaw = rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مسددة' : pf.paid > 0 ? 'مسددة جزئيا' : 'غير مسددة';
     const desc = { building_violations: 'مخالفة اشتراطات البناء', signage_violations: 'مخالفة اللوحات التجارية', health_violations: 'مخالفة الاشتراطات الصحية' }[item.key] || 'مخالفة بلدية';
     out.providingSystem = 'إيفاء / ممتثل (تقرير المخالفات)';
     out.importVersion = IMPORT_VERSIONS.violations;
@@ -278,7 +278,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
       fld('رقم_المخالفة_في_ايفاء', 'رقم المخالفة في إيفاء', 'Efaa violation number', rec.violationNumber), fld('معرف_المخالفة', 'معرف المخالفة', 'Violation id', `V${pad(idKey % 1e8, 9)}`), fld('يتطلب_التنبيه_لأول_مرة', 'يتطلب التنبيه لأول مرة', 'First-time warning required', 'لا'),
       fld('حالة_السداد', 'حالة السداد', 'Payment status', paidRaw), fld('رمز_حجم_المنشأة', 'رمز حجم المنشأة', 'Facility size code', size[0]), fld('حجم_المنشأة', 'حجم المنشأة', 'Facility size', size[1]), fld('هل_تم_التصحيح', 'هل تم التصحيح', 'Corrected', hash(idKey % 1e6, 81) % 100 < 35 ? 'نعم' : 'لا'), fld('مدير_الرقابة', 'مدير الرقابة', 'Supervision manager', personName(hash(idKey % 1e6, 82) % 80).ar)
     ]));
-    if (diff) out.related.push({ kind: 'value_gap', label: BI(`قيمة المخالفة (${Math.round(violationValue).toLocaleString('en-US')}) تختلف عن قيمة الفاتورة (${Math.round(gross).toLocaleString('en-US')}) — تُحتسب قيمة الفاتورة`, `Violation value differs from the invoice value - the invoice value is counted`) });
+    if (diff) out.related.push({ kind: 'value_gap', label: BI(`قيمة المخالفة (${Math.round(violationValue).toLocaleString('en-US')}) تختلف عن قيمة الفاتورة (${Math.round(gross).toLocaleString('en-US')}) — تحتسب قيمة الفاتورة`, `Violation value differs from the invoice value - the invoice value is counted`) });
     out.checks = { invoiceValue: gross, violationValue, valuesDiffer: diff };
   } else if (src.key === 'housing_sales') {
     out.providingSystem = 'قطاع الإسكان (لا مخطط فواتير مرفق)';
@@ -291,7 +291,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
     out.providingSystem = 'فرص (عقود) ثم تحصيل';
     out.importVersion = IMPORT_VERSIONS.furas;
     out.views.push(view('FURAS_CONTRACT_PAYMENT', 'Furas', BI('دفعة عقد فرص', 'Furas contract payment'), [
-      fld('contract_no', 'رقم العقد', 'Contract number', rec.co || rec.contract?.ref || null), fld('installment_no', 'رقم الدفعة (جدول مُولَّد)', 'Installment (generated schedule)', rec.contractPaymentNo), fld('installments_total', 'عدد الدفعات (جدول مُولَّد)', 'Installments (generated schedule)', rec.contractPaymentTotal), fld('contract_status', 'حالة ربط العقد', 'Contract link state', rec.contract?.status)
+      fld('contract_no', 'رقم العقد', 'Contract number', rec.co || rec.contract?.ref || null), fld('installment_no', 'رقم الدفعة (جدول مولد)', 'Installment (generated schedule)', rec.contractPaymentNo), fld('installments_total', 'عدد الدفعات (جدول مولد)', 'Installments (generated schedule)', rec.contractPaymentTotal), fld('contract_status', 'حالة ربط العقد', 'Contract link state', rec.contract?.status)
     ]));
   }
 
@@ -302,23 +302,23 @@ export function sourceRecord(st, i, rec, D, cutoff) {
     REVENUE_KEY: `RV-${pad(idKey % 1e8, 9)}-${l.no}`, DETAIL_ID: l.no, ACCOUNT_NO: sadad, SADAD_TRANSACTION_ID: pf.last ? `TX${pad(hash(idKey % 1e6, 96) % 1e10, 10)}` : null,
     APPLICATION_NAME: SOURCES[st.src[i]].platform, TOTAL_AMOUNT: gross, DETAIL_AMOUNT: l.amount, GFS_MAIN_CODE: GFS_BY_SOURCE[src.key] || null, GFS_NAME: l.name, PARENT_NAME: profile?.label?.ar || src.key, REVENUE_VALID: 'Y', FULL_COLLECTION: 'Y',
     ISSUE_DATE_KEY: rec.issueDate, EXPIRATION_DATE_KEY: rec.dueDate, PAYMENT_DATE_KEY: pf.last, RECONCILITION_DATE_KEY: settleDay, CANCELATION_DATE_KEY: rec.cancelled ? rec.cancelled.date : null,
-    PAYMENT_STATUS: rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مسددة' : pf.paid > 0 ? 'مسددة جزئياً' : 'غير مسددة', CHANNEL: pf.last ? (rec.payments[rec.payments.length - 1]?.channel || null) : null
+    PAYMENT_STATUS: rec.cancelled ? 'ملغاة' : pf.paid >= gross - 0.5 ? 'مسددة' : pf.paid > 0 ? 'مسددة جزئيا' : 'غير مسددة', CHANNEL: pf.last ? (rec.payments[rec.payments.length - 1]?.channel || null) : null
   }));
   out.checks.revenueLines = { lines: out.revenueLines.length, sumOfDetailAmount: tot, invoiceTotal: gross, totalRepeatedOnEveryLine: out.revenueLines.length > 1, sumEqualsInvoice: Math.abs(tot - gross) < 0.5, knownAmountConflict: rec.amountCheck?.status === 'conflict' };
 
   /* ---------------------------------------------------------------- links between systems (one unified invoice, several supplying systems) */
   const central = st.scope[i] === 0;
   out.links.unshift({ system: central ? 'تحصيل' : 'تقارير الأمانات الداخلية', dataset: central ? 'invoice_details' : 'internal_reports', importVersion: central ? IMPORT_VERSIONS.tahseel_central : IMPORT_VERSIONS.tahseel_internal, keyField: 'رقم الفاتورة', key: rec.id, role: 'primary', note: BI('المرجع لحالة الفاتورة والتحصيل', 'Reference for invoice status and collection') });
-  out.links.push({ system: 'بنك البيانات', dataset: 'ENT_REVENUES', importVersion: IMPORT_VERSIONS.tahseel_central, keyField: 'ACCOUNT_NO', key: sadad, role: 'items', note: BI(`${out.revenueLines.length} بند؛ المبلغ الإجمالي مكرر على كل بند ويُحتسب مرة`, `${out.revenueLines.length} line(s); the total repeats on every line and is counted once`) });
-  if (src.key === 'fines') out.links.push({ system: 'إيفاء', dataset: 'violations_v2', importVersion: IMPORT_VERSIONS.efaa_v2, keyField: 'رقم المخالفة', key: rec.violationNumber, role: 'violation', note: BI('الحالة كما في إيفاء تُحفظ منفصلة عن حالة تحصيل', 'The Efaa status is kept apart from the Tahseel status') });
+  out.links.push({ system: 'بنك البيانات', dataset: 'ENT_REVENUES', importVersion: IMPORT_VERSIONS.tahseel_central, keyField: 'ACCOUNT_NO', key: sadad, role: 'items', note: BI(`${out.revenueLines.length} بند؛ المبلغ الإجمالي مكرر على كل بند ويحتسب مرة`, `${out.revenueLines.length} line(s); the total repeats on every line and is counted once`) });
+  if (src.key === 'fines') out.links.push({ system: 'إيفاء', dataset: 'violations_v2', importVersion: IMPORT_VERSIONS.efaa_v2, keyField: 'رقم المخالفة', key: rec.violationNumber, role: 'violation', note: BI('الحالة كما في إيفاء تحفظ منفصلة عن حالة تحصيل', 'The Efaa status is kept apart from the Tahseel status') });
   if (src.key === 'tobacco' || src.key === 'accommodation') out.links.push({ system: src.key === 'tobacco' ? 'منصة التبغ' : 'منصة الإيواء', dataset: 'TB_ENT_INVOICES', importVersion: out.importVersion, keyField: 'INVOICE_KEY / SADAD_NO', key: sadad, role: 'activity-source', note: BI('الإفصاح ← الجدولة ← المنشأة', 'Disclosure -> schedule -> facility') });
   if (src.key === 'white_lands') out.links.push({ system: 'منظومة الأراضي البيضاء', dataset: 'DS_038_IdleLandInvoices', importVersion: IMPORT_VERSIONS.white_lands, keyField: 'SadadNum / InvoiceId', key: sadad, role: 'activity-source', note: BI('الفاتورة ← الصك ← القطعة ← المالك', 'Invoice -> deed -> land plot -> owner') });
   if (src.key === 'licenses' || src.key === 'municipal_fees') out.links.push({ system: 'بلدي', dataset: 'BALADY_BILLS', importVersion: IMPORT_VERSIONS.balady, keyField: 'BILL_NUMBER', key: sadad, role: 'activity-source', note: BI('يربط الفاتورة بالرخصة والطلب والمالك', 'Links the bill to the licence, request and owner') });
   if (src.key === 'investment' && rec.co) out.links.push({ system: 'فرص', dataset: 'contracts_payments', importVersion: IMPORT_VERSIONS.furas, keyField: 'رقم العقد + رقم الدفعة', key: `${rec.co} / ${rec.contractPaymentNo}`, role: 'contract' });
-  if (rec.executionNo && src.key === 'investment') out.links.push({ system: 'سند', dataset: 'execution_requests', importVersion: IMPORT_VERSIONS.sanad, keyField: 'رقم طلب التنفيذ', key: rec.executionNo, role: 'enforcement', note: BI('التنفيذ لا يُحتسب تحصيلاً ولا يُضاف للمديونية', 'Execution is not collection and is not added to the debt') });
+  if (rec.executionNo && src.key === 'investment') out.links.push({ system: 'سند', dataset: 'execution_requests', importVersion: IMPORT_VERSIONS.sanad, keyField: 'رقم طلب التنفيذ', key: rec.executionNo, role: 'enforcement', note: BI('التنفيذ لا يحتسب تحصيلا ولا يضاف للمديونية', 'Execution is not collection and is not added to the debt') });
   if (pf.last) out.links.push({ system: 'سداد', dataset: 'settlement', importVersion: IMPORT_VERSIONS.sadad, keyField: 'SADAD_TRANSACTION_ID', key: out.revenueLines[0]?.SADAD_TRANSACTION_ID, role: 'settlement', note: BI('تاريخ التسوية يلي تاريخ السداد ولا يحل محله', 'The settlement date follows, and never replaces, the payment date') });
   out.countedOnce = true;
-  out.linkSummary = BI(`فاتورة موحدة واحدة تحمل ${out.links.length} سجلات مصدرية؛ المبلغ ${Math.round(gross).toLocaleString('en-US')} يُحتسب مرة واحدة.`, `One unified invoice carries ${out.links.length} source records; the amount ${Math.round(gross).toLocaleString('en-US')} is counted once.`);
+  out.linkSummary = BI(`فاتورة موحدة واحدة تحمل ${out.links.length} سجلات مصدرية؛ المبلغ ${Math.round(gross).toLocaleString('en-US')} يحتسب مرة واحدة.`, `One unified invoice carries ${out.links.length} source records; the amount ${Math.round(gross).toLocaleString('en-US')} is counted once.`);
   void D; void CHANNELS; void violationOf;
   return out;
 }

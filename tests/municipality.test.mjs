@@ -116,7 +116,7 @@ ok('the source-field mapping covers all 8 supplying systems; white lands and hou
 /* ------------------------------------------------------------------ 3. the dependent filter (pure logic of the toolbar) */
 ok('the municipality filter is disabled with «Select an Amanah first» until ONE Amanah is chosen, then lists that Amanah only; changing the Amanah clears it visibly', () => {
   const defs = buildScopeDefs(['amanah', 'municipality'], {}); const mu = defs.find((d) => d.key === 'municipality');
-  assert.equal(mu.searchable, true); assert.equal(mu.dependsOn, 'amanah'); assert.deepEqual(mu.options({ amanah: 'all' }), [{ value: 'all', label: { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' } }], 'the placeholder is INSIDE the disabled control'); assert.equal(mu.options({ amanah: 'Housing Sector' })[0].label.en, 'No municipalities for this entity');
+  assert.equal(mu.searchable, true); assert.equal(mu.dependsOn, 'amanah'); assert.deepEqual(mu.options({ amanah: 'all' }), [{ value: 'all', label: { ar: 'اختر أمانة أولا', en: 'Select an Amanah first' } }], 'the placeholder is INSIDE the disabled control'); assert.equal(mu.options({ amanah: 'Housing Sector' })[0].label.en, 'No municipalities for this entity');
   assert.equal(mu.disabled({ amanah: 'all' }), true); assert.equal(mu.disabled({ amanah: ['a', 'b'] }), true); assert.equal(mu.disabled({ amanah: 'Jeddah Amanah' }), false);
   const opts = mu.options({ amanah: 'Jeddah Amanah' }); assert.equal(opts[0].value, 'all'); assert.equal(opts[0].label.ar, 'جميع البلديات'); assert.equal(opts.length, 1 + 3 + 15);
   const jed = municipalitiesOf('Jeddah Amanah')[2];

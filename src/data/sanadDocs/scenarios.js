@@ -78,7 +78,7 @@ const S4 = { id: 'sc4-missing', n: 4, recordKey: 'SND-9100004', file: null, titl
 // ---- scenario 5: the first attempt fails (page 2 unreadable), the retry succeeds; F is PARTLY PAID, E is clean ----
 const S5 = build({
   id: 'sc5-retry', n: 5, recordKey: 'SND-9100005', file: 'sanad-9100005.pdf', title: { ar: 'فشل الاستخراج ثم نجاح المحاولة الثانية', en: 'Extraction fails, the retry succeeds' },
-  failOnAttempts: [1], failure: { code: 'page_unreadable', page: 2, message: { ar: 'تعذّرت قراءة الصفحة 2: جودة المسح غير كافية (فشل محاكى).', en: 'Page 2 could not be read: scan quality too low (simulated failure).' } },
+  failOnAttempts: [1], failure: { code: 'page_unreadable', page: 2, message: { ar: 'تعذرت قراءة الصفحة 2: جودة المسح غير كافية (فشل محاكى).', en: 'Page 2 could not be read: scan quality too low (simulated failure).' } },
   invoices: [{ value: '171-407890123168', page: 2, expect: 'matched' }, { value: '171-407870123177', page: 3, expect: 'matched' }],
   pages: [
     { title: TITLE, lines: header(R5) },
@@ -103,7 +103,7 @@ const S7 = { id: 'sc7-structured', n: 7, recordKey: 'SND-9100007', file: null, t
 
 // ---- scenario 8: the structured number exists nowhere; the document names the right invoice (the structured one is then corrected, with the reason kept) ----
 const S8 = build({
-  id: 'sc8-unmatched', n: 8, recordKey: 'SND-9100008', file: 'sanad-9100008.pdf', title: { ar: 'رقم غير موجود يُستبدل بالمستخرج من المستند', en: 'Unmatched number replaced by the one extracted from the document' },
+  id: 'sc8-unmatched', n: 8, recordKey: 'SND-9100008', file: 'sanad-9100008.pdf', title: { ar: 'رقم غير موجود يستبدل بالمستخرج من المستند', en: 'Unmatched number replaced by the one extracted from the document' },
   invoices: [{ value: '177-407940123186', page: 2, expect: 'matched' }],
   pages: [
     { title: TITLE, lines: header(R8) },

@@ -19,9 +19,9 @@ const pctT = (v) => `${+(v * 100).toFixed(1)}%`;
 const plainNum = (v) => (Number.isInteger(v) ? v.toLocaleString('en-US') : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const sumKnown = (arr) => arr.reduce((t, v) => t + (isNum(v) ? v : 0), 0);
 const NAMES = {
-  stacked_col: ['مخطط أعمدة مكدّسة', 'Stacked column chart'], stacked100_col: ['مخطط أعمدة مكدّسة 100%', '100 % stacked column chart'], stacked100_hbar: ['مخطط أشرطة أفقية مكدّسة 100%', '100 % stacked bar chart'],
-  area: ['مخطط مساحي', 'Area chart'], stacked_area: ['مخطط مساحي مكدّس', 'Stacked area chart'], combo: ['مخطط مركّب (أعمدة وخط بمحورين)', 'Combination chart (bars and line, two axes)'], pareto: ['مخطط باريتو', 'Pareto chart'],
-  histogram: ['مدرّج تكراري', 'Histogram'], box: ['مخطط صندوقي', 'Box plot'], scatter: ['مخطط انتشار', 'Scatter chart'], bubble: ['مخطط فقاعات', 'Bubble chart'], bullet: ['مخطط رصاصي', 'Bullet chart']
+  stacked_col: ['مخطط أعمدة مكدسة', 'Stacked column chart'], stacked100_col: ['مخطط أعمدة مكدسة 100%', '100 % stacked column chart'], stacked100_hbar: ['مخطط أشرطة أفقية مكدسة 100%', '100 % stacked bar chart'],
+  area: ['مخطط مساحي', 'Area chart'], stacked_area: ['مخطط مساحي مكدس', 'Stacked area chart'], combo: ['مخطط مركب (أعمدة وخط بمحورين)', 'Combination chart (bars and line, two axes)'], pareto: ['مخطط باريتو', 'Pareto chart'],
+  histogram: ['مدرج تكراري', 'Histogram'], box: ['مخطط صندوقي', 'Box plot'], scatter: ['مخطط انتشار', 'Scatter chart'], bubble: ['مخطط فقاعات', 'Bubble chart'], bullet: ['مخطط رصاصي', 'Bullet chart']
 };
 
 // ---------- one value axis: the unit / format of ONE measure ----------
@@ -131,7 +131,7 @@ function stackPlan(b, pct) {
   return { cats, neg };
 }
 const stackTip = (c, ax, cat, s, name) => `${cat.label} — ${name}: ${tipV(ax, s.v)}${s.share != null ? ` · ${pctS(s.share)}` : ''}${cat.missing.length ? ` · ${c.ar ? 'بيانات ناقصة' : 'incomplete data'}` : ''}`;
-function stackInvalid(c) { const L = Lx(c); return notice(c, L('لا يمكن رسم مخطط 100% المكدّس', 'A 100 % stacked chart cannot be drawn'), [L('توجد قيم سالبة؛ حصة الجزء من الإجمالي تتطلب أجزاء غير سالبة.', 'Negative values exist; a share of the total needs nonnegative parts.')]); }
+function stackInvalid(c) { const L = Lx(c); return notice(c, L('لا يمكن رسم مخطط 100% المكدس', 'A 100 % stacked chart cannot be drawn'), [L('توجد قيم سالبة؛ حصة الجزء من الإجمالي تتطلب أجزاء غير سالبة.', 'Negative values exist; a share of the total needs nonnegative parts.')]); }
 
 function stackCol(c, pct) {
   const { b, lang } = c; const L = Lx(c); const labels = b.labels || []; const series = b.series || []; const n = labels.length; const plan = stackPlan(b, pct);
@@ -146,7 +146,7 @@ function stackCol(c, pct) {
   plan.cats.forEach((cat) => {
     const cx = fr.xc(cat.i); const x = cx - bw / 2;
     if (!cat.known.length) { out += c.text(cx, fr.y0 - 4, '—', { size: 11, align: 'm', fill: MUTE, title: `${cat.label}: ${L('لا بيانات', 'no data')}` }); return; }
-    if (cat.empty) { out += c.text(cx, fr.y0 - 4, '—', { size: 11, align: 'm', fill: MUTE, title: `${cat.label}: ${L('الإجمالي 0 — الحصة غير معرّفة (ليست 0%)', 'total is 0 — shares are not defined (not 0 %)')}` }); return; }
+    if (cat.empty) { out += c.text(cx, fr.y0 - 4, '—', { size: 11, align: 'm', fill: MUTE, title: `${cat.label}: ${L('الإجمالي 0 — الحصة غير معرفة (ليست 0%)', 'total is 0 — shares are not defined (not 0 %)')}` }); return; }
     if (cat.segs.some((s) => s && s.v === 0)) out += hit(c, x, fr.yOf(cat.posTop), bw, Math.max(4, fr.yOf(cat.negBot) - fr.yOf(cat.posTop)), `${cat.label}: ${cat.segs.map((s) => (s ? `${c.serLabel(series[s.k])} ${tipV(ax, s.v)}` : '')).filter(Boolean).join(' · ')}`);
     cat.segs.forEach((s) => {
       if (!s || s.v === 0) return; const yT = fr.yOf(s.hi); const yB = fr.yOf(s.lo); const hgt = Math.max(1, yB - yT); const col = colorOf(series[s.k], s.k);
@@ -172,7 +172,7 @@ function stackRow(c, pct) {
   plan.cats.slice(0, n).forEach((cat) => {
     const cy = fr.top + cat.i * fr.rh + fr.rh / 2; const y = cy - barH / 2; out += rowLabel(c, fr, cat.i, cat.label);
     if (!cat.known.length) { out += c.text(fr.x0 + 6, cy + 4, '—', { size: 11, fill: MUTE, title: `${cat.label}: ${L('لا بيانات', 'no data')}` }); return; }
-    if (cat.empty) { out += c.text(fr.x0 + 6, cy + 4, '—', { size: 11, fill: MUTE, title: `${cat.label}: ${L('الإجمالي 0 — الحصة غير معرّفة (ليست 0%)', 'total is 0 — shares are not defined (not 0 %)')}` }); return; }
+    if (cat.empty) { out += c.text(fr.x0 + 6, cy + 4, '—', { size: 11, fill: MUTE, title: `${cat.label}: ${L('الإجمالي 0 — الحصة غير معرفة (ليست 0%)', 'total is 0 — shares are not defined (not 0 %)')}` }); return; }
     if (cat.segs.some((s) => s && s.v === 0)) out += hit(c, fr.xOf(cat.negBot), y, Math.max(4, fr.xOf(cat.posTop) - fr.xOf(cat.negBot)), barH, `${cat.label}: ${cat.segs.map((s) => (s ? `${c.serLabel(series[s.k])} ${tipV(ax, s.v)}` : '')).filter(Boolean).join(' · ')}`);
     cat.segs.forEach((s) => {
       if (!s || s.v === 0) return; const xa = fr.xOf(s.lo); const xb = fr.xOf(s.hi); const wd = Math.max(1, xb - xa); const col = colorOf(series[s.k], s.k);
@@ -197,7 +197,7 @@ const areaSpec = (b, lang, stacked) => axisSpec(b.valueKind || 'amount', stacked
 function areaChart(c, stacked) {
   const { b, lang } = c; const L = Lx(c); const labels = b.labels || []; const series = b.series || []; const n = labels.length;
   if (!n || !series.some((s) => (s.values || []).some(isNum))) return c.noData();
-  if (stacked && series.some((s) => (s.values || []).some((v) => isNum(v) && v < 0))) return notice(c, L('لا يمكن رسم مخطط مساحي مكدّس', 'A stacked area chart cannot be drawn'), [L('توجد قيم سالبة؛ المساحة المكدّسة تتطلب أجزاء غير سالبة تجمع إلى كل واحد.', 'Negative values exist; stacked areas need nonnegative parts of one whole.')]);
+  if (stacked && series.some((s) => (s.values || []).some((v) => isNum(v) && v < 0))) return notice(c, L('لا يمكن رسم مخطط مساحي مكدس', 'A stacked area chart cannot be drawn'), [L('توجد قيم سالبة؛ المساحة المكدسة تتطلب أجزاء غير سالبة تجمع إلى كل واحد.', 'Negative values exist; stacked areas need nonnegative parts of one whole.')]);
   const ax = withBasis(c, areaSpec(b, lang, stacked));
   const valid = labels.map((_, i) => series.every((s) => isNum(s.values?.[i]))); // stacked: an index with any missing part breaks the whole stack (its total would be understated)
   const layers = []; let acc = labels.map(() => 0);
@@ -226,8 +226,8 @@ function areaChart(c, stacked) {
     });
     if (!stacked && labelsOn(c)) { const lastI = up.reduce((m, p, i) => (p ? i : m), -1); const lastP = up[lastI]; if (lastP) out += c.num(lastP.x, lastP.yu - 9, ax.tick(val(lastI)), { size: 10.5, align: 'm', fill: INK, weight: 600 }); }
   });
-  if (!stacked) layers.forEach((l) => labels.forEach((lab, i) => { if (!isNum(l.s.values?.[i]) && series.some((s) => isNum(s.values?.[i]))) { const col = colorOf(l.s, l.k); const x = fr.xc(i); out += c.line(x - 6, fr.y0 - 3, x + 6, fr.y0 - 3, col, { sw: 2, dash: '3 2' }) + hit(c, x - 8, fr.y0 - 10, 16, 14, `${lab} — ${c.serLabel(l.s)}: — (${L('لا بيانات — ليست صفراً', 'no data — not zero')})`); } })); // a gap in one series is marked at the baseline (a dashed tick in its colour)
-  labels.forEach((lab, i) => { if (stacked ? !valid[i] : !series.some((s) => isNum(s.values?.[i]))) out += c.text(fr.xc(i), fr.y0 - 4, '—', { size: 11, align: 'm', fill: MUTE, title: `${lab}: ${L('بيانات ناقصة (ليست صفراً)', 'missing data (not zero)')}` }); });
+  if (!stacked) layers.forEach((l) => labels.forEach((lab, i) => { if (!isNum(l.s.values?.[i]) && series.some((s) => isNum(s.values?.[i]))) { const col = colorOf(l.s, l.k); const x = fr.xc(i); out += c.line(x - 6, fr.y0 - 3, x + 6, fr.y0 - 3, col, { sw: 2, dash: '3 2' }) + hit(c, x - 8, fr.y0 - 10, 16, 14, `${lab} — ${c.serLabel(l.s)}: — (${L('لا بيانات — ليست صفرا', 'no data — not zero')})`); } })); // a gap in one series is marked at the baseline (a dashed tick in its colour)
+  labels.forEach((lab, i) => { if (stacked ? !valid[i] : !series.some((s) => isNum(s.values?.[i]))) out += c.text(fr.xc(i), fr.y0 - 4, '—', { size: 11, align: 'm', fill: MUTE, title: `${lab}: ${L('بيانات ناقصة (ليست صفرا)', 'missing data (not zero)')}` }); });
   if (stacked && labelsOn(c)) { const li = valid.lastIndexOf(true); if (li >= 0) out += c.num(fr.xc(li), fr.yOf(acc[li]) - 6, ax.tick(acc[li]), { size: 11, align: 'm', weight: 700, title: `${labels[li]}: ${L('الإجمالي', 'Total')} ${tipV(ax, acc[li])}` }); }
   return closeV(c, fr, out, labels);
 }
@@ -296,12 +296,12 @@ function paretoPlan(b) {
 function paretoChart(c) {
   const { b, lang } = c; const L = Lx(c); const s = (b.series || [])[0]; const plan = paretoPlan(b); const n = plan.order.length;
   if (!s || !n || !plan.order.some((x) => x.v != null)) return c.noData();
-  if (plan.neg) return notice(c, L('لا يمكن رسم مخطط باريتو', 'A Pareto chart cannot be drawn'), [L('توجد قيم سالبة؛ باريتو يتطلب قيماً غير سالبة.', 'Negative values exist; a Pareto chart needs nonnegative values.')]);
+  if (plan.neg) return notice(c, L('لا يمكن رسم مخطط باريتو', 'A Pareto chart cannot be drawn'), [L('توجد قيم سالبة؛ باريتو يتطلب قيما غير سالبة.', 'Negative values exist; a Pareto chart needs nonnegative values.')]);
   const ax = withBasis(c, axisSpec(b.valueKind || 'amount', plan.order.map((x) => x.v).filter(isNum), lang, b.valueTitle)); const ax2 = axisSpec('rate', [], lang, L('النسبة التراكمية من الإجمالي (%)', 'Cumulative share of total (%)'));
   const sc = fixCount(niceScale(0, Math.max(...plan.order.map((x) => x.v ?? 0))), ax); const col = colorOf(s, 0); const lcol = '#384250';
   const items = [{ label: c.serLabel(s), color: col, kind: 'rect' }, { label: `${ax2.title}`, color: lcol, kind: 'line', shape: 0 }];
-  const reachTxt = plan.total > 0 && plan.reach >= 0 ? (plan.other && plan.order[plan.reach] === plan.other ? L(`لا يُبلغ 80% إلا بإضافة مجموعة «${plan.other.l}»`, `80 % is reached only with the «${plan.other.l}» group`) : L(`${plan.reach + 1} من ${plan.mainCount} بنداً تبلغ 80% من الإجمالي`, `${plan.reach + 1} of ${plan.mainCount} items reach 80 % of the total`)) : null;
-  const note = noteBlock(c, [reachTxt, plan.total === 0 ? L('الإجمالي 0 — لا تُحسب الحصص التراكمية.', 'The total is 0 — cumulative shares are not defined.') : null, plan.order.some((x) => x.v == null) ? L('البنود ذات «—» بلا بيانات وهي خارج حساب الإجمالي.', 'Items marked «—» have no data and are outside the total.') : null]);
+  const reachTxt = plan.total > 0 && plan.reach >= 0 ? (plan.other && plan.order[plan.reach] === plan.other ? L(`لا يبلغ 80% إلا بإضافة مجموعة «${plan.other.l}»`, `80 % is reached only with the «${plan.other.l}» group`) : L(`${plan.reach + 1} من ${plan.mainCount} بندا تبلغ 80% من الإجمالي`, `${plan.reach + 1} of ${plan.mainCount} items reach 80 % of the total`)) : null;
+  const note = noteBlock(c, [reachTxt, plan.total === 0 ? L('الإجمالي 0 — لا تحسب الحصص التراكمية.', 'The total is 0 — cumulative shares are not defined.') : null, plan.order.some((x) => x.v == null) ? L('البنود ذات «—» بلا بيانات وهي خارج حساب الإجمالي.', 'Items marked «—» have no data and are outside the total.') : null]);
   const labels = plan.order.map((x) => x.l); const fr = frameV(c, { sc, ax, sc2: PCT_SCALE, ax2, labels, items, note }); let out = fr.grid; const bw = Math.max(2, Math.min(52, fr.band * 0.72));
   const y80 = fr.yOf2(0.8); out += c.line(fr.ms, y80, fr.ms + fr.pw, y80, MUTE, { dash: '6 4', sw: 1.2 }) + c.num(fr.ms + fr.pw - 4, y80 - 4, '80%', { size: 10.5, align: 'e', fill: MUTE, weight: 600 });
   plan.order.forEach((x, pos) => {
@@ -334,7 +334,7 @@ function histChart(c) {
   const { b, lang } = c; const L = Lx(c); const p = histPlan(b, lang); const n = p.bins.length;
   if (!n || !p.ys.some(isNum)) return c.noData();
   const scY = fixCount(niceScale(0, Math.max(...p.ys.filter(isNum))), p.ay);
-  const note = noteBlock(c, [!p.equal ? L('عرض الفئات غير متساوٍ: ارتفاع العمود = قيمة الفئة نفسها لا الكثافة.', 'Bins have unequal widths: bar height is the value of the bin itself, not a density.') : null]);
+  const note = noteBlock(c, [!p.equal ? L('عرض الفئات غير متساو: ارتفاع العمود = قيمة الفئة نفسها لا الكثافة.', 'Bins have unequal widths: bar height is the value of the bin itself, not a density.') : null]);
   const fr = frameV(c, { sc: scY, ax: p.ay, n, labels: p.bins.map((x) => binRange(c, p, x, false)), cat: p.contiguous ? { height: 20, mode: 'edge' } : null, catExtra: 20, items: [], note }); let out = fr.grid;
   p.bins.forEach((x, i) => {
     const v = p.ys[i]; const x0 = fr.ms + i * fr.band; const range = binRange(c, p, x, true); const tipHead = `${range}`;
@@ -364,7 +364,7 @@ function boxPlan(b, lang) {
   const drawn = groups.filter((x) => x.status === 'ok'); const vals = drawn.flatMap((x) => [x.g.min, x.g.max, ...x.out]); const allVals = groups.flatMap((x) => [x.g.min, x.g.q1, x.g.median, x.g.q3, x.g.max, ...x.out]).filter(isNum);
   return { groups, drawn, hidden: groups.filter((x) => x.status !== 'ok'), vals, ax: axisSpec(b.valueKind || 'amount', allVals, lang, b.valueTitle) };
 }
-const boxCaption = (c, p) => { const L = Lx(c); const few = p.hidden.filter((x) => x.status === 'few'); const bad = p.hidden.filter((x) => x.status === 'bad'); return [few.length ? L(`لم تُرسم لقلة الملاحظات (أقل من 5): ${few.map((x) => `${x.label} (n=${x.n})`).join('، ')}`, `Not drawn — fewer than 5 observations: ${few.map((x) => `${x.label} (n=${x.n})`).join(', ')}`) : null, bad.length ? L(`لم تُرسم لعدم اتساق الإحصاءات: ${bad.map((x) => x.label).join('، ')}`, `Not drawn — inconsistent statistics: ${bad.map((x) => x.label).join(', ')}`) : null]; };
+const boxCaption = (c, p) => { const L = Lx(c); const few = p.hidden.filter((x) => x.status === 'few'); const bad = p.hidden.filter((x) => x.status === 'bad'); return [few.length ? L(`لم ترسم لقلة الملاحظات (أقل من 5): ${few.map((x) => `${x.label} (n=${x.n})`).join('، ')}`, `Not drawn — fewer than 5 observations: ${few.map((x) => `${x.label} (n=${x.n})`).join(', ')}`) : null, bad.length ? L(`لم ترسم لعدم اتساق الإحصاءات: ${bad.map((x) => x.label).join('، ')}`, `Not drawn — inconsistent statistics: ${bad.map((x) => x.label).join(', ')}`) : null]; };
 function boxChart(c) {
   const { b } = c; const L = Lx(c); const p = boxPlan(b, c.lang); const ax = p.ax;
   if (!p.groups.length) return c.noData();
@@ -413,7 +413,7 @@ function xyChart(c, bubble) {
   const maxSize = bubble ? Math.max(...p.ok.map((q) => q.size)) : 0; const rmax = Math.max(8, Math.min(30, pw / 12)); const rOf = (s) => (maxSize > 0 ? Math.max(3, rmax * Math.sqrt(s / maxSize)) : 3);
   const refs = bubble && maxSize > 0 ? [...new Set([niceRef(maxSize), niceRef(maxSize / 3), niceRef(maxSize / 10)].filter((v) => v > 0 && v <= maxSize * 1.0001))].sort((a, z) => z - a) : [];
   const legH = bubble && refs.length ? 2 * rmax + 40 : 0; const cause = L('العلاقة لا تعني السببية', 'A relationship is not causation');
-  const note = noteBlock(c, [{ text: cause, fill: INK, weight: 600 }, bubble ? L('مساحة الفقاعة تتناسب مع قيمة الحجم.', 'Bubble area is proportional to the size value.') : null, p.skipped ? L(`${p.skipped} نقطة بلا قيمة لأحد المحورين${bubble ? ' أو الحجم' : ''} — لم تُرسم (ليست صفراً).`, `${p.skipped} point(s) missing a value${bubble ? ' (axis or size)' : ''} are not drawn (not zero).`) : null]);
+  const note = noteBlock(c, [{ text: cause, fill: INK, weight: 600 }, bubble ? L('مساحة الفقاعة تتناسب مع قيمة الحجم.', 'Bubble area is proportional to the size value.') : null, p.skipped ? L(`${p.skipped} نقطة بلا قيمة لأحد المحورين${bubble ? ' أو الحجم' : ''} — لم ترسم (ليست صفرا).`, `${p.skipped} point(s) missing a value${bubble ? ' (axis or size)' : ''} are not drawn (not zero).`) : null]);
   const fixed = top + 54 + legH + note.h + 8; const ph = c.height(fixed, Math.max(220, Math.min(420, pw * 0.62))); const H = fixed + ph;
   const X = (v) => ms + ((v - scx.lo) / scx.span) * pw; const Y = (v) => top + ph - ((v - scy.lo) / scy.span) * ph;
   let out = head(c, 6, 15, ay.title, { align: 's' });
@@ -462,7 +462,7 @@ function bulletChart(c) {
   const tl = (o) => (o == null ? '' : typeof o === 'string' ? o : L(o.ar, o.en)); const capOf = (x) => (x.caption == null ? null : tl(x.caption)); // optional, additive: a bilingual target name (b.targetLabel) and a per-row caption (x.caption) — a plan page names its OWN target (the plan-period target), never «approved»
   if (!p.rows.length) return c.noData();
   const cap = p.hidden.length ? L(`صفوف بلا يوجد مستهدف معتمد — لم ترسم: ${p.hidden.map((x) => x.label).join('، ')}`, `Rows without an approved target are not drawn: ${p.hidden.map((x) => x.label).join(', ')}`) : null;
-  if (!p.drawn.length) return notice(c, L('لا توجد صفوف بمستهدف معتمد', 'No row has an approved target'), [cap, L('لا يُرسم مخطط رصاصي دون مستهدف معتمد.', 'A bullet chart is not drawn without an approved target.')].filter(Boolean));
+  if (!p.drawn.length) return notice(c, L('لا توجد صفوف بمستهدف معتمد', 'No row has an approved target'), [cap, L('لا يرسم مخطط رصاصي دون مستهدف معتمد.', 'A bullet chart is not drawn without an approved target.')].filter(Boolean));
   const rows = p.drawn.slice(0, MAXROWS); const hiddenRows = p.drawn.length - rows.length; const [lo, hi] = rangeOf(p.vals); const sc = fixCount(niceScale(Math.min(0, lo), Math.max(0, hi)), ax);
   const bandNames = []; rows.forEach((x) => x.ranges.forEach((r, k) => { if (r.label && !bandNames.some((z) => z.label === r.label)) bandNames.push({ label: r.label, k, n: x.ranges.length }); }));
   const bandCol = (k, n) => mix('#9DA4AE', '#F3F4F6', n > 1 ? k / (n - 1) : 0.55);
@@ -496,7 +496,7 @@ for (const kind of ['stacked_col', 'stacked100_col', 'stacked100_hbar']) {
     info: (b, lang) => toInfo(stackSpec(b, lang)),
     summary: (b, lang) => { const ar = lang === 'ar'; const l = bi(ar); const sp = stackSpec(b, lang); const plan = stackPlan(b, pct); const n = (b.labels || []).length; const m = (b.series || []).length; let best = null;
       plan.cats.forEach((x) => { if (!x.empty && x.known.length && (!best || x.total > best.total)) best = x; });
-      return sentence(kind, b, lang, pct ? l(`${n} فئة و${m} سلسلة؛ كل فئة تساوي 100% من إجماليها، والمبالغ في التلميحات${unitTag(sp)}`, `${n} categories, ${m} series; each category is 100 % of its own total, amounts in the tooltips${unitTag(sp)}`) : l(`${n} فئة و${m} سلسلة${unitTag(sp)}${best ? `؛ الأعلى إجمالاً: ${best.label} ${sp.tick(best.total)}` : ''}`, `${n} categories, ${m} series${unitTag(sp)}${best ? `; highest total: ${best.label} ${sp.tick(best.total)}` : ''}`)); },
+      return sentence(kind, b, lang, pct ? l(`${n} فئة و${m} سلسلة؛ كل فئة تساوي 100% من إجماليها، والمبالغ في التلميحات${unitTag(sp)}`, `${n} categories, ${m} series; each category is 100 % of its own total, amounts in the tooltips${unitTag(sp)}`) : l(`${n} فئة و${m} سلسلة${unitTag(sp)}${best ? `؛ الأعلى إجمالا: ${best.label} ${sp.tick(best.total)}` : ''}`, `${n} categories, ${m} series${unitTag(sp)}${best ? `; highest total: ${best.label} ${sp.tick(best.total)}` : ''}`)); },
     table: (b, lang) => { const ar = lang === 'ar'; const l = bi(ar); const sp = stackSpec(b, lang); const plan = stackPlan(b, pct); const totalH = `${l('الإجمالي', 'Total')}${unitTag(sp)}`;
       return { headers: [l('البند', 'Item'), ...(b.series || []).map((s) => `${s.label}${unitTag(sp)}`), totalH], rows: plan.cats.map((x) => [x.label, ...x.vals.map((v) => (v == null ? '—' : pct && x.empty ? '—' : `${sp.tick(v)}${x.total > 0 && x.allPos ? ` (${pctS(v / x.total)})` : ''}`)), x.known.length === 0 || x.missing.length ? '—' : sp.tick(x.total)]) }; }
   });
@@ -511,7 +511,7 @@ registerChartFormat('area', {
 registerChartFormat('stacked_area', {
   info: (b, lang) => toInfo(areaSpec(b, lang, true)),
   summary: (b, lang) => { const l = bi(lang === 'ar'); const sp = areaSpec(b, lang, true); const n = (b.labels || []).length; const m = (b.series || []).length; const tot = (b.labels || []).map((_, i) => ((b.series || []).every((s) => isNum(s.values?.[i])) ? sumKnown((b.series || []).map((s) => s.values[i])) : null)); let bx = -1; tot.forEach((t, i) => { if (t != null && (bx < 0 || t > tot[bx])) bx = i; });
-    return sentence('stacked_area', b, lang, l(`${n} نقطة و${m} سلسلة مكدّسة${unitTag(sp)}${bx >= 0 ? `؛ أعلى إجمالي: ${b.labels[bx]} ${sp.tick(tot[bx])}` : ''}`, `${n} points, ${m} stacked series${unitTag(sp)}${bx >= 0 ? `; highest total: ${b.labels[bx]} ${sp.tick(tot[bx])}` : ''}`)); },
+    return sentence('stacked_area', b, lang, l(`${n} نقطة و${m} سلسلة مكدسة${unitTag(sp)}${bx >= 0 ? `؛ أعلى إجمالي: ${b.labels[bx]} ${sp.tick(tot[bx])}` : ''}`, `${n} points, ${m} stacked series${unitTag(sp)}${bx >= 0 ? `; highest total: ${b.labels[bx]} ${sp.tick(tot[bx])}` : ''}`)); },
   table: (b, lang) => { const l = bi(lang === 'ar'); const sp = areaSpec(b, lang, true); const s = b.series || [];
     return { headers: [l('البند', 'Item'), ...s.map((x) => `${x.label}${unitTag(sp)}`), `${l('الإجمالي', 'Total')}${unitTag(sp)}`], rows: (b.labels || []).map((lab, i) => [lab, ...s.map((x) => cellOf(sp, x.values?.[i])), s.every((x) => isNum(x.values?.[i])) ? sp.tick(sumKnown(s.map((x) => x.values[i]))) : '—']) }; }
 });
@@ -529,7 +529,7 @@ registerChartFormat('combo', {
 registerChartFormat('pareto', {
   info: (b, lang) => toInfo(axisSpec(b.valueKind || 'amount', (b.series?.[0]?.values || []).filter(isNum), lang, b.valueTitle)),
   summary: (b, lang) => { const l = bi(lang === 'ar'); const sp = axisSpec(b.valueKind || 'amount', (b.series?.[0]?.values || []).filter(isNum), lang, b.valueTitle); const p = paretoPlan(b); const top = p.order.find((x) => x.v != null);
-    return sentence('pareto', b, lang, l(`${p.order.length} بنداً مرتبة تنازلياً${unitTag(sp)}${top && top.share != null ? `؛ الأكبر: ${top.l} ${pctS(top.share)} من الإجمالي` : ''}${p.reach >= 0 && p.total > 0 ? `؛ يبلغ التراكمي 80% عند البند ${p.reach + 1}` : ''}`, `${p.order.length} items sorted descending${unitTag(sp)}${top && top.share != null ? `; largest: ${top.l} at ${pctS(top.share)} of the total` : ''}${p.reach >= 0 && p.total > 0 ? `; the cumulative share reaches 80 % at item ${p.reach + 1}` : ''}`)); },
+    return sentence('pareto', b, lang, l(`${p.order.length} بندا مرتبة تنازليا${unitTag(sp)}${top && top.share != null ? `؛ الأكبر: ${top.l} ${pctS(top.share)} من الإجمالي` : ''}${p.reach >= 0 && p.total > 0 ? `؛ يبلغ التراكمي 80% عند البند ${p.reach + 1}` : ''}`, `${p.order.length} items sorted descending${unitTag(sp)}${top && top.share != null ? `; largest: ${top.l} at ${pctS(top.share)} of the total` : ''}${p.reach >= 0 && p.total > 0 ? `; the cumulative share reaches 80 % at item ${p.reach + 1}` : ''}`)); },
   table: (b, lang) => { const l = bi(lang === 'ar'); const sp = axisSpec(b.valueKind || 'amount', (b.series?.[0]?.values || []).filter(isNum), lang, b.valueTitle); const p = paretoPlan(b);
     return { headers: [l('البند', 'Item'), `${b.series?.[0]?.label || l('القيمة', 'Value')}${unitTag(sp)}`, l('الحصة', 'Share'), l('الحصة التراكمية', 'Cumulative share')], rows: p.order.map((x) => [x.l, cellOf(sp, x.v), x.share == null ? '—' : pctS(x.share), x.cum == null ? '—' : pctS(x.cum)]) }; }
 });
@@ -538,7 +538,7 @@ registerChartFormat('pareto', {
 registerChartFormat('histogram', {
   info: (b, lang) => toInfo(histPlan(b, lang).ay),
   summary: (b, lang) => { const l = bi(lang === 'ar'); const p = histPlan(b, lang); const c = { ar: lang === 'ar' }; let best = null; p.bins.forEach((x, i) => { if (isNum(p.ys[i]) && (!best || p.ys[i] > best.v)) best = { v: p.ys[i], r: binRange(c, p, x, false) }; });
-    return sentence('histogram', b, lang, l(`${p.bins.length} فئة (${p.axx.title})${best ? `؛ الأعلى: ${best.r} (${p.ay.tick(best.v)})` : ''}؛ الفئات الفارغة ظاهرة ولم تُحذف`, `${p.bins.length} bins (${p.axx.title})${best ? `; highest: ${best.r} (${p.ay.tick(best.v)})` : ''}; empty bins stay on the axis`)); },
+    return sentence('histogram', b, lang, l(`${p.bins.length} فئة (${p.axx.title})${best ? `؛ الأعلى: ${best.r} (${p.ay.tick(best.v)})` : ''}؛ الفئات الفارغة ظاهرة ولم تحذف`, `${p.bins.length} bins (${p.axx.title})${best ? `; highest: ${best.r} (${p.ay.tick(best.v)})` : ''}; empty bins stay on the axis`)); },
   table: (b, lang) => { const l = bi(lang === 'ar'); const p = histPlan(b, lang); const c = { ar: lang === 'ar' }; const amt = p.yKind === 'amount';
     return { headers: [`${l('الفئة', 'Bin')} — ${p.axx.title}`, amt ? `${l('المبلغ', 'Amount')}${unitTag(p.ay)}` : l('العدد', 'Count'), ...(amt ? [l('العدد', 'Count')] : [])], rows: p.bins.map((x, i) => [binRange(c, p, x, false), cellOf(p.ay, p.ys[i]), ...(amt ? [x.count == null ? '—' : fmtInt(x.count)] : [])]) }; }
 });
@@ -547,9 +547,9 @@ registerChartFormat('histogram', {
 registerChartFormat('box', {
   info: (b, lang) => toInfo(boxPlan(b, lang).ax),
   summary: (b, lang) => { const l = bi(lang === 'ar'); const p = boxPlan(b, lang); let best = null; p.drawn.forEach((x) => { if (!best || x.g.median > best.g.median) best = x; });
-    return sentence('box', b, lang, l(`${p.drawn.length} مجموعة مرسومة من ${p.groups.length}${unitTag(p.ax)}${best ? `؛ أعلى وسيط: ${best.label} ${p.ax.tick(best.g.median)}` : ''}${p.hidden.length ? `؛ ${p.hidden.length} مجموعة بأقل من 5 ملاحظات أو إحصاءات غير متسقة لم تُرسم` : ''}`, `${p.drawn.length} of ${p.groups.length} groups drawn${unitTag(p.ax)}${best ? `; highest median: ${best.label} ${p.ax.tick(best.g.median)}` : ''}${p.hidden.length ? `; ${p.hidden.length} group(s) with fewer than 5 observations or inconsistent statistics not drawn` : ''}`)); },
+    return sentence('box', b, lang, l(`${p.drawn.length} مجموعة مرسومة من ${p.groups.length}${unitTag(p.ax)}${best ? `؛ أعلى وسيط: ${best.label} ${p.ax.tick(best.g.median)}` : ''}${p.hidden.length ? `؛ ${p.hidden.length} مجموعة بأقل من 5 ملاحظات أو إحصاءات غير متسقة لم ترسم` : ''}`, `${p.drawn.length} of ${p.groups.length} groups drawn${unitTag(p.ax)}${best ? `; highest median: ${best.label} ${p.ax.tick(best.g.median)}` : ''}${p.hidden.length ? `; ${p.hidden.length} group(s) with fewer than 5 observations or inconsistent statistics not drawn` : ''}`)); },
   table: (b, lang) => { const l = bi(lang === 'ar'); const p = boxPlan(b, lang); const u = unitTag(p.ax);
-    return { headers: [l('المجموعة', 'Group'), 'n', `${l('الأدنى', 'Min')}${u}`, `Q1${u}`, `${l('الوسيط', 'Median')}${u}`, `Q3${u}`, `${l('الأعلى', 'Max')}${u}`, l('قيم شاذة', 'Outliers'), l('الحالة', 'Status')], rows: p.groups.map((x) => [x.label, String(x.n), cellOf(p.ax, x.g.min), cellOf(p.ax, x.g.q1), cellOf(p.ax, x.g.median), cellOf(p.ax, x.g.q3), cellOf(p.ax, x.g.max), String(x.out.length), x.status === 'ok' ? l('مرسومة', 'Drawn') : x.status === 'few' ? l('لم تُرسم (أقل من 5 ملاحظات)', 'Not drawn (fewer than 5 observations)') : l('لم تُرسم (إحصاءات غير متسقة)', 'Not drawn (inconsistent statistics)')]) }; }
+    return { headers: [l('المجموعة', 'Group'), 'n', `${l('الأدنى', 'Min')}${u}`, `Q1${u}`, `${l('الوسيط', 'Median')}${u}`, `Q3${u}`, `${l('الأعلى', 'Max')}${u}`, l('قيم شاذة', 'Outliers'), l('الحالة', 'Status')], rows: p.groups.map((x) => [x.label, String(x.n), cellOf(p.ax, x.g.min), cellOf(p.ax, x.g.q1), cellOf(p.ax, x.g.median), cellOf(p.ax, x.g.q3), cellOf(p.ax, x.g.max), String(x.out.length), x.status === 'ok' ? l('مرسومة', 'Drawn') : x.status === 'few' ? l('لم ترسم (أقل من 5 ملاحظات)', 'Not drawn (fewer than 5 observations)') : l('لم ترسم (إحصاءات غير متسقة)', 'Not drawn (inconsistent statistics)')]) }; }
 });
 
 // ----- scatter · bubble -----
@@ -558,7 +558,7 @@ for (const kind of ['scatter', 'bubble']) {
   registerChartFormat(kind, {
     info: (b, lang) => toInfo(xyPlan(b, lang, bubble).ay),
     summary: (b, lang) => { const l = bi(lang === 'ar'); const p = xyPlan(b, lang, bubble);
-      return sentence(kind, b, lang, l(`${p.ok.length} نقطة؛ المحور الأفقي: ${p.ax.title}، المحور الرأسي: ${p.ay.title}${bubble ? `، مساحة الفقاعة: ${b.sizeTitle || p.as.title}` : ''}${p.skipped ? `؛ ${p.skipped} نقطة ناقصة لم تُرسم` : ''}؛ العلاقة لا تعني السببية`, `${p.ok.length} points; x axis: ${p.ax.title}, y axis: ${p.ay.title}${bubble ? `, bubble area: ${b.sizeTitle || p.as.title}` : ''}${p.skipped ? `; ${p.skipped} incomplete point(s) not drawn` : ''}; a relationship is not causation`)); },
+      return sentence(kind, b, lang, l(`${p.ok.length} نقطة؛ المحور الأفقي: ${p.ax.title}، المحور الرأسي: ${p.ay.title}${bubble ? `، مساحة الفقاعة: ${b.sizeTitle || p.as.title}` : ''}${p.skipped ? `؛ ${p.skipped} نقطة ناقصة لم ترسم` : ''}؛ العلاقة لا تعني السببية`, `${p.ok.length} points; x axis: ${p.ax.title}, y axis: ${p.ay.title}${bubble ? `, bubble area: ${b.sizeTitle || p.as.title}` : ''}${p.skipped ? `; ${p.skipped} incomplete point(s) not drawn` : ''}; a relationship is not causation`)); },
     table: (b, lang) => { const l = bi(lang === 'ar'); const p = xyPlan(b, lang, bubble);
       return { headers: [l('النقطة', 'Point'), p.ax.title, p.ay.title, ...(bubble ? [`${b.sizeTitle || l('الحجم', 'Size')}${unitTag(p.as)}`] : [])], rows: p.pts.map((q) => [q.label ?? `#${q.i + 1}`, cellOf(p.ax, q.x), cellOf(p.ay, q.y), ...(bubble ? [cellOf(p.as, q.size)] : [])]) }; }
   });
@@ -568,7 +568,7 @@ for (const kind of ['scatter', 'bubble']) {
 registerChartFormat('bullet', {
   info: (b, lang) => toInfo(bulletPlan(b, lang).ax),
   summary: (b, lang) => { const l = bi(lang === 'ar'); const p = bulletPlan(b, lang); const ap = b.targetLabel ? '' : ' معتمد'; const ape = b.targetLabel ? 'a' : 'an approved'; /* a plan's own target is not «approved» */ const pc = p.drawn.map((x) => ({ x, a: achieved(x) })).filter((z) => z.a != null).sort((a, z) => z.a - a.a);
-    return sentence('bullet', b, lang, l(`${p.drawn.length} صفاً بمستهدف${ap}${unitTag(p.ax)}${pc.length ? `؛ الأعلى تحققاً: ${pc[0].x.label} ${pctS(pc[0].a)}، الأدنى: ${pc[pc.length - 1].x.label} ${pctS(pc[pc.length - 1].a)}` : ''}${p.hidden.length ? `؛ ${p.hidden.length} صف بلا مستهدف${ap} لم يُرسم` : ''}`, `${p.drawn.length} rows with ${ape} target${unitTag(p.ax)}${pc.length ? `; best: ${pc[0].x.label} ${pctS(pc[0].a)}, lowest: ${pc[pc.length - 1].x.label} ${pctS(pc[pc.length - 1].a)}` : ''}${p.hidden.length ? `; ${p.hidden.length} row(s) without ${ape} target not drawn` : ''}`)); },
+    return sentence('bullet', b, lang, l(`${p.drawn.length} صفا بمستهدف${ap}${unitTag(p.ax)}${pc.length ? `؛ الأعلى تحققا: ${pc[0].x.label} ${pctS(pc[0].a)}، الأدنى: ${pc[pc.length - 1].x.label} ${pctS(pc[pc.length - 1].a)}` : ''}${p.hidden.length ? `؛ ${p.hidden.length} صف بلا مستهدف${ap} لم يرسم` : ''}`, `${p.drawn.length} rows with ${ape} target${unitTag(p.ax)}${pc.length ? `; best: ${pc[0].x.label} ${pctS(pc[0].a)}, lowest: ${pc[pc.length - 1].x.label} ${pctS(pc[pc.length - 1].a)}` : ''}${p.hidden.length ? `; ${p.hidden.length} row(s) without ${ape} target not drawn` : ''}`)); },
   table: (b, lang) => { const l = bi(lang === 'ar'); const p = bulletPlan(b, lang); const u = unitTag(p.ax);
     const cx = (o) => (o == null ? '—' : typeof o === 'string' ? o : l(o.ar, o.en)); const xh = Array.isArray(b.cellHeaders) ? b.cellHeaders : []; // optional extra columns (b.cellHeaders + x.cells): the amounts behind a % axis
     return { headers: [l('البند', 'Item'), `${l('الفعلي', 'Actual')}${u}`, `${l('المستهدف', 'Target')}${u}`, l('نسبة التحقق', '% achieved'), ...xh.map(cx)], rows: p.rows.map((x) => [x.label, cellOf(p.ax, x.actual), cellOf(p.ax, x.target), achieved(x) == null ? '—' : pctS(achieved(x)), ...xh.map((_, k) => cx(x.cells ? x.cells[k] : null))]) }; }

@@ -101,8 +101,8 @@ function cardOf(st, ctx, ct) {
     execution: {
       amount: reqs.reduce((s, q) => s + q.amount, 0), linkedDebt, unidentifiedAmount: reqs.filter((q) => !q.identified).reduce((s, q) => s + q.amount, 0), invoicesIdentified: reqs.some((q) => q.identified), addedToNetUncollected: false,
       note: reqs.length && !reqs.some((q) => q.identified)
-        ? { ar: 'طلب التنفيذ مرتبط بالعقد دون فواتير محددة — يُعرض على مستوى العقد ولا يُضاف إلى صافي غير المحصل مرة ثانية.', en: 'Execution request is linked to the contract with no invoices identified — shown at contract level and not added to net uncollected again.' }
-        : reqs.length ? { ar: 'الفواتير المحددة في طلب التنفيذ تُعرض بحالتها الفعلية (قد تكون مستبعدة بقاعدة سند)؛ والطلب نفسه لا يغيّر أي مبلغ ولا يعني تحصيلاً.', en: 'Invoices named in the execution request show their own status (they may be excluded under the Sanad rule); the request itself changes no amount and does not mean collection.' } : null
+        ? { ar: 'طلب التنفيذ مرتبط بالعقد دون فواتير محددة — يعرض على مستوى العقد ولا يضاف إلى صافي غير المحصل مرة ثانية.', en: 'Execution request is linked to the contract with no invoices identified — shown at contract level and not added to net uncollected again.' }
+        : reqs.length ? { ar: 'الفواتير المحددة في طلب التنفيذ تعرض بحالتها الفعلية (قد تكون مستبعدة بقاعدة سند)؛ والطلب نفسه لا يغير أي مبلغ ولا يعني تحصيلا.', en: 'Invoices named in the execution request show their own status (they may be excluded under the Sanad rule); the request itself changes no amount and does not mean collection.' } : null
     },
     crChain: reqs.map((q) => ({ sanadRequest: q.enforceNum, document: `${q.documents[0].type} — ${q.documents[0].item}`, crNo: q.crNo || ct.crNo, method: q.documents[0].method, confidence: q.documents[0].confidence, crViewStatusRaw: CR_STATUS[ct.crSt] || null }))
   };

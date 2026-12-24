@@ -16,9 +16,9 @@ export const MUNICIPAL_ORIGINS = ['manual', 'distributed'];
 /** spec §9: the part of an Amanah's allocation not given to a municipality (never auto-spread) */
 export const UNALLOCATED_TO_MUNICIPALITIES_LABEL = Object.freeze({ ar: 'غير موزع على البلديات', en: 'Not distributed to municipalities' });
 /** spec §9: a municipality with no allocation row has NO target — the Amanah's target is never reused or divided */
-export const NO_MUNICIPAL_TARGET_LABEL = Object.freeze({ ar: 'لم يُحدد مستهدف لهذه البلدية', en: 'No target has been set for this municipality' });
+export const NO_MUNICIPAL_TARGET_LABEL = Object.freeze({ ar: 'لم يحدد مستهدف لهذه البلدية', en: 'No target has been set for this municipality' });
 /** the profile label shown whenever the monthly split is the equal one (never silent) */
-export const EQUAL_PROFILE_LABEL = Object.freeze({ ar: 'توزيع متساوٍ — افتراض', en: 'Equal split — assumption' });
+export const EQUAL_PROFILE_LABEL = Object.freeze({ ar: 'توزيع متساو — افتراض', en: 'Equal split — assumption' });
 /** the label of the target when a restricted viewer sees only the entities their scope allows */
 export const MASKED_TARGET_LABEL = Object.freeze({ ar: 'إجمالي الجهات المتاحة لك', en: 'Total of the entities available to you' });
 
@@ -144,7 +144,7 @@ export function validateDraft(content, ctx = {}) {
   }
   // amounts
   const bad = (v) => { const n = numOrNull(v); return n !== null && (!Number.isFinite(n) || n < 0); };
-  if (bad(c.target?.amount)) errors.push(err('invalid_amount', 'target.amount', {}, 'المستهدف يجب أن يكون رقمًا غير سالب', 'The target must be a non-negative number'));
+  if (bad(c.target?.amount)) errors.push(err('invalid_amount', 'target.amount', {}, 'المستهدف يجب أن يكون رقما غير سالب', 'The target must be a non-negative number'));
   const seen = new Set();
   (Array.isArray(c.allocations) ? c.allocations : []).forEach((a, i) => {
     const key = str(a?.entityKey);
@@ -152,7 +152,7 @@ export function validateDraft(content, ctx = {}) {
     else if (seen.has(key)) errors.push(err('duplicate_allocation', `allocations.${i}.entityKey`, { entityKey: key }, 'الجهة مكررة في التخصيص', 'The entity appears twice in the allocation'));
     seen.add(key);
     const n = numOrNull(a?.amount);
-    if (n === null || !Number.isFinite(n) || n < 0) errors.push(err('invalid_amount', `allocations.${i}.amount`, { entityKey: key }, 'مبلغ التخصيص يجب أن يكون رقمًا غير سالب', 'The allocation amount must be a non-negative number'));
+    if (n === null || !Number.isFinite(n) || n < 0) errors.push(err('invalid_amount', `allocations.${i}.amount`, { entityKey: key }, 'مبلغ التخصيص يجب أن يكون رقما غير سالب', 'The allocation amount must be a non-negative number'));
   });
   // municipal allocations (spec §9): the municipality must be one of the Amanah's (never inferred, never invented); rows for an entity with no allocation yet are allowed in a draft
   if (c.municipalAllocations != null && !Array.isArray(c.municipalAllocations)) errors.push(err('municipal_invalid', 'municipalAllocations', {}, 'تخصيص البلديات غير صالح', 'The municipal allocations are not valid'));
@@ -171,8 +171,8 @@ export function validateDraft(content, ctx = {}) {
     if (seenM.has(dk)) errors.push(err('duplicate_municipal_allocation', `${path}.muniId`, { entityKey: ek, muniId: mid }, 'البلدية مكررة في تخصيص الأمانة', 'The municipality appears twice in the Amanah allocation'));
     seenM.add(dk);
     const n = numOrNull(m.amount);
-    if (n === null || !Number.isFinite(n) || n < 0) errors.push(err('invalid_amount', `${path}.amount`, { entityKey: ek, muniId: mid }, 'مبلغ البلدية يجب أن يكون رقمًا غير سالب', 'The municipal amount must be a non-negative number'));
-    else if (!Number.isInteger(n)) errors.push(err('amount_not_integer', `${path}.amount`, { entityKey: ek, muniId: mid }, 'مبلغ البلدية يجب أن يكون عددًا صحيحًا بالريال', 'The municipal amount must be a whole number of riyals'));
+    if (n === null || !Number.isFinite(n) || n < 0) errors.push(err('invalid_amount', `${path}.amount`, { entityKey: ek, muniId: mid }, 'مبلغ البلدية يجب أن يكون رقما غير سالب', 'The municipal amount must be a non-negative number'));
+    else if (!Number.isInteger(n)) errors.push(err('amount_not_integer', `${path}.amount`, { entityKey: ek, muniId: mid }, 'مبلغ البلدية يجب أن يكون عددا صحيحا بالريال', 'The municipal amount must be a whole number of riyals'));
   });
   // distributions (plan level + entity overrides)
   const checkDist = (d, path) => {
@@ -181,7 +181,7 @@ export function validateDraft(content, ctx = {}) {
     if (d.profile === 'manual' && isObj(d.weights)) for (const ym of Object.keys(d.weights)) {
       const n = numOrNull(d.weights[ym]);
       if (!YM.test(ym)) { errors.push(err('month_outside_period', `${path}.weights.${ym}`, { ym }, 'شهر غير صالح في التوزيع', 'Invalid month in the distribution')); continue; }
-      if (n === null || !Number.isFinite(n) || n < 0) errors.push(err('invalid_weight', `${path}.weights.${ym}`, { ym }, 'وزن الشهر يجب أن يكون رقمًا غير سالب', 'The month weight must be a non-negative number'));
+      if (n === null || !Number.isFinite(n) || n < 0) errors.push(err('invalid_weight', `${path}.weights.${ym}`, { ym }, 'وزن الشهر يجب أن يكون رقما غير سالب', 'The month weight must be a non-negative number'));
       if (rows.length && !rows.some((r) => r.ym === ym)) errors.push(err('month_outside_period', `${path}.weights.${ym}`, { ym }, 'شهر خارج فترة الخطة', 'Month outside the plan period'));
     }
   };
@@ -193,7 +193,7 @@ export function validateDraft(content, ctx = {}) {
   // advanced
   const cr = numOrNull(c.advanced?.collectionRate);
   if (cr !== null && !(Number.isFinite(cr) && cr > 0 && cr <= 1)) errors.push(err('invalid_collection_rate', 'advanced.collectionRate', {}, 'نسبة التحصيل يجب أن تكون بين 0 و100%', 'The collection rate must be above 0 and at most 100%'));
-  if (bad(c.advanced?.billingTarget)) errors.push(err('invalid_amount', 'advanced.billingTarget', {}, 'مستهدف الفوترة يجب أن يكون رقمًا غير سالب', 'The billing target must be a non-negative number'));
+  if (bad(c.advanced?.billingTarget)) errors.push(err('invalid_amount', 'advanced.billingTarget', {}, 'مستهدف الفوترة يجب أن يكون رقما غير سالب', 'The billing target must be a non-negative number'));
   return { ok: errors.length === 0, errors };
 }
 
@@ -217,7 +217,7 @@ function previewDistribution(mode, content, opts = {}) {
   const basis = opts.basis; const fail = (code, ar, en, extra = {}) => ({ ok: false, code, ar, en, mode, basis, ...extra });
   if (!DISTRIBUTION_BASES.includes(basis)) return fail('invalid_basis', 'أساس التوزيع غير صالح', 'Invalid distribution basis');
   const sum = allocationSummary(content);
-  if (!sum.hasTarget) return fail('no_target', 'حدّد المستهدف أولاً', 'Set the target first');
+  if (!sum.hasTarget) return fail('no_target', 'حدد المستهدف أولا', 'Set the target first');
   const scopeKeys = scopeKeysOf(content, universe);
   const existing = new Map((content.allocations || []).map((a) => [a.entityKey, a]));
   const eligible = uniq([...scopeKeys, ...existing.keys()]); // every row that exists or may exist
@@ -226,7 +226,7 @@ function previewDistribution(mode, content, opts = {}) {
   if (!chosen.length) return fail('no_rows', 'لا توجد صفوف مختارة للتوزيع', 'No rows are selected for the distribution');
   const unchosenTotal = sum.rows.filter((r) => !chosen.includes(r.entityKey)).reduce((t, r) => t + r.amount, 0);
   const pool = mode === 'all' ? sum.target - unchosenTotal : sum.target - sum.allocated;
-  if (mode !== 'all' && pool <= 0) return fail('no_remainder', 'لا يوجد مبلغ غير موزّع', 'There is no unallocated amount', { unallocated: sum.unallocated, excess: sum.excess });
+  if (mode !== 'all' && pool <= 0) return fail('no_remainder', 'لا يوجد مبلغ غير موزع', 'There is no unallocated amount', { unallocated: sum.unallocated, excess: sum.excess });
   if (mode === 'all' && pool < 0) return fail('rows_exceed_target', 'الصفوف غير المختارة تتجاوز المستهدف', 'The unselected rows already exceed the target', { excess: -pool });
   // weights
   const skipped = []; let weights;
@@ -326,7 +326,7 @@ export function previewDistributeMunicipalRemainder(content, entityKey, opts = {
   if (basis !== 'equal' && basis !== 'proportional') return fail('invalid_basis', 'أساس التوزيع غير صالح', 'Invalid distribution basis');
   const list = municipalitiesOf(entityKey); if (!list.length) return fail('no_municipalities', 'لا توجد بلديات تابعة لهذه الأمانة', 'This Amanah has no municipalities');
   const sum = municipalSummary(content, entityKey); if (sum.amanahHidden) return fail('amanah_hidden', 'مخصص الأمانة غير متاح لك', 'The Amanah allocation is not available to you');
-  if (!(sum.amanahAmount > 0)) return fail('no_entity_allocation', 'حدّد مخصص الأمانة أولاً', 'Set the Amanah allocation first');
+  if (!(sum.amanahAmount > 0)) return fail('no_entity_allocation', 'حدد مخصص الأمانة أولا', 'Set the Amanah allocation first');
   const pool = sum.amanahAmount - sum.allocated; if (pool <= 0) return fail('no_remainder', 'لا يوجد مبلغ غير موزع على البلديات', 'There is nothing left to distribute to the municipalities', { unallocated: sum.unallocated, excess: sum.excess });
   const existing = foldMunicipal(content, entityKey); const ids = list.map((m) => m.refId);
   const chosen = ids.filter((id) => (Array.isArray(opts.rows) ? opts.rows.includes(id) : !(existing.get(id)?.amount > 0)));
@@ -394,7 +394,7 @@ export function distributionSummary(content, { entityKey = null } = {}) {
  */
 export function previewMonthlyDistribute(content, { mode, months = null, entityKey = null } = {}) {
   const rows = monthRows(content?.period); const fail = (code, ar, en) => ({ ok: false, code, ar, en, mode });
-  if (!rows.length) return fail('no_period', 'حدّد فترة صالحة أولاً', 'Set a valid period first');
+  if (!rows.length) return fail('no_period', 'حدد فترة صالحة أولا', 'Set a valid period first');
   if (mode !== 'equal' && mode !== 'remaining') return fail('invalid_mode', 'إجراء غير صالح', 'Invalid action');
   const dist = distOf(content, entityKey); const before = {}; rows.forEach((r) => { before[r.ym] = dist.profile === 'manual' ? Math.max(0, Math.round(Number(dist.weights?.[r.ym]) || 0)) : 0; });
   const all = rows.map((r) => r.ym);
@@ -428,9 +428,9 @@ const CHECK_LABELS = {
   target_positive: T('المستهدف أكبر من صفر', 'The target is above zero'),
   allocation_complete: T('التخصيص يساوي المستهدف إلى الريال', 'The allocation equals the target to the riyal'),
   allocations_in_scope: T('كل التخصيصات ضمن نطاق الخطة', 'Every allocation is inside the plan scope'),
-  profile_explicit: T('نمط التوزيع الشهري محدد صراحةً', 'The monthly profile is chosen explicitly'),
+  profile_explicit: T('نمط التوزيع الشهري محدد صراحة', 'The monthly profile is chosen explicitly'),
   months_complete: T('الأشهر اليدوية تساوي 100% بالضبط', 'Manual months add up to exactly 100%'),
-  actor_authorised: T('أنت مخوّل على كل جهات الخطة', 'You are authorised for every entity of the plan'),
+  actor_authorised: T('أنت مخول على كل جهات الخطة', 'You are authorised for every entity of the plan'),
   municipal_within_entity: T('مجموع تخصيصات البلديات لا يتجاوز مخصص الأمانة', "The municipal allocations do not exceed the Amanah's allocation")
 };
 /** the rules a plan must pass to be SAVED; `municipal_within_entity` is returned only when the content holds municipal rows. Several named plans may share a scope and a period: there is no duplicate rule */
@@ -478,10 +478,10 @@ const nameKey = (s) => String(s).trim().normalize('NFC').toLowerCase();
 export function validatePlanName(name, visibleNames = []) {
   const s = typeof name === 'string' ? name.trim() : ''; const errors = [];
   if (!s) errors.push(err('name_required', 'name', {}, 'اسم الخطة مطلوب', 'The plan name is required'));
-  else if (Array.from(s).length > PLAN_NAME_MAX) errors.push(err('name_too_long', 'name', { max: PLAN_NAME_MAX }, `اسم الخطة يجب ألا يتجاوز ${PLAN_NAME_MAX} حرفًا`, `The plan name must not exceed ${PLAN_NAME_MAX} characters`));
+  else if (Array.from(s).length > PLAN_NAME_MAX) errors.push(err('name_too_long', 'name', { max: PLAN_NAME_MAX }, `اسم الخطة يجب ألا يتجاوز ${PLAN_NAME_MAX} حرفا`, `The plan name must not exceed ${PLAN_NAME_MAX} characters`));
   else {
     const k = nameKey(s);
-    if ((Array.isArray(visibleNames) ? visibleNames : []).some((n) => (typeof n === 'string' ? n : n && n.name) != null && nameKey(typeof n === 'string' ? n : n.name) === k)) errors.push(err('name_taken', 'name', {}, 'يوجد لديك خطة بهذا الاسم؛ اختر اسمًا آخر', 'A plan with this name already exists; choose another name'));
+    if ((Array.isArray(visibleNames) ? visibleNames : []).some((n) => (typeof n === 'string' ? n : n && n.name) != null && nameKey(typeof n === 'string' ? n : n.name) === k)) errors.push(err('name_taken', 'name', {}, 'يوجد لديك خطة بهذا الاسم؛ اختر اسما آخر', 'A plan with this name already exists; choose another name'));
   }
   return { ok: errors.length === 0, name: s, errors };
 }
@@ -520,7 +520,7 @@ export function allocationDifferences(entityPlanView, referenceView) {
   return {
     rows, entityPlanTotal, referenceTotal, difference: refRows.length ? refRows.reduce((t, r) => t + r.entityPlan, 0) - referenceTotal : null,
     referencePlanId: referenceView?.planId || null, entityPlanId: entityPlanView?.planId || null,
-    note: T('الفرق للعرض فقط؛ لا يُعدَّل أي من المبلغين ولا تُسوّى الخطتان.', 'The difference is shown only; neither amount is changed and the two plans are not reconciled.')
+    note: T('الفرق للعرض فقط؛ لا يعدل أي من المبلغين ولا تسوى الخطتان.', 'The difference is shown only; neither amount is changed and the two plans are not reconciled.')
   };
 }
 
@@ -585,7 +585,7 @@ export function maskPlanForViewer(plan, visibleEntityKeys, geoScope) {
  */
 export function budgetAid({ scope, year = APPROPRIATION_YEAR, coverage = 0.66, at = null } = {}) {
   const keys = scope?.kind === 'ministry' ? appropriationKeys() : scopeEntityKeys(scope).filter((k) => entityUniverse().includes(k));
-  if (!keys.length) return { available: false, reason: 'no_scope', ar: 'اختر النطاق أولاً', en: 'Choose the scope first' };
+  if (!keys.length) return { available: false, reason: 'no_scope', ar: 'اختر النطاق أولا', en: 'Choose the scope first' };
   let budget = 0; const missing = []; let any = false;
   for (const k of keys) { const a = appropriationOf(k, year); if (a) { any = true; budget += a.expAdjusted; } else missing.push(k); }
   if (!any) return { available: false, reason: 'no_budget_data', ar: 'لا تتوفر بيانات ميزانية لهذه السنة', en: 'No budget data is available for this year' };
@@ -594,6 +594,6 @@ export function budgetAid({ scope, year = APPROPRIATION_YEAR, coverage = 0.66, a
   return {
     available: true, budget, coverage: cov, suggestion: Math.round(budget * cov), includesHeadquarters, missing,
     basis: { method: 'budget_x_coverage', coverage: cov, budget, at },
-    note: T(`اقتراح فقط: الميزانية المبلغة للأبواب الثلاثة الأولى${includesHeadquarters ? ' (شاملة ميزانية المقر)' : ''} × نسبة التغطية. لا يوجد ارتباط حي؛ المستهدف يبقى رقمًا تكتبه أنت.`, `A suggestion only: the communicated budget of the first three chapters${includesHeadquarters ? ' (including the headquarters)' : ''} × the coverage. There is no live link; the target stays a number you enter.`)
+    note: T(`اقتراح فقط: الميزانية المبلغة للأبواب الثلاثة الأولى${includesHeadquarters ? ' (شاملة ميزانية المقر)' : ''} × نسبة التغطية. لا يوجد ارتباط حي؛ المستهدف يبقى رقما تكتبه أنت.`, `A suggestion only: the communicated budget of the first three chapters${includesHeadquarters ? ' (including the headquarters)' : ''} × the coverage. There is no live link; the target stays a number you enter.`)
   };
 }

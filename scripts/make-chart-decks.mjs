@@ -46,7 +46,7 @@ function modelFor(lang) {
     sec('trend', L('الاتجاه', 'Trend'), pick('line', 'area', 'stacked_area', 'combo')),
     sec('composition', L('التركيب', 'Composition'), pick('pie', 'donut', 'waterfall', 'stacked_hbar', 'treemap', 'sunburst', 'sankey')),
     sec('distribution', L('التوزيع والعلاقة', 'Distribution and relationship'), pick('histogram', 'box', 'scatter', 'bubble', 'heatmap')),
-    sec('edge', L('حالات حدّية', 'Edge cases'), [ed.area_gap, ed.stacked_area_gap, ed.waterfall_zero, ed.donut_many])
+    sec('edge', L('حالات حدية', 'Edge cases'), [ed.area_gap, ed.stacked_area_gap, ed.waterfall_zero, ed.donut_many])
   ] };
 }
 const fdir = new URL('../node_modules/@fontsource/ibm-plex-sans-arabic/files/', import.meta.url);

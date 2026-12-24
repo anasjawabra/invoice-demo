@@ -14,7 +14,7 @@ export function viewScopeFields({ vsc, ministry = true, restrictedLabel = null }
     fields.push({
       key: 'muni', type: 'select', primary: true, searchable: true, className: 'ft-field--muni', dependsOn: 'amanah', label: bi('البلدية', 'Municipality'),
       options: [{ value: 'all', label: bi('جميع البلديات التابعة للأمانة', 'All the Amanah’s municipalities') }, ...vsc.municipalityOptions.map((m) => ({ value: m.muniId, label: m.name }))],
-      clearedNotice: bi('أُزيلت البلدية لأن الأمانة تغيّرت', 'The municipality was cleared because the Amanah changed')
+      clearedNotice: bi('أزيلت البلدية لأن الأمانة تغيرت', 'The municipality was cleared because the Amanah changed')
     });
   }
   return fields;

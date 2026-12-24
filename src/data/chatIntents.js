@@ -49,7 +49,7 @@ const BY = /(?:^|\s)(?:حسب|بحسب|على اساس|لكل|بين|عبر|by|p
 const dimRewrite = { municipality: 'قارن حسب البلدية', amanah: 'قارن حسب الامانة', source: 'حسب مصدر الايراد', month: 'الاتجاه الشهري', status: 'حسب حالة الدفع' };
 
 const need = (ar, en, options = []) => ({ type: 'need', question: { ar, en }, options });
-const NO_RESULT = (what) => need(`لا توجد نتيجة بعد لأ${what.ar}. اطلب تقريراً من بيانات النظام أو أرفق ملفاً أولاً.`, `There is no result yet to ${what.en}. Ask for a report from the system data or attach a file first.`, [
+const NO_RESULT = (what) => need(`لا توجد نتيجة بعد لأ${what.ar}. اطلب تقريرا من بيانات النظام أو أرفق ملفا أولا.`, `There is no result yet to ${what.en}. Ask for a report from the system data or attach a file first.`, [
   { label: { ar: 'تقرير الإيرادات هذا الشهر', en: 'This month’s revenue report' }, text: 'أنشئ تقرير الإيرادات لهذا الشهر حتى اليوم' }, { label: { ar: 'مقارنة الأمانات', en: 'Compare Amanahs' }, text: 'قارن أداء التحصيل بين الأمانات' }]);
 
 // ctx: { hasResult, resultKind: 'report' | 'attachments' | null, hasCharts, hasTables, pendingFiles: n }
@@ -65,7 +65,7 @@ export function interpretChat(text, ctx = {}) {
   // ---- ask for a file of the latest result
   const fmt = FORMATS.find(([, re]) => re.test(` ${s} `));
   if (fmt && has(s, EXPORT_VERB) && residue(s).length <= 2 && !CHART_NOUN.test(s)) {
-    if (!ctx.hasResult) return NO_RESULT({ ar: 'حوّلها إلى ملف', en: 'turn into a file' });
+    if (!ctx.hasResult) return NO_RESULT({ ar: 'حولها إلى ملف', en: 'turn into a file' });
     return { type: 'export', format: fmt[0] };
   }
 
@@ -75,11 +75,11 @@ export function interpretChat(text, ctx = {}) {
     const kind = CHART_KIND.find(([, re]) => re.test(s));
     const verbish = /(?:غير|بدل|حول|اجعل|خلي|اعرض|اظهر|ورني|show|change|switch|make|turn|use|convert|as|to|الى|الي|ك)(?=\s|$)/.test(s) || /^(?:ك|بشكل)/.test(s);
     if (kind && (verbish || tokens.length <= 4)) {
-      if (!ctx.hasResult) return NO_RESULT({ ar: 'غيّر رسمها', en: 'change the chart of' });
-      if (!ctx.hasCharts) return need('النتيجة الحالية لا تحتوي رسماً بيانياً لأغيّره. يمكنني إضافة قسم يحتوي رسماً.', 'The current result has no chart to change. I can add a section that has one.', [{ label: { ar: 'أضف الاتجاه الشهري', en: 'Add the monthly trend' }, text: 'أضف الاتجاه الشهري' }, { label: { ar: 'أضف مقارنة الأمانات', en: 'Add the Amanah comparison' }, text: 'أضف مقارنة الأمانات' }]);
+      if (!ctx.hasResult) return NO_RESULT({ ar: 'غير رسمها', en: 'change the chart of' });
+      if (!ctx.hasCharts) return need('النتيجة الحالية لا تحتوي رسما بيانيا لأغيره. يمكنني إضافة قسم يحتوي رسما.', 'The current result has no chart to change. I can add a section that has one.', [{ label: { ar: 'أضف الاتجاه الشهري', en: 'Add the monthly trend' }, text: 'أضف الاتجاه الشهري' }, { label: { ar: 'أضف مقارنة الأمانات', en: 'Add the Amanah comparison' }, text: 'أضف مقارنة الأمانات' }]);
       return { type: 'chart', kind: kind[0] };
     }
-    if (!kind && /(?:غير|بدل|حول|اجعل|خلي|change|switch|make|turn|convert)/.test(s)) return need('أي نوع رسم تريد؟', 'Which chart type do you want?', [{ label: { ar: 'أعمدة', en: 'Bars' }, text: 'غيّر الرسم إلى أعمدة' }, { label: { ar: 'خطي', en: 'Line' }, text: 'غيّر الرسم إلى خطي' }, { label: { ar: 'دائري', en: 'Pie' }, text: 'غيّر الرسم إلى دائري' }]);
+    if (!kind && /(?:غير|بدل|حول|اجعل|خلي|change|switch|make|turn|convert)/.test(s)) return need('أي نوع رسم تريد؟', 'Which chart type do you want?', [{ label: { ar: 'أعمدة', en: 'Bars' }, text: 'غير الرسم إلى أعمدة' }, { label: { ar: 'خطي', en: 'Line' }, text: 'غير الرسم إلى خطي' }, { label: { ar: 'دائري', en: 'Pie' }, text: 'غير الرسم إلى دائري' }]);
   }
 
   // ---- only the table / only the charts / only the indicators
@@ -92,7 +92,7 @@ export function interpretChat(text, ctx = {}) {
 
   // ---- summarise the latest result in words
   if (tokens.length <= 6 && has(s, /(?:^|\s)(?:لخص|لخصها|لخصه|لخص لي|اختصر|summari[sz]e|tl dr|tldr|sum up|in a nutshell|explain this|اشرح|اشرحها|اشرح لي)(?=\s|$)/)) {
-    if (!ctx.hasResult) return NO_RESULT({ ar: 'ألخّصها', en: 'summarise' });
+    if (!ctx.hasResult) return NO_RESULT({ ar: 'ألخصها', en: 'summarise' });
     return { type: 'summary' };
   }
 

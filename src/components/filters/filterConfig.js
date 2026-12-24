@@ -60,13 +60,13 @@ export function buildScopeDefs(keys, ctx = {}) {
     } else if (key === 'municipality') {
       const none = (vals) => municipalityOptions(vals.amanah, access).length === 0;
       // disabled: the placeholder is the control's own (only) option, so it reads inside the control; a sector that is not an Amanah says so
-      const placeholder = (vals) => (['Housing Sector', HQ_KEY].includes(vals.amanah) ? { ar: 'لا بلديات لهذه الجهة', en: 'No municipalities for this entity' } : { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' });
+      const placeholder = (vals) => (['Housing Sector', HQ_KEY].includes(vals.amanah) ? { ar: 'لا بلديات لهذه الجهة', en: 'No municipalities for this entity' } : { ar: 'اختر أمانة أولا', en: 'Select an Amanah first' });
       defs.push(field(key, 'select', {
         dependsOn: 'amanah', searchable: true, className: 'ft-field--muni', // searchable: an Amanah has up to 47 reference municipalities
         options: (vals) => (none(vals) ? [{ value: 'all', label: placeholder(vals) }] : [{ value: 'all', label: access && !access.all ? { ar: 'جميع البلديات ضمن صلاحيتك', en: 'All municipalities within your access' } : { ar: 'جميع البلديات', en: 'All municipalities' } }, ...municipalityOptions(vals.amanah, access)]),
         disabled: none,
-        placeholder: { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' },
-        clearedNotice: { ar: 'أُزيلت البلدية لأن الأمانة تغيّرت', en: 'The municipality was cleared because the Amanah changed' }
+        placeholder: { ar: 'اختر أمانة أولا', en: 'Select an Amanah first' },
+        clearedNotice: { ar: 'أزيلت البلدية لأن الأمانة تغيرت', en: 'The municipality was cleared because the Amanah changed' }
       }));
     } else if (key === 'source') defs.push(field(key, 'select', { options: [{ value: 'all', label: { ar: 'جميع مصادر الإيراد', en: 'All revenue sources' } }, ...sourceOptions()] }));
     else if (key === 'status') defs.push(field(key, 'select', { options: [{ value: 'all', label: { ar: 'جميع الحالات', en: 'All statuses' } }, ...STATUS_KEYS.filter((k) => !hideStatuses.includes(k)).map((k) => ({ value: k, label: STATUS_LABELS[k] }))] }));

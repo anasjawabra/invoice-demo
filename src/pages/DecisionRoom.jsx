@@ -56,14 +56,14 @@ export default function DecisionRoom({ D }) {
   const openExists = D.items.some((i) => i.key === openKey);
 
   const state = { data: D.ready ? true : null, loading: D.loading, error: D.error };
-  const resultCount = D.ready ? <span className="muted" role="status">{L(`${count(view.length)} من ${count(D.items.length)} بنداً`, `${count(view.length)} of ${count(D.items.length)} items`)}</span> : null;
+  const resultCount = D.ready ? <span className="muted" role="status">{L(`${count(view.length)} من ${count(D.items.length)} بندا`, `${count(view.length)} of ${count(D.items.length)} items`)}</span> : null;
 
   return (
     <>
       <header className="st-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{L('غرفة القرارات', 'Decision room')}</h1>
-          <div className="muted" style={{ fontSize: 13 }}>{L('ما يستحق المراجعة الآن في أرقام الإيرادات للتصفية المختارة، مع الدليل والمقارنة. كل بند مقترح للمراجعة وليس قراراً معتمداً.', 'What deserves review now in the revenue figures for the selected filters, with the evidence and the comparison. Every item is proposed for review, not an approved decision.')}</div>
+          <div className="muted" style={{ fontSize: 13 }}>{L('ما يستحق المراجعة الآن في أرقام الإيرادات للتصفية المختارة، مع الدليل والمقارنة. كل بند مقترح للمراجعة وليس قرارا معتمدا.', 'What deserves review now in the revenue figures for the selected filters, with the evidence and the comparison. Every item is proposed for review, not an approved decision.')}</div>
         </div>
         {can('invoices_uncollected') && <Link className="btn btn-sm" to="/collection?analysis=noncollection" title={L('يفتح قائمة الفواتير غير المحصلة حيث يبدأ تحليل أسباب عدم التحصيل', 'Opens the uncollected-invoices list, where the non-collection analysis starts')}>{L('تحليل أسباب عدم التحصيل', 'Non-collection analysis')} {ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</Link>}
       </header>

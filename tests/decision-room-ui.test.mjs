@@ -124,7 +124,7 @@ ok('follow-up controls by flag state × permission: flag from none/followed_up �
   let s = store0; const k = base[0].key;
   assert.ok(ds.flag(s, k, {}, CTX).store); s = ds.flag(s, k, {}, CTX).store; assert.ok(ds.complete(s, k, {}, CTX).store); s = ds.complete(s, k, {}, CTX).store;
   assert.ok(ds.flag(s, k, {}, CTX).store && ds.unflag(s, k, {}, CTX).store);
-  assert.match(U.FOLLOW_STATEMENT.ar, /تمت المتابعة تعني أنه رُوجع أو تمت متابعته؛ لا تعني أن المشكلة المالية حُلّت أو أن الفاتورة سُدّدت أو أن التوصية اعتُمدت/);
+  assert.match(U.FOLLOW_STATEMENT.ar, /تمت المتابعة تعني أنه روجع أو تمت متابعته؛ لا تعني أن المشكلة المالية حلت أو أن الفاتورة سددت أو أن التوصية اعتمدت/);
   assert.match(U.FOLLOW_STATEMENT.en, /does not mean the financial issue is resolved, the invoice paid or the recommendation approved/);
 });
 ok('a followed-up item stays financially open: the flag never changes the condition, and the strip still counts it as open', () => {
@@ -132,7 +132,7 @@ ok('a followed-up item stays financially open: the flag never changes the condit
   const s = ds.complete(flagged(k), k, {}, CTX).store; const items = itemsWith(s); const it = items.find((x) => x.key === k);
   assert.equal(it.followUp.flag, 'followed_up'); assert.equal(it.condition.open, true);
   assert.equal(summaryOf(items, R.context).openFinancialIssues, summaryOf(base, R.context).openFinancialIssues);
-  assert.equal(U.CONDITION_LABELS.open.ar, 'مفتوحة ماليًا');
+  assert.equal(U.CONDITION_LABELS.open.ar, 'مفتوحة ماليا');
 });
 ok('formatting: units, the labelled row amount, migrated history text', () => {
   assert.equal(U.formatValue(0.1234, 'pct'), '12.3%'); assert.equal(U.formatValue(null, 'pct', 'en'), 'n/a'); assert.equal(U.formatValue(NaN, 'SAR'), 'غير متاح');
@@ -149,7 +149,7 @@ ok('dashboard preview helper (previewItems; the dashboard now reads the same ite
 });
 ok('no assignment / owner / due-date / score wording in the UI source files', () => {
   const files = ['src/pages/DecisionRoom.jsx', 'src/components/decisions/DecisionParts.jsx', 'src/components/decisions/DecisionBadges.jsx', 'src/components/decisions/DecisionDetail.jsx', 'src/components/decisions/DecisionCharts.jsx', 'src/components/decisions/DecisionStrip.jsx', 'src/components/decisions/decisionUi.js'];
-  const bad = /بلا مسؤول|غير مُسند|إسناد|المسؤول|الاستحقاق المقترح|متأخرة عن موعدها|assign|owner|due date|past their due|overdueActions|ROLES|STATUSES|LANES|\.score|scoreTone|0\.4 ×/i;
+  const bad = /بلا مسؤول|غير مسند|إسناد|المسؤول|الاستحقاق المقترح|متأخرة عن موعدها|assign|owner|due date|past their due|overdueActions|ROLES|STATUSES|LANES|\.score|scoreTone|0\.4 ×/i;
   for (const f of files) { const src = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n'); const m = bad.exec(src); assert.equal(m, null, `${f}: ${m && m[0]}`); }
 });
 console.log(`decision-room-ui tests: ${n} passed`);

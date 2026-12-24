@@ -102,7 +102,7 @@ export function sanitizeScopeValues({ amanah = 'all', muni = 'all' } = {}, scope
   if (dropped.includes('amanah') && mu !== 'all') { dropped.push('muni'); mu = 'all'; }
   return { amanah: am, muni: mu, dropped: [...new Set(dropped)] };
 }
-export const SANITIZE_NOTICE = { ar: 'أُزيلت قيمة خارج صلاحياتك من الاختيار (الأمانة أو البلدية) وعاد الاختيار إلى نطاقك المتاح.', en: 'A value outside your access (Amanah or municipality) was removed from the selection, which went back to your available scope.' };
+export const SANITIZE_NOTICE = { ar: 'أزيلت قيمة خارج صلاحياتك من الاختيار (الأمانة أو البلدية) وعاد الاختيار إلى نطاقك المتاح.', en: 'A value outside your access (Amanah or municipality) was removed from the selection, which went back to your available scope.' };
 
 /* ------------------------------------------------------------------ coverage of a saved result */
 /** the GeoScope a request asks for (spec.scope.amanah / .muni), BEFORE the user's access is applied */
@@ -155,11 +155,11 @@ export function checkCoverage(coverage, viewer) {
 export const accessSignature = (viewer) => (viewer ? `${viewer.uid || '-'}|${viewer.accessVersion || 0}|${viewer.key || geoScopeKey(viewer.geo)}|${viewer.permitted === false ? 0 : 1}|${viewer.canExport === false ? 0 : 1}` : 'none');
 
 export const REOPEN_MSG = {
-  scope: { ar: 'لم يعد لديك صلاحية على كامل نطاق هذا التقرير، فلا تُعرض أرقامه المحفوظة ولا يمكن تصديره. يمكنك إعادة إنشائه ضمن صلاحياتك الحالية.', en: 'You no longer have access to the full scope of this report, so its saved figures are not shown and it cannot be exported. You can regenerate it within your current access.' },
-  permission: { ar: 'لم يعد دورك يتيح وحدة «التقارير الذكية»، فلا تُعرض التقارير المحفوظة.', en: 'Your role no longer includes the «Smart Reports» module, so saved reports are not shown.' },
+  scope: { ar: 'لم يعد لديك صلاحية على كامل نطاق هذا التقرير، فلا تعرض أرقامه المحفوظة ولا يمكن تصديره. يمكنك إعادة إنشائه ضمن صلاحياتك الحالية.', en: 'You no longer have access to the full scope of this report, so its saved figures are not shown and it cannot be exported. You can regenerate it within your current access.' },
+  permission: { ar: 'لم يعد دورك يتيح وحدة «التقارير الذكية»، فلا تعرض التقارير المحفوظة.', en: 'Your role no longer includes the «Smart Reports» module, so saved reports are not shown.' },
   none: { ar: 'لا تتيح لك صلاحياتك الحالية الاطلاع على بيانات أي أمانة أو بلدية، فلا أستطيع إعداد تقرير.', en: 'Your current access does not include the data of any Amanah or municipality, so I cannot prepare a report.' },
   exportDenied: { ar: 'وحدة «التقارير الذكية» غير متاحة لدورك، فلا يمكن التصدير.', en: 'The «Smart Reports» module is not available to your role, so exporting is not possible.' },
-  regenerated: { ar: 'أُعيد إنشاء التقرير ضمن صلاحياتك الحالية.', en: 'The report was regenerated within your current access.' }
+  regenerated: { ar: 'أعيد إنشاء التقرير ضمن صلاحياتك الحالية.', en: 'The report was regenerated within your current access.' }
 };
 /** the spec of a report re-built within the CURRENT access: values outside it are dropped (→ 'all authorized'); { spec, dropped:[…] }. `null` when nothing of the request remains meaningful (no access). */
 export function respecWithin(spec, scope) {

@@ -43,14 +43,14 @@ const PREVIEW = {
 };
 
 /* ------------------------------------------------------------------ exports: pdf = the same SVG (vector), word = PNG of the SVG + table, pptx = native chart / vector image / table */
-const NOTE_VEC = T('يُدرج في العرض كصورة متجهية (SVG مع PNG احتياطي) لأن PowerPoint لا يملك شكلاً أصلياً قابلاً للتحرير لهذا النوع؛ جدول البيانات في الملحق.', 'Placed in the deck as a vector image (SVG with a PNG fallback) because PowerPoint has no editable native form for this type; the data table is in the appendix.');
-const NOTE_TBL = T('يُعرض في العرض كجدول أصلي مظلّل (قابل للتحرير) وليس كرسم.', 'Shown in the deck as a native shaded table (editable), not as a chart.');
+const NOTE_VEC = T('يدرج في العرض كصورة متجهية (SVG مع PNG احتياطي) لأن PowerPoint لا يملك شكلا أصليا قابلا للتحرير لهذا النوع؛ جدول البيانات في الملحق.', 'Placed in the deck as a vector image (SVG with a PNG fallback) because PowerPoint has no editable native form for this type; the data table is in the appendix.');
+const NOTE_TBL = T('يعرض في العرض كجدول أصلي مظلل (قابل للتحرير) وليس كرسم.', 'Shown in the deck as a native shaded table (editable), not as a chart.');
 // the per-kind words of the fallback (same text as PPTX_FALLBACK_NOTE in src/utils/pptxCharts.js — a test keeps them equal)
 const NOTES = {
   bullet: T('لا يوجد مخطط رصاصة (Bullet) أصلي في PowerPoint: الرسم صورة متجهية بنطاقاتها وهدفها المعتمد.', 'PowerPoint has no native bullet chart: the drawing is a vector image with its ranges and approved target.'),
   box: T('لا يوجد مخطط صندوقي أصلي في PowerPoint المتوافق: الرسم صورة متجهية.', 'There is no native box plot in compatible PowerPoint: the drawing is a vector image.'),
-  treemap: T('خريطة الشجرة ليست نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية (وليست مخططاً أعمدة).', 'The treemap is not an editable native type here: the drawing is a vector image (not a bar chart).'),
-  sunburst: T('مخطط الشمس المشعة ليس نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية.', 'The sunburst is not an editable native type here: the drawing is a vector image.'),
+  treemap: T('خريطة الشجرة ليست نوعا أصليا قابلا للتحرير هنا: الرسم صورة متجهية (وليست مخططا أعمدة).', 'The treemap is not an editable native type here: the drawing is a vector image (not a bar chart).'),
+  sunburst: T('مخطط الشمس المشعة ليس نوعا أصليا قابلا للتحرير هنا: الرسم صورة متجهية.', 'The sunburst is not an editable native type here: the drawing is a vector image.'),
   sankey: T('لا يدعم PowerPoint مخطط سانكي (Sankey) مباشرة، لذلك يظهر المخطط كصورة متجهة.', 'PowerPoint has no native Sankey: the drawing is a vector image.')
 };
 const exp = (pptx, id) => ({ pdf: 'vector', word: 'png', pptx, note: pptx === 'vector-image' ? (NOTES[id] || NOTE_VEC) : pptx === 'table' ? NOTE_TBL : null });
@@ -62,30 +62,30 @@ const pptxOf = (id) => (PPTX_NATIVE.has(id) ? 'native' : PPTX_TABLE.has(id) ? 't
 /* ------------------------------------------------------------------ the catalog */
 const need = (o) => o;
 const DEFS = [
-  ['bar', 'comparison', false, 'أعمدة', 'Column', 'يقارن قيماً بين فئات؛ يصبح مجمّعاً عند تعدد السلاسل.', 'Compares values across categories; grouped when there are several series.', need({ series: [1, null] })],
-  ['hbar', 'comparison', false, 'أشرطة أفقية', 'Horizontal bar', 'الأنسب للأسماء الطويلة وللفئات الكثيرة (مثل الأمانات)؛ مجمّع عند تعدد السلاسل.', 'Best for long names and many categories (such as Amanahs); grouped when there are several series.', need({ series: [1, null] })],
-  ['stacked_col', 'composition', false, 'أعمدة مكدّسة', 'Stacked column', 'يعرض أجزاء كلٍّ واحد لكل فئة؛ مثل المحصّل وغير المحصّل.', 'Shows the parts of one whole for each category, such as collected and uncollected.', need({ series: [2, null], additive: true, nonNegative: true })],
-  ['stacked_hbar', 'composition', false, 'أشرطة مكدّسة', 'Stacked bar', 'مثل الأعمدة المكدّسة لكن أفقياً للأسماء الطويلة.', 'Like stacked columns but horizontal, for long names.', need({ series: [2, null], additive: true, nonNegative: true })],
-  ['stacked100_col', 'composition', true, 'أعمدة مكدّسة ١٠٠٪', '100 % stacked column', 'يقارن تركيب الأجزاء بين الفئات بغضّ النظر عن حجم كل فئة (المبلغ في التلميح).', 'Compares the make-up of each category regardless of its size (the amount stays in the tooltip).', need({ series: [2, null], additive: true, nonNegative: true })],
-  ['stacked100_hbar', 'composition', true, 'أشرطة مكدّسة ١٠٠٪', '100 % stacked bar', 'مثل الأعمدة ١٠٠٪ لكن أفقياً.', 'Like the 100 % columns but horizontal.', need({ series: [2, null], additive: true, nonNegative: true })],
-  ['line', 'trend', false, 'خطي', 'Line', 'يعرض الاتجاه عبر محور مرتّب (الشهور مثلاً).', 'Shows a trend along an ordered axis (months, for example).', need({ ordered: true, points: 2 })],
+  ['bar', 'comparison', false, 'أعمدة', 'Column', 'يقارن قيما بين فئات؛ يصبح مجمعا عند تعدد السلاسل.', 'Compares values across categories; grouped when there are several series.', need({ series: [1, null] })],
+  ['hbar', 'comparison', false, 'أشرطة أفقية', 'Horizontal bar', 'الأنسب للأسماء الطويلة وللفئات الكثيرة (مثل الأمانات)؛ مجمع عند تعدد السلاسل.', 'Best for long names and many categories (such as Amanahs); grouped when there are several series.', need({ series: [1, null] })],
+  ['stacked_col', 'composition', false, 'أعمدة مكدسة', 'Stacked column', 'يعرض أجزاء كل واحد لكل فئة؛ مثل المحصل وغير المحصل.', 'Shows the parts of one whole for each category, such as collected and uncollected.', need({ series: [2, null], additive: true, nonNegative: true })],
+  ['stacked_hbar', 'composition', false, 'أشرطة مكدسة', 'Stacked bar', 'مثل الأعمدة المكدسة لكن أفقيا للأسماء الطويلة.', 'Like stacked columns but horizontal, for long names.', need({ series: [2, null], additive: true, nonNegative: true })],
+  ['stacked100_col', 'composition', true, 'أعمدة مكدسة ١٠٠٪', '100 % stacked column', 'يقارن تركيب الأجزاء بين الفئات بغض النظر عن حجم كل فئة (المبلغ في التلميح).', 'Compares the make-up of each category regardless of its size (the amount stays in the tooltip).', need({ series: [2, null], additive: true, nonNegative: true })],
+  ['stacked100_hbar', 'composition', true, 'أشرطة مكدسة ١٠٠٪', '100 % stacked bar', 'مثل الأعمدة ١٠٠٪ لكن أفقيا.', 'Like the 100 % columns but horizontal.', need({ series: [2, null], additive: true, nonNegative: true })],
+  ['line', 'trend', false, 'خطي', 'Line', 'يعرض الاتجاه عبر محور مرتب (الشهور مثلا).', 'Shows a trend along an ordered axis (months, for example).', need({ ordered: true, points: 2 })],
   ['line_markers', 'trend', false, 'خطي بعلامات', 'Line with markers', 'خط مع علامة عند كل قيمة، مفيد حين تكون النقاط قليلة.', 'A line with a marker at every value, useful when there are few points.', need({ ordered: true, points: 2 })],
-  ['area', 'trend', false, 'مساحة', 'Area', 'اتجاه مع إبراز الحجم الكلي؛ لسلسلة واحدة أو أجزاء كلٍّ واحد.', 'A trend that emphasises overall volume; for one series.', need({ ordered: true, points: 2, nonNegative: true })],
-  ['stacked_area', 'composition', false, 'مساحة مكدّسة', 'Stacked area', 'يبيّن كيف يتغيّر تركيب الأجزاء عبر الزمن.', 'Shows how the make-up of the parts changes over time.', need({ ordered: true, additive: true, series: [2, null], nonNegative: true })],
-  ['combo', 'comparison', true, 'أعمدة وخط', 'Columns + line', 'أعمدة لمقياس وخط لمقياس آخر (نسبة مثلاً) على محور ثانٍ بعنوانه.', 'Columns for one measure and a line for another (a rate, for example) on a second, labelled axis.', need({ ordered: true, series: [2, null] })],
-  ['waterfall', 'composition', false, 'شلال', 'Waterfall', 'جسر من قيمة بداية إلى نهاية عبر خطوات؛ لا يُشتق إلا من مطابقة محفوظة.', 'A bridge from a start to an end value through steps; only from a saved reconciliation.', need({ alts: 'waterfall' })],
+  ['area', 'trend', false, 'مساحة', 'Area', 'اتجاه مع إبراز الحجم الكلي؛ لسلسلة واحدة أو أجزاء كل واحد.', 'A trend that emphasises overall volume; for one series.', need({ ordered: true, points: 2, nonNegative: true })],
+  ['stacked_area', 'composition', false, 'مساحة مكدسة', 'Stacked area', 'يبين كيف يتغير تركيب الأجزاء عبر الزمن.', 'Shows how the make-up of the parts changes over time.', need({ ordered: true, additive: true, series: [2, null], nonNegative: true })],
+  ['combo', 'comparison', true, 'أعمدة وخط', 'Columns + line', 'أعمدة لمقياس وخط لمقياس آخر (نسبة مثلا) على محور ثان بعنوانه.', 'Columns for one measure and a line for another (a rate, for example) on a second, labelled axis.', need({ ordered: true, series: [2, null] })],
+  ['waterfall', 'composition', false, 'شلال', 'Waterfall', 'جسر من قيمة بداية إلى نهاية عبر خطوات؛ لا يشتق إلا من مطابقة محفوظة.', 'A bridge from a start to an end value through steps; only from a saved reconciliation.', need({ alts: 'waterfall' })],
   ['pie', 'composition', false, 'دائري', 'Pie', 'حصص أجزاء من إجمالي واحد (حتى ٨ أجزاء، والباقي في «أخرى»).', 'Shares of one total (up to 8 parts, the rest in «Other»).', need({ series: [1, 1], nonNegative: true, partsOfWhole: true })],
   ['donut', 'composition', false, 'حلقي', 'Donut', 'مثل الدائري مع الإجمالي في الوسط.', 'Like the pie, with the total in the centre.', need({ series: [1, 1], nonNegative: true, partsOfWhole: true })],
   ['treemap', 'composition', true, 'خريطة شجرية', 'Treemap', 'مساحة كل مستطيل تتناسب مع قيمته؛ تناسب الفئات الكثيرة أو الهرم.', 'Each rectangle’s area is proportional to its value; fits many categories or a hierarchy.', need({ alts: 'treemap', additive: true })],
   ['sunburst', 'composition', true, 'شمس متعددة المستويات', 'Sunburst', 'هرم من ٢–٣ مستويات (أمانة ← بلدية ← مصدر) بمجاميع متطابقة.', 'A 2–3 level hierarchy (Amanah → municipality → source) with matching totals.', need({ alts: 'sunburst', additive: true })],
-  ['heatmap', 'comparison', false, 'خريطة حرارية', 'Heat map', 'مصفوفة صفوف × أعمدة يمثّل اللون قيمتها؛ الفارغ «—» لا بيانات.', 'A rows × columns matrix whose colour carries the value; an empty «—» cell has no data.', need({ alts: 'heatmap' })],
+  ['heatmap', 'comparison', false, 'خريطة حرارية', 'Heat map', 'مصفوفة صفوف × أعمدة يمثل اللون قيمتها؛ الفارغ «—» لا بيانات.', 'A rows × columns matrix whose colour carries the value; an empty «—» cell has no data.', need({ alts: 'heatmap' })],
   ['scatter', 'relationship', false, 'نقاط', 'Scatter', 'علاقة بين مقياسين كميين؛ لا تعني سببية.', 'The relationship between two quantitative measures; it does not imply causation.', need({ alts: 'scatter', measures: 2 })],
   ['bubble', 'relationship', true, 'فقاعات', 'Bubble', 'مقياسان على المحورين ومقياس ثالث بحجم الفقاعة؛ لا يعني سببية.', 'Two measures on the axes and a third as bubble size; it does not imply causation.', need({ alts: 'bubble', measures: 3 })],
   ['histogram', 'distribution', true, 'مدرج تكراري', 'Histogram', 'توزيع القيم الفردية في فئات احتواء (المبالغ أو الأيام).', 'The distribution of individual values in bins (amounts or days).', need({ alts: 'histogram' })],
   ['box', 'distribution', true, 'صندوقي', 'Box plot', 'الوسيط والربيعات والمدى لكل مجموعة (٥ ملاحظات على الأقل).', 'Median, quartiles and range for each group (at least 5 observations).', need({ alts: 'box', minObservations: 5 })],
-  ['pareto', 'comparison', true, 'باريتو', 'Pareto', 'فئات مرتّبة تنازلياً مع الحصة التراكمية: أين يتركّز المبلغ؟', 'Categories sorted descending with the cumulative share: where is the amount concentrated?', need({ series: [1, 1], nonNegative: true, partsOfWhole: true })],
+  ['pareto', 'comparison', true, 'باريتو', 'Pareto', 'فئات مرتبة تنازليا مع الحصة التراكمية: أين يتركز المبلغ؟', 'Categories sorted descending with the cumulative share: where is the amount concentrated?', need({ series: [1, 1], nonNegative: true, partsOfWhole: true })],
   ['bullet', 'comparison', true, 'رصاصي', 'Bullet', 'القيمة الفعلية مقابل مستهدف معتمد.', 'The actual value against an approved target.', need({ alts: 'bullet', approvedTargets: true })],
-  ['sankey', 'composition', true, 'تدفق (سانكي)', 'Sankey', 'تدفق من مصادر إلى مصبّات بمجاميع متطابقة.', 'A flow from sources to sinks with matching totals.', need({ alts: 'sankey', reconciled: true })]
+  ['sankey', 'composition', true, 'تدفق (سانكي)', 'Sankey', 'تدفق من مصادر إلى مصبات بمجاميع متطابقة.', 'A flow from sources to sinks with matching totals.', need({ alts: 'sankey', reconciled: true })]
 ];
 
 export const CHART_TYPES = DEFS.map(([id, purpose, more, ar, en, useAr, useEn, needs]) => ({
@@ -98,7 +98,7 @@ export const chartPreview = (id) => typeById(id)?.previewSpec || null;
 export const typesOfPurpose = (purpose, { includeMore = true } = {}) => CHART_TYPES.filter((t) => t.purpose === purpose && (includeMore || !t.more));
 
 /* ------------------------------------------------------------------ evaluation */
-const UNEXPECTED = T('تعذّر التحقق من هذا النوع مع هذه البيانات.', 'This type could not be checked against this data.');
+const UNEXPECTED = T('تعذر التحقق من هذا النوع مع هذه البيانات.', 'This type could not be checked against this data.');
 // → { ok, reason?, typeId, block, changes:[{key,ar,en}], ignored:[{key,ar,en}] }. `block` is the DISPLAY block (the base block is never changed); when not ok it is the base block as it was.
 // `cfg` carries the other knobs (orientation, mode, grouping, cumulative, sort, topN, labels, legend, dimension); `typeId` wins over cfg.kind. opts: { lang, loose }.
 export function evaluateChart(block, typeId, cfg = {}, opts = {}) {

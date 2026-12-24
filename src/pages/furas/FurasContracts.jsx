@@ -56,7 +56,7 @@ export default function FurasContracts({ backgroundParams }) {
   return (
     <div className="fu-page">
       <header className="fu-head"><div>
-        <h1 className="fu-title">{L('Investment contracts', 'العقود الاستثمارية')}{sub && <Chip tone="warn" icon="alert" title={L(`A scenario subset of ${sub.contracts} contract numbers chosen to cover cases, not a sample of Furas: counts and values describe only these contracts.`, `عيّنة سيناريوهات من ${sub.contracts} رقم عقد لتغطية الحالات، وليست عيّنة ممثِّلة لفرص: الأعداد والقيم تخص هذه العقود فقط.`)}>{L('Scenario subset', 'عيّنة سيناريوهات')}</Chip>}</h1>
+        <h1 className="fu-title">{L('Investment contracts', 'العقود الاستثمارية')}{sub && <Chip tone="warn" icon="alert" title={L(`A scenario subset of ${sub.contracts} contract numbers chosen to cover cases, not a sample of Furas: counts and values describe only these contracts.`, `عينة سيناريوهات من ${sub.contracts} رقم عقد لتغطية الحالات، وليست عينة ممثلة لفرص: الأعداد والقيم تخص هذه العقود فقط.`)}>{L('Scenario subset', 'عينة سيناريوهات')}</Chip>}</h1>
         <p className="fu-sub">{L('Approved contracts, one row per contract number. Open a contract to see its investor and installments.', 'العقود المعتمدة، صف لكل رقم عقد. افتح العقد لعرض المستثمر والدفعات.')}</p>
       </div></header>
       <ContractDemoNotice dataset={S?.dataset} />
@@ -87,11 +87,11 @@ export default function FurasContracts({ backgroundParams }) {
               {!S?.dataset.scope && r.statuses.length > 0 && <small>{r.statuses.map((s) => storedText('status', s.value, ar)).join(' · ')}</small>}</div>
             <div role="cell" data-col="dates" className="fu-cell">{date(r.start)}<small>{r.end.state === 'single' || r.end.state === 'differs' ? <><GlyphIcon glyph="→" /> {date(r.end)}</> : <><GlyphIcon glyph="→" /> <NaCell /></>}</small></div>
             <div role="cell" data-col="value" className="fu-cell fu-cell--num" dir="ltr">{money(r.contractValue)}
-              {r.annualValue.state !== 'none' && <small>{L('Annual', 'سنوياً')} {r.annualValue.state === 'single' ? sar(r.annualValue.value) : L('records differ', 'سجلات متعارضة')}</small>}
+              {r.annualValue.state !== 'none' && <small>{L('Annual', 'سنويا')} {r.annualValue.state === 'single' ? sar(r.annualValue.value) : L('records differ', 'سجلات متعارضة')}</small>}
               {r.valueWithVat.state !== 'none' && <small>{L('Incl. VAT', 'شاملة الضريبة')} {r.valueWithVat.state === 'single' ? sar(r.valueWithVat.value) : L('records differ', 'سجلات متعارضة')}</small>}</div>
           </div>))}
         {list && !list.rows.length && <div className="fu-empty"><b>{L('No contract matches.', 'لا عقد مطابق.')}</b><div>{L('Try fewer filters or a shorter search.', 'قلل خيارات التصفية أو استخدم عبارة بحث أقصر.')}</div><button type="button" className="fu-link" onClick={() => { url.setValues(CONTRACT_DEFAULTS); setPage(0); }}>{L('Clear filters', 'مسح التصفية')}</button></div>}
-        <div className="fu-legend"><NaCell /> {L('= Not available in the current data. Contract value is the stored total (its VAT basis is not stated); the annual value and the value including VAT are separate stored fields and are not added to it. When the records of a number disagree, no value is chosen.', '= غير متاح في البيانات الحالية. قيمة العقد هي الإجمالي المخزَّن (أساس الضريبة غير محدد)، والقيمة السنوية والقيمة شاملة الضريبة حقلان مخزَّنان منفصلان ولا تُضافان إليه. عند تعارض سجلات الرقم لا تُختار قيمة.')}</div>
+        <div className="fu-legend"><NaCell /> {L('= Not available in the current data. Contract value is the stored total (its VAT basis is not stated); the annual value and the value including VAT are separate stored fields and are not added to it. When the records of a number disagree, no value is chosen.', '= غير متاح في البيانات الحالية. قيمة العقد هي الإجمالي المخزن (أساس الضريبة غير محدد)، والقيمة السنوية والقيمة شاملة الضريبة حقلان مخزنان منفصلان ولا تضافان إليه. عند تعارض سجلات الرقم لا تختار قيمة.')}</div>
       </div>
       <Pager page={page} total={list?.total || 0} size={PS} onPage={setPage} />
       </ListPanel>

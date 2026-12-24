@@ -25,7 +25,7 @@ export function useOrderWork({ order, rev, onMessage, L, B }) {
     const stored = await putFile(id, { name, size: bytes.length, type: type || 'application/octet-stream', bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), at: Date.now() });
     const rec = { id, name, size: bytes.length, kind: hit ? 'prepared_sample' : 'uploaded', sampleId: hit?.id || null, format, addedAt: new Date().toISOString(), fileStored: stored, extraction: null, ...extra };
     const r = rev.enforcement.recordDocument(order.enforceNum, rec);
-    if (!r.ok) { say(false, L('Could not record the document.', 'تعذّر تسجيل المستند.')); return null; }
+    if (!r.ok) { say(false, L('Could not record the document.', 'تعذر تسجيل المستند.')); return null; }
     return rec;
   }, [docs, samples, rev, order.enforceNum, say, L]);
 
@@ -35,9 +35,9 @@ export function useOrderWork({ order, rev, onMessage, L, B }) {
     setBusy(true);
     try {
       const rec = await storeAndRecord(new Uint8Array(await file.arrayBuffer()), file.name, file.type);
-      if (rec) say(true, rec.kind === 'prepared_sample' ? L('Added: this file is one of the prepared demo samples (identified by its content, not its name).', 'أُضيف: هذا الملف أحد عينات العرض المعدّة (تم التعرف عليه من محتواه لا من اسمه).') : L('Added. Press «Analyse and link invoices» to read it.', 'أُضيف. اضغط «تحليل وربط الفواتير» لقراءته.'));
+      if (rec) say(true, rec.kind === 'prepared_sample' ? L('Added: this file is one of the prepared demo samples (identified by its content, not its name).', 'أضيف: هذا الملف أحد عينات العرض المعدة (تم التعرف عليه من محتواه لا من اسمه).') : L('Added. Press «Analyse and link invoices» to read it.', 'أضيف. اضغط «تحليل وربط الفواتير» لقراءته.'));
       return rec;
-    } catch (e) { say(false, L(`Could not add the document (${e?.message || 'unknown error'}).`, `تعذّرت إضافة المستند (${e?.message || 'خطأ غير معروف'}).`)); return null; } finally { setBusy(false); }
+    } catch (e) { say(false, L(`Could not add the document (${e?.message || 'unknown error'}).`, `تعذرت إضافة المستند (${e?.message || 'خطأ غير معروف'}).`)); return null; } finally { setBusy(false); }
   }, [storeAndRecord, say, L]);
 
   const addSample = useCallback(async (sample) => {
@@ -45,18 +45,18 @@ export function useOrderWork({ order, rev, onMessage, L, B }) {
     try {
       const res = await fetch(`/samples/prepared/${sample.file}`); if (!res.ok) throw new Error('sample_not_found');
       const bytes = new Uint8Array(await res.arrayBuffer());
-      if ((await sha256Hex(bytes.slice())) !== sample.sha256) { say(false, L('The prepared sample file does not match its catalogue entry; it was not added.', 'ملف العينة المعدّة لا يطابق سجلها في القائمة؛ لم يُضَف.')); return null; }
+      if ((await sha256Hex(bytes.slice())) !== sample.sha256) { say(false, L('The prepared sample file does not match its catalogue entry; it was not added.', 'ملف العينة المعدة لا يطابق سجلها في القائمة؛ لم يضف.')); return null; }
       const rec = await storeAndRecord(bytes, sample.file, 'application/pdf');
-      if (rec) say(true, L('Prepared sample added. Press «Analyse and link invoices» to run the OCR simulation.', 'أُضيفت العينة المعدّة. اضغط «تحليل وربط الفواتير» لتشغيل محاكاة OCR.'));
+      if (rec) say(true, L('Prepared sample added. Press «Analyse and link invoices» to run the OCR simulation.', 'أضيفت العينة المعدة. اضغط «تحليل وربط الفواتير» لتشغيل محاكاة OCR.'));
       return rec;
-    } catch (e) { say(false, L(`Could not add the sample (${e?.message || 'unknown error'}).`, `تعذّرت إضافة العينة (${e?.message || 'خطأ غير معروف'}).`)); return null; } finally { setBusy(false); }
+    } catch (e) { say(false, L(`Could not add the sample (${e?.message || 'unknown error'}).`, `تعذرت إضافة العينة (${e?.message || 'خطأ غير معروف'}).`)); return null; } finally { setBusy(false); }
   }, [storeAndRecord, say, L]);
 
   const addManual = useCallback((text) => {
     const ex = manualExtraction(text, { orderNo: order.enforceNum });
-    if (!ex.refs.length) { say(false, L('No invoice number was recognised in the text. Use a full number such as 177-2200000123 (biller id – Sadad number).', 'لم يُتعرَّف على رقم فاتورة في النص. استخدم رقماً كاملاً مثل 177-2200000123 (رقم المفوتر – رقم السداد).')); return false; }
+    if (!ex.refs.length) { say(false, L('No invoice number was recognised in the text. Use a full number such as 177-2200000123 (biller id – Sadad number).', 'لم يتعرف على رقم فاتورة في النص. استخدم رقما كاملا مثل 177-2200000123 (رقم المفوتر – رقم السداد).')); return false; }
     const r = rev.enforcement.addManual(order.enforceNum, ex);
-    say(r.ok, r.ok ? L(`${ex.refs.length} reference(s) recorded as typed by a person.`, `سُجّل ${ex.refs.length} مرجع على أنه أدخله شخص.`) : L('Could not record the references.', 'تعذّر تسجيل المراجع.'));
+    say(r.ok, r.ok ? L(`${ex.refs.length} reference(s) recorded as typed by a person.`, `سجل ${ex.refs.length} مرجع على أنه أدخله شخص.`) : L('Could not record the references.', 'تعذر تسجيل المراجع.'));
     return r.ok;
   }, [order.enforceNum, rev, say, L]);
 
@@ -74,7 +74,7 @@ export function useOrderWork({ order, rev, onMessage, L, B }) {
         rev.enforcement.recordDocument(order.enforceNum, { ...d, extraction, analysedAt: new Date().toISOString() });
       }
       return out;
-    } catch (e) { say(false, L(`The analysis stopped (${e?.message || 'unknown error'}). Try again.`, `توقف التحليل (${e?.message || 'خطأ غير معروف'}). حاول مجدداً.`)); return null; } finally { setBusy(false); setProgress(null); }
+    } catch (e) { say(false, L(`The analysis stopped (${e?.message || 'unknown error'}). Try again.`, `توقف التحليل (${e?.message || 'خطأ غير معروف'}). حاول مجددا.`)); return null; } finally { setBusy(false); setProgress(null); }
   }, [docs, samples, rev, order.enforceNum, say, L]);
 
   return { samples, progress, busy, addFile, addSample, addManual, analyze, SIM_LABEL, B };

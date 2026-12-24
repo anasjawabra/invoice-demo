@@ -44,7 +44,7 @@ export default function InvoiceListTable({ rows, loading, sort, onSort, onOpen, 
             {th(`${excludedMode ? bi.L('Invoice amount', 'مبلغ الفاتورة') : t('th_amount')} (${bi.L('SAR', 'ريال')})`, 'gross')}
             {excludedMode
               ? th(`${bi.L('Excluded amount', 'المبلغ المستبعد')} (${bi.L('SAR', 'ريال')})`, 'excluded')
-              : th(`${bi.L('Uncollected', 'غير المحصّل')} (${bi.L('SAR', 'ريال')})`, 'outstanding')}
+              : th(`${bi.L('Uncollected', 'غير المحصل')} (${bi.L('SAR', 'ريال')})`, 'outstanding')}
             {excludedMode && <th>{bi.L('Exclusion reason', 'سبب الاستبعاد')}</th>}
             {th(bi.L('Issue date', 'تاريخ الإصدار'), 'issue')}
             {!excludedMode && <th>{bi.L('Due date', 'تاريخ الاستحقاق')}</th>}
@@ -63,17 +63,17 @@ export default function InvoiceListTable({ rows, loading, sort, onSort, onOpen, 
               {!excludedMode && <td>{bi.ar ? r.itemAr : r.itemEn}</td>}
               {!excludedMode && <td style={{ fontSize: 12 }}>{r.statusRawTahseel || '—'}{r.statusRawEfaa && r.statusRawEfaa !== r.statusRawTahseel && <div className="muted">{bi.L('Efaa', 'إيفاء')}: {r.statusRawEfaa}</div>}</td>}
               <td>
-                {excludedMode ? <PayStatusChip status={r.payStatus} /> : <span className={`rv-cat rv-cat--${r.cls}`}>{r.cls === 'collected' ? (lang === 'ar' ? 'محصّلة' : 'Collected') : pickBi(CATEGORY_LABELS[r.cls], lang)}</span>}
+                {excludedMode ? <PayStatusChip status={r.payStatus} /> : <span className={`rv-cat rv-cat--${r.cls}`}>{r.cls === 'collected' ? (lang === 'ar' ? 'محصلة' : 'Collected') : pickBi(CATEGORY_LABELS[r.cls], lang)}</span>}
                 {r.enforcement >= 2 && <span className={`rv-tag${r.enforcement === 3 ? ' rv-tag--warn' : ''}`} style={{ marginInlineStart: 4 }} title={bi.L('Enforcement is a separate dimension: it does not change the payment state', 'حالة التنفيذ مستقلة عن حالة السداد')}>{r.enforcement === 2 ? bi.L('order not closed', 'أمر غير مغلق') : r.enforcement === 3 ? bi.L('order on hold', 'أمر معلق') : bi.L('referred before', 'سبقت إحالتها')}</span>}
                 {r.tags.includes('amount_conflict') && <span className="rv-tag rv-tag--bad" style={{ marginInlineStart: 4 }}>{lang === 'ar' ? 'تعارض مبلغ' : 'amount conflict'}</span>}
                 {r.tags.includes('contract_unmatched') && <span className="rv-tag rv-tag--warn" style={{ marginInlineStart: 4 }}>{lang === 'ar' ? 'عقد غير مطابق' : 'contract not matched'}</span>}
                 {r.tags.includes('exclusion_pending') && <span className="rv-tag" style={{ marginInlineStart: 4 }}>{lang === 'ar' ? 'استبعاد قيد المراجعة' : 'exclusion pending'}</span>}
                 {excludedMode && r.enfConflict && <span className="rv-tag rv-tag--bad" style={{ marginInlineStart: 4 }} title={bi.L('Cancelled in the source yet referred to enforcement — review', 'ملغاة في المصدر ومحالة للتنفيذ — تحتاج إلى مراجعة')}>{bi.L('source / enforcement conflict', 'تعارض بين بيانات المصدر وحالة التنفيذ')}</span>}
               </td>
-              <td dir="ltr">{bi.sar(r.gross)}{!excludedMode && r.exclusions > 0 && <div className="muted" style={{ fontSize: 12 }}>{bi.L('excl.', 'استبعاد')} {bi.sar(r.exclusions)} · {bi.L('net', 'صافي')} {bi.sar(r.net)}</div>}{excludedMode && r.collected > 0 && <div className="muted" style={{ fontSize: 12 }}>{bi.L('collected', 'محصّل')} {bi.sar(r.collected)}</div>}</td>
+              <td dir="ltr">{bi.sar(r.gross)}{!excludedMode && r.exclusions > 0 && <div className="muted" style={{ fontSize: 12 }}>{bi.L('excl.', 'استبعاد')} {bi.sar(r.exclusions)} · {bi.L('net', 'صافي')} {bi.sar(r.net)}</div>}{excludedMode && r.collected > 0 && <div className="muted" style={{ fontSize: 12 }}>{bi.L('collected', 'محصل')} {bi.sar(r.collected)}</div>}</td>
               {excludedMode
                 ? <td dir="ltr">{bi.sar(r.exclusionAmount)}</td>
-                : <td dir="ltr">{bi.sar(r.outstanding)}{r.collected > 0 && <div className="muted" style={{ fontSize: 12 }}>{bi.L('collected', 'محصّل')} {bi.sar(r.collected)}</div>}</td>}
+                : <td dir="ltr">{bi.sar(r.outstanding)}{r.collected > 0 && <div className="muted" style={{ fontSize: 12 }}>{bi.L('collected', 'محصل')} {bi.sar(r.collected)}</div>}</td>}
               {excludedMode && (
                 <td>
                   {r.exclusionReason ? <b style={{ fontWeight: 600 }}>{bi.ar ? r.exclusionReason.reasonAr : r.exclusionReason.reasonEn}</b> : '—'}

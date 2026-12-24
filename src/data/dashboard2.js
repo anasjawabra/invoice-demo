@@ -37,7 +37,7 @@ export function dashboard2Model(snapshot, previous, comparison) {
     exclusions.push({ key: 'cancelled', amount: totals.cancelled, count: totals.cancelledCount, label: bi('ملغاة في المصدر', 'Cancelled in source') });
   }
   exclusions.sort((a,b) => b.amount - a.amount);
-  const statuses = (snapshot.byStatus || []).map(row => ({ ...row, label: row.key === 'collected' ? bi('محصّلة بالكامل', 'Fully collected') : CATEGORY_LABELS[row.key] || bi(row.key,row.key) }));
+  const statuses = (snapshot.byStatus || []).map(row => ({ ...row, label: row.key === 'collected' ? bi('محصلة بالكامل', 'Fully collected') : CATEGORY_LABELS[row.key] || bi(row.key,row.key) }));
   const oldMonths = new Map((previous?.byMonth || []).map(r => [r.month, r]));
   const comparable = !!comparison?.comparable;
   const months = monthsBetween(snapshot.scope.from, snapshot.scope.to < snapshot.cutoff ? snapshot.scope.to : snapshot.cutoff);

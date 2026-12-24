@@ -13,7 +13,7 @@ export default function HeatmapDialog({ dataset, open, onClose, onSelectEntity }
   const { L, lang } = useAr(); const [measure, setMeasure] = useState('rate');
   const m = useMemo(() => (open ? heatmapModel(dataset, measure, lang) : null), [open, dataset, measure, lang]);
   if (!open || !m) return null;
-  const names = { rate: L('نسبة التحصيل', 'Collection rate'), change: L('التغير في المحصّل (%)', 'Change in collected (%)'), share: L('مساهمة المصدر في الأمانة', 'Source share of the Amanah') };
+  const names = { rate: L('نسبة التحصيل', 'Collection rate'), change: L('التغير في المحصل (%)', 'Change in collected (%)'), share: L('مساهمة المصدر في الأمانة', 'Source share of the Amanah') };
   const legend = m.legend ? legendItems({ legend: m.legend, metric: { id: m.metricId } }) : null;
   return (
     <Overlay open onClose={onClose} title={L('مقارنة متقدمة: الأمانات × مصادر الإيراد', 'Advanced comparison: Amanahs × revenue sources')} closeLabel={L('إغلاق', 'Close')} id="ins-heat" className="ins-ov__box--wide">
@@ -35,7 +35,7 @@ export default function HeatmapDialog({ dataset, open, onClose, onSelectEntity }
             </table>
           </div>
         )}
-        {legend ? <ul className="ins-legend__list">{legend.map((it) => <li key={it.index}><i className="ins-sw" style={{ background: it.color, color: inkOn(it.color) }} aria-hidden="true"><PerformanceIcon glyph={it.glyph} /></i><span><b>{pick(it.name, lang)}</b> <small className="muted"><bdi>{pick(it.label, lang)}</bdi></small></span></li>)}<li><i className="ins-sw ins-sw--na" aria-hidden="true" /><span>{L('غير متاح (ليس صفراً)', 'Not available (not zero)')}</span></li></ul> : null}
+        {legend ? <ul className="ins-legend__list">{legend.map((it) => <li key={it.index}><i className="ins-sw" style={{ background: it.color, color: inkOn(it.color) }} aria-hidden="true"><PerformanceIcon glyph={it.glyph} /></i><span><b>{pick(it.name, lang)}</b> <small className="muted"><bdi>{pick(it.label, lang)}</bdi></small></span></li>)}<li><i className="ins-sw ins-sw--na" aria-hidden="true" /><span>{L('غير متاح (ليس صفرا)', 'Not available (not zero)')}</span></li></ul> : null}
       </div>
     </Overlay>
   );

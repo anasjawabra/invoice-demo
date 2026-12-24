@@ -61,7 +61,7 @@ const MUMTATHIL = [
 
 export const REPORTS = [
   { id: 'sanad.qadaya_view', source: 'sanad', version: 1, label: { ar: 'عرض قضايا سند (طلبات التنفيذ)', en: 'Sanad enforcement-requests view' }, key: 'requestNo', fields: SANAD,
-    note: 'رقم طلب التنفيذ هو المفتاح المقترح؛ «رقم الانفاذ» يُحفظ بتسميته الأصلية ولا يُفترض أنه رقم الحالة نفسها في أي نظام آخر.' },
+    note: 'رقم طلب التنفيذ هو المفتاح المقترح؛ «رقم الانفاذ» يحفظ بتسميته الأصلية ولا يفترض أنه رقم الحالة نفسها في أي نظام آخر.' },
   { id: 'eefaa.executed_against', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المنفذ ضده', en: 'Eefaa — executed-against report' }, key: 'violationNo', fields: EEFAA_EXECUTED, evidence: 'execution' },
   { id: 'eefaa.referable', source: 'eefaa', version: 1, label: { ar: 'إيفاء — تقرير المخالفات القابلة للتنفيذ', en: 'Eefaa — referable-to-execution report' }, key: 'violationNo', fields: EEFAA_REFERABLE, evidence: 'listed' },
   { id: 'eefaa.incomplete_notices', source: 'eefaa', version: 1, label: { ar: 'إيفاء — إشعارات المطالبة بالأداء غير المكتملة', en: 'Eefaa — incomplete claim notices' }, key: 'violationNo', fields: EEFAA_INCOMPLETE, evidence: 'listed' },

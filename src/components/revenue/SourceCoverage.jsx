@@ -13,7 +13,7 @@ export default function SourceCoverage() {
   const [showAssume, setShowAssume] = useState(false);
   const { data, error } = useAsync(() => rev.data.sources ? rev.data.sources() : Promise.resolve(null), [rev.data, rev.dataVersion]);
   if (error) return <div className="rv-callout rv-callout--bad" role="alert">{String(error.message || error)}</div>;
-  if (!data) return <div className="card card-pad muted" role="status">{L('Loading source coverage…', 'جارٍ تحميل تغطية المصادر…')}</div>;
+  if (!data) return <div className="card card-pad muted" role="status">{L('Loading source coverage…', 'جار تحميل تغطية المصادر…')}</div>;
   const tot = data.totals.ytd;
   const ok = Object.values(data.reconcile).every(Boolean) && data.checks.idsStrictlyIncreasing && data.checks.duplicateIds === 0;
   return (
@@ -28,8 +28,8 @@ export default function SourceCoverage() {
       <div className="rv-table-wrap" tabIndex={0}>
         <table className="rv-table">
           <thead><tr>
-            <th>{L('Source', 'المصدر')}</th><th>{L('Files · sheets', 'الملفات · الأوراق')}</th><th>{L('Record level', 'مستوى السجل')}</th><th>{L('Link keys', 'مفاتيح الربط')}</th><th>{L('Supplying system', 'النظام المورّد')}</th>
-            <th className="num">{L('Invoices', 'فواتير')}</th><th className="num">{L('Item rows', 'صفوف البنود')}</th><th className="num">{L('Payment rows', 'صفوف السداد')}</th><th className="num">{L('Billed', 'المفوتر')}</th><th className="num">{L('Collected', 'المحصّل')}</th><th className="num">{L('÷ net', '÷ الصافي')}</th><th className="num">{L('Prior-year invoices', 'فواتير العام السابق')}</th>
+            <th>{L('Source', 'المصدر')}</th><th>{L('Files · sheets', 'الملفات · الأوراق')}</th><th>{L('Record level', 'مستوى السجل')}</th><th>{L('Link keys', 'مفاتيح الربط')}</th><th>{L('Supplying system', 'النظام المورد')}</th>
+            <th className="num">{L('Invoices', 'فواتير')}</th><th className="num">{L('Item rows', 'صفوف البنود')}</th><th className="num">{L('Payment rows', 'صفوف السداد')}</th><th className="num">{L('Billed', 'المفوتر')}</th><th className="num">{L('Collected', 'المحصل')}</th><th className="num">{L('÷ net', '÷ الصافي')}</th><th className="num">{L('Prior-year invoices', 'فواتير العام السابق')}</th>
           </tr></thead>
           <tbody>
             {data.sources.map((s) => {
@@ -55,7 +55,7 @@ export default function SourceCoverage() {
           </tbody>
         </table>
       </div>
-      <div className="rv-callout" style={{ marginTop: 8 }}>{L('The same invoice can appear in several systems (Tahseel, the activity platform, SADAD). It is ONE unified invoice with links to its source records; the amount is taken once.', 'قد تظهر الفاتورة نفسها في أكثر من نظام (تحصيل ومنصة النشاط وسداد). هي فاتورة موحدة واحدة بروابط إلى سجلاتها المصدرية، والمبلغ يُحتسب مرة.')}</div>
+      <div className="rv-callout" style={{ marginTop: 8 }}>{L('The same invoice can appear in several systems (Tahseel, the activity platform, SADAD). It is ONE unified invoice with links to its source records; the amount is taken once.', 'قد تظهر الفاتورة نفسها في أكثر من نظام (تحصيل ومنصة النشاط وسداد). هي فاتورة موحدة واحدة بروابط إلى سجلاتها المصدرية، والمبلغ يحتسب مرة.')}</div>
       <div style={{ marginTop: 8 }}>
         <button type="button" className="btn btn-sm btn-ghost" aria-expanded={showAssume} onClick={() => setShowAssume((v) => !v)}>{showAssume ? L('Hide the demo assumptions', 'إخفاء الافتراضات التجريبية') : L(`Show the demo assumptions (${ASSUMPTIONS.length})`, `عرض الافتراضات التجريبية (${ASSUMPTIONS.length})`)}</button>
         {showAssume && (

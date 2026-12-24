@@ -17,15 +17,15 @@ const numChip = (v) => String(v);
 export const REVIEW_OPEN = 'open'; // «Needs action» — every request / violation whose review is not complete
 export const SANAD_REVIEW = opts([['all', 'الكل', 'All'], ['open', 'تحتاج إلى إجراء', 'Needs action'], ['needs_review', 'تحتاج إلى مراجعة', 'Needs review'], ['not_identified', 'أرقام غير محددة', 'Numbers not identified'], ['complete', 'مكتملة', 'Complete']]);
 export const SOURCE_REVIEW = opts([['all', 'الكل', 'All'], ['open', 'تحتاج إلى إجراء', 'Needs action'], ['complete', 'لا تحتاج إلى إجراء', 'No action needed']]);
-export const REASONS = opts([['all', 'أي سبب', 'Any'], ['no_references', 'أرقام غير محددة', 'Numbers not identified'], ['unresolved_references', 'مراجع مفتوحة', 'Open references'], ['corrupted_reference', 'رقم غير موثوق', 'Unreliable number'], ['proposals_pending', 'اقتراحات للتأكيد', 'Proposals to confirm'], ['conflicts', 'تعارضات', 'Conflicts'], ['unread_pages', 'مستند لم يُقرأ', 'Unread document'], ['amount_difference', 'فرق مالي', 'Financial gap']]);
-export const DOC_STATES = opts([['all', 'الكل', 'All'], ['complete', 'مقروء', 'Read'], ['incomplete', 'لم يُقرأ', 'Not read'], ['no_document', 'لا مستند', 'No document']]);
+export const REASONS = opts([['all', 'أي سبب', 'Any'], ['no_references', 'أرقام غير محددة', 'Numbers not identified'], ['unresolved_references', 'مراجع مفتوحة', 'Open references'], ['corrupted_reference', 'رقم غير موثوق', 'Unreliable number'], ['proposals_pending', 'اقتراحات للتأكيد', 'Proposals to confirm'], ['conflicts', 'تعارضات', 'Conflicts'], ['unread_pages', 'مستند لم يقرأ', 'Unread document'], ['amount_difference', 'فرق مالي', 'Financial gap']]);
+export const DOC_STATES = opts([['all', 'الكل', 'All'], ['complete', 'مقروء', 'Read'], ['incomplete', 'لم يقرأ', 'Not read'], ['no_document', 'لا مستند', 'No document']]);
 export const FIN_STATES = opts([['all', 'الكل', 'All'], ['reconciled', 'متطابقة', 'Reconciled'], ['difference', 'فرق', 'Gap'], ['no_confirmed', 'لا توجد فاتورة مرتبطة', 'No linked invoice']]);
-export const FLAG_OPTIONS = opts([['all', 'الكل', 'All'], ['conflicts', 'التقارير تختلف', 'Reports disagree'], ['damaged', 'معرّف تالف أو مفتاح بديل', 'Damaged / alternate key']]);
+export const FLAG_OPTIONS = opts([['all', 'الكل', 'All'], ['conflicts', 'التقارير تختلف', 'Reports disagree'], ['damaged', 'معرف تالف أو مفتاح بديل', 'Damaged / alternate key']]);
 export const REFERRED_FILTER = opts([['all', 'سبقت إحالتها', 'Ever referred'], ['inexec', 'أمر غير مغلق', 'An order that is not closed'], ['closed', 'جميع الأوامر مغلقة', 'All orders closed']]);
 export const SORTS = {
-  sanad: [['recent', 'الأحدث رفعاً', 'Latest referral'], ['amount', 'الأعلى مبلغاً', 'Highest amount'], ['request', 'رقم الطلب', 'Request number']],
-  all: [['default', 'المصدر ثم المعرّف', 'Source, then identifier'], ['amount', 'الأعلى مبلغاً', 'Highest amount']],
-  eefaa: [['default', 'ترتيب الاستيراد', 'Imported order'], ['amount', 'الأعلى مبلغاً', 'Highest amount']]
+  sanad: [['recent', 'الأحدث رفعا', 'Latest referral'], ['amount', 'الأعلى مبلغا', 'Highest amount'], ['request', 'رقم الطلب', 'Request number']],
+  all: [['default', 'المصدر ثم المعرف', 'Source, then identifier'], ['amount', 'الأعلى مبلغا', 'Highest amount']],
+  eefaa: [['default', 'ترتيب الاستيراد', 'Imported order'], ['amount', 'الأعلى مبلغا', 'Highest amount']]
 };
 export const sortOptions = (view) => (SORTS[view] || SORTS.all).map(([value, ar, en]) => ({ value, label: A(ar, en) }));
 

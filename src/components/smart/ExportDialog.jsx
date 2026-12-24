@@ -34,7 +34,7 @@ export function ChartsDisclosure({ model, format, L, ar }) {
   const T = (a, e) => (ar ? a : e);
   const same = format === 'pdf' || format === 'docx';
   const tableOnly = format === 'xlsx' || format === 'csv';
-  const modeText = (e) => (e.pptx === 'native' ? T('رسم أصلي قابل للتحرير', 'native, editable chart') : e.pptx === 'table' ? T('جدول أصلي مظلّل', 'native shaded table') : T('صورة — البيانات في الجدول', 'picture — the data is in the table'));
+  const modeText = (e) => (e.pptx === 'native' ? T('رسم أصلي قابل للتحرير', 'native, editable chart') : e.pptx === 'table' ? T('جدول أصلي مظلل', 'native shaded table') : T('صورة — البيانات في الجدول', 'picture — the data is in the table'));
   const head = same ? (format === 'pdf' ? T('الرسم نفسه كما على الشاشة (متجه) مع جدول بياناته', 'The same drawing as on screen (vector), with its data table') : T('الرسم نفسه كما على الشاشة (صورة) مع جدول بياناته', 'The same drawing as on screen (picture), with its data table'))
     : tableOnly ? T('الأرقام في جداول (لا رسوم)', 'The figures are in tables (no charts)')
       : T(`${sum.native} أصلي قابل للتحرير · ${sum.picture} صورة · ${sum.table} جدول`, `${sum.native} native editable · ${sum.picture} picture · ${sum.table} table`);
@@ -79,13 +79,13 @@ export default function ExportDialog({ open, onClose, versions, activeId, L: La,
         </fieldset>
         <fieldset className="sr-exp__f"><legend>{L('Language', 'اللغة')}</legend>
           <div className="sr-exp__row">{[['ar', 'العربية'], ['en', 'English']].map(([k, n]) => <label key={k} className="sr-exp__opt"><input type="radio" name="sr-exp-lang" checked={lang === k} disabled={!langsOf(ver).includes(k)} onChange={() => setLang(k)} /> {n}</label>)}</div>
-          {!canSwitch && <small className="muted" role="note">{ver?.langReason || L('This report can only be exported in the language it was prepared in.', 'يُصدَّر هذا التقرير باللغة التي أُعدّ بها فقط.')}{ownLang(ver) ? L(` Available language: ${ownLang(ver) === 'ar' ? 'Arabic' : 'English'}.`, ` اللغة المتاحة: ${ownLang(ver) === 'ar' ? 'العربية' : 'الإنجليزية'}.`) : ''}</small>}
+          {!canSwitch && <small className="muted" role="note">{ver?.langReason || L('This report can only be exported in the language it was prepared in.', 'يصدر هذا التقرير باللغة التي أعد بها فقط.')}{ownLang(ver) ? L(` Available language: ${ownLang(ver) === 'ar' ? 'Arabic' : 'English'}.`, ` اللغة المتاحة: ${ownLang(ver) === 'ar' ? 'العربية' : 'الإنجليزية'}.`) : ''}</small>}
         </fieldset>
         {ver && <ChartsDisclosure model={modelIn(ver, lang)} format={format} L={L} ar={ar} />}
         <div role="status" aria-live="polite" className="sr-exp__state">
-          {state.s === 'busy' && L('Preparing the file…', 'جارٍ تجهيز الملف…')}
+          {state.s === 'busy' && L('Preparing the file…', 'جار تجهيز الملف…')}
           {state.s === 'done' && <span>{L('Downloaded: ', 'تم التنزيل: ')}<bdi dir="ltr">{state.file}</bdi></span>}
-          {state.s === 'error' && <span className="sr-warn">{L('The file could not be created.', 'تعذّر إنشاء الملف.')}</span>}
+          {state.s === 'error' && <span className="sr-warn">{L('The file could not be created.', 'تعذر إنشاء الملف.')}</span>}
         </div>
         <div className="ds-dialog__actions" style={{ gap: 8 }}>
           <button type="button" className="btn" onClick={onClose}>{L('Close', 'إغلاق')}</button>

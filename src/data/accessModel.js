@@ -250,7 +250,7 @@ export function userOf(me) {
 /** the error a signed-in call can get from the data service, in plain words (AR / EN); `code` = the body's error (`read_only_role` gets its own text) */
 export function accessErrorText(status, code, lang = 'ar') {
   const ar = lang !== 'en';
-  if (status === 401) return ar ? 'انتهت الجلسة أو لم يعد الحساب صالحًا. سجّل الدخول من جديد.' : 'Your session ended or the account is no longer valid. Please sign in again.';
+  if (status === 401) return ar ? 'انتهت الجلسة أو لم يعد الحساب صالحا. سجل الدخول من جديد.' : 'Your session ended or the account is no longer valid. Please sign in again.';
   if (status === 403 && code === 'read_only_role') return ar ? READ_ONLY_REASON.ar + '، فلا يمكنها تنفيذ هذا الإجراء.' : `${READ_ONLY_REASON.en}, so it cannot perform this action.`;
   if (status === 403) return ar ? 'ليست لديك صلاحية للاطلاع على هذه البيانات أو تنفيذ هذا الإجراء.' : 'You do not have permission to see this data or perform this action.';
   return code || '';
@@ -263,7 +263,7 @@ export function authErrorText(code, lang = 'ar') {
     'invalid-code': ['الرمز غير صحيح أو انتهت صلاحيته.', 'The code is invalid or expired.'],
     'resend-too-soon': ['انتظر قبل طلب رمز جديد.', 'Wait before requesting another code.'],
     'mail-delivery-failed': ['تعذر إرسال الرمز. تواصل مع مدير النظام.', 'Could not send the code. Contact your administrator.'],
-    'captcha-required': ['أكمل التحقق أولًا.', 'Complete verification first.'],
+    'captcha-required': ['أكمل التحقق أولا.', 'Complete verification first.'],
     'captcha-failed': ['لم ينجح التحقق. أعد المحاولة.', 'Verification failed. Please retry.'],
     'reset-disabled': ['استعادة كلمة المرور غير مفعلة.', 'Password recovery is not enabled.'],
     'totp-not-enrolled': ['يجب ربط تطبيق المصادقة. تواصل مع مدير النظام.', 'An authenticator must be linked. Contact your administrator.'],
@@ -276,9 +276,9 @@ export function authErrorText(code, lang = 'ar') {
     validation_error: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password does not meet the rules: at least eight characters.'],
     weak_password: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password is too short: at least eight characters.'],
     password_mismatch: ['كلمتا المرور غير متطابقتين.', 'The two passwords do not match.'],
-    unauthenticated: ['انتهت الجلسة. سجّل الدخول من جديد.', 'Your session ended. Please sign in again.'],
-    network: ['تعذّر الوصول إلى الخدمة. حاول مرة أخرى.', 'The service could not be reached. Try again.']
+    unauthenticated: ['انتهت الجلسة. سجل الدخول من جديد.', 'Your session ended. Please sign in again.'],
+    network: ['تعذر الوصول إلى الخدمة. حاول مرة أخرى.', 'The service could not be reached. Try again.']
   };
   const m = M[code]; if (m) return ar ? m[0] : m[1];
-  return ar ? 'تعذّر تسجيل الدخول. حاول مرة أخرى.' : 'Sign-in failed. Please try again.';
+  return ar ? 'تعذر تسجيل الدخول. حاول مرة أخرى.' : 'Sign-in failed. Please try again.';
 }

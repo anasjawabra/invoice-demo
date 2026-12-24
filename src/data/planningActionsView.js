@@ -10,7 +10,7 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
 export const ACTIONABLE_CLASSES = ['B', 'C'];
 export const EXPECTED_IMPACT_NA = bi('غير متاح', 'Not available');
-export const EXPECTED_IMPACT_WHY = bi('لا تتوفر بيانات استرداد تتحقق من أي مبلغ متوقع، فلا يُقدَّر أثر.', 'No recovery data exists to validate an expected amount, so no impact is estimated.');
+export const EXPECTED_IMPACT_WHY = bi('لا تتوفر بيانات استرداد تتحقق من أي مبلغ متوقع، فلا يقدر أثر.', 'No recovery data exists to validate an expected amount, so no impact is estimated.');
 export const ACTION_COLUMNS = ['priority', 'entity', 'municipality', 'source', 'gap', 'actionable', 'dueByYearEnd', 'oldest', 'reason', 'action', 'expectedImpact', 'drill'];
 
 const cellKey = (x) => `${x.entity.key}|${x.municipality?.key || ''}|${x.source.key}`;
@@ -20,10 +20,10 @@ export function reasonOf(line, { money, count, lang = 'ar' }) {
   const n = (c) => count(c);
   if (line.class === 'B') {
     const part = line.partial?.count ? (lang === 'ar' ? `؛ منها ${n(line.partial.count)} جزئية السداد` : `; ${n(line.partial.count)} partly paid`) : '';
-    return lang === 'ar' ? `متأخر حتى 180 يوماً: ${money(line.remaining)} في ${n(line.count)} فاتورة (أقدمها ${n(line.oldestDaysOverdue)} يوماً)${part}` : `Overdue up to 180 days: ${money(line.remaining)} in ${n(line.count)} invoices (oldest ${n(line.oldestDaysOverdue)} days)${part}`;
+    return lang === 'ar' ? `متأخر حتى 180 يوما: ${money(line.remaining)} في ${n(line.count)} فاتورة (أقدمها ${n(line.oldestDaysOverdue)} يوما)${part}` : `Overdue up to 180 days: ${money(line.remaining)} in ${n(line.count)} invoices (oldest ${n(line.oldestDaysOverdue)} days)${part}`;
   }
   if (line.class === 'C') return lang === 'ar' ? `يستحق قبل نهاية السنة: ${money(line.remaining)} في ${n(line.count)} فاتورة` : `Falls due by year-end: ${money(line.remaining)} in ${n(line.count)} invoices`;
-  if (line.class === 'D') return lang === 'ar' ? `متأخر أكثر من 180 يوماً: ${money(line.remaining)} في ${n(line.count)} فاتورة (أقدمها ${n(line.oldestDaysOverdue)} يوماً)` : `Overdue more than 180 days: ${money(line.remaining)} in ${n(line.count)} invoices (oldest ${n(line.oldestDaysOverdue)} days)`;
+  if (line.class === 'D') return lang === 'ar' ? `متأخر أكثر من 180 يوما: ${money(line.remaining)} في ${n(line.count)} فاتورة (أقدمها ${n(line.oldestDaysOverdue)} يوما)` : `Overdue more than 180 days: ${money(line.remaining)} in ${n(line.count)} invoices (oldest ${n(line.oldestDaysOverdue)} days)`;
   if (line.class === 'A') {
     const bl = (line.blockers || []).map((b) => `${pick(b, lang)}: ${money(b.amount)} (${n(b.count)})`).join(lang === 'ar' ? '؛ ' : '; ');
     return lang === 'ar' ? `عائق قائم على ${money(line.remaining)} في ${n(line.count)} فاتورة${bl ? ` — ${bl}` : ''}` : `A standing blocker on ${money(line.remaining)} in ${n(line.count)} invoices${bl ? ` — ${bl}` : ''}`;
@@ -88,10 +88,10 @@ export function sourceBars(res, { lang = 'ar', selectedKey = null } = {}) {
     items, total: sum(items, (x) => x.total),
     block: {
       type: 'chart', id: 'plan:sources', kind: 'hbar', ranked: true, unit: 'SAR', title: L('الرصيد القابل للمتابعة حسب مصدر الإيراد', 'Actionable balance by revenue source'),
-      labels: items.map((x) => x.name), series: [{ label: L('قابل للمتابعة (متأخر حتى 180 يوماً + يستحق قبل نهاية السنة)', 'Actionable (overdue up to 180 days + due by year-end)'), values: items.map((x) => x.total) }], keys: items.map((x) => x.key),
+      labels: items.map((x) => x.name), series: [{ label: L('قابل للمتابعة (متأخر حتى 180 يوما + يستحق قبل نهاية السنة)', 'Actionable (overdue up to 180 days + due by year-end)'), values: items.map((x) => x.total) }], keys: items.map((x) => x.key),
       tips: items.map((x) => L(`متأخر ${Math.round(x.overdue).toLocaleString('en-US')} · يستحق ${Math.round(x.dueSoon).toLocaleString('en-US')} ريال · ${x.count} فاتورة`, `overdue ${Math.round(x.overdue).toLocaleString('en-US')} · falling due ${Math.round(x.dueSoon).toLocaleString('en-US')} SAR · ${x.count} invoices`)),
       cutoff: res.asOf || res.cutoff, selectedKey,
-      note: L('أرصدة قائمة وليست انحرافاً: لا مستهدف لمصدر الإيراد فلا انحراف على مستوى المصدر، ولا تُوزَّع الخطة على المصادر.', 'Standing balances, not a deviation: there is no revenue-source target, so no source-level deviation exists and the plan is never allocated to sources.')
+      note: L('أرصدة قائمة وليست انحرافا: لا مستهدف لمصدر الإيراد فلا انحراف على مستوى المصدر، ولا توزع الخطة على المصادر.', 'Standing balances, not a deviation: there is no revenue-source target, so no source-level deviation exists and the plan is never allocated to sources.')
     }
   };
 }
@@ -118,12 +118,12 @@ export function planLineFromQuery(get) {
   const blocker = get('planBlocker'); return { cls: cls.length === 1 ? cls[0] : cls, ...(blocker ? { blocker } : {}) };
 }
 export const PLAN_LINE_LABEL = {
-  B: bi('متأخر حتى 180 يوماً', 'Overdue up to 180 days'), C: bi('يستحق قبل نهاية السنة', 'Due by year-end'), D: bi('متأخر أكثر من 180 يوماً', 'Overdue more than 180 days'), A: bi('عائق قائم', 'Blocked'), E: bi('يستحق بعد نهاية السنة', 'Due after year-end'), U: bi('تاريخ الاستحقاق غير متاح', 'Due date unavailable')
+  B: bi('متأخر حتى 180 يوما', 'Overdue up to 180 days'), C: bi('يستحق قبل نهاية السنة', 'Due by year-end'), D: bi('متأخر أكثر من 180 يوما', 'Overdue more than 180 days'), A: bi('عائق قائم', 'Blocked'), E: bi('يستحق بعد نهاية السنة', 'Due after year-end'), U: bi('تاريخ الاستحقاق غير متاح', 'Due date unavailable')
 };
 /** the chip text of an active plan-line filter on /collection */
 export function planLineText(pl, lang = 'ar') {
   if (!pl) return '';
   const cls = [].concat(pl.cls ?? []);
-  const key = cls.length === 2 && cls.includes('B') && cls.includes('C') ? bi('قابل للمتابعة: متأخر حتى 180 يوماً + يستحق قبل نهاية السنة', 'Actionable: overdue up to 180 days + due by year-end') : null;
+  const key = cls.length === 2 && cls.includes('B') && cls.includes('C') ? bi('قابل للمتابعة: متأخر حتى 180 يوما + يستحق قبل نهاية السنة', 'Actionable: overdue up to 180 days + due by year-end') : null;
   return key ? pick(key, lang) : cls.map((c) => pick(PLAN_LINE_LABEL[c], lang)).join(lang === 'ar' ? ' + ' : ' + ');
 }

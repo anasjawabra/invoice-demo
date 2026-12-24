@@ -97,7 +97,7 @@ await test('wording: no «collectible» / expected recovery / confidence anywher
     const all = strings(m); const bad = all.filter((t) => FORBIDDEN.test(String(t))); assert.deepEqual(bad, [], 'forbidden words'); assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(all.join(' ').replace(/[✓✗]/g, '')), 'no emoji');
     const lab = m.lang === 'ar' ? 'سبب عدم التحصيل غير موثق' : 'Non-collection reason not documented';
     const reasons = tables(m).find((t) => t.id === 'nc_reasons'); assert.ok(reasons.rows.some((r) => r[0] === lab), 'the undocumented reason row'); assert.ok(charts(m).some((c) => c.labels.includes(lab)), 'and its bar');
-    assert.ok(all.some((t) => /لا يُستنتج|never inferred|no reason is inferred/.test(t)), 'the no-inference rule is stated');
+    assert.ok(all.some((t) => /لا يستنتج|never inferred|no reason is inferred/.test(t)), 'the no-inference rule is stated');
     const ec = m.sections[0].blocks.filter((b) => b.type === 'text').map((b) => b.text).join(' '); assert.ok(ec.includes(lab) || P0_DOCUMENTED > 0, 'executive summary states the undocumented share');
     assert.ok(m.sections.find((s) => s.key === 'nc_priorities').blocks[0].text.includes(m.lang === 'ar' ? 'مقترح' : 'proposals'), 'owner / next step are marked as suggestions');
     const det = tables(m).find((t) => t.id === 'nc_priorities_detail'); assert.ok(det.rows.every((r) => r[6].includes(m.lang === 'ar' ? 'مقترح' : 'suggested')), 'suggested owner marked');

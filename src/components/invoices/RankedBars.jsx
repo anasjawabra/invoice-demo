@@ -28,7 +28,7 @@ export default function RankedBars({ id, title, caption, dim, items, measure, ro
         {actions}
       </header>
       {caption && <p className="il-card__cap muted">{caption}</p>}
-      {loading && !items ? <div className="il-skel" aria-busy="true" aria-label={L('Loading…', 'جارٍ التحميل…')} />
+      {loading && !items ? <div className="il-skel" aria-busy="true" aria-label={L('Loading…', 'جار التحميل…')} />
         : !r.available ? <p className="il-na" role="status">{L('Not available for this selection.', 'غير متاح لهذا الاختيار.')}</p>
           : !r.block ? <p className="il-na" role="status">{emptyText || L('No amounts to rank in this selection.', 'لا توجد مبالغ للترتيب في هذا الاختيار.')}</p>
             : onChartView ? <PageChart block={block} view={chartView} onViewChange={onChartView} picker="compact" table={false} onPick={onSelect ? pickBase : null} selected={r.selectedIndex >= 0 ? { i: r.selectedIndex } : null} className="il-chart" />
@@ -36,7 +36,7 @@ export default function RankedBars({ id, title, caption, dim, items, measure, ro
       <footer className="il-card__foot">
         {selItem && (
           <span className="il-sel" role="status">
-            {L('Selected', 'المحدّد')}: <b dir="auto">{r.rows.find((x) => String(x.key) === String(selectedKey)) ? r.block.labels[r.selectedIndex] : String(selectedKey)}</b>
+            {L('Selected', 'المحدد')}: <b dir="auto">{r.rows.find((x) => String(x.key) === String(selectedKey)) ? r.block.labels[r.selectedIndex] : String(selectedKey)}</b>
             <span className="muted"> · {shareText(selItem[measure], r.total)}{shareLabel ? ` ${shareLabel}` : ''}</span>
             <button type="button" className="btn btn-sm btn-ghost" onClick={onReset}>{L('Reset', 'إلغاء التحديد')}</button>
           </span>

@@ -98,9 +98,9 @@ export function PlanHeader({ name, plan, isNew, saveGate, editGate, dirty, busy,
   const { L, lang } = useAr();
   const items = [
     { id: 'saveas', label: L('حفظ كخطة جديدة', 'Save as a new plan'), run: onSaveAsNew, disabled: saveGate.mode === 'none', reason: saveGate.mode === 'none' ? pickL(saveGate.reason, lang) : null },
-    { id: 'default', label: isPersonalDefault ? L('خطتي الافتراضية الحالية', 'My current default plan') : L('تعيين كافتراضية', 'Set as my default'), run: onSetDefault, disabled: isNew || isPersonalDefault, reason: isNew ? L('احفظ الخطة أولاً', 'Save the plan first') : null },
-    ...(canSystemDefault ? [{ id: 'sysdefault', label: isGlobalDefault ? L('الخطة الافتراضية الحالية للنظام', 'The current system default plan') : L('تعيين كخطة افتراضية للنظام', 'Set as the system default plan'), run: onSetSystemDefault, disabled: isNew || dirty || isGlobalDefault, reason: isNew ? L('احفظ الخطة أولاً', 'Save the plan first') : dirty ? L('احفظ التغييرات أولاً', 'Save the changes first') : null }] : []),
-    ...(canReference ? [{ id: 'reference', label: L('تعيين كخطة مرجعية للتقارير', 'Set as the reference plan for reports'), run: onSetReference, disabled: isNew || dirty, reason: isNew ? L('احفظ الخطة أولاً', 'Save the plan first') : dirty ? L('احفظ التغييرات أولاً', 'Save the changes first') : null }] : [])
+    { id: 'default', label: isPersonalDefault ? L('خطتي الافتراضية الحالية', 'My current default plan') : L('تعيين كافتراضية', 'Set as my default'), run: onSetDefault, disabled: isNew || isPersonalDefault, reason: isNew ? L('احفظ الخطة أولا', 'Save the plan first') : null },
+    ...(canSystemDefault ? [{ id: 'sysdefault', label: isGlobalDefault ? L('الخطة الافتراضية الحالية للنظام', 'The current system default plan') : L('تعيين كخطة افتراضية للنظام', 'Set as the system default plan'), run: onSetSystemDefault, disabled: isNew || dirty || isGlobalDefault, reason: isNew ? L('احفظ الخطة أولا', 'Save the plan first') : dirty ? L('احفظ التغييرات أولا', 'Save the changes first') : null }] : []),
+    ...(canReference ? [{ id: 'reference', label: L('تعيين كخطة مرجعية للتقارير', 'Set as the reference plan for reports'), run: onSetReference, disabled: isNew || dirty, reason: isNew ? L('احفظ الخطة أولا', 'Save the plan first') : dirty ? L('احفظ التغييرات أولا', 'Save the changes first') : null }] : [])
   ];
   const created = plan?.createdAt ? dateOfIso(plan.createdAt, lang) : null;
   const saveReason = saveGate.reason ? pickL(saveGate.reason, lang) : null; const editReason = !editGate.allowed && editGate.reason ? pickL(editGate.reason, lang) : null;
@@ -113,7 +113,7 @@ export function PlanHeader({ name, plan, isNew, saveGate, editGate, dirty, busy,
         </div>
         <div className="pln-header__actions">
           <span className="pln-act">
-            <button type="button" className="btn btn-primary" id="plan-save" onClick={onSave} disabled={saveGate.mode === 'none' || busy}>{busy ? L('جارٍ الحفظ…', 'Saving…') : (isNew ? L('إنشاء خطة', 'Create plan') : L('حفظ الخطة', 'Save plan'))}</button>
+            <button type="button" className="btn btn-primary" id="plan-save" onClick={onSave} disabled={saveGate.mode === 'none' || busy}>{busy ? L('جار الحفظ…', 'Saving…') : (isNew ? L('إنشاء خطة', 'Create plan') : L('حفظ الخطة', 'Save plan'))}</button>
             {saveReason && <InfoTip label={saveReason}>{saveReason}</InfoTip>}
           </span>
           <span className="pln-act">
@@ -133,7 +133,7 @@ export function UnsavedBar({ isNew, onSave, onDiscard, busy, saveDisabled }) {
   const { L } = useAr();
   return (
     <div className="pln-unsaved" id="plan-unsaved" role="status">
-      <span><b>{L('تغييرات غير محفوظة', 'Unsaved changes')}</b> — {isNew ? L('الخطة الجديدة لم تُحفظ؛ الأرقام أدناه معاينة حية لها.', 'The new plan is not saved; the figures below are a live preview of it.') : L('الأرقام أدناه معاينة حية للتعديلات؛ لم يُخزَّن شيء بعد.', 'The figures below are a live preview of your edits; nothing is stored yet.')}</span>
+      <span><b>{L('تغييرات غير محفوظة', 'Unsaved changes')}</b> — {isNew ? L('الخطة الجديدة لم تحفظ؛ الأرقام أدناه معاينة حية لها.', 'The new plan is not saved; the figures below are a live preview of it.') : L('الأرقام أدناه معاينة حية للتعديلات؛ لم يخزن شيء بعد.', 'The figures below are a live preview of your edits; nothing is stored yet.')}</span>
       <span className="pln-unsaved__act"><button type="button" className="btn btn-sm btn-primary" id="plan-unsaved-save" onClick={onSave} disabled={busy || saveDisabled}>{(isNew ? L('إنشاء خطة', 'Create plan') : L('حفظ الخطة', 'Save plan'))}</button><button type="button" className="btn btn-sm" id="plan-unsaved-discard" onClick={onDiscard} disabled={busy}>{L('تجاهل', 'Discard')}</button></span>
     </div>
   );

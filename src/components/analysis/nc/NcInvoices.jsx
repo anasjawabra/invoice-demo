@@ -61,9 +61,9 @@ export default function NcInvoices() {
         {res ? <>
           <b>{invoices(total)}</b> · <span dir="ltr" title={sar(amount)}>{sar(amount)}</span>
           {match === true && <span className="nc-match nc-match--ok"> <GlyphIcon glyph="✓" /> {L('equals the figure shown', 'يطابق الرقم المعروض')}</span>}
-          {match === false && <span className="nc-match nc-match--bad"> <GlyphIcon glyph="⚠" /> {L(`differs from the saved figure (${ex.count != null ? `${invoices(ex.count)}, ` : ''}${sar(ex.amount)}) — data or settings changed since this version`, `يختلف عن الرقم المحفوظ (${ex.count != null ? `${count(ex.count)} فاتورة، ` : ''}${sar(ex.amount)}) — تغيّرت البيانات أو الإعدادات بعد هذا الإصدار`)}</span>}
-        </> : loading ? L('Loading…', 'جارٍ التحميل…') : null}
-        {error && <span className="nc-match nc-match--bad"> {L('The invoices could not be loaded.', 'تعذّر تحميل الفواتير.')}</span>}
+          {match === false && <span className="nc-match nc-match--bad"> <GlyphIcon glyph="⚠" /> {L(`differs from the saved figure (${ex.count != null ? `${invoices(ex.count)}, ` : ''}${sar(ex.amount)}) — data or settings changed since this version`, `يختلف عن الرقم المحفوظ (${ex.count != null ? `${count(ex.count)} فاتورة، ` : ''}${sar(ex.amount)}) — تغيرت البيانات أو الإعدادات بعد هذا الإصدار`)}</span>}
+        </> : loading ? L('Loading…', 'جار التحميل…') : null}
+        {error && <span className="nc-match nc-match--bad"> {L('The invoices could not be loaded.', 'تعذر تحميل الفواتير.')}</span>}
       </div>
       <ListPanel>
       <div className="rv-table-wrap" tabIndex={0} aria-busy={loading}>
@@ -79,7 +79,7 @@ export default function NcInvoices() {
                 <td className="nc-idcell"><Link to={invoicePath(r.id)} dir="ltr" aria-label={`${L('Open invoice', 'فتح الفاتورة')} ${r.id}`}>{r.id}</Link></td>
                 <td>{ar ? r.amanahAr : r.amanahEn}{(ar ? r.municipalityAr : r.municipalityEn) && <div className="muted nc-sub">{ar ? r.municipalityAr : r.municipalityEn}</div>}</td>
                 <td dir="auto">{ar ? r.payerAr : r.payerEn}</td>
-                <td className="num" dir="ltr">{nc.f.full(amountOf(r))}{r.collected > 0 && <div className="muted nc-sub">{L('paid', 'سُدد')} {nc.f.full(r.collected)}</div>}</td>
+                <td className="num" dir="ltr">{nc.f.full(amountOf(r))}{r.collected > 0 && <div className="muted nc-sub">{L('paid', 'سدد')} {nc.f.full(r.collected)}</div>}</td>
                 <td className="num" dir="ltr">{r.daysOverdue > 0 ? count(r.daysOverdue) : <span className="muted" dir="auto">{r.nc?.due === 'not_due' ? L('not yet due', 'لم يحن') : '—'}</span>}</td>
                 <td dir="auto">{r.nc?.reason ? <>{ar ? r.nc.reason.labelAr : r.nc.reason.labelEn}<div className="nc-sub"><EvidenceText status={r.nc.reason.documented ? 'source_record' : 'none'} /></div></> : <span className="muted">—</span>}</td>
                 <td dir="auto">{r.nc?.nextStepAr ? (ar ? r.nc.nextStepAr : r.nc.nextStepEn) : <span className="muted">—</span>}</td>

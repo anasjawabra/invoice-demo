@@ -83,17 +83,17 @@ export function Section({ id, title, count = null, secondary = false, defaultOpe
 // loading / error (with retry) / not found, for any record page
 export function RecordState({ loading, error, notFound, onRetry, kind, backTo }) {
   const { L } = useL();
-  if (loading) return <div className="rp-state" role="status" aria-live="polite"><div className="rp-skel" aria-hidden="true" /><div className="rp-skel rp-skel--short" aria-hidden="true" /><span>{L('Loading…', 'جارٍ التحميل…')}</span></div>;
+  if (loading) return <div className="rp-state" role="status" aria-live="polite"><div className="rp-skel" aria-hidden="true" /><div className="rp-skel rp-skel--short" aria-hidden="true" /><span>{L('Loading…', 'جار التحميل…')}</span></div>;
   if (notFound) return (
     <div className="rp-state rp-state--bad" role="alert">
       <h2 className="rp-h2" style={{ fontSize: 20 }}>{L(`${kind || 'Record'} not found`, `${kind || 'السجل'} غير موجود`)}</h2>
-      <p>{L('The address may be mistyped, the record may be outside your access, or it is not in the data loaded for this date.', 'ربما كُتب العنوان خطأً، أو أن السجل خارج صلاحياتك، أو غير موجود في البيانات المحمّلة لهذا التاريخ.')}</p>
+      <p>{L('The address may be mistyped, the record may be outside your access, or it is not in the data loaded for this date.', 'ربما كتب العنوان خطأ، أو أن السجل خارج صلاحياتك، أو غير موجود في البيانات المحملة لهذا التاريخ.')}</p>
       {backTo && <Link className="btn btn-sm btn-primary" to={backTo.path}>{backTo.label}</Link>}
     </div>
   );
   if (error) return (
     <div className="rp-state rp-state--bad" role="alert">
-      <h2 className="rp-h2" style={{ fontSize: 20 }}>{L('The page could not be loaded', 'تعذّر تحميل الصفحة')}</h2>
+      <h2 className="rp-h2" style={{ fontSize: 20 }}>{L('The page could not be loaded', 'تعذر تحميل الصفحة')}</h2>
       <p>{String(error.message || '')}</p>
       <div style={{ display: 'flex', gap: 8 }}>{onRetry && <button type="button" className="btn btn-sm btn-primary" onClick={onRetry}>{L('Retry', 'إعادة المحاولة')}</button>}{backTo && <Link className="btn btn-sm" to={backTo.path}>{backTo.label}</Link>}</div>
     </div>

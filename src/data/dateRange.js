@@ -22,12 +22,12 @@ export function rangeMessage(code, lang, opts) {
   const ar = lang === 'ar'; const W = (d) => (d ? fmtDateText(d, lang) : d);
   const today = W(opts.today); const start = W(opts.start || DATA_START); const planMax = W(opts.planMax);
   const M = {
-    incomplete: ['التاريخ غير مكتمل: أكمل اليوم والشهر والسنة (أربعة أرقام) للبداية والنهاية ولن تُطبَّق التصفية قبل ذلك.', 'The date is incomplete: finish the day, month and four-digit year for both ends — the filter is not applied until then.'],
-    inverted: ['تاريخ البداية بعد تاريخ النهاية — صحّح الفترة.', 'The start date is after the end date — correct the period.'],
+    incomplete: ['التاريخ غير مكتمل: أكمل اليوم والشهر والسنة (أربعة أرقام) للبداية والنهاية ولن تطبق التصفية قبل ذلك.', 'The date is incomplete: finish the day, month and four-digit year for both ends — the filter is not applied until then.'],
+    inverted: ['تاريخ البداية بعد تاريخ النهاية — صحح الفترة.', 'The start date is after the end date — correct the period.'],
     future: [`الفترة كلها بعد ${planMax ? 'أبعد نهاية مسموحة' : 'آخر تاريخ للبيانات'} (${today}).`, `The whole period is after the ${planMax ? 'latest allowed end' : 'latest data date'} (${today}).`],
     before_data: [`الفترة كلها قبل بداية البيانات (${start}).`, `The whole period is before the data starts (${start}).`],
-    from_clamped: [`البيانات تبدأ من ${start}؛ ضُبط تاريخ البداية.`, `Data starts on ${start}; the start date was adjusted.`],
-    to_clamped: planMax ? [`أبعد نهاية مسموحة لفترة الخطة ${planMax}؛ ضُبط تاريخ النهاية.`, `The latest allowed plan end is ${planMax}; the end date was adjusted.`] : [`لا توجد بيانات بعد ${today}؛ ضُبط تاريخ النهاية.`, `There is no data after ${today}; the end date was adjusted.`]
+    from_clamped: [`البيانات تبدأ من ${start}؛ ضبط تاريخ البداية.`, `Data starts on ${start}; the start date was adjusted.`],
+    to_clamped: planMax ? [`أبعد نهاية مسموحة لفترة الخطة ${planMax}؛ ضبط تاريخ النهاية.`, `The latest allowed plan end is ${planMax}; the end date was adjusted.`] : [`لا توجد بيانات بعد ${today}؛ ضبط تاريخ النهاية.`, `There is no data after ${today}; the end date was adjusted.`]
   }[code];
   return M ? M[ar ? 0 : 1] : '';
 }

@@ -7,18 +7,18 @@ import { rowState, matchCriteria, confidenceOf } from '../orderSummary.js';
 const F = (key, tone, ar, en) => ({ key, tone, ar, en });
 export const FLAG = {
   incomplete: F('incomplete', 'warn', 'رقم ناقص (رقم تسلسلي فقط — لا يحدد فاتورة بمفرده)', 'Incomplete number (serial only — does not identify an invoice by itself)'),
-  corrupted: F('corrupted', 'bad', 'رقم مشوّه (فقدت أرقامه) — لا يُطابق', 'Corrupted number (digits lost) — never matched'),
+  corrupted: F('corrupted', 'bad', 'رقم مشوه (فقدت أرقامه) — لا يطابق', 'Corrupted number (digits lost) — never matched'),
   unmatched: F('unmatched', 'bad', 'مرجع غير مطابق: لا فاتورة بهذا الرقم في النظام', 'Unmatched reference: no invoice carries this number'),
   ambiguous: F('ambiguous', 'warn', 'مطابقة ملتبسة: عدة فواتير بهذا الرقم', 'Ambiguous match: several invoices carry this number'),
   amanah_mismatch: F('amanah_mismatch', 'bad', 'تعارض: فاتورة تابعة لأمانة أخرى غير أمانة الأمر', 'Conflict: the invoice belongs to another Amanah than the order'),
   debtor_mismatch: F('debtor_mismatch', 'bad', 'تعارض: دافع الفاتورة ليس مدين الأمر', 'Conflict: the invoice payer is not the order debtor'),
   invoice_issued_after_order: F('invoice_issued_after_order', 'bad', 'تعارض: الفاتورة صدرت بعد فتح الأمر', 'Conflict: the invoice was issued after the order opened'),
   invoice_cancelled: F('invoice_cancelled', 'bad', 'فاتورة ملغاة في المصدر', 'Invoice cancelled in the source'),
-  invoice_excluded: F('invoice_excluded', 'info', 'فاتورة مستبعدة أصلاً', 'Invoice already excluded'),
-  invoice_collected: F('invoice_collected', 'info', 'فاتورة محصّلة بالكامل', 'Invoice already collected in full'),
-  linked_to_other_order: F('linked_to_other_order', 'warn', 'مرتبطة أيضاً بأمر آخر', 'Also linked to another order'),
+  invoice_excluded: F('invoice_excluded', 'info', 'فاتورة مستبعدة أصلا', 'Invoice already excluded'),
+  invoice_collected: F('invoice_collected', 'info', 'فاتورة محصلة بالكامل', 'Invoice already collected in full'),
+  linked_to_other_order: F('linked_to_other_order', 'warn', 'مرتبطة أيضا بأمر آخر', 'Also linked to another order'),
   amount_difference: F('amount_difference', 'warn', 'فرق بين مجموع مبالغ الفواتير المطابقة ومبلغ الأمر', 'Difference: the matched invoices do not add up to the order amount'),
-  document_other_order: F('document_other_order', 'bad', 'ورد في مستند يذكر أمراً آخر', 'Found only in a document that names another order'),
+  document_other_order: F('document_other_order', 'bad', 'ورد في مستند يذكر أمرا آخر', 'Found only in a document that names another order'),
   weak_reference: F('weak_reference', 'warn', 'مرجع ضعيف', 'Weak reference')
 };
 const FROM_CONFLICT = ['amanah_mismatch', 'debtor_mismatch', 'invoice_issued_after_order', 'invoice_cancelled', 'invoice_excluded', 'invoice_collected', 'linked_to_other_order', 'document_other_order'];

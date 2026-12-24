@@ -111,7 +111,7 @@ test('page source: one reasons table (all reasons with invoices, no top-five / s
   assert.ok(/PageChart[^>]*table=\{false\}/.test(page), 'no additional data table under the chart: the reasons table is its accessible alternative');
   assert.ok(!/role:\s*'exclusions'/.test(chart), 'the bars are not all red (the shared palette)');
   assert.ok(!/ex-summary/.test(page) && /<KpiStrip/.test(page) && /kpiItems/.test(page));
-  for (const t of ['إجمالي المبلغ المستبعد', 'عدد الفواتير المستبعدة', 'نسبة المستبعد من إجمالي غير المحصّل قبل الاستبعاد', 'فاتورة']) assert.ok(page.includes(t), t);
+  for (const t of ['إجمالي المبلغ المستبعد', 'عدد الفواتير المستبعدة', 'نسبة المستبعد من إجمالي غير المحصل قبل الاستبعاد', 'فاتورة']) assert.ok(page.includes(t), t);
   assert.ok(/k\.unit/.test(strip) && /il-kpi__unit/.test(strip), 'the unit is a separate element beside the value');
   const keys = [...page.matchAll(/\{ key: '(amt|n|share)'/g)].map((m) => m[1]); assert.deepEqual(keys, ['amt', 'n', 'share'], 'exactly three KPI cards');
 });

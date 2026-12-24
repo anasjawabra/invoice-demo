@@ -108,13 +108,13 @@ await ok('header: ONLY the title and the creation date beneath it · «حفظ ا
   const t = text(h);
   assert.ok(h.includes('id="plan-save"') && t.includes('حفظ الخطة') && t.includes('تعديل الخطة') && h.includes('id="plan-more"'));
   assert.ok(h.includes('id="plan-created"') && t.includes('تاريخ الإنشاء') && t.includes('4 مارس 2026'), 'the creation date (createdAt) beneath the title'); assert.ok(!t.includes('5 نوفمبر'), 'the last-modified date is not shown');
-  assert.ok(!/المالك|آخر تعديل|السنة المالية|افتراض|الأمانة|البلدية|مسودة|فعّالة|مؤرشفة|الإصدار/.test(t), `nothing but title + creation date + actions: ${t}`);
+  assert.ok(!/المالك|آخر تعديل|السنة المالية|افتراض|الأمانة|البلدية|مسودة|فعالة|مؤرشفة|الإصدار/.test(t), `nothing but title + creation date + actions: ${t}`);
   assert.ok(!/<input|<select|<p[ >]/.test(h), 'no inputs and no explanatory paragraph in the header'); assert.ok(!BANNED.test(t));
   const en = text(render(E(PlanHeader, { name: p.name, plan: p, isNew: false, saveGate: { mode: 'update' }, editGate: { allowed: true }, dirty: true, busy: false, canReference: false, isPersonalDefault: true, onSave: noop, onSaveAsNew: noop, onEdit: noop, onSetDefault: noop, onSetReference: noop }), 'en'));
   assert.ok(en.includes('Save plan') && en.includes('Edit plan') && en.includes('Created:') && !/Owner|Last edited|Unsaved/.test(en));
   const nu = text(render(E(PlanHeader, { name: '', plan: null, isNew: true, saveGate: { mode: 'create' }, editGate: { allowed: true }, onSave: noop, onSaveAsNew: noop, onEdit: noop, onSetDefault: noop, onSetReference: noop }))); assert.ok(nu.includes('خطة جديدة') && !nu.includes('تاريخ الإنشاء'), 'an unsaved plan has no creation date');
-  const sys = render(E(PlanHeader, { name: 'x', plan: plan({ isSystem: true }), isNew: false, saveGate: { mode: 'create', reason: U.bi('الخطة الافتراضية للنظام لا تُعدَّل: يُحفظ تعديلك كخطة جديدة', 'x') }, editGate: { allowed: true }, dirty: false, canReference: false, onSave: noop, onSaveAsNew: noop, onEdit: noop, onSetDefault: noop, onSetReference: noop }));
-  assert.ok(sys.includes('il-tip') && sys.includes('aria-label="الخطة الافتراضية للنظام لا تُعدَّل'), 'the system-plan hint is an accessible help control beside «حفظ الخطة», not a paragraph');
+  const sys = render(E(PlanHeader, { name: 'x', plan: plan({ isSystem: true }), isNew: false, saveGate: { mode: 'create', reason: U.bi('الخطة الافتراضية للنظام لا تعدل: يحفظ تعديلك كخطة جديدة', 'x') }, editGate: { allowed: true }, dirty: false, canReference: false, onSave: noop, onSaveAsNew: noop, onEdit: noop, onSetDefault: noop, onSetReference: noop }));
+  assert.ok(sys.includes('il-tip') && sys.includes('aria-label="الخطة الافتراضية للنظام لا تعدل'), 'the system-plan hint is an accessible help control beside «حفظ الخطة», not a paragraph');
 });
 await ok('«حفظ الخطة»: a new plan, the system plan and a plan the person may not edit open the NAMING modal; an editable plan is updated in place; a read-only role cannot save (with the reason)', () => {
   assert.equal(U.saveMode(null, { isNew: true }).mode, 'create');
@@ -156,7 +156,7 @@ await ok('submitUpdate: PUTs the SAME plan with its revision (no name prompt, no
   const bad = await submitUpdate({ api, plan: p, content: content({ target: { amount: null }, allocations: [], municipalAllocations: undefined }), ctx: CTX }); assert.equal(bad.kind, 'config'); assert.equal(calls.length, 2);
   let refreshed = 0; const conflictApi = { updatePlan: async () => { const e = new Error('c'); e.code = 'revision_conflict'; e.lastEditedBy = { userId: 'u9', name: 'نورة' }; throw e; } };
   const c = await submitUpdate({ api: conflictApi, plan: p, content: content(), ctx: CTX, refresh: async () => { refreshed += 1; } }); assert.equal(c.kind, 'conflict'); assert.equal(c.error.lastEditedBy.name, 'نورة'); assert.equal(refreshed, 1);
-  const sysFail = await submitUpdate({ api: { updatePlan: async () => { const e = new Error('s'); e.code = 'system_plan_readonly'; throw e; } }, plan: p, content: content(), ctx: CTX }); assert.ok(sysFail.problems[0].ar.includes('الخطة الافتراضية للنظام لا تُعدَّل'));
+  const sysFail = await submitUpdate({ api: { updatePlan: async () => { const e = new Error('s'); e.code = 'system_plan_readonly'; throw e; } }, plan: p, content: content(), ctx: CTX }); assert.ok(sysFail.problems[0].ar.includes('الخطة الافتراضية للنظام لا تعدل'));
 });
 await ok('the working copy: dirty only when the canonical content differs; the SAVED plan is not touched; the preview is computed from the working content and differs from the saved figures', async () => {
   const p = deepFreeze(plan()); const saved = p.content;
@@ -203,18 +203,18 @@ await ok('the formulas: achievement = collected ÷ the FULL target (uncapped); v
 });
 await ok('position block: the cut-off, planned to date with the equal-split assumption printed beside it, NO four-dates box; forecast section has no probability block, no chip subtitle, no dictionary link, no assumptions collapsible', () => {
   const p = render(E(PlanPositionBlock, { basis: R.basis, measures: R.measures })); const t = text(p);
-  assert.ok(p.includes('id="plan-cutoff"')); assert.ok(/data-assumption="equal"/.test(p) && t.includes('توزيع متساوٍ — افتراض'), 'the assumption is next to the planned-to-date figure');
+  assert.ok(p.includes('id="plan-cutoff"')); assert.ok(/data-assumption="equal"/.test(p) && t.includes('توزيع متساو — افتراض'), 'the assumption is next to the planned-to-date figure');
   assert.ok(!p.includes('id="plan-dates"') && !p.includes('<details') && !t.includes('التواريخ الأربعة') && !t.includes('آخر تاريخ بيانات فعلية') && !t.includes('وقت توليد التوقع'), 'the four-dates box is removed from the page');
   assert.ok(t.includes('تاريخ الإغلاق المستخدم في الأرقام') && t.includes('المخطط حتى تاريخه') && t.includes('المتبقي من المستهدف') && t.includes('الأيام المتبقية في الفترة'), 'the position tiles stay');
   assert.ok(R.measures.dates.reportingCutoff && R.measures.dates.latestActualDataDate && R.measures.dates.forecastGeneratedAt, 'the dates stay in the calculation result');
   const f = render(E(PlanForecastSection, { basis: R.basis, forecast: R.forecast, measures: R.measures })); const ft = text(f);
-  assert.ok(f.includes('id="plan-outlook"') && f.includes('id="plan-pace"')); assert.ok(!/احتمالية تحقيق المستهدف|لا تتوفر بيانات كافية|خط أساس توضيحي — ليس تقديراً|التعريف والمنهج في القاموس|تعريف التوقع والمنهج|افتراضات هذا التوقع|runrate3_v2/.test(ft), 'the deleted forecast chips / blocks are gone');
+  assert.ok(f.includes('id="plan-outlook"') && f.includes('id="plan-pace"')); assert.ok(!/احتمالية تحقيق المستهدف|لا تتوفر بيانات كافية|خط أساس توضيحي — ليس تقديرا|التعريف والمنهج في القاموس|تعريف التوقع والمنهج|افتراضات هذا التوقع|runrate3_v2/.test(ft), 'the deleted forecast chips / blocks are gone');
   assert.ok(!f.includes('settings/metrics') && !f.includes('<details'), 'no dictionary link, no collapsible');
 });
 await ok('the page has none of the deleted blocks: no always-on context chips, no probability block; only CONDITIONAL notices (stale data · restricted scope · no target · above target)', () => {
   assert.equal(render(E(PlanNotices, { basis: { ...R.basis, notices: [], restricted: false, scopeKind: 'ministry', state: 'ok' } })), '', 'nothing when there is nothing to say');
-  const stale = text(render(E(PlanNotices, { basis: { ...R.basis, notices: [{ code: 'stale_data', tone: 'warn', ar: 'بيانات غير محدّثة', en: 'stale' }, { code: 'equal_distribution', tone: 'warn', ar: 'توزيع متساوٍ — افتراض', en: 'eq' }, { code: 'calendar_assumption', tone: 'info', ar: 'سنة', en: 'cal' }] } })));
-  assert.ok(stale.includes('بيانات غير محدّثة') && !stale.includes('توزيع متساوٍ') && !stale.includes('سنة'), 'only the conditional notices');
+  const stale = text(render(E(PlanNotices, { basis: { ...R.basis, notices: [{ code: 'stale_data', tone: 'warn', ar: 'بيانات غير محدثة', en: 'stale' }, { code: 'equal_distribution', tone: 'warn', ar: 'توزيع متساو — افتراض', en: 'eq' }, { code: 'calendar_assumption', tone: 'info', ar: 'سنة', en: 'cal' }] } })));
+  assert.ok(stale.includes('بيانات غير محدثة') && !stale.includes('توزيع متساو') && !stale.includes('سنة'), 'only the conditional notices');
   const page = fs.readFileSync('src/pages/PlanDetail.jsx', 'utf8'); for (const gone of ['PlanContext', 'TargetsPanel', 'probDef', 'defLinks', 'planActivate', 'activationChecks', 'TabVersions']) assert.ok(!page.includes(gone), `PlanDetail no longer uses ${gone}`);
   const hdr = fs.readFileSync('src/components/plans/PlanHeader.jsx', 'utf8'); assert.ok(!/activate|archive|restore|STATE_META|مسودة|مؤرشف/i.test(hdr.replace(/draft/g, '')), 'no state controls in the header');
   assert.ok(!/معتمد|معتمدة/.test(fs.readFileSync('src/components/plans/PlanSections.jsx', 'utf8') + fs.readFileSync('src/components/plans/planFactors.js', 'utf8')), 'no approval wording in the plan sections');
@@ -244,24 +244,24 @@ await ok('view scope: the municipality options are ONLY the authorised ones, the
   const all = viewScopeOf({ amanah: 'all', muni: 'all' }, { geoScope: ALL_SCOPE }); assert.equal(viewScopeFields({ vsc: all }).length, 1);
   const src = fs.readFileSync('src/components/plans/PlanViewScope.jsx', 'utf8'); assert.ok(/LocalFilterToolbar/.test(src) && /dependsOn: 'amanah'/.test(src), 'it reuses the platform dependent-filter pattern');
 });
-await ok('Amanah view: the breakdown lists the municipalities + «غير موزع على البلديات» and the reconciliation (Σ + unallocated = the Amanah) for the target AND the actual; a municipality with no target says «لم يُحدد مستهدف لهذه البلدية»', async () => {
+await ok('Amanah view: the breakdown lists the municipalities + «غير موزع على البلديات» and the reconciliation (Σ + unallocated = the Amanah) for the target AND the actual; a municipality with no target says «لم يحدد مستهدف لهذه البلدية»', async () => {
   const r = await run(content({ municipalAllocations: [{ entityKey: JD, muniId: J(1), amount: 100_000_000, origin: 'manual' }, { entityKey: JD, muniId: J(2), amount: 400_000_000, origin: 'manual' }] }), { viewScope: { amanah: JD, muni: 'all' } });
   assert.equal(r.basis.rowsKind, 'municipality'); const bd = planBreakdown(r.basis, { lang: 'ar' }); assert.equal(bd.kind, 'municipality'); assert.equal(bd.rows.at(-1).key, UNALLOCATED_MUNI_KEY); assert.equal(bd.rows.at(-1).label, 'غير موزع على البلديات');
   assert.ok(bd.reconcile.target.ok && bd.reconcile.actual.ok, 'Σ municipalities + unallocated = the Amanah (target and actual)'); assert.equal(bd.reconcile.target.amanah, 3_000_000_000);
   const dev = planDeviationBlock(r.basis, { lang: 'ar' }); assert.ok(dev.available && dev.reconciles && dev.kind === 'municipality'); assert.ok(dev.block.labels.includes('غير موزع على البلديات'));
   const h = render(E(PlanBreakdownSection, { basis: r.basis, dev, bd, view: emptyView(), onViewChange: noop, onPickRow: noop })); const t = text(h);
   assert.ok(h.includes('id="plan-reconcile"') && t.includes('غير موزع على البلديات') && t.includes('التسوية') && t.includes('المساهمة في الفجوة حسب البلدية')); assert.ok(/pln-unalloc/.test(h));
-  const noTarget = bd.rows.find((x) => x.rowKind === 'municipality' && x.noTarget); if (noTarget) assert.ok(t.includes('لم يُحدد مستهدف لهذه البلدية'));
+  const noTarget = bd.rows.find((x) => x.rowKind === 'municipality' && x.noTarget); if (noTarget) assert.ok(t.includes('لم يحدد مستهدف لهذه البلدية'));
   assert.ok(planFactorsFor({ basis: r.basis, forecast: r.forecast, inputs: r.D }).facts.length > 0);
 });
-await ok('one municipality WITHOUT a target: «لم يُحدد مستهدف لهذه البلدية», actual shown, every target-dependent figure «غير متاح» — never 0, never the Amanah target; the summary and the position block say so', async () => {
+await ok('one municipality WITHOUT a target: «لم يحدد مستهدف لهذه البلدية», actual shown, every target-dependent figure «غير متاح» — never 0, never the Amanah target; the summary and the position block say so', async () => {
   const r = await run(content(), { viewScope: { amanah: JD, muni: J(6) } }); assert.equal(r.basis.state, 'no_municipal_target');
   const h = render(E(PlanSummary, { measures: r.measures, view: r.view, plan: plan() })); const t = text(h);
-  assert.ok(t.includes('لم يُحدد مستهدف لهذه البلدية')); assert.equal(r.measures.target, null); assert.equal(r.measures.achievementToDate, null); assert.equal(r.measures.deviation.amount, null);
+  assert.ok(t.includes('لم يحدد مستهدف لهذه البلدية')); assert.equal(r.measures.target, null); assert.equal(r.measures.achievementToDate, null); assert.equal(r.measures.deviation.amount, null);
   assert.ok(Number.isFinite(r.measures.actual), 'the actual collections still show'); assert.ok(!/(^|\s)0\s*%/.test(t) && !t.includes('0.0%'), 'never a 0 percentage');
-  const pos = text(render(E(PlanPositionBlock, { basis: r.basis, measures: r.measures }))); assert.ok(pos.includes('لم يُحدد مستهدف لهذه البلدية'));
-  const pace = text(render(E(PlanForecastSection, { basis: r.basis, forecast: r.forecast, measures: r.measures }))); assert.ok(pace.includes('لم يُحدد مستهدف لهذه البلدية'));
-  const notices = text(render(E(PlanNotices, { basis: r.basis }))); assert.ok(notices.includes('لم يُحدد مستهدف لهذه البلدية'));
+  const pos = text(render(E(PlanPositionBlock, { basis: r.basis, measures: r.measures }))); assert.ok(pos.includes('لم يحدد مستهدف لهذه البلدية'));
+  const pace = text(render(E(PlanForecastSection, { basis: r.basis, forecast: r.forecast, measures: r.measures }))); assert.ok(pace.includes('لم يحدد مستهدف لهذه البلدية'));
+  const notices = text(render(E(PlanNotices, { basis: r.basis }))); assert.ok(notices.includes('لم يحدد مستهدف لهذه البلدية'));
   const withT = await run(content(), { viewScope: { amanah: JD, muni: J(2) } }); assert.equal(withT.basis.state, 'ok'); assert.equal(withT.measures.target, 400_000_000, 'a municipality WITH an allocation shows its own target');
 });
 await ok('a restricted MUNICIPAL-ONLY viewer sees no Amanah total anywhere (summary, row cells, selector, tooltips) — only «إجمالي الجهات المتاحة لك»; the editing controls are disabled with the reason', async () => {
@@ -306,7 +306,7 @@ await ok('the dictionary documents the plan concepts, the three percentages, the
   const keys = PLANNING_METRICS.map((m) => m.key);
   for (const k of ['planAchievement', 'planVsPlan', 'planDeviation', 'forecastAchievement', 'planConcepts', 'planDates', 'forecastAlignment', 'equalDistribution']) assert.ok(keys.includes(k), `dictionary entry ${k}`);
   const all = JSON.stringify(PLANNING_METRICS);
-  assert.ok(!/0\.005|±0\.5|tolerance|هامش «وفق الخطة»|on plan/i.test(all), 'no tolerance text'); assert.ok(/not estimated|غير مقدَّرة/.test(all), 'the probability limitation stays in the dictionary');
+  assert.ok(!/0\.005|±0\.5|tolerance|هامش «وفق الخطة»|on plan/i.test(all), 'no tolerance text'); assert.ok(/not estimated|غير مقدرة/.test(all), 'the probability limitation stays in the dictionary');
   for (const m of PLANNING_METRICS) for (const f of ['label', 'brief', 'definition', 'formula', 'unit', 'level', 'period', 'dateBasis', 'sourceFields', 'missing', 'owner']) assert.ok(m[f]?.ar?.trim() && m[f]?.en?.trim(), `${m.key}.${f} in both languages`);
   const pa = PLANNING_METRICS.find((m) => m.key === 'planAchievement'); assert.ok(pa.label.ar === 'نسبة تحقيق المستهدف حتى تاريخه' && /full-period target|الفترة كاملة/.test(JSON.stringify(pa.definition)));
   assert.equal(PLANNING_METRICS.find((m) => m.key === 'forecastAchievement').label.ar, 'نسبة تحقيق المستهدف المتوقعة بنهاية الفترة'); assert.equal(PLANNING_METRICS.find((m) => m.key === 'planVsPlan').label.ar, 'نسبة الإنجاز مقابل المخطط');
@@ -327,7 +327,7 @@ await ok('legacy import: a notice appears only when this browser holds a saved r
   // who sees it
   assert.equal(canImportLegacy(caps), true); assert.equal(canImportLegacy({ canCreateMinistry: true, readOnly: true }), false); assert.equal(canImportLegacy({ canCreateMinistry: false, readOnly: false }), false); assert.equal(canImportLegacy(undefined), false);
   const html = (c, plans = []) => render(E(LegacyImportNotice, { plans, capabilities: c, storage }));
-  const ar = text(html(caps)); assert.ok(ar.includes('لديك مستهدف محفوظ على هذا الجهاز (2026) — يمكن استيراده كخطة جديدة') && ar.includes('استيراد كخطة') && ar.includes('إخفاء') && ar.includes('لا يُحذف المستهدف المحفوظ على هذا الجهاز'), ar);
+  const ar = text(html(caps)); assert.ok(ar.includes('لديك مستهدف محفوظ على هذا الجهاز (2026) — يمكن استيراده كخطة جديدة') && ar.includes('استيراد كخطة') && ar.includes('إخفاء') && ar.includes('لا يحذف المستهدف المحفوظ على هذا الجهاز'), ar);
   const en = text(render(E(LegacyImportNotice, { plans: [], capabilities: caps, storage }), 'en')); assert.ok(en.includes('You have a target saved on this device (2026)') && en.includes('Import as a plan') && en.includes('Dismiss'));
   assert.equal(html({ canCreateMinistry: true, readOnly: true }), '', 'a read-only role sees no import offer'); assert.equal(html({ canCreateMinistry: false }), '', 'nor a restricted viewer (the import is a Ministry-scope plan)');
   assert.equal(html(caps, [plan({ legacy: rec })]), '', 'already imported: nothing is rendered');
@@ -367,12 +367,12 @@ await ok('2027 plan, UPCOMING (the demo date is before 1 Jan 2027): «قادمة
   assert.equal(r.basis.state, 'future_period'); assert.equal(r.view.isSystem, true); assert.equal(r.view.nameEn, '2027 Collection Plan');
   for (const [lang, up, na] of [['ar', 'قادمة — تبدأ 1 يناير 2027', 'غير متاح قبل بدء الفترة'], ['en', 'Upcoming — starts 1 Jan 2027', 'Not available before the period starts']]) {
     const sum = text(render(E(PlanSummary, { measures: r.measures, view: r.view, plan: p27, basis: r.basis }), lang)); assert.ok(sum.includes(up), `${lang}: ${sum}`); assert.equal((sum.match(new RegExp(na, 'g')) || []).length, 0, `${lang}: NO repeated «not available» cards — the one status line carries it`);
-    assert.ok(/21[.,]59/.test(sum), 'the target is shown'); assert.ok(!/Collected to|المحصّل حتى|Target achievement to date|نسبة تحقيق المستهدف حتى تاريخه|Expected target achievement|الانحراف الكلي/.test(sum), `${lang}: no actual / achievement / expected wording`);
+    assert.ok(/21[.,]59/.test(sum), 'the target is shown'); assert.ok(!/Collected to|المحصل حتى|Target achievement to date|نسبة تحقيق المستهدف حتى تاريخه|Expected target achievement|الانحراف الكلي/.test(sum), `${lang}: no actual / achievement / expected wording`);
     assert.ok(lang === 'ar' ? sum.includes('ميزانية 2027 توضيحية = ميزانية 2026 المبلغة لحين وصول ميزانية 2027؛ التغطية 66% افتراضية') && sum.includes('خطة النظام · بيانات توضيحية') && !sum.includes('الخطة الافتراضية للنظام') : /illustrative/i.test(sum) && sum.includes('System plan') && !sum.includes('system default plan'), `${lang}: labelled illustrative`);
     assert.ok(!BANNED.test(sum.replace('The system default plan', '')), `${lang}: no approval / state wording`);
     assert.equal(text(render(E(PlanPositionBlock, { basis: r.basis, measures: r.measures }), lang)).trim(), '', `${lang}: no position card before the period starts (folded into the summary's status line)`);
-    const fo = text(render(E(PlanForecastSection, { basis: r.basis, forecast: r.forecast, measures: r.measures }), lang)); assert.ok(!/Expected by the end|المتوقع بنهاية الفترة|Forecast —|التوقع —/.test(fo) && (lang === 'ar' ? fo.includes('المطلوبة شهرياً') && fo.includes('أبعد من 31 يوماً') : fo.includes('Required per month') && fo.includes('beyond the 31 days')), `${lang}: the 2027 forecast is unsupported with ONE explanation; the required pace (target ÷ days) still shows: ${fo.slice(0, 400)}`);
-    const bd = planBreakdown(r.basis, { lang }); const br = text(render(E(PlanBreakdownSection, { basis: r.basis, dev: planDeviationBlock(r.basis, { lang }), bd, view: emptyView(), onViewChange: noop }), lang)); assert.ok(!/Deviation|الانحراف|Planned to date|المخطط حتى تاريخه|Collected|المحصّل<|نسبة الإنجاز/.test(br.replace(na, '').replace('المحصّل والانحراف', '').replace('collected and deviation', '')), `${lang}: the allocation table has no actual columns: ${br.slice(0, 300)}`);
+    const fo = text(render(E(PlanForecastSection, { basis: r.basis, forecast: r.forecast, measures: r.measures }), lang)); assert.ok(!/Expected by the end|المتوقع بنهاية الفترة|Forecast —|التوقع —/.test(fo) && (lang === 'ar' ? fo.includes('المطلوبة شهريا') && fo.includes('أبعد من 31 يوما') : fo.includes('Required per month') && fo.includes('beyond the 31 days')), `${lang}: the 2027 forecast is unsupported with ONE explanation; the required pace (target ÷ days) still shows: ${fo.slice(0, 400)}`);
+    const bd = planBreakdown(r.basis, { lang }); const br = text(render(E(PlanBreakdownSection, { basis: r.basis, dev: planDeviationBlock(r.basis, { lang }), bd, view: emptyView(), onViewChange: noop }), lang)); assert.ok(!/Deviation|الانحراف|Planned to date|المخطط حتى تاريخه|Collected|المحصل<|نسبة الإنجاز/.test(br.replace(na, '').replace('المحصل والانحراف', '').replace('collected and deviation', '')), `${lang}: the allocation table has no actual columns: ${br.slice(0, 300)}`);
     assert.ok(/4[.,]04/.test(br) && /%/.test(br), `${lang}: the allocation (target and share) is shown`);
   }
   assert.equal(r.measures.actual, null); assert.equal(r.measures.plannedToDate, null); assert.equal(r.measures.achievementToDate, null); assert.equal(r.measures.deviation.amount, null); assert.equal(r.measures.expected.amount, null); assert.equal(r.measures.calculable, false);
@@ -456,7 +456,7 @@ await ok('remaining-2026 plan, UPCOMING at the 6 Nov cut-off: «قادمة — �
   for (const lang of ['ar', 'en']) {
     const bh = text(render(E(PlanBaselineBlock, { view: r.view }), lang)); assert.ok(bh.includes(lang === 'ar' ? 'الأساس حتى 6 نوفمبر 2026' : 'Baseline to 6 Nov 2026'), bh); assert.ok(/21[.,]59/.test(bh) && /9[.,]21/.test(bh) && /12[.,]38/.test(bh), `${lang}: annual 21.59 · collected 9.21 · remaining 12.38: ${bh}`); assert.ok(!/Surplus|الفائض/.test(bh), 'no surplus row when there is none');
     const sum = text(render(E(PlanSummary, { measures: r.measures, view: r.view, plan: p, basis: r.basis }), lang)); assert.ok(sum.includes(lang === 'ar' ? 'قادمة — تبدأ 7 نوفمبر 2026' : 'Upcoming — starts 7 Nov 2026'), `${lang}: ${sum.slice(0, 300)}`); assert.equal((sum.match(/غير متاح|Not available/g) || []).length, 0, `${lang}: no empty «not available» cards`);
-    assert.ok(/12[.,]38/.test(sum), 'the target tile is the remaining requirement'); assert.ok(sum.includes(lang === 'ar' ? 'توزيع متساوٍ على الأيام المتبقية — افتراض' : 'Equal distribution over the remaining days'), `${lang}: the baseline note is the illustrative note`);
+    assert.ok(/12[.,]38/.test(sum), 'the target tile is the remaining requirement'); assert.ok(sum.includes(lang === 'ar' ? 'توزيع متساو على الأيام المتبقية — افتراض' : 'Equal distribution over the remaining days'), `${lang}: the baseline note is the illustrative note`);
     assert.ok(!BANNED.test(sum.replace('The system default plan', '')), `${lang}: no approval wording`);
     const cb = planCumulativeBlock(r.basis, r.forecast, { lang }); assert.equal(cb.labels.length, 2); assert.ok(/2026/.test(cb.labels[0]) && /2026/.test(cb.labels[1]) && !/2027/.test(cb.labels.join()), cb.labels.join()); assert.deepEqual(cb.series.map((x) => x.kind), ['planned', 'target', 'forecast'], 'the plan, the target and (supported) the DASHED forecast — a series of its own'); assert.deepEqual([cb.period.from, cb.period.to], ['2026-11-07', '2026-12-31']);
   }
@@ -525,22 +525,22 @@ await ok('bullets reconcile with the basis rows: collected · planned to date ·
 await ok('rows without a target are listed as not drawn (never drawn, never 0): an entity with a zero target and a municipality without a municipal target', async () => {
   const c0 = content({ target: { amount: 6_000_000_000 }, allocations: [{ entityKey: RY, amount: 6_000_000_000, origin: 'manual' }, { entityKey: JD, amount: 0, origin: 'manual' }], municipalAllocations: [] });
   const r0 = await run(c0); const d0 = planBulletRows(r0.basis, { lang: 'ar', nameOf: (k) => k }); assert.deepEqual(d0.missing, [JD]); 
-  assert.ok(!d0.rows.some((x) => x.key === JD)); const t0 = text(section(r0, {})); assert.ok(t0.includes('بلا مستهدف فلا يُرسم'), 'the "not drawn" line');
+  assert.ok(!d0.rows.some((x) => x.key === JD)); const t0 = text(section(r0, {})); assert.ok(t0.includes('بلا مستهدف فلا يرسم'), 'the "not drawn" line');
   const en = text(section(r0, {}, 'en')); assert.ok(en.includes('No target, so not drawn'));
   const rm = await run(content(), { viewScope: { amanah: JD, muni: 'all' } }); const dm = planBulletRows(rm.basis, { lang: 'ar' }); assert.equal(dm.kind, 'municipality');
   const withT = rm.basis.entities.filter((e) => e.hasTarget && Number.isFinite(e.actual)); assert.equal(dm.rows.length, 1 + withT.length); assert.equal(dm.missing.length, rm.basis.entities.length - withT.length);
   assert.ok(dm.rows[0].scope && dm.rows[0].target === rm.basis.target.value, 'the Amanah row first, then municipalities');
   const tm = text(section(rm, {})); assert.ok(tm.includes('المساهمة في الفجوة حسب البلدية'));
-  if (dm.missing.length) assert.ok(tm.includes('بلا مستهدف فلا يُرسم'));
+  if (dm.missing.length) assert.ok(tm.includes('بلا مستهدف فلا يرسم'));
 });
 await ok('revenue-source bars: the actionable balance (classes B + C) by source from the action lines — blocked / older-than-180 are NOT in it; no source deviation; a click filters the «أين نركز» rows by source', async () => {
   const sb = sourceBars(SRC_RES, { lang: 'ar' }); assert.deepEqual(sb.items.map((x) => [x.key, x.total]), [['s1', 700], ['s2', 300]]); assert.equal(sb.total, 1000); assert.equal(sb.block.id, 'plan:sources'); assert.deepEqual(sb.block.keys, ['s1', 's2']);
-  assert.ok(/أرصدة قائمة وليست انحرافاً/.test(sb.block.note)); assert.equal(sourceBars({ lines: [] }), null); assert.equal(sourceBars(null), null);
+  assert.ok(/أرصدة قائمة وليست انحرافا/.test(sb.block.note)); assert.equal(sourceBars({ lines: [] }), null); assert.equal(sourceBars(null), null);
   const all = actionView(SRC_RES, { lang: 'ar' }); const one = actionView(SRC_RES, { lang: 'ar', sourceKey: 's2' });
   assert.equal(all.cells.length, 2); assert.deepEqual(one.cells.map((c) => c.source.key), ['s2']); assert.ok(one.groups.blocked.every((l) => l.source.key === 's2'));
   const sel = section(R, { srcSel: 's2' }); assert.ok(sel.includes('id="plan-source-sel"') && text(sel).includes('مصدر مختار لجدول الإجراءات') && text(sel).includes('مصدر ب'), 'the chosen source is named with a clear control');
-  assert.ok(text(section(R, { onPickSource: null })).includes('اضغط شريطاً لتصفية جدول') === false, 'no click hint when the table below does not exist');
-  assert.ok(text(section(R, { onPickSource: noop })).includes('اضغط شريطاً لتصفية جدول «أين نركز» على ذلك المصدر'));
+  assert.ok(text(section(R, { onPickSource: null })).includes('اضغط شريطا لتصفية جدول') === false, 'no click hint when the table below does not exist');
+  assert.ok(text(section(R, { onPickSource: noop })).includes('اضغط شريطا لتصفية جدول «أين نركز» على ذلك المصدر'));
   const page = fs.readFileSync('src/pages/PlanDetail.jsx', 'utf8'); assert.ok(page.includes('sourceKey: srcKey') && page.includes('setSrcSel((c) => (c === k ? null : k))') && /srcName=\{srcKey \?/.test(page) && page.includes('onResetSource={() => setSrcSel(null)}'), 'the selection is wired to the existing action table');
 });
 await ok('source-bars states: loading skeleton · error with Retry · denied · idle (period not running) omits the card; the bullets and the entity bars are unaffected; a failing visual never blanks the page', async () => {
@@ -611,7 +611,7 @@ await ok('restricted entity viewer: the first row is «إجمالي الجهات
   assert.ok(!/9000000000/.test(JSON.stringify(d)));
   const pr = await REM(); const v = U.viewOf(pr, pr.content); const bs = planningBasisFromPlan({ view: v, today: '2026-11-20', latestDataDate: '2026-11-20', entityKeys: null, actual: null, viewScope: null }); const dd = planBulletRows({ ...bs, state: 'ok', actualToDate: 1, plannedToDate: 1, target: { value: pr.content.baseline.remaining } }, { lang: 'ar', derived: true });
   const bl = planBulletBlock({ ...bs, reportingCutoff: '2026-11-20' }, { lang: 'ar', data: { ...dd, available: true, rows: dd.rows.length ? dd.rows : [{ key: '__scope__', label: 'x', scope: true, actual: 1, planned: 1, target: 2, achievementPct: 0.5, plannedPct: 0.5, positionVsPlan: 1 }] } });
-  assert.ok(bl.note.includes('محصّل الأساس المجمّد لا يُحسب هنا') && bl.targetLabel.ar === 'مستهدف المتبقي من 2026');
+  assert.ok(bl.note.includes('محصل الأساس المجمد لا يحسب هنا') && bl.targetLabel.ar === 'مستهدف المتبقي من 2026');
 });
 
 await ok('an Amanah view without municipal allocations draws its Amanah ONCE (the scope row is the entity row); with municipal allocations it is the Amanah row + the municipality rows', async () => {

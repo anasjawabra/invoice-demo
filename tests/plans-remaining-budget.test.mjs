@@ -65,7 +65,7 @@ await ok('summary: ONE «قادمة — تبدأ 7 نوفمبر» status and the
     assert.equal((t.match(/غير متاح|Not available/g) || []).length, 0, `${lang}: no empty cards`);
     for (const id of ['plan-tile-target', 'plan-tile-first', 'plan-tile-second', 'plan-tile-daily']) assert.ok(h.includes(`id="${id}"`), `${lang}: ${id}`);
     assert.equal((h.match(/class="rv-tile"/g) || []).length, 4, `${lang}: exactly four tiles`);
-    assert.ok(lang === 'ar' ? t.includes('المستهدف للفترة المتبقية') && t.includes('المخطط لشهر نوفمبر (7–30 نوفمبر)') && t.includes('المخطط لشهر ديسمبر') && t.includes('متوسط التحصيل اليومي المطلوب') && t.includes('شهر جزئي: 24 من 30 يوماً')
+    assert.ok(lang === 'ar' ? t.includes('المستهدف للفترة المتبقية') && t.includes('المخطط لشهر نوفمبر (7–30 نوفمبر)') && t.includes('المخطط لشهر ديسمبر') && t.includes('متوسط التحصيل اليومي المطلوب') && t.includes('شهر جزئي: 24 من 30 يوما')
       : t.includes('Target for the remaining period') && t.includes('Planned for Nov (7–30 Nov)') && t.includes('Planned for Dec') && t.includes('Required average daily collection') && t.includes('Partial month: 24 of 30 days'), `${lang}: ${t.slice(0, 700)}`);
   }
   const tiles = upcomingTiles(R.basis, { derived: true });
@@ -92,7 +92,7 @@ await ok('schedule: Nov (24 of 30 days) + Dec sum to the target TO THE RIYAL; th
   assert.equal(ent.reduce((t, e) => t + e.target, 0), T);
   for (const lang of ['ar', 'en']) {
     const cb = planCumulativeBlock(R.basis, R.forecast, { lang }); assert.equal(cb.labels.length, 2); assert.ok(/2026/.test(cb.labels.join()) && !/2027|2025/.test(cb.labels.join())); assert.equal(cb.series.find((s) => s.kind === 'planned').values.at(-1), T); assert.equal(cb.series.find((s) => s.kind === 'planned').values[0], R.basis.months[0].planned, 'chart = table');
-    const t = text(render(E(PlanScheduleSection, { basis: R.basis }), lang)); assert.ok(t.includes('24 / 30'), `${lang}: ${t.slice(0, 400)}`); assert.ok(!/forecast|توقع —/i.test(t.replace('This is how the target is distributed, not a forecast.', '').replace('هذا الجدول هو توزيع المستهدف وليس توقعاً.', '')));
+    const t = text(render(E(PlanScheduleSection, { basis: R.basis }), lang)); assert.ok(t.includes('24 / 30'), `${lang}: ${t.slice(0, 400)}`); assert.ok(!/forecast|توقع —/i.test(t.replace('This is how the target is distributed, not a forecast.', '').replace('هذا الجدول هو توزيع المستهدف وليس توقعا.', '')));
     const br = text(render(E(PlanBreakdownSection, { basis: R.basis, dev: planDeviationBlock(R.basis, { lang }), bd: planBreakdown(R.basis, { lang }), view: emptyView(), onViewChange: noop }), lang));
     assert.ok(lang === 'ar' ? br.includes('المخطط نوفمبر') && br.includes('المخطط ديسمبر') : br.includes('Planned Nov') && br.includes('Planned Dec'), `${lang}: the allocation table carries each entity's monthly plan`);
   }
@@ -129,9 +129,9 @@ await ok('forecast UI: three DISTINCT labelled things (target · planned schedul
   for (const lang of ['ar', 'en']) {
     const h = render(E(PlanForecastSection, { basis: R.basis, forecast: R.forecast, measures: R.measures }), lang); const t = text(h);
     for (const id of ['plan-three-target', 'plan-three-schedule', 'plan-three-forecast', 'plan-pace-daily', 'plan-pace-monthly', 'plan-forecast-dates']) assert.ok(h.includes(`id="${id}"`), `${lang}: ${id}`);
-    assert.ok(lang === 'ar' ? t.includes('المستهدف — ما يجب تحصيله') && t.includes('الجدول المخطط — كيف يُوزَّع المستهدف') && t.includes('التوقع — ما يشير إليه السجل الحديث') && t.includes('ليست احتمالاً') : t.includes('Target — what must be collected') && t.includes('Planned schedule — how the target is distributed') && t.includes('Forecast — what the recent evidence suggests') && t.includes('not a probability'), lang);
+    assert.ok(lang === 'ar' ? t.includes('المستهدف — ما يجب تحصيله') && t.includes('الجدول المخطط — كيف يوزع المستهدف') && t.includes('التوقع — ما يشير إليه السجل الحديث') && t.includes('ليست احتمالا') : t.includes('Target — what must be collected') && t.includes('Planned schedule — how the target is distributed') && t.includes('Forecast — what the recent evidence suggests') && t.includes('not a probability'), lang);
   }
-  const cb = planCumulativeBlock(R.basis, R.forecast, { lang: 'ar' }); const fs_ = cb.series.find((s) => s.kind === 'forecast'); assert.ok(fs_.dashed && /ليس مخططاً/.test(fs_.label));
+  const cb = planCumulativeBlock(R.basis, R.forecast, { lang: 'ar' }); const fs_ = cb.series.find((s) => s.kind === 'forecast'); assert.ok(fs_.dashed && /ليس مخططا/.test(fs_.label));
   assert.notDeepEqual(fs_.values, cb.series.find((s) => s.kind === 'planned').values);
 });
 await ok('2027 plan: forecast UNSUPPORTED with ONE compact explanation (no empty card), the required pace (target ÷ 365 / ÷ 12) still shows, no full-year-2026 forecast figure is copied, and its summary has the same four-measure shape', () => {
@@ -139,7 +139,7 @@ await ok('2027 plan: forecast UNSUPPORTED with ONE compact explanation (no empty
   assert.notEqual(R27.forecast.forecastTotal, RA.forecast.forecastTotal);
   for (const lang of ['ar', 'en']) {
     const h = render(E(PlanForecastSection, { basis: R27.basis, forecast: R27.forecast, measures: R27.measures }), lang); const t = text(h);
-    assert.equal((h.match(/plan-outlook-unsupported/g) || []).length, 1); assert.ok(lang === 'ar' ? t.includes('56 يوماً') && t.includes('31 يوماً') : t.includes('56 days') && t.includes('31 days'), t);
+    assert.equal((h.match(/plan-outlook-unsupported/g) || []).length, 1); assert.ok(lang === 'ar' ? t.includes('56 يوما') && t.includes('31 يوما') : t.includes('56 days') && t.includes('31 days'), t);
     assert.ok(!h.includes('plan-three') && !/Expected by the end|المتوقع بنهاية الفترة/.test(t)); assert.ok(h.includes('plan-pace-daily'));
     const f26 = RA.forecast.forecastTotal; assert.ok(!text(h).includes(String(Math.round(f26))), 'no copy of the full-year forecast');
   }
@@ -162,7 +162,7 @@ await ok('in-period (demo date 2026-11-20): actual = collections 7–20 Nov ONLY
   assert.ok(near(r.measures.deviation.amount, r.basis.actualToDate - r.basis.plannedToDate, 1e-6)); assert.ok(near(r.measures.vsPlanRatio, r.basis.actualToDate / r.basis.plannedToDate, 1e-12)); assert.ok(near(r.measures.achievementToDate, r.basis.actualToDate / T, 1e-12));
   assert.equal(r.forecast.state, 'ok'); assert.notEqual(r.forecast.upcoming, true); assert.ok(near(r.forecast.forecastTotal, r.basis.actualToDate + r.forecast.monthlyRate * (10 / 30 + 31 / 31), 1e-2));
   const t = text(render(E(PlanSummary, { measures: r.measures, view: r.view, plan: remP, basis: r.basis })));
-  assert.ok(!t.includes('قادمة') && t.includes('المحصّل حتى 20 نوفمبر 2026') && t.includes('الأساس حتى 6 نوفمبر 2026'), t.slice(0, 600));
+  assert.ok(!t.includes('قادمة') && t.includes('المحصل حتى 20 نوفمبر 2026') && t.includes('الأساس حتى 6 نوفمبر 2026'), t.slice(0, 600));
   const rq = r.basis.pace.required; assert.ok(near(rq.daily, r.basis.remainingTarget / 41, 1e-6));
   const sc = scheduleRows(r.basis); assert.equal(sc.hasActual, true); assert.equal(sc.rows[0].actual, r.basis.actualToDate); assert.equal(sc.rows[1].actual, null);
   assert.equal(JSON.stringify(remP.content.baseline), JSON.stringify(bl), 'the frozen baseline is untouched');
@@ -185,13 +185,13 @@ await ok('year of the SELECTED plan, never today\'s date: full-year 2026 and rem
 });
 await ok('labels: «الميزانية المبلغة لعام 2026» / "Notified budget 2026"; the remaining plan says it is the FULL-YEAR 2026 budget, not a Nov–Dec budget, never prorated nor replaced by the remaining requirement; 2027 → «الميزانية المبلغة غير متاحة»', () => {
   const a = notifiedBudgetFor({ view: U.viewOf(annualP, annualC) }); const r = notifiedBudgetFor({ view: U.viewOf(remP, remP.content) }); const y = notifiedBudgetFor({ view: U.viewOf(p27, c27) });
-  assert.deepEqual([a.label.ar, a.label.en], ['الميزانية المبلّغة لعام 2026', 'Notified budget 2026']); assert.equal(r.label.ar, 'الميزانية المبلّغة لعام 2026'); assert.ok(r.annualOfPartYear === true && a.annualOfPartYear === false);
-  assert.ok(/ميزانية سنة 2026 الكاملة، وليست ميزانية فترة الخطة؛ لا تُجزَّأ ولا تُستبدل بالمتبقي من المستهدف/.test(r.subLabel.ar) && /full-year 2026 budget, not a budget of the plan period; it is never prorated or replaced by the remaining requirement/.test(r.subLabel.en));
+  assert.deepEqual([a.label.ar, a.label.en], ['الميزانية المبلغة لعام 2026', 'Notified budget 2026']); assert.equal(r.label.ar, 'الميزانية المبلغة لعام 2026'); assert.ok(r.annualOfPartYear === true && a.annualOfPartYear === false);
+  assert.ok(/ميزانية سنة 2026 الكاملة، وليست ميزانية فترة الخطة؛ لا تجزأ ولا تستبدل بالمتبقي من المستهدف/.test(r.subLabel.ar) && /full-year 2026 budget, not a budget of the plan period; it is never prorated or replaced by the remaining requirement/.test(r.subLabel.en));
   assert.equal(y.label.ar, 'الميزانية المبلغة غير متاحة'); assert.equal(y.label.en, 'Notified budget not available');
   for (const lang of ['ar', 'en']) {
-    const ta = text(render(E(NotifiedBudget, { budget: r }), lang)); assert.ok(ta.includes(lang === 'ar' ? 'الميزانية المبلّغة لعام 2026' : 'Notified budget 2026') && ta.includes('2026') && /32[.,]7/.test(ta), `${lang}: ${ta}`);
+    const ta = text(render(E(NotifiedBudget, { budget: r }), lang)); assert.ok(ta.includes(lang === 'ar' ? 'الميزانية المبلغة لعام 2026' : 'Notified budget 2026') && ta.includes('2026') && /32[.,]7/.test(ta), `${lang}: ${ta}`);
     const hy = render(E(NotifiedBudget, { budget: y }), lang); assert.ok(text(hy).includes(lang === 'ar' ? 'الميزانية المبلغة غير متاحة' : 'Notified budget not available') && !hy.includes('plan-notified-budget-value'), `${lang}: no value element for an unavailable budget`);
-    const inSummary = text(render(E(PlanSummary, { measures: R.measures, view: R.view, plan: remP, basis: R.basis, budget: r }), lang)); assert.equal((inSummary.match(lang === 'ar' ? /الميزانية المبلّغة لعام 2026/g : /Notified budget 2026/g) || []).length, 1, `${lang}: ONE compact figure inside the summary — no duplicate section`);
+    const inSummary = text(render(E(PlanSummary, { measures: R.measures, view: R.view, plan: remP, basis: R.basis, budget: r }), lang)); assert.equal((inSummary.match(lang === 'ar' ? /الميزانية المبلغة لعام 2026/g : /Notified budget 2026/g) || []).length, 1, `${lang}: ONE compact figure inside the summary — no duplicate section`);
   }
 });
 await ok('entity scope + permissions: Amanah view = that Amanah; municipality → unavailable; a restricted viewer = Σ of their visible entities («إجمالي الجهات المتاحة لك», no headquarters); distinct entity keys (no double count); a missing entity budget → unavailable, never 0; the headquarters only in the all-entities Ministry total', () => {
@@ -214,14 +214,14 @@ await ok('summary of the 2027 plan shows «الميزانية المبلغة غ�
   for (const lang of ['ar', 'en']) {
     const b27 = notifiedBudgetFor({ view: R27.view }); const t27 = text(render(E(PlanSummary, { measures: R27.measures, view: R27.view, plan: p27, basis: R27.basis, budget: b27 }), lang));
     assert.ok(t27.includes(lang === 'ar' ? 'الميزانية المبلغة غير متاحة' : 'Notified budget not available') && t27.includes('2027')); assert.ok(!/الميزانية المبلغة لعام|Notified budget 2027/.test(t27));
-    const bA = notifiedBudgetFor({ view: RA.view }); const tA = text(render(E(PlanSummary, { measures: RA.measures, view: RA.view, plan: annualP, basis: RA.basis, budget: bA }), lang)); assert.ok(tA.includes(lang === 'ar' ? 'الميزانية المبلّغة لعام 2026' : 'Notified budget 2026') && /32[.,]7/.test(tA), `${lang}: ${tA.slice(-300)}`);
+    const bA = notifiedBudgetFor({ view: RA.view }); const tA = text(render(E(PlanSummary, { measures: RA.measures, view: RA.view, plan: annualP, basis: RA.basis, budget: bA }), lang)); assert.ok(tA.includes(lang === 'ar' ? 'الميزانية المبلغة لعام 2026' : 'Notified budget 2026') && /32[.,]7/.test(tA), `${lang}: ${tA.slice(-300)}`);
   }
 });
-await ok('exports: the report model\'s plan context carries «الميزانية المبلّغة لعام <year>: amount» of the reference plan\'s year (or the unavailable text) — only next to the plan chip; restricted viewers get the Σ of their entities', () => {
+await ok('exports: the report model\'s plan context carries «الميزانية المبلغة لعام <year>: amount» of the reference plan\'s year (or the unavailable text) — only next to the plan chip; restricted viewers get the Σ of their entities', () => {
   const tgt = (period, extra = {}) => ({ reference: { state: 'ok', period, planScopeKind: 'ministry' }, viewScope: { amanah: 'all', muni: 'all' }, scopeEntityKeys: undefined, planEntityKeys: null, ...extra });
-  const a = notifiedBudgetChip(tgt(annualC.period), { lang: 'ar' }); assert.equal(a.label, 'الميزانية المبلّغة لعام 2026'); assert.ok(/32[.,]7/.test(a.value), a.value);
+  const a = notifiedBudgetChip(tgt(annualC.period), { lang: 'ar' }); assert.equal(a.label, 'الميزانية المبلغة لعام 2026'); assert.ok(/32[.,]7/.test(a.value), a.value);
   const aEn = notifiedBudgetChip(tgt(annualC.period), { lang: 'en' }); assert.equal(aEn.label, 'Notified budget 2026');
-  const r = notifiedBudgetChip(tgt(remP.content.period), { lang: 'ar' }); assert.equal(r.label, 'الميزانية المبلّغة لعام 2026'); assert.ok(r.value.includes('ميزانية سنة 2026 الكاملة'), 'a part-year plan says it is the annual budget');
+  const r = notifiedBudgetChip(tgt(remP.content.period), { lang: 'ar' }); assert.equal(r.label, 'الميزانية المبلغة لعام 2026'); assert.ok(r.value.includes('ميزانية سنة 2026 الكاملة'), 'a part-year plan says it is the annual budget');
   const u = notifiedBudgetChip(tgt(c27.period), { lang: 'ar' }); assert.equal(u.label, 'الميزانية المبلغة غير متاحة'); assert.ok(u.value.includes('2027') && !/\d{2}[.,]\d.*مليار/.test(u.value));
   const rs = notifiedBudgetChip(tgt(annualC.period, { scopeEntityKeys: [RY, JD] }), { lang: 'ar' }); assert.ok(rs.value.includes('إجمالي الجهات المتاحة لك'));
   const mu = notifiedBudgetChip(tgt(annualC.period, { viewScope: { amanah: JD, muni: 'MREF-002-001' } }), { lang: 'ar' }); assert.equal(mu.label, 'الميزانية المبلغة غير متاحة على مستوى البلدية');

@@ -22,7 +22,7 @@ export default function ListTools({ heading, sub, sortOptions, sort, onSortValue
         {showSort && <label className="il-tools__f"><span>{L('Sort', 'الترتيب')}</span>
           <Select className="select il-select" value={value} onChange={(e) => onSortValue(e.target.value)}>
             {sortOptions.map((o) => <option key={o.value} value={o.value}>{ar ? o.ar : o.en}</option>)}
-            {!sortOptions.some((o) => o.value === value) && <option value={value}>{L('Custom', 'مخصّص')}</option>}
+            {!sortOptions.some((o) => o.value === value) && <option value={value}>{L('Custom', 'مخصص')}</option>}
           </Select>
         </label>}
         <label className="il-tools__f"><span>{L('Per page', 'لكل صفحة')}</span>

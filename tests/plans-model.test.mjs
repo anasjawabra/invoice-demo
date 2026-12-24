@@ -232,8 +232,8 @@ ok('distribute (Ministry scope): rows are the 18 entities, the headquarters neve
 });
 
 /* ======================================================================== monthly distribution */
-ok('distributionSummary: equal — labelled «توزيع متساوٍ — افتراض», 12 × 1/12, amounts exact incl. remainder', () => {
-  const s = R.distributionSummary(complete({ target: { amount: 1000 } })); assert.equal(s.profile, 'equal'); assert.equal(s.label.ar, 'توزيع متساوٍ — افتراض'); assert.equal(s.totalBp, 10000); assert.equal(s.complete, true); assert.equal(s.months.length, 12);
+ok('distributionSummary: equal — labelled «توزيع متساو — افتراض», 12 × 1/12, amounts exact incl. remainder', () => {
+  const s = R.distributionSummary(complete({ target: { amount: 1000 } })); assert.equal(s.profile, 'equal'); assert.equal(s.label.ar, 'توزيع متساو — افتراض'); assert.equal(s.totalBp, 10000); assert.equal(s.complete, true); assert.equal(s.months.length, 12);
   assert.ok(Math.abs(s.months[0].pct - 100 / 12) < 1e-9); assert.equal(sum(s.months.map((m) => m.amount)), 1000); assert.equal(s.remainder.units, 1000 - 12 * 83);
   const e = R.distributionSummary(complete(), { entityKey: RIY }); assert.equal(sum(e.months.map((m) => m.amount)), 600); assert.equal(e.overridden, false);
 });
@@ -366,7 +366,7 @@ ok('seedPlanContent: 66 % × the communicated budget incl. the headquarters; Σ 
   assert.equal(c.target.basis.method, 'budget_x_coverage'); assert.equal(c.target.basis.budget, budget); assert.equal(c.target.basis.coverage, 0.66); assert.equal(D.seedPlanContent(2026, { at: 'T' }).target.basis.at, 'T');
   assert.equal(D.seedPlanContent(2031), null); assert.equal(R.validateDraft(c).ok, true);
   const ck = R.saveChecks(c, acts); assert.equal(ck.ok, true, JSON.stringify(ck.failed)); // the seed is a valid active baseline
-  assert.doesNotMatch(JSON.stringify(c), /معتمد/); const s = R.distributionSummary(c); assert.equal(s.label.ar, 'توزيع متساوٍ — افتراض');
+  assert.doesNotMatch(JSON.stringify(c), /معتمد/); const s = R.distributionSummary(c); assert.equal(s.label.ar, 'توزيع متساو — افتراض');
 });
 
 /* ======================================================================== legacy */

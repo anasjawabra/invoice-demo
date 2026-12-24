@@ -8,7 +8,7 @@ const pct = (v, t) => (t > 0 ? `${((v / t) * 100).toFixed(1)}%` : '');
 // a formatter for one measure kind: amounts in the unit of their own set, rates as %, days / counts as numbers
 function fmtOf(kind, vals, lang) {
   if (kind === 'rate') return (v) => `${(v * 100).toFixed(1)}%`;
-  if (kind === 'days') return (v) => `${+Number(v).toFixed(1)} ${lang === 'ar' ? 'يوماً' : 'd'}`;
+  if (kind === 'days') return (v) => `${+Number(v).toFixed(1)} ${lang === 'ar' ? 'يوما' : 'd'}`;
   if (kind === 'count') return (v) => Math.round(v).toLocaleString('en-US');
   const cu = chartUnit(vals.filter(fin), lang); return (v) => cu.fmt(v);
 }
@@ -23,7 +23,7 @@ export function evidenceNew(b, lang) {
       if (k === 'pareto') {
         const s = b.series[0].values.map((v, i) => [Number(v), lbl[i]]); const tot = s.reduce((t, [v]) => t + v, 0);
         const other = b.otherLabel != null ? String(b.otherLabel) : null; const ord = [...s.filter(([, l]) => l !== other).sort((x, y) => y[0] - x[0]), ...s.filter(([, l]) => l === other)];
-        if (tot > 0) { let run = 0; let n80 = 0; for (const [v] of ord) { run += v; n80 += 1; if (run / tot >= 0.8) break; } out.push(`${L('الأكبر', 'Largest')}: ${ord[0][1]} — ${f(ord[0][0])} (${pct(ord[0][0], tot)})`, `${n80} ${L('من', 'of')} ${ord.length} ${L('بنداً تبلغ ٨٠٪ على الأقل من الإجمالي', 'items reach at least 80% of the total')} (${f(tot)})`); }
+        if (tot > 0) { let run = 0; let n80 = 0; for (const [v] of ord) { run += v; n80 += 1; if (run / tot >= 0.8) break; } out.push(`${L('الأكبر', 'Largest')}: ${ord[0][1]} — ${f(ord[0][0])} (${pct(ord[0][0], tot)})`, `${n80} ${L('من', 'of')} ${ord.length} ${L('بندا تبلغ ٨٠٪ على الأقل من الإجمالي', 'items reach at least 80% of the total')} (${f(tot)})`); }
       } else if (k === 'donut') {
         const v = b.series[0].values.map((x, i) => [Number(x), lbl[i]]).filter(([x]) => fin(x)); const tot = v.reduce((t, [x]) => t + x, 0); const top = v.slice().sort((x, y) => y[0] - x[0])[0];
         out.push(`${L('الإجمالي', 'Total')}: ${f(tot)}`); if (top) out.push(`${L('الأكبر', 'Largest')}: ${top[1]} — ${f(top[0])} (${pct(top[0], tot)})`);
@@ -45,22 +45,22 @@ export function evidenceNew(b, lang) {
     } else if ((k === 'scatter' || k === 'bubble') && b.points?.length) {
       const pts = b.points.filter((p) => fin(p.x) && fin(p.y)); const xr = range(pts.map((p) => p.x)); const yr = range(pts.map((p) => p.y));
       const fx = fmtOf(b.xKind || 'amount', pts.map((p) => p.x), lang); const fy = fmtOf(b.yKind || 'amount', pts.map((p) => p.y), lang);
-      out.push(`${pts.length} ${L('نقطة', 'points')}${b.points.length > pts.length ? ` (${b.points.length - pts.length} ${L('نقطة بلا قيمة لا تُرسم', 'without a value are not drawn')})` : ''}`);
+      out.push(`${pts.length} ${L('نقطة', 'points')}${b.points.length > pts.length ? ` (${b.points.length - pts.length} ${L('نقطة بلا قيمة لا ترسم', 'without a value are not drawn')})` : ''}`);
       if (xr) out.push(`${b.xTitle || 'x'}: ${fx(xr[0])} – ${fx(xr[1])}`); if (yr) out.push(`${b.yTitle || 'y'}: ${fy(yr[0])} – ${fy(yr[1])}`);
     } else if (k === 'bullet' && b.bullets?.length) {
       const rows = b.bullets.filter((x) => fin(x.actual) && fin(x.target)); const f = fmtOf(b.valueKind || 'amount', rows.flatMap((x) => [x.actual, x.target]), lang); const met = rows.filter((x) => x.actual >= x.target).length;
-      out.push(`${rows.length} ${L('بنداً بهدف معتمد', 'rows with an approved target')}: ${met} ${L('بلغ الهدف أو تجاوزه', 'at or above target')}, ${rows.length - met} ${L('دونه', 'below')}`);
+      out.push(`${rows.length} ${L('بندا بهدف معتمد', 'rows with an approved target')}: ${met} ${L('بلغ الهدف أو تجاوزه', 'at or above target')}, ${rows.length - met} ${L('دونه', 'below')}`);
       if (rows.length) { const lo = rows.reduce((a, x) => (x.actual / x.target < a.actual / a.target ? x : a)); out.push(`${L('أبعد عن الهدف', 'Furthest below target')}: ${lo.label} — ${f(lo.actual)} / ${f(lo.target)}`); }
     } else if (k === 'box' && b.groups?.length) {
       const g = b.groups.filter((x) => x.n >= 5); const f = fmtOf(b.valueKind || 'amount', g.flatMap((x) => [x.min, x.median, x.max]), lang);
-      out.push(`${g.length} ${L('مجموعة مرسومة (٥ مشاهدات فأكثر)', 'groups drawn (5+ observations)')}${b.groups.length > g.length ? `, ${b.groups.length - g.length} ${L('بلا عدد كافٍ', 'without enough observations')}` : ''}`);
+      out.push(`${g.length} ${L('مجموعة مرسومة (٥ مشاهدات فأكثر)', 'groups drawn (5+ observations)')}${b.groups.length > g.length ? `, ${b.groups.length - g.length} ${L('بلا عدد كاف', 'without enough observations')}` : ''}`);
       if (g.length) { const hi = g.reduce((a, x) => (x.median > a.median ? x : a)); out.push(`${L('أعلى وسيط', 'Highest median')}: ${hi.label} — ${f(hi.median)}`); }
     } else if ((k === 'treemap' || k === 'sunburst') && b.tree) {
       const lv = leaves(b.tree); const tot = lv.reduce((t, x) => t + x.value, 0); const f = fmtOf('amount', lv.map((x) => x.value), lang); const top = lv.slice().sort((x, y) => y.value - x.value)[0];
       out.push(`${L('الإجمالي', 'Total')}: ${f(tot)}`); if (top) out.push(`${L('أكبر عنصر', 'Largest item')}: ${top.label} — ${f(top.value)} (${pct(top.value, tot)})`);
     } else if (k === 'sankey' && b.links?.length) {
       const nm = (id) => b.nodes?.find((n) => n.id === id)?.label ?? id; const f = fmtOf('amount', b.links.map((l) => l.value), lang); const top = b.links.reduce((a, l) => (l.value > a.value ? l : a), b.links[0]);
-      out.push(`${b.links.length} ${L('تدفقاً', 'flows')}`, `${L('أكبر تدفق', 'Largest flow')}: ${nm(top.from)} → ${nm(top.to)} — ${f(top.value)}`);
+      out.push(`${b.links.length} ${L('تدفقا', 'flows')}`, `${L('أكبر تدفق', 'Largest flow')}: ${nm(top.from)} → ${nm(top.to)} — ${f(top.value)}`);
     }
   } catch { /* evidence is optional: a block the helper cannot read simply shows fewer lines */ }
   return out.slice(0, 3);

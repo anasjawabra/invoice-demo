@@ -99,9 +99,9 @@ export function enforcementCounts(cases) {
 }
 
 export const CLOSE_REASON_LABEL = {
-  withdrawn_by_authority: { en: 'Withdrawn by the issuing authority', ar: 'سُحب من الجهة المصدِرة' },
+  withdrawn_by_authority: { en: 'Withdrawn by the issuing authority', ar: 'سحب من الجهة المصدرة' },
   order_expired: { en: 'The order expired', ar: 'انتهت صلاحية الأمر' },
-  replaced_by_other_order: { en: 'Replaced by another order', ar: 'حلّ محله أمر آخر' }
+  replaced_by_other_order: { en: 'Replaced by another order', ar: 'حل محله أمر آخر' }
 };
 
 // the document evidence behind an invoice's links: every place (document · page · line) in an order's documents where the invoice's reference was read,

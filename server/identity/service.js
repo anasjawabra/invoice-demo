@@ -136,9 +136,9 @@ export function verifyLoginCredentials({ username, password } = {}) {
   if (isLocked(name)) throw new ApiError(429, 'too_many_attempts');
   const user = findByUsername(name);
   if (!user) { burnTime(password); noteFailure(name); throw new ApiError(401, 'invalid_credentials'); }
-  if (!user.credential) { if (user.status === 'inactive') { auditLog(null, 'login_denied', 'user', user.id, { ar: `رُفض دخول حساب معطّل: ${user.username}`, en: `Login refused for a deactivated account: ${user.username}` }); throw new ApiError(403, 'account_inactive'); } throw new ApiError(403, 'account_not_activated'); }
+  if (!user.credential) { if (user.status === 'inactive') { auditLog(null, 'login_denied', 'user', user.id, { ar: `رفض دخول حساب معطل: ${user.username}`, en: `Login refused for a deactivated account: ${user.username}` }); throw new ApiError(403, 'account_inactive'); } throw new ApiError(403, 'account_not_activated'); }
   if (!verifyPassword(password, user.credential)) { noteFailure(name); throw new ApiError(401, 'invalid_credentials'); }
-  if (user.status === 'inactive') { auditLog(null, 'login_denied', 'user', user.id, { ar: `رُفض دخول حساب معطّل: ${user.username}`, en: `Login refused for a deactivated account: ${user.username}` }); throw new ApiError(403, 'account_inactive'); }
+  if (user.status === 'inactive') { auditLog(null, 'login_denied', 'user', user.id, { ar: `رفض دخول حساب معطل: ${user.username}`, en: `Login refused for a deactivated account: ${user.username}` }); throw new ApiError(403, 'account_inactive'); }
   if (user.status !== 'active') throw new ApiError(403, 'account_not_activated');
   failures().delete(name);
   user.lastLoginAt = nowIso(); markDirty(); // in memory now, written with the next real change (a write on every login would reload the dev data service)
@@ -164,7 +164,7 @@ const COMMON = new Set(['12345678', '123456789', 'password', 'password1', 'qwert
 export function checkPassword(password, username) {
   const errs = [];
   if (typeof password !== 'string' || password.length < 8) errs.push(VERR('password', 'password_short', 'يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password must be at least 8 characters.'));
-  else if (password.length > 128) errs.push(VERR('password', 'password_long', 'كلمة المرور طويلة جدًا.', 'The password is too long.'));
+  else if (password.length > 128) errs.push(VERR('password', 'password_long', 'كلمة المرور طويلة جدا.', 'The password is too long.'));
   else if (String(password).toLowerCase() === String(username).toLowerCase() || COMMON.has(String(password).toLowerCase())) errs.push(VERR('password', 'password_weak', 'كلمة المرور سهلة التخمين.', 'The password is too easy to guess.'));
   if (errs.length) throw validationError(errs);
 }
@@ -212,10 +212,10 @@ function initials(nameEn, nameAr) { return initialsOf(str(nameEn) || str(nameAr)
 /** the ONE role and the ONE scope of a user: validated against the stored roles and the verified hierarchy. Returns { roleId, scope } (either may be undefined when invalid → errors pushed). */
 function readRoleAndScope(input, roles, fields) {
   const idx = rolesIndex(roles); let roleId; let scope;
-  if (typeof input.roleId !== 'string' || !input.roleId) fields.push(VERR('roleId', 'role_required', 'اختر دورًا للمستخدم.', 'Choose a role for the user.'));
-  else if (!idx.has(input.roleId)) fields.push(VERR('roleId', 'unknown_role', 'اختر دورًا موجودًا.', 'Choose an existing role.'));
+  if (typeof input.roleId !== 'string' || !input.roleId) fields.push(VERR('roleId', 'role_required', 'اختر دورا للمستخدم.', 'Choose a role for the user.'));
+  else if (!idx.has(input.roleId)) fields.push(VERR('roleId', 'unknown_role', 'اختر دورا موجودا.', 'Choose an existing role.'));
   else roleId = input.roleId;
-  if (input.scope === undefined || input.scope === null) fields.push(VERR('scope', 'scope_required', 'حدّد النطاق الجغرافي للمستخدم.', 'Set the geographic scope of the user.'));
+  if (input.scope === undefined || input.scope === null) fields.push(VERR('scope', 'scope_required', 'حدد النطاق الجغرافي للمستخدم.', 'Set the geographic scope of the user.'));
   else {
     const v = validateGeoScope(input.scope);
     if (!v.ok) for (const e of v.errors) fields.push(VERR(e.path || 'scope', e.code, e.ar, e.en));
@@ -245,11 +245,11 @@ export function createUser(auth, input = {}) {
   requireModule(auth, 'users', 'POST /admin/users'); requireWritable(auth, 'POST /admin/users');
   const db = getDb(); const fields = [];
   const username = str(input.username).toLowerCase();
-  if (!USERNAME_RE.test(username)) fields.push(VERR('username', 'username_invalid', 'اسم المستخدم من 3 إلى 40 حرفًا (حروف إنجليزية صغيرة وأرقام ونقطة وشرطة).', 'The username is 3–40 characters (lowercase letters, digits, dot, dash).'));
+  if (!USERNAME_RE.test(username)) fields.push(VERR('username', 'username_invalid', 'اسم المستخدم من 3 إلى 40 حرفا (حروف إنجليزية صغيرة وأرقام ونقطة وشرطة).', 'The username is 3–40 characters (lowercase letters, digits, dot, dash).'));
   else if (db.users.some((u) => u.username === username)) fields.push(VERR('username', 'username_taken', 'اسم المستخدم مستخدم من قبل.', 'This username is already taken.'));
   let nameAr = str(input.nameAr); let nameEn = str(input.nameEn);
   if (!nameAr && !nameEn) fields.push(VERR('nameAr', 'name_required', 'الاسم مطلوب.', 'The name is required.')); else { nameAr = nameAr || nameEn; nameEn = nameEn || nameAr; }
-  if (nameAr.length > 80 || nameEn.length > 80) fields.push(VERR('nameAr', 'name_long', 'الاسم طويل جدًا.', 'The name is too long.'));
+  if (nameAr.length > 80 || nameEn.length > 80) fields.push(VERR('nameAr', 'name_long', 'الاسم طويل جدا.', 'The name is too long.'));
   const email = str(input.email) || null; if (email && !EMAIL_RE.test(email)) fields.push(VERR('email', 'email_invalid', 'البريد الإلكتروني غير صالح.', 'The email address is not valid.'));
   else if (email && db.users.some((u) => (u.email || '').toLowerCase() === email.toLowerCase())) fields.push(VERR('email', 'email_taken', 'عنوان البريد الإلكتروني مستخدم بالفعل.', 'This email is already used.'));
   const { roleId, scope } = readRoleAndScope(input, db.roles, fields);
@@ -272,7 +272,7 @@ export function updateUser(auth, id, patch = {}) {
   if (patch.nameAr !== undefined || patch.nameEn !== undefined) {
     let nameAr = patch.nameAr !== undefined ? str(patch.nameAr) : user.nameAr; let nameEn = patch.nameEn !== undefined ? str(patch.nameEn) : user.nameEn;
     if (!nameAr && !nameEn) fields.push(VERR('nameAr', 'name_required', 'الاسم مطلوب.', 'The name is required.')); else { next.nameAr = nameAr || nameEn; next.nameEn = nameEn || nameAr; }
-    if (next.nameAr.length > 80 || next.nameEn.length > 80) fields.push(VERR('nameAr', 'name_long', 'الاسم طويل جدًا.', 'The name is too long.'));
+    if (next.nameAr.length > 80 || next.nameEn.length > 80) fields.push(VERR('nameAr', 'name_long', 'الاسم طويل جدا.', 'The name is too long.'));
   }
   if (patch.email !== undefined) {
     const email = str(patch.email) || null;
@@ -283,7 +283,7 @@ export function updateUser(auth, id, patch = {}) {
   if (patch.avatar !== undefined) next.avatar = str(patch.avatar).slice(0, 3) || user.avatar;
   if (patch.titleAr !== undefined) next.titleAr = str(patch.titleAr) || null; if (patch.titleEn !== undefined) next.titleEn = str(patch.titleEn) || null;
   if (patch.status !== undefined) {
-    if (patch.status !== 'active' && patch.status !== 'inactive') fields.push(VERR('status', 'status_invalid', 'الحالة إما نشط أو معطّل.', 'The status is either active or inactive.'));
+    if (patch.status !== 'active' && patch.status !== 'inactive') fields.push(VERR('status', 'status_invalid', 'الحالة إما نشط أو معطل.', 'The status is either active or inactive.'));
     else next.status = patch.status === 'inactive' ? 'inactive' : (user.credential ? 'active' : 'invited');
   }
   if (patch.roleId !== undefined || patch.scope !== undefined) {
@@ -316,7 +316,7 @@ export function updateUser(auth, id, patch = {}) {
 export function reissueActivation(auth, id) {
   requireModule(auth, 'users', 'POST /admin/users/:id/activation'); requireWritable(auth, 'POST /admin/users/:id/activation');
   const db = getDb(); const user = db.users.find((u) => u.id === id); if (!user) throw new ApiError(404, 'not_found');
-  if (user.status === 'inactive') throw validationError([VERR('status', 'user_inactive', 'فعّل الحساب أولًا قبل إصدار رمز تفعيل.', 'Re-activate the account before issuing an activation code.')]);
+  if (user.status === 'inactive') throw validationError([VERR('status', 'user_inactive', 'فعل الحساب أولا قبل إصدار رمز تفعيل.', 'Re-activate the account before issuing an activation code.')]);
   if (!isFullAdminAuth(auth)) { const v = accessViolation(accessOfUser(user), auth.access); if (v) throw delegationError(auth, 'POST /admin/users/:id/activation', v); }
   const activation = issueActivationFor(user, auth.user); user.updatedAt = nowIso(); commit();
   auditLog(auth.user, 'activation_issued', 'user', user.id, { ar: `إصدار رمز تفعيل للمستخدم ${user.username}`, en: `Activation code issued: ${user.username}` });
@@ -332,11 +332,11 @@ function readRoleFields(input, existing, fields, db) {
     if (input[k] === undefined && existing) continue;
     const v = str(input[k]);
     if (!v) fields.push(VERR(k, 'name_required', 'اسم الدور مطلوب بالعربية والإنجليزية.', 'The role name is required in Arabic and English.'));
-    else if (v.length > 60) fields.push(VERR(k, 'name_long', 'اسم الدور طويل جدًا.', 'The role name is too long.'));
+    else if (v.length > 60) fields.push(VERR(k, 'name_long', 'اسم الدور طويل جدا.', 'The role name is too long.'));
     else if (db.roles.some((r) => (!existing || r.id !== existing.id) && String(r[k]).trim().toLowerCase() === v.toLowerCase())) fields.push(VERR(k, 'name_taken', 'يوجد دور بهذا الاسم.', 'A role with this name exists.'));
     else out[k] = v;
   }
-  for (const k of ['descriptionAr', 'descriptionEn']) if (input[k] !== undefined) { const v = str(input[k]); if (v.length > 300) fields.push(VERR(k, 'description_long', 'الوصف طويل جدًا.', 'The description is too long.')); else out[k] = v; }
+  for (const k of ['descriptionAr', 'descriptionEn']) if (input[k] !== undefined) { const v = str(input[k]); if (v.length > 300) fields.push(VERR(k, 'description_long', 'الوصف طويل جدا.', 'The description is too long.')); else out[k] = v; }
   if (input.modules !== undefined || !existing) {
     if (!Array.isArray(input.modules) || input.modules.length === 0) fields.push(VERR('modules', 'modules_required', 'اختر وحدة واحدة على الأقل.', 'Choose at least one module.'));
     else { const bad = unknownModules(input.modules); if (bad.length) fields.push(VERR('modules', 'unknown_module', 'وحدة غير معروفة.', 'Unknown module.')); else out.modules = normalizeModules(input.modules); }

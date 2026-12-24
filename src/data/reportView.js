@@ -20,11 +20,11 @@ export const hasTables = (model) => !!model && [...model.headline, ...model.sect
 
 // charts whose KIND is their meaning (a bridge, a part-of-whole bar, a heat map, a running total) are never re-drawn by the global command
 const GLOBAL_FIXED = {
-  waterfall: { ar: 'مطابقة حسابية (شلال) لا تُحوَّل إلى نوع آخر.', en: 'A reconciliation (waterfall) is never converted to another type.' },
-  stacked_hbar: { ar: 'شريط أجزاء من كلٍّ واحد يبقى كما هو.', en: 'A part-of-whole bar keeps its form.' },
+  waterfall: { ar: 'مطابقة حسابية (شلال) لا تحول إلى نوع آخر.', en: 'A reconciliation (waterfall) is never converted to another type.' },
+  stacked_hbar: { ar: 'شريط أجزاء من كل واحد يبقى كما هو.', en: 'A part-of-whole bar keeps its form.' },
   heatmap: { ar: 'مصفوفة (خريطة حرارية) تفقد معناها بأي شكل آخر.', en: 'A matrix (heat map) loses its meaning in any other shape.' }
 };
-const CUMULATIVE_FIXED = { ar: 'مجموع جارٍ (تراكمي) يبقى كما هو.', en: 'A running total (cumulative) keeps its form.' };
+const CUMULATIVE_FIXED = { ar: 'مجموع جار (تراكمي) يبقى كما هو.', en: 'A running total (cumulative) keeps its form.' };
 
 // → { model, changed, skipped, skippedList }: `skipped` = charts that cannot take the requested type (a pie shows ONE series, a line needs an ordered axis, …) and stay as they are;
 // `skippedList` = [{chartId, title, reason:{ar,en}}] for those AND for the charts the global command never touches (a reconciliation, a matrix, a running total).

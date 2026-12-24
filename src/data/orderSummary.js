@@ -42,7 +42,7 @@ export function confidenceOf(order, row, criteria) {
   const level = score >= 85 ? 'high' : score >= 60 ? 'medium' : 'low';
   return { score, level };
 }
-export const CONFIDENCE_LABEL = { high: { ar: 'عالٍ', en: 'High' }, medium: { ar: 'متوسط', en: 'Medium' }, low: { ar: 'منخفض', en: 'Low' } };
+export const CONFIDENCE_LABEL = { high: { ar: 'عال', en: 'High' }, medium: { ar: 'متوسط', en: 'Medium' }, low: { ar: 'منخفض', en: 'Low' } };
 export const PARTIAL_MATCH = { ar: 'مطابقة جزئية – تحتاج إلى تأكيد المستخدم', en: 'Partial match — needs the user’s confirmation' };
 
 // the invoices to link: one entry per distinct invoice (several references to the same invoice are one link)
@@ -65,7 +65,7 @@ export function totalsFor(order, reconciliation, selected) {
 }
 
 const AR_PAGES = (n) => (n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : n <= 10 ? `${n} صفحات` : `${n} صفحة`);
-const AR_REFS = (n) => (n === 1 ? 'مرجع واحد' : n === 2 ? 'مرجعان' : n <= 10 ? `${n} مراجع` : `${n} مرجعاً`);
+const AR_REFS = (n) => (n === 1 ? 'مرجع واحد' : n === 2 ? 'مرجعان' : n <= 10 ? `${n} مراجع` : `${n} مرجعا`);
 const AR_INV = (n) => (n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n <= 10 ? `${n} فواتير` : `${n} فاتورة`);
 export const NOT_IDENTIFIED = { ar: 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة', en: 'Invoice numbers not identified — needs review' };
 
@@ -100,9 +100,9 @@ export const REVIEW_LABEL = {
 // small contextual alerts beside the status (explained in the details page)
 export function orderAlerts(comp, exceptions = []) {
   const out = [];
-  if (exceptions.includes('corrupted_reference')) out.push({ key: 'unreliable', ar: 'رقم غير موثوق', en: 'Unreliable number', why: { ar: 'رقم فاتورة وصل بصيغة علمية ناقصة الأرقام: لا يُطابق.', en: 'An invoice number arrived in scientific notation with missing digits: it is not matched.' } });
-  if (comp.extraction.unreadPages) out.push({ key: 'unread', ar: 'مستند لم يُقرأ', en: 'Unread document', why: { ar: 'صفحة أو ملف لم يُقرأ؛ أضف نصه أو مستنداً آخر.', en: 'A page or file was not read; supply its text or another document.' } });
-  else if (comp.extraction.attachmentsPending) out.push({ key: 'attachments', ar: 'مرفق لم يُضَف', en: 'Attachment not added', why: { ar: 'مرفق مدرج في سند لم يُجلب هنا؛ أضفه يدوياً.', en: 'An attachment listed by Sanad was not retrieved here; add it by hand.' } });
+  if (exceptions.includes('corrupted_reference')) out.push({ key: 'unreliable', ar: 'رقم غير موثوق', en: 'Unreliable number', why: { ar: 'رقم فاتورة وصل بصيغة علمية ناقصة الأرقام: لا يطابق.', en: 'An invoice number arrived in scientific notation with missing digits: it is not matched.' } });
+  if (comp.extraction.unreadPages) out.push({ key: 'unread', ar: 'مستند لم يقرأ', en: 'Unread document', why: { ar: 'صفحة أو ملف لم يقرأ؛ أضف نصه أو مستندا آخر.', en: 'A page or file was not read; supply its text or another document.' } });
+  else if (comp.extraction.attachmentsPending) out.push({ key: 'attachments', ar: 'مرفق لم يضف', en: 'Attachment not added', why: { ar: 'مرفق مدرج في سند لم يجلب هنا؛ أضفه يدويا.', en: 'An attachment listed by Sanad was not retrieved here; add it by hand.' } });
   if (comp.finance.state === 'short' || comp.finance.state === 'over') out.push({ key: 'gap', ar: 'فرق مالي', en: 'Financial gap', why: { ar: 'يختلف مجموع مبالغ الفواتير المرتبطة عن مبلغ الطلب. راجع سبب الفرق، فهو لا يثبت وجود فاتورة أخرى.', en: 'The linked invoices do not add up to the request amount: it calls for a search; it does not prove another invoice exists.' } });
   return out;
 }
@@ -112,7 +112,7 @@ export function nextActionOf(comp, order, exceptions = []) {
   if (st === 'not_identified' || st === 'contract_level') return { key: 'add_document', ar: `${NOT_IDENTIFIED.ar}.`, en: `${NOT_IDENTIFIED.en}.`, cta: { ar: 'إضافة مستند', en: 'Add a document' } };
   if (exceptions.includes('corrupted_reference')) return { key: 'unreliable', ar: 'رقم فاتورة وصل بصيغة ناقصة الأرقام ولا يمكن مطابقته. راجع بقية الأرقام، وابحث عن الرقم الكامل في الوصف أو في مستند.', en: 'An invoice number arrived with missing digits and cannot be matched. Review the other numbers and look for the full number in the description or a document.', cta: { ar: 'مراجعة المراجع', en: 'Review the references' } };
   if (st === 'needs_review') return { key: 'review', ar: 'هناك مراجع تحتاج إلى مراجعتك قبل التأكيد.', en: 'Some references need your review before confirming.', cta: { ar: 'مراجعة المراجع', en: 'Review the references' } };
-  if (comp.extraction.unreadPages) return { key: 'unread', ar: 'صفحة لم تُقرأ. أضف نصها أو مستنداً آخر.', en: 'A page was not read. Supply its text or another document.', cta: { ar: 'إضافة مستند', en: 'Add a document' } };
+  if (comp.extraction.unreadPages) return { key: 'unread', ar: 'صفحة لم تقرأ. أضف نصها أو مستندا آخر.', en: 'A page was not read. Supply its text or another document.', cta: { ar: 'إضافة مستند', en: 'Add a document' } };
   if (gap) return { key: 'gap', ar: 'الفواتير المرتبطة لا تغطي مبلغ الطلب. قد تكون هناك مراجع ناقصة — والفرق وحده لا يثبت وجود فاتورة أخرى.', en: 'The linked invoices do not cover the request amount. References may be missing — the gap alone does not prove another invoice exists.', cta: { ar: 'إضافة مستند', en: 'Add a document' } };
   return { key: 'done', ar: 'لا إجراء مطلوب الآن.', en: 'No action needed now.', cta: null };
 }

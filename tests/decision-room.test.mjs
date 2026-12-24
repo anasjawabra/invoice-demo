@@ -52,7 +52,7 @@ const sectionFor = (byEntity, total) => {
 const PLAN = sectionFor({ 'Jeddah Amanah': 2e9, 'Asir Amanah': 3e9 }, 5e9);
 const RICH = buildDecisionItems({ ...base, plan: PLAN });
 
-ok('the overdue and not-yet-due parts of the cells add up to «غير المحصّل» of the dashboard (a partition); aged by Amanah adds up to the 180+ bucket', () => {
+ok('the overdue and not-yet-due parts of the cells add up to «غير المحصل» of the dashboard (a partition); aged by Amanah adds up to the 180+ bucket', () => {
   const cells = snap.matrix.amanahSource; const od = cells.reduce((t, c) => t + c.overdue, 0); const nd = cells.reduce((t, c) => t + c.notDue, 0);
   assert.ok(Math.abs(od + nd - snap.totals.outstanding) < 1); assert.ok(nd > 0 && od > 0);
   const aged = snap.stock.aged180ByAmanah.reduce((t, a) => t + a.amount, 0); assert.ok(Math.abs(aged - snap.stock.aging[4].amount) < 1);

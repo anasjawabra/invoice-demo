@@ -37,7 +37,7 @@ export function meta(st, today, access) {
     counts: { invoicesTotal: all, invoicesYtd: ytd, invoicesPriorYear: prior, invoicesPriorSamePeriod: priorSamePeriod, lineItemsTotal: lines, lineItemsYtd: ytdLines, paymentsYtd: pays, paymentsTotal: paysAll, contracts: cts, sanadRequests: reqs.filter((r) => (r.system || 'sanad') === 'sanad').length, whiteLandsOrders: reqs.filter((r) => r.system === 'white_lands').length, fixtures:st.tahseel?0:fixtures },
     period: { from: isoOf(dayNum(`${y}-01-01`)), to: today, priorFrom: isoOf(pyN), priorTo: isoOf(pyEnd), dataFrom: st.meta.generatedFrom || isoOf(st.issue[0] || yN) },
     size: st.meta.size || 'full',
-    sizeNote: st.meta.size === 'compact' ? { ar: `عينة تجريبية مصغّرة: ${all.toLocaleString('en-US')} فاتورة اصطناعية بمبالغ كبيرة تحفظ إجماليات التقارير الشهرية؛ عدد الفواتير لا يمثل الحجم التشغيلي الفعلي.`, en: `Compact synthetic sample: ${all.toLocaleString('en-US')} synthetic invoices with large values that keep the monthly-report totals; the invoice count does not represent actual operational volume.` } : null,
+    sizeNote: st.meta.size === 'compact' ? { ar: `عينة تجريبية مصغرة: ${all.toLocaleString('en-US')} فاتورة اصطناعية بمبالغ كبيرة تحفظ إجماليات التقارير الشهرية؛ عدد الفواتير لا يمثل الحجم التشغيلي الفعلي.`, en: `Compact synthetic sample: ${all.toLocaleString('en-US')} synthetic invoices with large values that keep the monthly-report totals; the invoice count does not represent actual operational volume.` } : null,
     generation: tab.all ? st.meta : { ...st.meta, contracts: cts, requests: reqs.length }
   };
 }

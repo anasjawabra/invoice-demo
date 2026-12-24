@@ -20,14 +20,14 @@ export const KIND_LABEL = { pdf: 'PDF', docx: 'Word', sheet: 'Excel', csv: 'CSV'
 export const kindLabel = (k, ar) => { const v = KIND_LABEL[k] ?? k; return typeof v === 'string' ? v : v[ar ? 'ar' : 'en']; };
 
 const NOTE = {
-  scanned: { ar: 'لم تُقرأ — الصفحات صور بلا طبقة نص؛ ولا يجري هذا النظام OCR.', en: 'NOT read — the pages are images with no text layer; this system performs no OCR.' },
-  image: { ar: 'معاينة فقط — محتوى الصورة لم يُقرأ لأن هذا النظام لا يجري OCR أو تحليل صور. يمكنك لصق النص أو إرفاق PDF رقمي أو Excel.', en: 'Preview only — the image content was NOT read: this system performs no OCR or image analysis. Paste the text or attach a digital PDF or Excel.' },
-  legacy: { ar: 'لم تُقرأ — الصيغة القديمة غير مدعومة؛ حوّلها إلى .docx أو .pptx أو PDF.', en: 'NOT read — the legacy format is not supported; convert it to .docx, .pptx or PDF.' },
-  unknown: { ar: 'لم تُقرأ — صيغة الملف غير مدعومة.', en: 'NOT read — this file format is not supported.' },
-  empty: { ar: 'لم تُقرأ — الملف لا يحتوي نصاً أو بيانات.', en: 'NOT read — the file holds no text or data.' },
-  toolarge: { ar: 'لم يُقرأ — حجم الملف أكبر من 15 م.ب.', en: 'NOT read — the file is larger than 15 MB.' },
-  failed: { ar: 'تعذّرت قراءة الملف (قد يكون تالفاً أو محمياً بكلمة مرور).', en: 'The file could not be read (it may be damaged or password-protected).' },
-  truncated: { ar: 'قُرئت أول 20,000 صف فقط.', en: 'Only the first 20,000 rows were read.' }
+  scanned: { ar: 'لم تقرأ — الصفحات صور بلا طبقة نص؛ ولا يجري هذا النظام OCR.', en: 'NOT read — the pages are images with no text layer; this system performs no OCR.' },
+  image: { ar: 'معاينة فقط — محتوى الصورة لم يقرأ لأن هذا النظام لا يجري OCR أو تحليل صور. يمكنك لصق النص أو إرفاق PDF رقمي أو Excel.', en: 'Preview only — the image content was NOT read: this system performs no OCR or image analysis. Paste the text or attach a digital PDF or Excel.' },
+  legacy: { ar: 'لم تقرأ — الصيغة القديمة غير مدعومة؛ حولها إلى .docx أو .pptx أو PDF.', en: 'NOT read — the legacy format is not supported; convert it to .docx, .pptx or PDF.' },
+  unknown: { ar: 'لم تقرأ — صيغة الملف غير مدعومة.', en: 'NOT read — this file format is not supported.' },
+  empty: { ar: 'لم تقرأ — الملف لا يحتوي نصا أو بيانات.', en: 'NOT read — the file holds no text or data.' },
+  toolarge: { ar: 'لم يقرأ — حجم الملف أكبر من 15 م.ب.', en: 'NOT read — the file is larger than 15 MB.' },
+  failed: { ar: 'تعذرت قراءة الملف (قد يكون تالفا أو محميا بكلمة مرور).', en: 'The file could not be read (it may be damaged or password-protected).' },
+  truncated: { ar: 'قرئت أول 20,000 صف فقط.', en: 'Only the first 20,000 rows were read.' }
 };
 export const noteText = (n, ar) => (n ? (typeof n === 'string' ? n : n[ar ? 'ar' : 'en']) : '');
 
@@ -129,7 +129,7 @@ export async function readAttachment(file, { pdfLib = null } = {}) {
       const withText = pages.filter((p) => p.hasTextLayer);
       if (!withText.length) return { ...base, kind: 'pdf', note: NOTE.scanned, pageCount: pages.length };
       const missing = pages.length - withText.length;
-      return { ...base, kind: 'pdf', status: missing ? 'partial' : 'ready', note: missing ? { ar: `قُرئت ${withText.length} من ${pages.length} صفحة؛ والباقي صور بلا طبقة نص (لا OCR).`, en: `${withText.length} of ${pages.length} pages were read; the rest are images with no text layer (no OCR).` } : null, pages, pageCount: pages.length, text: pages.map((p) => p.text).join('\n') };
+      return { ...base, kind: 'pdf', status: missing ? 'partial' : 'ready', note: missing ? { ar: `قرئت ${withText.length} من ${pages.length} صفحة؛ والباقي صور بلا طبقة نص (لا OCR).`, en: `${withText.length} of ${pages.length} pages were read; the rest are images with no text layer (no OCR).` } : null, pages, pageCount: pages.length, text: pages.map((p) => p.text).join('\n') };
     }
     if (fmt === 'docx') {
       const { pages, tables } = await readDocxPages(bytes); const text = pages.map((p) => p.text).join('\n');

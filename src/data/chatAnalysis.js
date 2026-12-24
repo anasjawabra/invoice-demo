@@ -82,7 +82,7 @@ export function matchAmanah(label) {
 
 /* ------------------------------------------------------------------ the model */
 const entityAr = (en) => ENTITIES.find((e) => e.en === en)?.ar || en;
-const STATUS_AR = { collected: ['محصّلة بالكامل', 'Collected in full'], ...Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([k, v]) => [k, [v.ar, v.en]])) };
+const STATUS_AR = { collected: ['محصلة بالكامل', 'Collected in full'], ...Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([k, v]) => [k, [v.ar, v.en]])) };
 
 export function buildAttachmentModel({ atts, refs, resolved = null, snapshot = null, scopeText = '', lang = 'ar', groupTerm = null, generatedAt = new Date(), cutoff = '', question = '' }) {
   const ar = lang === 'ar'; const L = (a, e) => (ar ? a : e);
@@ -92,7 +92,7 @@ export function buildAttachmentModel({ atts, refs, resolved = null, snapshot = n
   /* ---- 1. the files */
   const fileRows = atts.map((a) => {
     const extent = a.tables?.length ? L(`${a.tables.length} ورقة · ${a.tables.reduce((t, x) => t + x.rows.length, 0).toLocaleString('en-US')} صف`, `${a.tables.length} sheet(s) · ${a.tables.reduce((t, x) => t + x.rows.length, 0).toLocaleString('en-US')} rows`) : a.pageCount ? L(`${a.pageCount} ${a.kind === 'pptx' ? 'شريحة' : 'صفحة'}`, `${a.pageCount} ${a.kind === 'pptx' ? 'slides' : 'pages'}`) : '—';
-    return [a.name, kindLabel(a.kind, ar), sizeText(a.size), extent, a.status === 'ready' ? L('قُرئ', 'Read') : a.status === 'partial' ? L('قُرئ جزئياً', 'Partly read') : L('لم يُقرأ', 'Not read'), noteText(a.note, ar) || ''];
+    return [a.name, kindLabel(a.kind, ar), sizeText(a.size), extent, a.status === 'ready' ? L('قرئ', 'Read') : a.status === 'partial' ? L('قرئ جزئيا', 'Partly read') : L('لم يقرأ', 'Not read'), noteText(a.note, ar) || ''];
   });
   const fileBlocks = [tbl('files', L('الملفات المرفقة', 'Attached files'), [H(L('الملف', 'File')), H(L('النوع', 'Type')), H(L('الحجم', 'Size')), H(L('المحتوى', 'Content')), H(L('الحالة', 'Status')), H(L('ملاحظة', 'Note'))], fileRows)];
   unread.forEach((a) => limits.push(L(`«${a.name}»: ${noteText(a.note, true)}`, `“${a.name}”: ${noteText(a.note, false)}`)));
@@ -110,25 +110,25 @@ export function buildAttachmentModel({ atts, refs, resolved = null, snapshot = n
     const sum = (f) => [...inv.values()].reduce((t, x) => t + (x.c[f] || 0), 0);
     refStats = { references: refs.total, checked: all.length - notChecked.length, matched: matched.length, invoices: inv.size, ambiguous: ambiguous.length, unmatched: unmatched.length, net: sum('netAmount'), collected: sum('collected'), outstanding: sum('outstanding') };
     refBlocks.push({ type: 'kpis', items: [
-      { label: L('مراجع فواتير في الملفات', 'Invoice references in the files'), value: fmtNum(refs.total), raw: refs.total, sub: refs.capped ? L(`فُحص أول ${MAX_REFS} مرجعاً`, `the first ${MAX_REFS} were checked`) : L('أرقام فواتير / سداد / مخالفات', 'invoice / Sadad / violation numbers') },
-      { label: L('وُجدت في النظام', 'Found in the system'), value: fmtNum(inv.size), raw: inv.size, sub: L('فاتورة بمطابقة دقيقة', 'invoices, exact match') },
+      { label: L('مراجع فواتير في الملفات', 'Invoice references in the files'), value: fmtNum(refs.total), raw: refs.total, sub: refs.capped ? L(`فحص أول ${MAX_REFS} مرجعا`, `the first ${MAX_REFS} were checked`) : L('أرقام فواتير / سداد / مخالفات', 'invoice / Sadad / violation numbers') },
+      { label: L('وجدت في النظام', 'Found in the system'), value: fmtNum(inv.size), raw: inv.size, sub: L('فاتورة بمطابقة دقيقة', 'invoices, exact match') },
       { label: L('متعددة المطابقة', 'Ambiguous'), value: fmtNum(ambiguous.length), raw: ambiguous.length, sub: L('رقم يطابق أكثر من فاتورة', 'one number, several invoices') },
       { label: L('غير موجودة', 'Not found'), value: fmtNum(unmatched.length), raw: unmatched.length, sub: L('لا فاتورة بهذا الرقم', 'no invoice with this number') }
     ] });
     if (inv.size) {
       refBlocks.push({ type: 'kpis', items: [
         { label: L('صافي المفوتر للفواتير المطابقة', 'Net billed of the matched invoices'), value: fmtNum(Math.round(sum('netAmount'))) + L(' ريال', ' SAR'), raw: sum('netAmount'), sub: L('من بيانات النظام', 'from the system data') },
-        { label: L('المحصّل', 'Collected'), value: fmtNum(Math.round(sum('collected'))) + L(' ريال', ' SAR'), raw: sum('collected'), sub: L('حتى تاريخ البيانات', 'to the data date') },
-        { label: L('غير المحصّل', 'Uncollected'), value: fmtNum(Math.round(sum('outstanding'))) + L(' ريال', ' SAR'), raw: sum('outstanding'), sub: L('رصيد قائم', 'balance owed') }
+        { label: L('المحصل', 'Collected'), value: fmtNum(Math.round(sum('collected'))) + L(' ريال', ' SAR'), raw: sum('collected'), sub: L('حتى تاريخ البيانات', 'to the data date') },
+        { label: L('غير المحصل', 'Uncollected'), value: fmtNum(Math.round(sum('outstanding'))) + L(' ريال', ' SAR'), raw: sum('outstanding'), sub: L('رصيد قائم', 'balance owed') }
       ] });
       const rows = [...inv.values()].map(({ c, refs: v }) => [c.invoiceId, ar ? sourceAr(c.source) : sourceEn(c.source), ar ? entityAr(c.amanahEn) : c.amanahEn, (STATUS_AR[c.paymentStatus] || [c.paymentStatus, c.paymentStatus])[ar ? 0 : 1], c.netAmount, c.collected, c.outstanding, v.join(' ، ')]);
-      refBlocks.push(tbl('matched', L('الفواتير المطابقة في النظام', 'Matched invoices in the system'), [H(L('رقم الفاتورة', 'Invoice')), H(L('المصدر', 'Source')), H(L('الأمانة / الجهة', 'Amanah')), H(L('الحالة', 'Status')), H(L('الصافي', 'Net'), 'money'), H(L('المحصّل', 'Collected'), 'money'), H(L('غير المحصّل', 'Uncollected'), 'money'), H(L('المرجع في الملف', 'Reference in the file'))], rows.slice(0, CAP_ROWS), { note: rows.length > CAP_ROWS ? L(`عُرض أول ${CAP_ROWS} من ${rows.length} فاتورة.`, `The first ${CAP_ROWS} of ${rows.length} invoices are shown.`) : null }));
+      refBlocks.push(tbl('matched', L('الفواتير المطابقة في النظام', 'Matched invoices in the system'), [H(L('رقم الفاتورة', 'Invoice')), H(L('المصدر', 'Source')), H(L('الأمانة / الجهة', 'Amanah')), H(L('الحالة', 'Status')), H(L('الصافي', 'Net'), 'money'), H(L('المحصل', 'Collected'), 'money'), H(L('غير المحصل', 'Uncollected'), 'money'), H(L('المرجع في الملف', 'Reference in the file'))], rows.slice(0, CAP_ROWS), { note: rows.length > CAP_ROWS ? L(`عرض أول ${CAP_ROWS} من ${rows.length} فاتورة.`, `The first ${CAP_ROWS} of ${rows.length} invoices are shown.`) : null }));
     }
     if (unmatched.length || ambiguous.length) {
       const rows = [...ambiguous, ...unmatched].map((x) => [x.r.value, x.r.kind === 'invoice_no' ? L('رقم فاتورة', 'Invoice no.') : x.r.kind === 'sadad_no' ? L('رقم سداد', 'Sadad no.') : x.r.kind === 'violation_no' ? L('رقم مخالفة', 'Violation no.') : x.r.kind === 'invoice_serial' ? L('رقم تسلسلي', 'Serial') : x.r.kind, x.res.status === 'ambiguous' ? L(`يطابق ${x.res.candidates.length} فواتير`, `matches ${x.res.candidates.length} invoices`) : L('غير موجود', 'Not found')]);
-      refBlocks.push(tbl('unmatched', L('مراجع لم تُحسم', 'References not resolved'), [H(L('المرجع')), H(L('النوع')), H(L('النتيجة'))], rows.slice(0, 100), { note: L('لا يُطابق النظام برقم قريب ولا بالمبلغ؛ المطابقة بالرقم الدقيق فقط.', 'The system never matches by a similar number or by amount; only the exact number counts.') }));
+      refBlocks.push(tbl('unmatched', L('مراجع لم تحسم', 'References not resolved'), [H(L('المرجع')), H(L('النوع')), H(L('النتيجة'))], rows.slice(0, 100), { note: L('لا يطابق النظام برقم قريب ولا بالمبلغ؛ المطابقة بالرقم الدقيق فقط.', 'The system never matches by a similar number or by amount; only the exact number counts.') }));
     }
-    if (notChecked.length) limits.push(L('تعذّر فحص بعض المراجع مع خدمة البيانات.', 'Some references could not be checked with the data service.'));
+    if (notChecked.length) limits.push(L('تعذر فحص بعض المراجع مع خدمة البيانات.', 'Some references could not be checked with the data service.'));
     sections.push({ key: 'refs', title: L('المراجع مقابل بيانات النظام', 'References against the system data'), purpose: L('أرقام الفواتير الموجودة في الملفات، وهل هي في النظام وما حالتها.', 'The invoice numbers found in the files, and whether and in what state the system holds them.'), blocks: refBlocks });
   } else if (readable.length) {
     limits.push(L('لم أجد في الملفات أرقام فواتير أو سداد أو مخالفات لمطابقتها مع النظام.', 'No invoice, Sadad or violation numbers were found in the files to match against the system.'));
@@ -148,7 +148,7 @@ export function buildAttachmentModel({ atts, refs, resolved = null, snapshot = n
       { const tot = groups.reduce((t, g) => t + (measure ? g.sum : g.count), 0); const g0 = groups[0]; const v0 = measure ? g0.sum : g0.count;
         if (tot > 0 && groups.length > 1) facts.push(L(`في «${a.name}» أكبر ${group.header}: ${g0.key} (${fmtNum(v0)}، ${((v0 / tot) * 100).toFixed(1)}% من ${measure ? measure.header : 'الصفوف'} الإجمالي) من ${groups.length} مجموعات.`, `In “${a.name}” the largest ${group.header} is ${g0.key} (${fmtNum(v0)}, ${((v0 / tot) * 100).toFixed(1)}% of total ${measure ? measure.header : 'rows'}) among ${groups.length} groups.`)); }
       const rows = top.map((g) => [g.key, g.count, ...(measure ? [g.sum] : [])]);
-      blocks.push(tbl(`grp${i}`, L(`${measure ? measure.header : 'العدد'} حسب ${group.header}`, `${measure ? measure.header : 'Count'} by ${group.header}`), [H(group.header), H(L('الصفوف', 'Rows'), 'count'), ...(measure ? [H(measure.header, 'plain')] : [])], rows, { total: [L('الإجمالي', 'Total'), groups.reduce((s, g) => s + g.count, 0), ...(measure ? [groups.reduce((s, g) => s + g.sum, 0)] : [])], note: groups.length > top.length ? L(`عُرضت أكبر ${top.length} من ${groups.length} مجموعة.`, `The largest ${top.length} of ${groups.length} groups are shown.`) : null }));
+      blocks.push(tbl(`grp${i}`, L(`${measure ? measure.header : 'العدد'} حسب ${group.header}`, `${measure ? measure.header : 'Count'} by ${group.header}`), [H(group.header), H(L('الصفوف', 'Rows'), 'count'), ...(measure ? [H(measure.header, 'plain')] : [])], rows, { total: [L('الإجمالي', 'Total'), groups.reduce((s, g) => s + g.count, 0), ...(measure ? [groups.reduce((s, g) => s + g.sum, 0)] : [])], note: groups.length > top.length ? L(`عرضت أكبر ${top.length} من ${groups.length} مجموعة.`, `The largest ${top.length} of ${groups.length} groups are shown.`) : null }));
       blocks.push({ type: 'chart', kind: 'bar', plain: true, valueTitle: measure ? measure.header : L('عدد الصفوف', 'Rows'), title: L(`${measure ? measure.header : 'عدد الصفوف'} حسب ${group.header}`, `${measure ? measure.header : 'Rows'} by ${group.header}`), labels: top.map((g) => g.key), series: [{ label: measure ? measure.header : L('الصفوف', 'Rows'), values: top.map((g) => (measure ? g.sum : g.count)) }] });
       // compared with the system only where a group name IS an Amanah of the system
       if (snapshot && !sysCompareDone && measure) {
@@ -157,42 +157,42 @@ export function buildAttachmentModel({ atts, refs, resolved = null, snapshot = n
           sysCompareDone = true;
           const rows2 = hits.map(({ g, key }) => { const s = snapshot.byAmanah.find((x) => x.key === key); return [s ? (typeof s.label === 'string' ? s.label : s.label?.[ar ? 'ar' : 'en']) : g.key, g.sum, s ? Math.round(s.net) : null, s ? Math.round(s.collected) : null, s && s.net > 0 ? s.collected / s.net : null]; }); // whole riyals as plain numbers: a file's amounts and the system's are comparable only in one unit, and the file's are often small
           const missed = groups.filter((g) => !matchAmanah(g.key));
-          blocks.push(tbl(`cmp${i}`, L('المرفق مقابل بيانات النظام', 'The file against the system data'), [H(L('الأمانة / الجهة', 'Amanah')), H(L(`${measure.header} (الملف)`, `${measure.header} (file)`), 'plain'), H(L('صافي المفوتر (النظام، ريال)', 'Net billed (system, SAR)'), 'plain'), H(L('المحصّل (النظام، ريال)', 'Collected (system, SAR)'), 'plain'), H(L('نسبة التحصيل (النظام)', 'Collection rate (system)'), 'pct')], rows2, { note: L(`نطاق النظام: ${scopeText}. يُفترض أن مبالغ الملف بالريال لأن الملف لا يحدد وحدة؛ تأكد من ذلك قبل الاعتماد على المقارنة.${missed.length ? ` لم تُقابَل مع أمانات النظام: ${missed.slice(0, 8).map((g) => g.key).join('، ')}.` : ''}`, `System scope: ${scopeText}. The file amounts are assumed to be in SAR because the file states no unit; confirm that before relying on the comparison.${missed.length ? ` Not matched to a system Amanah: ${missed.slice(0, 8).map((g) => g.key).join(', ')}.` : ''}`) }));
+          blocks.push(tbl(`cmp${i}`, L('المرفق مقابل بيانات النظام', 'The file against the system data'), [H(L('الأمانة / الجهة', 'Amanah')), H(L(`${measure.header} (الملف)`, `${measure.header} (file)`), 'plain'), H(L('صافي المفوتر (النظام، ريال)', 'Net billed (system, SAR)'), 'plain'), H(L('المحصل (النظام، ريال)', 'Collected (system, SAR)'), 'plain'), H(L('نسبة التحصيل (النظام)', 'Collection rate (system)'), 'pct')], rows2, { note: L(`نطاق النظام: ${scopeText}. يفترض أن مبالغ الملف بالريال لأن الملف لا يحدد وحدة؛ تأكد من ذلك قبل الاعتماد على المقارنة.${missed.length ? ` لم تقابل مع أمانات النظام: ${missed.slice(0, 8).map((g) => g.key).join('، ')}.` : ''}`, `System scope: ${scopeText}. The file amounts are assumed to be in SAR because the file states no unit; confirm that before relying on the comparison.${missed.length ? ` Not matched to a system Amanah: ${missed.slice(0, 8).map((g) => g.key).join(', ')}.` : ''}`) }));
         }
       }
-    } else blocks.push({ type: 'callout', tone: 'info', text: L('لا يوجد عمود يصلح للتجميع (نصي بقيم متكررة)، لذلك عُرضت أوصاف الأعمدة فقط.', 'No column suits grouping (text with repeated values), so only the column facts are shown.') });
-    blocks.push(tbl(`cols${i}`, L('الأعمدة', 'Columns'), [H(L('العمود')), H(L('المعبّأ'), 'count'), H(L('رقمي؟')), H(L('المجموع'), 'plain'), H(L('الأدنى'), 'plain'), H(L('الأعلى'), 'plain'), H(L('قيم مختلفة'), 'count')], profs.map((p) => [p.header, p.filled, p.numeric ? L('نعم', 'Yes') : L('لا', 'No'), p.sum, p.min, p.max, p.capped ? '200+' : p.distinct])));
-    blocks.push(tbl(`rows${i}`, L('أول الصفوف', 'First rows'), t.headers.slice(0, 8).map((h) => H(h)), t.rows.slice(0, 10).map((r) => r.slice(0, 8).map((c) => (typeof c === 'number' ? fmtNum(c) : String(c)))), { note: t.rows.length > 10 ? L(`عُرض 10 من ${t.rows.length.toLocaleString('en-US')} صفاً${t.headers.length > 8 ? ' وأول 8 أعمدة' : ''}.`, `10 of ${t.rows.length.toLocaleString('en-US')} rows${t.headers.length > 8 ? ' and the first 8 columns' : ''} are shown.`) : null }));
+    } else blocks.push({ type: 'callout', tone: 'info', text: L('لا يوجد عمود يصلح للتجميع (نصي بقيم متكررة)، لذلك عرضت أوصاف الأعمدة فقط.', 'No column suits grouping (text with repeated values), so only the column facts are shown.') });
+    blocks.push(tbl(`cols${i}`, L('الأعمدة', 'Columns'), [H(L('العمود')), H(L('المعبأ'), 'count'), H(L('رقمي؟')), H(L('المجموع'), 'plain'), H(L('الأدنى'), 'plain'), H(L('الأعلى'), 'plain'), H(L('قيم مختلفة'), 'count')], profs.map((p) => [p.header, p.filled, p.numeric ? L('نعم', 'Yes') : L('لا', 'No'), p.sum, p.min, p.max, p.capped ? '200+' : p.distinct])));
+    blocks.push(tbl(`rows${i}`, L('أول الصفوف', 'First rows'), t.headers.slice(0, 8).map((h) => H(h)), t.rows.slice(0, 10).map((r) => r.slice(0, 8).map((c) => (typeof c === 'number' ? fmtNum(c) : String(c)))), { note: t.rows.length > 10 ? L(`عرض 10 من ${t.rows.length.toLocaleString('en-US')} صفا${t.headers.length > 8 ? ' وأول 8 أعمدة' : ''}.`, `10 of ${t.rows.length.toLocaleString('en-US')} rows${t.headers.length > 8 ? ' and the first 8 columns' : ''} are shown.`) : null }));
     sections.push({ key: `data${i}`, title: `${a.name}${t.name && tabular.filter((x) => x.a === a).length > 1 ? ` — ${t.name}` : ''}`, purpose: '', blocks });
   });
-  if (tabular.length > 4) limits.push(L(`حُلّلت أول 4 جداول من ${tabular.length}.`, `The first 4 of ${tabular.length} tables were analysed.`));
-  if (groupMissing.length) limits.push(L(`لا يوجد عمود يطابق «${groupMissing[0]}» في الجداول المرفقة، فاستُخدم أنسب عمود للتجميع.`, `No column matches “${groupMissing[0]}” in the attached tables, so the most suitable grouping column was used.`));
-  if (snapshot && tabular.length && !sysCompareDone) limits.push(L('لم تُطابَق أسماء مجموعات الجداول مع أمانات النظام، فلا مقارنة بمبالغ النظام.', 'No group name in the tables matched an Amanah of the system, so there is no comparison with the system amounts.'));
+  if (tabular.length > 4) limits.push(L(`حللت أول 4 جداول من ${tabular.length}.`, `The first 4 of ${tabular.length} tables were analysed.`));
+  if (groupMissing.length) limits.push(L(`لا يوجد عمود يطابق «${groupMissing[0]}» في الجداول المرفقة، فاستخدم أنسب عمود للتجميع.`, `No column matches “${groupMissing[0]}” in the attached tables, so the most suitable grouping column was used.`));
+  if (snapshot && tabular.length && !sysCompareDone) limits.push(L('لم تطابق أسماء مجموعات الجداول مع أمانات النظام، فلا مقارنة بمبالغ النظام.', 'No group name in the tables matched an Amanah of the system, so there is no comparison with the system amounts.'));
 
   /* ---- 4. documents (text) */
   const docs = atts.filter((a) => !a.tables?.length && a.text && a.status !== 'unread');
   if (docs.length) {
-    sections.push({ key: 'docs', title: L('مقتطفات المستندات', 'Document excerpts'), purpose: L('أول أسطر كل مستند كما وردت؛ هذه مقتطفات وليست تلخيصاً.', 'The first lines of each document as written; these are excerpts, not a summary.'), blocks: docs.flatMap((a) => [{ type: 'text', text: `${a.name} — ${kindLabel(a.kind, ar)} · ${a.pageCount} ${a.kind === 'pptx' ? L('شريحة', 'slides') : L('صفحة', 'pages')} · ${a.text.length.toLocaleString('en-US')} ${L('حرفاً', 'characters')}` }, { type: 'list', items: a.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 6).map((l) => (l.length > 220 ? `${l.slice(0, 219)}…` : l)) }]) });
+    sections.push({ key: 'docs', title: L('مقتطفات المستندات', 'Document excerpts'), purpose: L('أول أسطر كل مستند كما وردت؛ هذه مقتطفات وليست تلخيصا.', 'The first lines of each document as written; these are excerpts, not a summary.'), blocks: docs.flatMap((a) => [{ type: 'text', text: `${a.name} — ${kindLabel(a.kind, ar)} · ${a.pageCount} ${a.kind === 'pptx' ? L('شريحة', 'slides') : L('صفحة', 'pages')} · ${a.text.length.toLocaleString('en-US')} ${L('حرفا', 'characters')}` }, { type: 'list', items: a.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 6).map((l) => (l.length > 220 ? `${l.slice(0, 219)}…` : l)) }]) });
   }
 
   /* ---- 5. limits, always stated */
   limits.push(L('لا يجري هذا النظام OCR ولا يحلل الصور.', 'This system performs no OCR or image analysis.'));
   limits.push(L('الربط المباشر بسند وتحصيل غير متصل في هذا العرض؛ المقارنة تتم مع بيانات النظام التجريبية الاصطناعية.', 'The live links to Sanad and Tahseel are not connected in this demo; the comparison is with the system’s synthetic demo data.'));
   sections.push({ key: 'limits', title: L('حدود التحليل', 'Limits of this analysis'), purpose: '', blocks: [{ type: 'list', items: limits }] });
-  sections.unshift({ key: 'files', title: L('ما قُرئ من الملفات', 'What was read from the files'), purpose: '', blocks: fileBlocks });
+  sections.unshift({ key: 'files', title: L('ما قرئ من الملفات', 'What was read from the files'), purpose: '', blocks: fileBlocks });
 
   const totalRows = tabular.reduce((t, x) => t + x.t.rows.length, 0);
   headline.push({ type: 'kpis', items: [
-    { label: L('الملفات المقروءة', 'Files read'), value: `${readable.length} / ${atts.length}`, raw: readable.length, sub: unread.length ? L(`${unread.length} لم تُقرأ`, `${unread.length} not read`) : L('كلها قُرئت', 'all were read') },
+    { label: L('الملفات المقروءة', 'Files read'), value: `${readable.length} / ${atts.length}`, raw: readable.length, sub: unread.length ? L(`${unread.length} لم تقرأ`, `${unread.length} not read`) : L('كلها قرئت', 'all were read') },
     ...(tabular.length ? [{ label: L('صفوف البيانات', 'Data rows'), value: fmtNum(totalRows), raw: totalRows, sub: L(`${tabular.length} جدول`, `${tabular.length} table(s)`) }] : []),
     ...(refStats ? [{ label: L('فواتير مطابقة', 'Invoices matched'), value: fmtNum(refStats.invoices), raw: refStats.invoices, sub: L(`من ${fmtNum(refStats.references)} مرجع`, `of ${fmtNum(refStats.references)} references`) }] : [])
   ] });
 
   const summaryText = [
-    L(`قرأتُ ${readable.length} من ${atts.length} ملفاً${unread.length ? ` (لم يُقرأ ${unread.length}: ${unread.map((a) => a.name).join('، ')})` : ''}.`, `I read ${readable.length} of ${atts.length} files${unread.length ? ` (${unread.length} not read: ${unread.map((a) => a.name).join(', ')})` : ''}.`),
-    tabular.length ? L(`في الجداول ${fmtNum(totalRows)} صفاً.`, `The tables hold ${fmtNum(totalRows)} rows.`) : '',
+    L(`قرأت ${readable.length} من ${atts.length} ملفا${unread.length ? ` (لم يقرأ ${unread.length}: ${unread.map((a) => a.name).join('، ')})` : ''}.`, `I read ${readable.length} of ${atts.length} files${unread.length ? ` (${unread.length} not read: ${unread.map((a) => a.name).join(', ')})` : ''}.`),
+    tabular.length ? L(`في الجداول ${fmtNum(totalRows)} صفا.`, `The tables hold ${fmtNum(totalRows)} rows.`) : '',
     ...facts.slice(0, 2),
-    refStats ? L(`وجدتُ ${fmtNum(refStats.references)} مرجع فاتورة؛ ${fmtNum(refStats.invoices)} فاتورة طابقت النظام بدقة${refStats.unmatched ? `، و${fmtNum(refStats.unmatched)} غير موجودة` : ''}${refStats.ambiguous ? `، و${fmtNum(refStats.ambiguous)} متعددة المطابقة` : ''}.`, `I found ${fmtNum(refStats.references)} invoice references; ${fmtNum(refStats.invoices)} invoices matched the system exactly${refStats.unmatched ? `, ${fmtNum(refStats.unmatched)} were not found` : ''}${refStats.ambiguous ? `, ${fmtNum(refStats.ambiguous)} are ambiguous` : ''}.`) : ''
+    refStats ? L(`وجدت ${fmtNum(refStats.references)} مرجع فاتورة؛ ${fmtNum(refStats.invoices)} فاتورة طابقت النظام بدقة${refStats.unmatched ? `، و${fmtNum(refStats.unmatched)} غير موجودة` : ''}${refStats.ambiguous ? `، و${fmtNum(refStats.ambiguous)} متعددة المطابقة` : ''}.`, `I found ${fmtNum(refStats.references)} invoice references; ${fmtNum(refStats.invoices)} invoices matched the system exactly${refStats.unmatched ? `, ${fmtNum(refStats.unmatched)} were not found` : ''}${refStats.ambiguous ? `, ${fmtNum(refStats.ambiguous)} are ambiguous` : ''}.`) : ''
   ].filter(Boolean).join(' ');
 
   const names = atts.map((a) => a.name);

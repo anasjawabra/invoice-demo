@@ -34,7 +34,7 @@ function TaskDock() {
               <li key={t.id} className={`dock__item dock__item--${t.status}`}>
                 <div className="dock__row">
                   <b>{B(t.title)}</b>
-                  <span className={`ap__chip ap__chip--${t.status}`}>{t.status === 'completed_with_limitations' ? L('Completed · limits', 'اكتمل · قيود') : t.status === 'running' ? L('Running', 'قيد التنفيذ') : t.status === 'queued' ? L('Queued', 'في الانتظار') : t.status === 'failed' ? L('Failed', 'فشل') : t.status === 'cancelled' ? L('Cancelled', 'أُلغي') : L('Completed', 'اكتمل')}</span>
+                  <span className={`ap__chip ap__chip--${t.status}`}>{t.status === 'completed_with_limitations' ? L('Completed · limits', 'اكتمل · قيود') : t.status === 'running' ? L('Running', 'قيد التنفيذ') : t.status === 'queued' ? L('Queued', 'في الانتظار') : t.status === 'failed' ? L('Failed', 'فشل') : t.status === 'cancelled' ? L('Cancelled', 'ألغي') : L('Completed', 'اكتمل')}</span>
                 </div>
                 <div className="dock__sub">
                   {isTerminal(t) ? L(`${done} of ${total} stages completed`, `اكتملت ${done} من ${total}`) : `${L('Active', 'النشطة')}: ${active ? B(active.label) : '—'} · ${done}/${total}`}

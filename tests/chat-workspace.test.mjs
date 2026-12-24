@@ -129,7 +129,7 @@ await okA('analysis: exact matching, honest counts, system comparison, limits', 
   const m = buildAttachmentModel({ atts: [rec, img], refs, resolved, snapshot: snap, scopeText: '2026', lang: 'ar', cutoff: TODAY });
   assert.equal(m.refStats.references, 3); assert.equal(m.refStats.invoices, 2); assert.equal(m.refStats.unmatched, 1);
   const secs = m.sections.map((s) => s.key); assert.ok(secs.includes('files') && secs.includes('refs') && secs.includes('data0') && secs.includes('limits'));
-  const files = m.sections[0].blocks[0]; assert.equal(files.rows.find((r) => r[0] === 'scan.png')[4], 'لم يُقرأ');
+  const files = m.sections[0].blocks[0]; assert.equal(files.rows.find((r) => r[0] === 'scan.png')[4], 'لم يقرأ');
   const lim = m.sections.find((s) => s.key === 'limits').blocks[0].items.join(' '); assert.ok(lim.includes('OCR') && lim.includes('scan.png'));
   const data0 = m.sections.find((s) => s.key === 'data0');
   const cmp = data0.blocks.find((b) => b.id === 'cmp0'); assert.ok(cmp, 'group names that ARE Amanahs are compared with the system'); assert.ok(cmp.note.includes('بالريال'), 'the unit assumption is stated');

@@ -56,7 +56,7 @@ export function resolveSearch(st, q, tab = ALL_TABLE) {
 }
 
 /* ------------------------------------------------------------------ row output */
-function tahseelOf(st, i, D) { return D.cancelled ? 'ملغاة' : D.received >= D.billed && D.billed > 0 ? 'محصلة' : D.received > 0 ? 'مسددة جزئياً' : 'غير محصلة'; }
+function tahseelOf(st, i, D) { return D.cancelled ? 'ملغاة' : D.received >= D.billed && D.billed > 0 ? 'محصلة' : D.received > 0 ? 'مسددة جزئيا' : 'غير محصلة'; }
 export function tagsOf(st, i, D) {
   const t = []; const f = st.flags[i];
   if (D.received > 0 && D.outstanding > 0) t.push('partial');
@@ -251,10 +251,10 @@ function facetOut(fc) {
 const POPULATIONS = {
   all: { ar: 'جميع الفواتير في النطاق', en: 'Every invoice in scope', includes: ['collected', 'partial', 'open', 'excluded', 'cancelled'] },
   paid: { ar: 'فواتير سددت كليا أو جزئيا (كليا أو جزئيا)', en: 'Invoices with money collected (in full or in part)', includes: ['collected', 'partial'] },
-  collected: { ar: 'فواتير مسدّدة بالكامل', en: 'Fully paid invoices', includes: ['collected'] },
-  partial: { ar: 'فواتير مسدّدة جزئياً', en: 'Partly paid invoices', includes: ['partial'] },
+  collected: { ar: 'فواتير مسددة بالكامل', en: 'Fully paid invoices', includes: ['collected'] },
+  partial: { ar: 'فواتير مسددة جزئيا', en: 'Partly paid invoices', includes: ['partial'] },
   uncollected: { ar: 'جميع الفواتير غير المحصلة (يشمل المستبعد)', en: 'Every uncollected invoice (excluded included)', includes: ['open', 'partial', 'excluded'] },
-  open: { ar: 'فواتير عليها رصيد غير مسدَّد (دون المستبعد)', en: 'Invoices with an unpaid balance (excluded not included)', includes: ['open', 'partial'] },
+  open: { ar: 'فواتير عليها رصيد غير مسدد (دون المستبعد)', en: 'Invoices with an unpaid balance (excluded not included)', includes: ['open', 'partial'] },
   noncollected: { ar: 'جميع الفواتير غير المحصلة بالكامل', en: 'Every invoice not fully collected', includes: ['open', 'partial', 'excluded', 'cancelled'] }
 };
 function populationOf(f, sums, byPay, excludedN) {
@@ -370,15 +370,15 @@ function priorityKey(st, i, D, thr, maxAmt, maxAge) {
 }
 const AMT_WORD = [{ ar: 'مبلغ صغير', en: 'a small amount' }, { ar: 'مبلغ متوسط', en: 'a medium amount' }, { ar: 'مبلغ كبير', en: 'a large amount' }];
 const AMT_RULE = [{ ar: 'أقل من أعلى 25٪ من الأرصدة غير المسددة', en: 'below the top 25% of unpaid balances' }, { ar: 'ضمن أعلى 25٪ من الأرصدة غير المسددة', en: 'in the top 25% of unpaid balances' }, { ar: 'ضمن أعلى 10٪ من الأرصدة غير المسددة', en: 'in the top 10% of unpaid balances' }];
-const AGE_WORD = [null, { ar: 'متأخر 1–30 يوماً', en: 'overdue 1–30 days' }, { ar: 'متأخر 31–90 يوماً', en: 'overdue 31–90 days' }, { ar: 'متأخر 91–180 يوماً', en: 'overdue 91–180 days' }, { ar: 'متأخر أكثر من 180 يوماً', en: 'overdue more than 180 days' }];
-const EXCLUDED_NEXT = { ar: 'مستبعدة من صافي غير المحصّل — لا إجراء تحصيل؛ راجع سبب الاستبعاد', en: 'Excluded from net uncollected — no collection action; see the exclusion reason' };
+const AGE_WORD = [null, { ar: 'متأخر 1–30 يوما', en: 'overdue 1–30 days' }, { ar: 'متأخر 31–90 يوما', en: 'overdue 31–90 days' }, { ar: 'متأخر 91–180 يوما', en: 'overdue 91–180 days' }, { ar: 'متأخر أكثر من 180 يوما', en: 'overdue more than 180 days' }];
+const EXCLUDED_NEXT = { ar: 'مستبعدة من صافي غير المحصل — لا إجراء تحصيل؛ راجع سبب الاستبعاد', en: 'Excluded from net uncollected — no collection action; see the exclusion reason' };
 function whyOf(p) {
   const A = AMT_WORD[p.amt]; const G = AGE_WORD[p.age];
   switch (p.code) {
     case 'excluded': return { ar: 'مستبعدة — لا إجراء تحصيل عليها', en: 'Excluded — no collection action' };
     case 'unknown': return { ar: `${A.ar}، وتاريخ الاستحقاق غير متاح فلا يمكن تقدير التأخر`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}; the due date is unavailable, so lateness cannot be assessed` };
     case 'not_due': return { ar: 'لم يحن موعد الاستحقاق بعد', en: 'Not yet due' };
-    case 'cap_evidence': return { ar: `${A.ar} و${G.ar}، لكن الدليل ناقص — تُحسم البيانات أولاً`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but the evidence is incomplete — settle the data first` };
+    case 'cap_evidence': return { ar: `${A.ar} و${G.ar}، لكن الدليل ناقص — تحسم البيانات أولا`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but the evidence is incomplete — settle the data first` };
     case 'cap_objection': return { ar: `${A.ar} و${G.ar}، لكن عليها اعتراض قيد المراجعة`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but an objection is under review` };
     default: return { ar: `${A.ar} و${G.ar}`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}, ${G.en}` };
   }
@@ -389,7 +389,7 @@ function priorityRow(st, i, D, thr, nco) {
   if (!p) return { priority: null, nextStep: null };
   const ev = evidenceQuality(st, i, D);
   const factors = [
-    { label: { ar: 'المبلغ غير المسدّد', en: 'Unpaid amount' }, value: { ar: `${AMT_WORD[p.amt].ar.replace('مبلغ ', '')} (${AMT_RULE[p.amt].ar})`, en: `${['Small', 'Medium', 'Large'][p.amt]} (${AMT_RULE[p.amt].en})` } },
+    { label: { ar: 'المبلغ غير المسدد', en: 'Unpaid amount' }, value: { ar: `${AMT_WORD[p.amt].ar.replace('مبلغ ', '')} (${AMT_RULE[p.amt].ar})`, en: `${['Small', 'Medium', 'Large'][p.amt]} (${AMT_RULE[p.amt].en})` } },
     { label: { ar: 'حالة الاستحقاق', en: 'Due position' }, value: p.code === 'unknown' ? { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' } : p.age ? AGE_WORD[p.age] : { ar: 'لم يحن بعد', en: 'Not yet due' } },
     { label: { ar: 'اكتمال الدليل', en: 'Evidence' }, value: ev >= PRIORITY_RULES.evidenceMin ? { ar: 'مكتمل', en: 'Complete' } : { ar: 'ناقص', en: 'Incomplete' } }
   ];

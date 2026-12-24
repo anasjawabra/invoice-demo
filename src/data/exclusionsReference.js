@@ -10,16 +10,16 @@ export const EXCLUSIONS_REFERENCE = {
   "en": "Output of the 21 October 2026 session · Entity: Ministry of Municipalities and Housing – Shared Services Sector"
  },
  "caution": {
-  "ar": "مرجع منقول من المستند المصدر دون تعديل في المعنى. ويذكر المستند نفسه أن عدة نقاط تحتاج إلى تأكيد قبل اعتماد القواعد نهائياً، وقسم «النقاط المفتوحة» الذي يشير إليه غير موجود في النسخة المتاحة. لذلك لا يُعد هذا العرض اعتماداً جديداً.",
+  "ar": "مرجع منقول من المستند المصدر دون تعديل في المعنى. ويذكر المستند نفسه أن عدة نقاط تحتاج إلى تأكيد قبل اعتماد القواعد نهائيا، وقسم «النقاط المفتوحة» الذي يشير إليه غير موجود في النسخة المتاحة. لذلك لا يعد هذا العرض اعتمادا جديدا.",
   "en": "Reference transcribed from the source document without changing its meaning. The document itself says that several points need confirmation before the rules are finally adopted, and the \"open points\" section it refers to is missing from the copy supplied. This is therefore not a new approval."
  },
  "summary": [
   {
-   "ar": "أُكدت خلال الجلسة تسعة أسباب استبعاد فاعلة تُطبَّق على الفواتير غير المحصلة فقط، وتُخصم من إجمالي المفوتر للوصول إلى صافي المفوتر. وتقرّر تأجيل سبب «متوفى في السجل المدني» إلى مرحلة لاحقة لعدم تطبيقه حالياً، مع الاتفاق على فتح سبب استبعاد مستقل لاحقاً لفواتير شركة المياه الوطنية والشركات الخدمية المصنّفة حالياً ضمن «فواتير لا تستند إلى عقود».",
+   "ar": "أكدت خلال الجلسة تسعة أسباب استبعاد فاعلة تطبق على الفواتير غير المحصلة فقط، وتخصم من إجمالي المفوتر للوصول إلى صافي المفوتر. وتقرر تأجيل سبب «متوفى في السجل المدني» إلى مرحلة لاحقة لعدم تطبيقه حاليا، مع الاتفاق على فتح سبب استبعاد مستقل لاحقا لفواتير شركة المياه الوطنية والشركات الخدمية المصنفة حاليا ضمن «فواتير لا تستند إلى عقود».",
    "en": "The session confirmed nine active exclusion reasons. They apply to uncollected invoices only and are deducted from gross billed to reach net billed. The reason \"Deceased in the civil registry\" was deferred to a later phase because it is not applied today. It was also agreed to open a separate exclusion reason later for the invoices of the National Water Company and the service companies, which are currently classified under \"Invoices not based on contracts\"."
   },
   {
-   "ar": "ويتطلب سببان من هذه الأسباب (التعديات واستغلال المواقع، وإفادات الأمانات) ميزة جديدة لرفع ملفات الاستبعاد عبر نموذج موحّد، نظراً لورودها من الأمانات عبر البريد الإلكتروني دون تكامل آلي. وتبقى عدة نقاط بحاجة إلى تأكيد قبل اعتماد القواعد نهائياً، وهي موضّحة في قسم النقاط المفتوحة.",
+   "ar": "ويتطلب سببان من هذه الأسباب (التعديات واستغلال المواقع، وإفادات الأمانات) ميزة جديدة لرفع ملفات الاستبعاد عبر نموذج موحد، نظرا لورودها من الأمانات عبر البريد الإلكتروني دون تكامل آلي. وتبقى عدة نقاط بحاجة إلى تأكيد قبل اعتماد القواعد نهائيا، وهي موضحة في قسم النقاط المفتوحة.",
    "en": "Two of these reasons (encroachments and site exploitation; Amanah statements) require a new feature for uploading exclusion files through a unified form, because the Amanahs send them by email with no automatic integration. Several points still need confirmation before the rules are finally adopted; they are described in the open-points section."
   }
  ],
@@ -29,7 +29,7 @@ export const EXCLUSIONS_REFERENCE = {
  },
  "principles": [
   {
-   "ar": "تُطبَّق الاستبعادات على الفواتير غير المحصلة فقط، ولا يُستبعد أي جزء من المحصل.",
+   "ar": "تطبق الاستبعادات على الفواتير غير المحصلة فقط، ولا يستبعد أي جزء من المحصل.",
    "en": "Exclusions apply to uncollected invoices only; no part of what has been collected is excluded."
   },
   {
@@ -37,15 +37,15 @@ export const EXCLUSIONS_REFERENCE = {
    "en": "Net billed = gross billed − total excluded invoices."
   },
   {
-   "ar": "يُعتمد رقم الفاتورة مفتاحاً موحداً للربط بين الأنظمة، ويتكوّن من البادئة 177 مضافاً إليها رقم السداد، وفق ما اتُّفق عليه مسبقاً مع المالك الأعمالي. [توضيح لاحق من الأعمال، 25 أكتوبر 2026: مفتاح الفاتورة هو معرّف المُفوتر + رقم السداد، ويبقى رقم السداد حقلاً مستقلاً قابلاً للبحث؛ و177 هو معرّف المُفوتر الخاص بالوزارة في سداد، ولبعض الأمانات، مثل أمانة الرياض، معرّفات مُفوتر خاصة بإيراداتها.]",
+   "ar": "يعتمد رقم الفاتورة مفتاحا موحدا للربط بين الأنظمة، ويتكون من البادئة 177 مضافا إليها رقم السداد، وفق ما اتفق عليه مسبقا مع المالك الأعمالي. [توضيح لاحق من الأعمال، 25 أكتوبر 2026: مفتاح الفاتورة هو معرف المفوتر + رقم السداد، ويبقى رقم السداد حقلا مستقلا قابلا للبحث؛ و177 هو معرف المفوتر الخاص بالوزارة في سداد، ولبعض الأمانات، مثل أمانة الرياض، معرفات مفوتر خاصة بإيراداتها.]",
    "en": "The invoice number is the unified key for linking systems. It consists of the prefix 177 followed by the SADAD number, as previously agreed with the business owner. [Later clarification from the business, 25 October 2026: the invoice key is the biller ID + the SADAD number, and the SADAD number stays a separate, searchable field; 177 is the Ministry's own biller ID in SADAD, and some Amanahs, for example Riyadh, have biller IDs of their own for their revenues.]"
   },
   {
-   "ar": "تُربط أرقام المخالفات الواردة من إيفاء وممتثل برقم الفاتورة المقابل قبل تطبيق قاعدة الاستبعاد.",
+   "ar": "تربط أرقام المخالفات الواردة من إيفاء وممتثل برقم الفاتورة المقابل قبل تطبيق قاعدة الاستبعاد.",
    "en": "Violation numbers received from Efaa and Momtathel are linked to the corresponding invoice number before an exclusion rule is applied."
   },
   {
-   "ar": "تُعرض كل فاتورة مستبعدة مع سبب استبعادها ومصدره، بما يتيح المراجعة والتحقق.",
+   "ar": "تعرض كل فاتورة مستبعدة مع سبب استبعادها ومصدره، بما يتيح المراجعة والتحقق.",
    "en": "Every excluded invoice is shown with its exclusion reason and source, so it can be reviewed and verified."
   }
  ],
@@ -138,7 +138,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Outside Efaa"
    },
    "source": {
-    "ar": "تحصيل (الداخلية والمركزية)، مقارنةً بإيفاء",
+    "ar": "تحصيل (الداخلية والمركزية)، مقارنة بإيفاء",
     "en": "Tahseel (internal and central), compared with Efaa"
    },
    "scope": {
@@ -210,7 +210,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Open objections"
    },
    "source": {
-    "ar": "ممتثل حالياً، وإيفاء مستقبلاً",
+    "ar": "ممتثل حاليا، وإيفاء مستقبلا",
     "en": "Momtathel now, Efaa in future"
    },
    "scope": {
@@ -258,7 +258,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Duplicate invoices"
    },
    "source": {
-    "ar": "فرص غالباً، مع كشف التكرار بالذكاء الاصطناعي",
+    "ar": "فرص غالبا، مع كشف التكرار بالذكاء الاصطناعي",
     "en": "Mostly Furas, with duplicates detected by artificial intelligence"
    },
    "scope": {
@@ -290,7 +290,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Not specified"
    },
    "criterion": {
-    "ar": "غير مطبّق حالياً",
+    "ar": "غير مطبق حاليا",
     "en": "Not applied at present"
    },
    "status": {
@@ -328,14 +328,14 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "rule",
      {
-      "ar": "تُستبعد الفاتورة متى كان حساب إيرادها استثمارياً ولم يُعثر لها على عقد في فرص.",
+      "ar": "تستبعد الفاتورة متى كان حساب إيرادها استثماريا ولم يعثر لها على عقد في فرص.",
       "en": "An invoice is excluded when its revenue account is an investment account and no contract is found for it in Furas."
      }
     ],
     [
      "note",
      {
-      "ar": "تُصنَّف فواتير شركة المياه الوطنية والشركات الخدمية حالياً تحت هذا السبب لعدم وجود مسمى بديل، وذلك بناءً على توجيه بإيقاف التنفيذ عليها إلى حين انتهاء اللجنة المشكّلة لدراسة الموضوع. وقد اتُّفق على فتح سبب استبعاد مستقل لها لاحقاً.",
+      "ar": "تصنف فواتير شركة المياه الوطنية والشركات الخدمية حاليا تحت هذا السبب لعدم وجود مسمى بديل، وذلك بناء على توجيه بإيقاف التنفيذ عليها إلى حين انتهاء اللجنة المشكلة لدراسة الموضوع. وقد اتفق على فتح سبب استبعاد مستقل لها لاحقا.",
       "en": "The invoices of the National Water Company and the service companies are currently classified under this reason because no alternative label exists, following a direction to stay execution on them until the committee formed to study the matter finishes. It was agreed to open a separate exclusion reason for them later."
      }
     ]
@@ -351,7 +351,7 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "def",
      {
-      "ar": "فواتير لها أمر تنفيذ مسجّل في منصة سند.",
+      "ar": "فواتير لها أمر تنفيذ مسجل في منصة سند.",
       "en": "Invoices that have an enforcement order registered in Sanad."
      }
     ],
@@ -365,14 +365,14 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "rule",
      {
-      "ar": "تُستبعد أي فاتورة لها رقم تنفيذ، بغض النظر عن حالة أمر التنفيذ.",
+      "ar": "تستبعد أي فاتورة لها رقم تنفيذ، بغض النظر عن حالة أمر التنفيذ.",
       "en": "Any invoice that has an execution number is excluded, regardless of the status of the enforcement order."
      }
     ],
     [
      "link",
      {
-      "ar": "رقم الفاتورة الوارد ضمن أمر التنفيذ. وفي حال تعذّر التكامل المباشر مع سند، يُرفع ملف أمر التنفيذ بصيغة PDF ليتولى وكيل OCR استخراج أرقام الفواتير وربطها برقم الإنفاذ.",
+      "ar": "رقم الفاتورة الوارد ضمن أمر التنفيذ. وفي حال تعذر التكامل المباشر مع سند، يرفع ملف أمر التنفيذ بصيغة PDF ليتولى وكيل OCR استخراج أرقام الفواتير وربطها برقم الإنفاذ.",
       "en": "The invoice number that appears in the enforcement order. If direct integration with Sanad is not possible, the enforcement-order file is uploaded as a PDF and an OCR agent extracts the invoice numbers and links them to the enforcement number."
      }
     ]
@@ -402,7 +402,7 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "rule",
      {
-      "ar": "تُؤخذ المخالفات ذات الحالة «غير مكتمل» فقط، ويُربط رقم كل مخالفة برقم الفاتورة المقابل، ثم تُستبعد الفاتورة.",
+      "ar": "تؤخذ المخالفات ذات الحالة «غير مكتمل» فقط، ويربط رقم كل مخالفة برقم الفاتورة المقابل، ثم تستبعد الفاتورة.",
       "en": "Only violations with the status \"Incomplete\" are taken; each violation number is linked to the corresponding invoice number, and the invoice is then excluded."
      }
     ]
@@ -425,14 +425,14 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "src",
      {
-      "ar": "المديونيات غير المحصلة، إذ تُستخرج من تحصيل (الداخلية والمركزية) مع حذف الفواتير الملغاة، ثم تُقارن بقائمة إيفاء.",
+      "ar": "المديونيات غير المحصلة، إذ تستخرج من تحصيل (الداخلية والمركزية) مع حذف الفواتير الملغاة، ثم تقارن بقائمة إيفاء.",
       "en": "The uncollected debts: they are extracted from Tahseel (internal and central), cancelled invoices are removed, and the result is then compared with the Efaa list."
      }
     ],
     [
      "rule",
      {
-      "ar": "تُحصر مديونيات الجزاءات والغرامات من إجمالي غير المحصل، ويُستبعد كل ما لا يوجد منها في إيفاء.",
+      "ar": "تحصر مديونيات الجزاءات والغرامات من إجمالي غير المحصل، ويستبعد كل ما لا يوجد منها في إيفاء.",
       "en": "Penalty and fine debts are isolated from total uncollected, and everything among them that does not exist in Efaa is excluded."
      }
     ],
@@ -462,28 +462,28 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "def",
      {
-      "ar": "فواتير استثمارية تُفيد الأمانة بأنها تعديات أو استغلال مواقع، أو تَرِد ضمن إفادات رسمية منها. وأوضح المالك الأعمالي أن السببين متقاربان إلى حد كبير.",
+      "ar": "فواتير استثمارية تفيد الأمانة بأنها تعديات أو استغلال مواقع، أو ترد ضمن إفادات رسمية منها. وأوضح المالك الأعمالي أن السببين متقاربان إلى حد كبير.",
       "en": "Investment invoices that the Amanah reports as encroachments or site exploitation, or that appear in official statements from it. The business owner explained that the two reasons are very close."
      }
     ],
     [
      "src",
      {
-      "ar": "ترسلها الأمانات عبر البريد الإلكتروني بملفات Excel تتضمن رقم الفاتورة وتاريخها ومبلغها، ولا يوجد عليها تكامل آلي حالياً. وقد تكون من فواتير فرص أو من الفواتير الداخلية للأمانة.",
+      "ar": "ترسلها الأمانات عبر البريد الإلكتروني بملفات Excel تتضمن رقم الفاتورة وتاريخها ومبلغها، ولا يوجد عليها تكامل آلي حاليا. وقد تكون من فواتير فرص أو من الفواتير الداخلية للأمانة.",
       "en": "The Amanahs send them by email as Excel files containing the invoice number, date and amount, with no automatic integration today. They may be Furas invoices or the Amanah's own internal invoices."
      }
     ],
     [
      "freq",
      {
-      "ar": "عند الحاجة، بمعدل مرة إلى مرتين شهرياً تقريباً، وقد يصل الملف الواحد إلى ما بين 100 و200 فاتورة.",
+      "ar": "عند الحاجة، بمعدل مرة إلى مرتين شهريا تقريبا، وقد يصل الملف الواحد إلى ما بين 100 و200 فاتورة.",
       "en": "When needed, about once or twice a month; one file can reach between 100 and 200 invoices."
      }
     ],
     [
      "req",
      {
-      "ar": "نموذج موحّد (Form) تُعبّأ فيه البيانات ويُرفع إلى النظام، فتُطبَّق الاستبعادات مباشرة بعد اجتياز التحقق.",
+      "ar": "نموذج موحد (Form) تعبأ فيه البيانات ويرفع إلى النظام، فتطبق الاستبعادات مباشرة بعد اجتياز التحقق.",
       "en": "A unified form in which the data is entered and uploaded to the system, so that exclusions are applied directly after validation passes."
      }
     ]
@@ -513,7 +513,7 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "rule",
      {
-      "ar": "تُؤخذ جميع المخالفات الواردة في التقرير دون استثناء، وتُربط بأرقام الفواتير، ثم تُستبعد.",
+      "ar": "تؤخذ جميع المخالفات الواردة في التقرير دون استثناء، وتربط بأرقام الفواتير، ثم تستبعد.",
       "en": "All violations in the report are taken without exception, linked to invoice numbers, and then excluded."
      }
     ],
@@ -536,14 +536,14 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "def",
      {
-      "ar": "مخالفات مرفوع عليها اعتراض لم يُبتّ فيه، أو قُبل كلياً أو جزئياً.",
+      "ar": "مخالفات مرفوع عليها اعتراض لم يبت فيه، أو قبل كليا أو جزئيا.",
       "en": "Violations under an objection that has not been decided, or that was accepted fully or partly."
      }
     ],
     [
      "src",
      {
-      "ar": "تقرير منصة ممتثل حالياً، ويعرض كل فاتورة مع حالة الاعتراض في عمود «حالة الاستئناف». ويُتوقع مستقبلاً أن تُستمد هذه البيانات من كشف إيفاء.",
+      "ar": "تقرير منصة ممتثل حاليا، ويعرض كل فاتورة مع حالة الاعتراض في عمود «حالة الاستئناف». ويتوقع مستقبلا أن تستمد هذه البيانات من كشف إيفاء.",
       "en": "The Momtathel report today, which lists each invoice with its objection status in the \"appeal status\" column. In future this data is expected to come from the Efaa statement."
      }
     ],
@@ -580,7 +580,7 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "rule",
      {
-      "ar": "تُستبعد الفاتورة متى كانت حالة السجل Deleted أو Cancelled، ويُسجَّل سببها «سجل مشطوب».",
+      "ar": "تستبعد الفاتورة متى كانت حالة السجل Deleted أو Cancelled، ويسجل سببها «سجل مشطوب».",
       "en": "An invoice is excluded when the registration status is Deleted or Cancelled, and its reason is recorded as \"struck-off registration\"."
      }
     ]
@@ -603,21 +603,21 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "src",
      {
-      "ar": "غالباً فواتير الاستثمار في منصة فرص، إذ قد يُصدر النظام أكثر من فاتورة عن طريق الخطأ. ويُكشف التكرار عبر الذكاء الاصطناعي.",
+      "ar": "غالبا فواتير الاستثمار في منصة فرص، إذ قد يصدر النظام أكثر من فاتورة عن طريق الخطأ. ويكشف التكرار عبر الذكاء الاصطناعي.",
       "en": "Mostly investment invoices in Furas, where the system may issue more than one invoice by mistake. Duplicates are detected by artificial intelligence."
      }
     ],
     [
      "rule",
      {
-      "ar": "تُستبعد الفواتير الزائدة متى تطابقت بياناتها وتاريخ إصدارها مع اختلاف رقم الفاتورة فقط.",
+      "ar": "تستبعد الفواتير الزائدة متى تطابقت بياناتها وتاريخ إصدارها مع اختلاف رقم الفاتورة فقط.",
       "en": "The surplus invoices are excluded when their data and issue date match and only the invoice number differs."
      }
     ],
     [
      "note",
      {
-      "ar": "لا يُعد تكرار الفاتورة سنوياً على العميل ذاته (كما في الإيجارات الاستثمارية السنوية) تكراراً، إذ يقتصر التكرار على الفواتير الصادرة في الوقت نفسه. وأفاد المالك الأعمالي بأن هذه الحالات كانت أكثر شيوعاً في السابق.",
+      "ar": "لا يعد تكرار الفاتورة سنويا على العميل ذاته (كما في الإيجارات الاستثمارية السنوية) تكرارا، إذ يقتصر التكرار على الفواتير الصادرة في الوقت نفسه. وأفاد المالك الأعمالي بأن هذه الحالات كانت أكثر شيوعا في السابق.",
       "en": "An invoice repeated yearly to the same customer (as with annual investment rents) is not a duplicate; duplication is limited to invoices issued at the same time. The business owner said these cases were more common in the past."
      }
     ]
@@ -633,21 +633,21 @@ export const EXCLUSIONS_REFERENCE = {
     [
      "status",
      {
-      "ar": "لا يُطبَّق هذا الاستبعاد حالياً، ولا يتوفر مصدر بيانات معتمد له.",
+      "ar": "لا يطبق هذا الاستبعاد حاليا، ولا يتوفر مصدر بيانات معتمد له.",
       "en": "This exclusion is not applied at present and no approved data source exists for it."
      }
     ],
     [
      "decision",
      {
-      "ar": "يُزال من النموذج الحالي، ويُعاد النظر فيه في مرحلة لاحقة.",
+      "ar": "يزال من النموذج الحالي، ويعاد النظر فيه في مرحلة لاحقة.",
       "en": "It is removed from the current model and will be reconsidered in a later phase."
      }
     ],
     [
      "tail",
      {
-      "ar": "وتُستكمل البيانات من النظام المصدري بحسب نوع الفاتورة: من فرص للفواتير الاستثمارية، ومن إيفاء وممتثل للمخالفات، ومن السجل … (النص مقطوع في المستند المصدر).",
+      "ar": "وتستكمل البيانات من النظام المصدري بحسب نوع الفاتورة: من فرص للفواتير الاستثمارية، ومن إيفاء وممتثل للمخالفات، ومن السجل … (النص مقطوع في المستند المصدر).",
       "en": "Data is completed from the source system according to the invoice type: from Furas for investment invoices, from Efaa and Momtathel for violations, and from the registry … (the text is cut off in the source document)."
      }
     ]
@@ -791,7 +791,7 @@ export const EXCLUSIONS_REFERENCE = {
   ]
  ],
  "validation": {
-  "ar": "قاعدة التحقق: تُقبل الفاتورة متى تطابقت جميع الحقول الأساسية مع البيانات الموجودة في النظام، وتُعاد الفواتير غير المتطابقة مع بيان سبب الرفض.",
+  "ar": "قاعدة التحقق: تقبل الفاتورة متى تطابقت جميع الحقول الأساسية مع البيانات الموجودة في النظام، وتعاد الفواتير غير المتطابقة مع بيان سبب الرفض.",
   "en": "Validation rule: an invoice is accepted when all the key fields match the data in the system; invoices that do not match are returned with the reason for rejection."
  },
  "objection_title": {
@@ -809,7 +809,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Awaiting the member's direction"
    },
    {
-    "ar": "تُستبعد",
+    "ar": "تستبعد",
     "en": "Excluded"
    }
   ],
@@ -819,17 +819,17 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Awaiting committee review"
    },
    {
-    "ar": "تُستبعد",
+    "ar": "تستبعد",
     "en": "Excluded"
    }
   ],
   [
    {
-    "ar": "مقبول جزئياً",
+    "ar": "مقبول جزئيا",
     "en": "Partly accepted"
    },
    {
-    "ar": "تُستبعد",
+    "ar": "تستبعد",
     "en": "Excluded"
    }
   ],
@@ -839,7 +839,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Complete – accepted"
    },
    {
-    "ar": "تُستبعد",
+    "ar": "تستبعد",
     "en": "Excluded"
    }
   ],
@@ -849,7 +849,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Complete – rejected"
    },
    {
-    "ar": "لا تُستبعد",
+    "ar": "لا تستبعد",
     "en": "Not excluded"
    }
   ]
@@ -869,7 +869,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "National Water Company and service companies"
    },
    {
-    "ar": "تُصنَّف حالياً تحت «فواتير لا تستند إلى عقود» إلى حين فتح سبب مستقل.",
+    "ar": "تصنف حاليا تحت «فواتير لا تستند إلى عقود» إلى حين فتح سبب مستقل.",
     "en": "Classified for now under \"Invoices not based on contracts\" until a separate reason is opened."
    },
    {
@@ -877,7 +877,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "A separate reason R2 with the working label \"Stay of execution – service companies\", ranked before R1."
    },
    {
-    "ar": "اختلاف: العرض سبق القائمة. يُؤكَّد مع الأعمال.",
+    "ar": "اختلاف: العرض سبق القائمة. يؤكد مع الأعمال.",
     "en": "Differs: the demo is ahead of the list. Confirm with the business."
    }
   ],
@@ -891,7 +891,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "One reason (5) with a drop-down that selects one of the two causes."
    },
    {
-    "ar": "سببان R8 وR9 يُحمَّلان بقالب الرفع نفسه.",
+    "ar": "سببان R8 وR9 يحملان بقالب الرفع نفسه.",
     "en": "Two reasons, R8 and R9, loaded through the same upload template."
    },
    {
@@ -927,7 +927,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "The prefix 177 + the SADAD number."
    },
    {
-    "ar": "معرّف المُفوتر + «-» + رقم السداد؛ 177 للوزارة، ولبعض الأمانات معرّفاتها الخاصة (انظر الملحق هـ).",
+    "ar": "معرف المفوتر + «-» + رقم السداد؛ 177 للوزارة، ولبعض الأمانات معرفاتها الخاصة (انظر الملحق هـ).",
     "en": "Biller ID + \"-\" + SADAD number; 177 for the Ministry, and some Amanahs have biller IDs of their own (see Appendix E)."
    },
    {
@@ -941,7 +941,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "Open objections (reason 7)"
    },
    {
-    "ar": "أربع حالات تُستبعد، و«مكتمل مرفوض» لا تُستبعد.",
+    "ar": "أربع حالات تستبعد، و«مكتمل مرفوض» لا تستبعد.",
     "en": "Four statuses are excluded; \"Complete – rejected\" is not."
    },
    {

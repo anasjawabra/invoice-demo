@@ -32,7 +32,7 @@ export const SANAD_SCENARIO_ROWS = [
   // 4 — NO document: the record stays visible with the flag «مستند سند غير متوفر»
   row({ claim: 9200004, req: 9100004, claimDate: '2026-05-20', amanah: 'أمانة منطقة مكة المكرمة', muni: 'بلدية الجنوب', statusId: 2, status: 'مراجعة الطلب', debtorId: 1, debtor: 'شركة مسجلة في المملكة',
     raise: '2026-05-27 08:50', created: '2026-05-27 08:44', empId: 9004, empName: 'موظف تجريبي رابع', amount: 81316770, words: amountInWords(81316770), enf: 9300004, invoice: '', execId: 3, exec: 'عقود او محررات موثقة',
-    desc: 'سجل بلا مستند مرفق — يُكمل بالبحث اليدوي عن الفاتورة - بيانات تجريبية' }),
+    desc: 'سجل بلا مستند مرفق — يكمل بالبحث اليدوي عن الفاتورة - بيانات تجريبية' }),
   // 5 — extraction fails on the first attempt, the retry succeeds; F (partly paid) and E
   row({ claim: 9200005, req: 9100005, claimDate: '2026-06-02', amanah: HOUSING, muni: HOUSING_UNIT, statusId: 38, status: 'طلب مقبول', debtorId: 7, debtor: 'جهة إدارية',
     raise: '2026-06-09 13:20', created: '2026-06-09 13:12', empId: 9005, empName: 'موظف تجريبي خامس', amount: 241874670, words: amountInWords(241874670), enf: 9300005, invoice: '', execId: 3, exec: 'عقود او محررات موثقة',
@@ -49,7 +49,7 @@ export const SANAD_SCENARIO_ROWS = [
   // 8 — «unmatched number resolved through extraction»: the structured number (Sadad 407940123199) exists nowhere; the document lists the right invoice 177-407940123186 (45,919,400)
   row({ claim: 9200008, req: 9100008, claimDate: '2026-08-03', amanah: 'أمانة محافظة جدة', muni: 'بلدية الشرق', statusId: 3, status: 'تحت الإجراء لدى الدائرة القضائية', debtorId: 1, debtor: 'شركة مسجلة في المملكة',
     raise: '2026-08-10 11:20', created: '2026-08-10 11:12', empId: 9008, empName: 'موظف تجريبي ثامن', amount: 45919400, words: amountInWords(45919400), enf: 9300008, invoice: '407940123199', execId: 3, exec: 'عقود او محررات موثقة',
-    desc: 'رقم فاتورة مسجّل غير موجود في المصادر - بيانات تجريبية' }),
+    desc: 'رقم فاتورة مسجل غير موجود في المصادر - بيانات تجريبية' }),
   // 9 — «valid number, amount difference, missing invoice found in the document»: structured 177-408960122727 (2,845,640); the order amount also covers 177-409340122475 (77,837,190), named only in the document
   row({ claim: 9200009, req: 9100009, claimDate: '2026-08-17', amanah: 'أمانة المنطقة الشرقية', muni: 'بلدية الشمال', statusId: 17, status: 'تم إصدار أمر تنفيذ', debtorId: 4, debtor: 'مؤسسة اهلية',
     raise: '2026-08-24 08:40', created: '2026-08-24 08:33', empId: 9009, empName: 'موظف تجريبي تاسع', amount: 80682830, words: amountInWords(80682830), enf: 9300009, invoice: '408960122727', execId: 3, exec: 'عقود او محررات موثقة',

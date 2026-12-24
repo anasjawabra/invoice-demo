@@ -186,7 +186,7 @@ ok('page source: the old panel is gone; the new card carries the approved headin
   const page = nodeFs.readFileSync('src/pages/Invoices.jsx', 'utf8'); const card = nodeFs.readFileSync('src/components/invoices/CollectionRateCard.jsx', 'utf8'); const css = nodeFs.readFileSync('src/styles/revenue.css', 'utf8');
   assert.ok(!/سياق الفترة|Period context|PopulationNote/.test(page), 'the oversized «period context» panel is removed from the collected page');
   assert.ok(/<CollectionRateCard/.test(page));
-  for (const t of ['نسبة التحصيل ضمن النطاق', 'Collection rate within scope', 'النسبة لجميع فواتير النطاق المحدد، بينما يعرض السجل الفواتير المحصّلة كلياً أو جزئياً.', 'The rate covers all invoices in the selected scope. The register shows fully or partially paid invoices.', 'Collected ÷ Net invoiced × 100']) assert.ok(card.includes(t), t);
+  for (const t of ['نسبة التحصيل ضمن النطاق', 'Collection rate within scope', 'النسبة لجميع فواتير النطاق المحدد، بينما يعرض السجل الفواتير المحصلة كليا أو جزئيا.', 'The rate covers all invoices in the selected scope. The register shows fully or partially paid invoices.', 'Collected ÷ Net invoiced × 100']) assert.ok(card.includes(t), t);
   const tip = nodeFs.readFileSync('src/components/invoices/InfoTip.jsx', 'utf8'); assert.ok(/InfoTip/.test(card) && /role="tooltip"/.test(tip) && /aria-expanded/.test(tip) && /Escape/.test(tip), 'the formula lives in a keyboard-accessible information tooltip');
   assert.ok(/\.il-viz--rate[^}]*align-items:\s*start/.test(css) && !/\.il-rate\s*\{[^}]*dashed/.test(css), 'the card is not stretched to the chart height and has no dashed border');
   assert.ok(/shareLabel/.test(page), 'the selected-source share chip says what it is a share OF (separate from the rate)');

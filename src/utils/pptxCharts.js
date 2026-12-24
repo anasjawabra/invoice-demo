@@ -40,12 +40,12 @@ export const PPTX_SUPPORT = {
 export const PPTX_FALLBACK_NOTE = {
   bullet: { ar: 'لا يوجد مخطط رصاصة (Bullet) أصلي في PowerPoint: الرسم صورة متجهية بنطاقاتها وهدفها المعتمد.', en: 'PowerPoint has no native bullet chart: the drawing is a vector image with its ranges and approved target.' },
   box: { ar: 'لا يوجد مخطط صندوقي أصلي في PowerPoint المتوافق: الرسم صورة متجهية.', en: 'There is no native box plot in compatible PowerPoint: the drawing is a vector image.' },
-  treemap: { ar: 'خريطة الشجرة ليست نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية (وليست مخططاً أعمدة).', en: 'The treemap is not an editable native type here: the drawing is a vector image (not a bar chart).' },
-  sunburst: { ar: 'مخطط الشمس المشعة ليس نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية.', en: 'The sunburst is not an editable native type here: the drawing is a vector image.' },
+  treemap: { ar: 'خريطة الشجرة ليست نوعا أصليا قابلا للتحرير هنا: الرسم صورة متجهية (وليست مخططا أعمدة).', en: 'The treemap is not an editable native type here: the drawing is a vector image (not a bar chart).' },
+  sunburst: { ar: 'مخطط الشمس المشعة ليس نوعا أصليا قابلا للتحرير هنا: الرسم صورة متجهية.', en: 'The sunburst is not an editable native type here: the drawing is a vector image.' },
   sankey: { ar: 'لا يدعم PowerPoint مخطط سانكي (Sankey) مباشرة، لذلك يظهر المخطط كصورة متجهة.', en: 'PowerPoint has no native Sankey: the drawing is a vector image.' }
 };
-const IMAGE_NOTE = { ar: 'صورة رسم متجهية (لا تُحرَّر كمخطط) — البيانات في الجدول', en: 'Chart image (not editable as a chart) — data in the table' };
-const NO_CAUSE = { ar: 'يُظهر الرسم ارتباطاً بين قيمتين فقط، ولا يعني أن إحداهما سبب الأخرى.', en: 'The chart shows how two measures move together; it does not mean one causes the other.' };
+const IMAGE_NOTE = { ar: 'صورة رسم متجهية (لا تحرر كمخطط) — البيانات في الجدول', en: 'Chart image (not editable as a chart) — data in the table' };
+const NO_CAUSE = { ar: 'يظهر الرسم ارتباطا بين قيمتين فقط، ولا يعني أن إحداهما سبب الأخرى.', en: 'The chart shows how two measures move together; it does not mean one causes the other.' };
 
 const colName = (i) => { let n = i + 1; let s = ''; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
 // ONE number format per chart: whole numbers when every value is whole, otherwise one or two decimals (0.0# keeps «14.7» and «0.93»)
@@ -215,11 +215,11 @@ export function nativeBlocker(block, lang = 'en') {
   const L = (a, e) => ({ ar: a, en: e }); const k = block.kind || 'bar';
   const ser = block.series || []; const labels = block.labels || [];
   const anyNull = ser.some((s) => labels.some((_, i) => !fin(s.values?.[i])));
-  if ((k === 'area' || k === 'stacked_area') && anyNull) return L('القيمة المفقودة لا تُرسم أصلياً في مخطط المساحة (يرسمها PowerPoint صفراً): الصورة المتجهية تُبقيها فجوة.', 'A missing value cannot be a gap in a native area chart (PowerPoint draws it as zero): the vector image keeps it a gap.');
-  if ((k === 'stacked100_col' || k === 'stacked100_hbar') && ser.some((s) => (s.values || []).some((v) => fin(v) && v < 0))) return L('الأجزاء السالبة لا تصلح لمخطط 100٪ المكدّس.', 'Negative parts do not fit a 100 % stacked chart.');
-  if (k === 'donut' && (labels.length > 8 || ser[0]?.values?.some((v) => fin(v) && v < 0))) return L('الدائري المجوّف يقبل حتى ٨ أجزاء غير سالبة.', 'A donut takes at most 8 non-negative parts.');
+  if ((k === 'area' || k === 'stacked_area') && anyNull) return L('القيمة المفقودة لا ترسم أصليا في مخطط المساحة (يرسمها PowerPoint صفرا): الصورة المتجهية تبقيها فجوة.', 'A missing value cannot be a gap in a native area chart (PowerPoint draws it as zero): the vector image keeps it a gap.');
+  if ((k === 'stacked100_col' || k === 'stacked100_hbar') && ser.some((s) => (s.values || []).some((v) => fin(v) && v < 0))) return L('الأجزاء السالبة لا تصلح لمخطط 100٪ المكدس.', 'Negative parts do not fit a 100 % stacked chart.');
+  if (k === 'donut' && (labels.length > 8 || ser[0]?.values?.some((v) => fin(v) && v < 0))) return L('الدائري المجوف يقبل حتى ٨ أجزاء غير سالبة.', 'A donut takes at most 8 non-negative parts.');
   if (k === 'pareto' && (ser.length !== 1 || ser[0].values.some((v) => !fin(v) || v < 0))) return L('باريتو يتطلب سلسلة واحدة غير سالبة بلا قيم مفقودة.', 'Pareto needs one non-negative series without missing values.');
-  if (k === 'combo' && (ser.some((s) => s.type !== 'line' && s.axis === 'secondary') || !ser.some((s) => s.axis !== 'secondary'))) return L('الأعمدة على المحور الثانوي (أو غياب المحور الأول) غير مدعوم أصلياً.', 'Bars on the secondary axis (or no first-axis series) are not supported natively.');
+  if (k === 'combo' && (ser.some((s) => s.type !== 'line' && s.axis === 'secondary') || !ser.some((s) => s.axis !== 'secondary'))) return L('الأعمدة على المحور الثانوي (أو غياب المحور الأول) غير مدعوم أصليا.', 'Bars on the secondary axis (or no first-axis series) are not supported natively.');
   if (k === 'scatter' || k === 'bubble') { const pts = (block.points || []).filter((p) => fin(p.x) && fin(p.y) && (k === 'scatter' || fin(p.size))); if (!pts.length) return L('لا نقاط صالحة للرسم.', 'No plottable points.'); }
   if (k === 'histogram' && !(block.bins || []).length) return L('لا فئات.', 'No bins.');
   return null;
@@ -418,7 +418,7 @@ export function chartPlan(block, { lang = 'en', drawable = null } = {}) {
     if (!why) {
       const spec = chartSpecFor(block, { lang });
       if (spec) {
-        if (spec.fallbackFrom === 'waterfall') notes.push({ ar: 'الجسر يعبر الصفر فلا يمكن رسمه عائماً أصلياً: تُعرض خطواته أعمدةً بقيمها بإشاراتها (الجسر العائم في الشاشة وPDF).', en: 'The bridge crosses zero, so a floating native waterfall is not possible: the steps are shown as columns of their signed values (the floating bridge is on screen and in the PDF).' });
+        if (spec.fallbackFrom === 'waterfall') notes.push({ ar: 'الجسر يعبر الصفر فلا يمكن رسمه عائما أصليا: تعرض خطواته أعمدة بقيمها بإشاراتها (الجسر العائم في الشاشة وPDF).', en: 'The bridge crosses zero, so a floating native waterfall is not possible: the steps are shown as columns of their signed values (the floating bridge is on screen and in the PDF).' });
         (spec.notes || []).forEach((n) => notes.push(n));
         return { kind, mode: 'native', spec, notes };
       }

@@ -86,7 +86,7 @@ for (const lang of ['ar', 'en']) {
   });
   ok(`treemap: flat series (null listed, zero not drawn), single node, 60 leaves, long labels, ramp legend (${lang})`, () => {
     const flat = chartSvg(S.treemap_flat, { lang }); assert.equal(tags(flat, 'rect').filter((r) => r['data-k'] === 'leaf').length, 10, '12 − 1 null − 1 zero'); assert.ok(/linearGradient/.test(flat));
-    assert.ok(/\(ليس صفراً\)|not zero/.test(flat) && /equal to zero|قيمته صفر/.test(flat), 'null and zero named in the notes');
+    assert.ok(/\(ليس صفرا\)|not zero/.test(flat) && /equal to zero|قيمته صفر/.test(flat), 'null and zero named in the notes');
     const tb = chartTableText(S.treemap_flat, lang); assert.equal(tb.rows.length, 13, 'root + 10 + the null listed'); assert.ok(tb.rows.some((r) => r[1] === '—'));
     const single = chartSvg(S.treemap_single, { lang }); assert.equal(tags(single, 'rect').filter((r) => r['data-k'] === 'leaf').length, 1);
     const big = chartSvg(S.treemap_60, { lang }); assert.equal(tags(big, 'rect').filter((r) => r['data-k'] === 'leaf').length, 60); assert.equal(chartTableText(S.treemap_60, lang).rows.length, 1 + 6 + 60);

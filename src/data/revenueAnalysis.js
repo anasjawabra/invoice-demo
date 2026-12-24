@@ -27,7 +27,7 @@ export const APPROPRIATION_BASIS = {
   id: 'revenue_appropriation',
   name: { ar: 'نسبة تحقيق الاعتماد مقابل الإيراد', en: 'Appropriation attainment' },
   basis: { ar: 'المدفوعات المستلمة بتاريخ السداد ÷ الاعتماد مقابل الإيراد بعد التعديل (فصول 1–3)؛ مقياس مستقل عن «المستهدف السنوي للإيراد» في صفحة التخطيط (مستهدف التغطية × الميزانية المبلغة).', en: 'Payments received (payment date) ÷ the revenue appropriation after adjustment (chapters 1–3); a measure apart from the planning page’s «annual revenue target» (coverage target × communicated budget).' },
-  planProfile: { ar: 'مقارنة الوتيرة بتوزيع متساوٍ للاعتماد على 12 شهرًا (افتراض)', en: 'Pace compared with the appropriation spread evenly over 12 months (an assumption)' }
+  planProfile: { ar: 'مقارنة الوتيرة بتوزيع متساو للاعتماد على 12 شهرا (افتراض)', en: 'Pace compared with the appropriation spread evenly over 12 months (an assumption)' }
 };
 const EPS = 1e-9;
 /** a scope the appropriation (a whole-entity, all-source, year-to-date figure) does NOT describe: a source, municipality, product, classification, status or invoice-type filter */

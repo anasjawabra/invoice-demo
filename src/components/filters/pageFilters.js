@@ -24,11 +24,11 @@ export const PAY_STATUS_LABELS = { due_unknown: { ar:'تاريخ الاستحق�
 // the enforcement dimension (existing `filters.exec` of the data service; confirmed links only)
 export const EXEC_KEYS = ['none', 'inexec', 'suspended', 'closed', 'ever'];
 export const EXEC_LABELS = {
-  none: { ar: 'لم تُحَل إلى التنفيذ', en: 'Never referred' }, inexec: { ar: 'أمر قيد التنفيذ', en: 'An order in execution' }, suspended: { ar: 'أمر معلّق', en: 'A suspended order' },
+  none: { ar: 'لم تحل إلى التنفيذ', en: 'Never referred' }, inexec: { ar: 'أمر قيد التنفيذ', en: 'An order in execution' }, suspended: { ar: 'أمر معلق', en: 'A suspended order' },
   closed: { ar: 'جميع الأوامر مغلقة', en: 'All orders closed' }, ever: { ar: 'سبقت إحالتها (أي أمر)', en: 'Ever referred (any order)' }
 };
 export const KIND_LABELS = { occupancy: { ar: 'إشغالات (إفصاح من المكلف)', en: 'Occupancy (declared by the taxpayer)' }, differences: { ar: 'فروقات (ناتجة عن التدقيق)', en: 'Differences (from the audit)' } };
-export const COLLECTION_LABELS = { collected: { ar: 'محصّلة بالكامل', en: 'Collected in full' }, partial: { ar: 'محصّلة جزئياً', en: 'Partially collected' } };
+export const COLLECTION_LABELS = { collected: { ar: 'محصلة بالكامل', en: 'Collected in full' }, partial: { ar: 'محصلة جزئيا', en: 'Partially collected' } };
 
 // the invoice-type filter exists only for the products that have it (tobacco / accommodation)
 export const kindVisible = (product) => (product || []).some((k) => DISCLOSURE_PRODUCTS.includes(k));

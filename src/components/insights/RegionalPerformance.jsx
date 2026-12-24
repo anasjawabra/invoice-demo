@@ -46,7 +46,7 @@ export default function RegionalPerformance({ dataset, initialView = 'map', init
       <div className="ins-reg__head">
         <div>
           <h2 className="ins-h" id={headId} style={{ margin: 0 }}>{L('الأداء حسب المنطقة', 'Regional performance')}</h2>
-          <small className="muted ins-level">{L(`المستوى: ${pick(LEVEL_LABELS.region, 'ar')} — تجمع الأمانات المصرّح لك بها`, `Level: ${pick(LEVEL_LABELS.region, 'en')} — aggregates the Amanahs you are authorised for`)}</small>
+          <small className="muted ins-level">{L(`المستوى: ${pick(LEVEL_LABELS.region, 'ar')} — تجمع الأمانات المصرح لك بها`, `Level: ${pick(LEVEL_LABELS.region, 'en')} — aggregates the Amanahs you are authorised for`)}</small>
         </div>
         <div className="ins-reg__tools">
           <div className="ins-seg" role="group" aria-label={L('طريقة العرض', 'View')}>
@@ -57,7 +57,7 @@ export default function RegionalPerformance({ dataset, initialView = 'map', init
               {REGIONAL_METRICS.map((id) => <option key={id} value={id}>{metricOptionText(id, lang)}</option>)}
             </Select>
           </label>
-          <InfoTip label={L('شرح المقياس', 'About this metric')}><b>{pick(res.metric.label, lang)}</b><br />{pick(res.legend.caption, lang)}<br />{pick(res.metric.basis, lang)}<br /><b>{L('نطاقات أداء التحصيل (ثابتة، وليست ترتيبًا بين المناطق)', 'Collection-performance bands (fixed, not a ranking of the regions)')}</b><ThresholdList rule={res.metric.rule} lang={lang} /></InfoTip>
+          <InfoTip label={L('شرح المقياس', 'About this metric')}><b>{pick(res.metric.label, lang)}</b><br />{pick(res.legend.caption, lang)}<br />{pick(res.metric.basis, lang)}<br /><b>{L('نطاقات أداء التحصيل (ثابتة، وليست ترتيبا بين المناطق)', 'Collection-performance bands (fixed, not a ranking of the regions)')}</b><ThresholdList rule={res.metric.rule} lang={lang} /></InfoTip>
           <span className="ins-menu" ref={wrap}>
             <button type="button" ref={trig} className="btn btn-sm btn-ghost ins-menu__b" aria-haspopup="menu" aria-expanded={menu} aria-label={L('المزيد من الخيارات', 'More options')} onClick={() => setMenu((v) => !v)}><GlyphIcon glyph="⋯" /></button>
             {menu ? (

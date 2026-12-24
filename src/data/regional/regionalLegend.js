@@ -22,15 +22,15 @@ export const DEFAULT_METRIC = 'collected';
 export const BANDS_TITLE = bi('نطاقات أداء التحصيل', 'Collection-performance bands');
 export const RATE_COLOUR_BASIS = bi('نسبة التحصيل من صافي المفوتر', 'collection rate against net invoiced');
 
-const RATE_BASIS_AR = 'نسبة التحصيل = المحصّل ÷ صافي المفوتر (صافي المفوتر = إجمالي المفوتر − الاستبعادات)، لنفس الفواتير والفترة والمصدر ونطاق الجهات المصرّح بها في البسط والمقام، مجمّعة من المبالغ (لا متوسط نسب الجهات). النطاقات: أحمر أقل من 40% · برتقالي 40% إلى أقل من 60% · أصفر 60% إلى أقل من 80% · أخضر 80% فأكثر · رمادي مخطّط = بيانات غير متاحة أو لا صافي مفوتر صالح (ليس 0%).';
+const RATE_BASIS_AR = 'نسبة التحصيل = المحصل ÷ صافي المفوتر (صافي المفوتر = إجمالي المفوتر − الاستبعادات)، لنفس الفواتير والفترة والمصدر ونطاق الجهات المصرح بها في البسط والمقام، مجمعة من المبالغ (لا متوسط نسب الجهات). النطاقات: أحمر أقل من 40% · برتقالي 40% إلى أقل من 60% · أصفر 60% إلى أقل من 80% · أخضر 80% فأكثر · رمادي مخطط = بيانات غير متاحة أو لا صافي مفوتر صالح (ليس 0%).';
 const RATE_BASIS_EN = 'Collection rate = collected ÷ net invoiced (net invoiced = gross invoiced − exclusions), on the same invoices, period, source and authorised entities in numerator and denominator, aggregated from SUMMED amounts (never an average of entity percentages). Bands: red below 40 % · orange 40 % to under 60 % · yellow 60 % to under 80 % · green 80 % and above · gray/hatched = data unavailable or no valid net invoiced (not 0 %).';
 export const METRICS = Object.freeze({
   collected: {
     id: 'collected', rule: 'rate', unit: 'money', signed: false, needsComparison: false,
-    label: bi('المحصّل', 'Collected'), short: bi('المحصّل', 'Collected'),
-    basis: bi('القيمة: المبلغ المحصّل على فواتير الفترة المختارة حتى تاريخ القطع، مجمّعًا للمنطقة من الجهات المصرّح لك بها. اللون: ' + RATE_BASIS_AR + ' المبلغ الكبير لا يعني نسبة تحصيل مرتفعة.', 'Value: the amount collected on the invoices of the selected period up to the cut-off, summed for the region from the entities you are authorised for. Color: ' + RATE_BASIS_EN + ' A large amount does not mean a high rate.'),
-    caption: bi('القيمة: المحصّل · اللون: نسبة التحصيل من صافي المفوتر', 'Value: collected · Color: collection rate against net invoiced'),
-    scaleNote: bi('الحدود ثابتة (وليست ترتيبًا بين المناطق)', 'Fixed thresholds (not a ranking of the regions)')
+    label: bi('المحصل', 'Collected'), short: bi('المحصل', 'Collected'),
+    basis: bi('القيمة: المبلغ المحصل على فواتير الفترة المختارة حتى تاريخ القطع، مجمعا للمنطقة من الجهات المصرح لك بها. اللون: ' + RATE_BASIS_AR + ' المبلغ الكبير لا يعني نسبة تحصيل مرتفعة.', 'Value: the amount collected on the invoices of the selected period up to the cut-off, summed for the region from the entities you are authorised for. Color: ' + RATE_BASIS_EN + ' A large amount does not mean a high rate.'),
+    caption: bi('القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر', 'Value: collected · Color: collection rate against net invoiced'),
+    scaleNote: bi('الحدود ثابتة (وليست ترتيبا بين المناطق)', 'Fixed thresholds (not a ranking of the regions)')
   },
   collectionRate: {
     id: 'collectionRate', rule: 'rate', unit: 'pct', signed: false, needsComparison: false,
@@ -73,9 +73,9 @@ export function comparisonBasisText(comparison) {
 export const REASONS = Object.freeze({
   no_invoices: { short: bi('لا فواتير', 'No invoices'), message: bi('لا توجد فواتير لهذه الجهة ضمن الفترة وخيارات التصفية المحددة.', 'No invoices for this unit in the selected period and filters.') },
   no_comparison: { short: bi('لا مقارنة', 'No comparison'), message: bi('لا فترة مقارنة ضمن تغطية البيانات.', 'No comparison period inside the data coverage.') },
-  zero_denominator: { short: bi('المقام صفر', 'Zero denominator'), message: bi('المقام صفر أو غير موجب (صافي المفوتر، أو محصّل فترة المقارنة)، فلا تُحسب النسبة.', 'The denominator is zero or not positive (net invoiced, or the comparison period’s collected), so the ratio is not computed.') },
+  zero_denominator: { short: bi('المقام صفر', 'Zero denominator'), message: bi('المقام صفر أو غير موجب (صافي المفوتر، أو محصل فترة المقارنة)، فلا تحسب النسبة.', 'The denominator is zero or not positive (net invoiced, or the comparison period’s collected), so the ratio is not computed.') },
   no_data: { short: bi('لا بيانات', 'No data'), message: bi('لا تتوفر بيانات لهذه الوحدة.', 'No data is available for this unit.') },
-  new: { short: bi('جديد', 'New'), message: bi('جديد: لا تحصيل موجب في فترة المقارنة، فلا تُحسب نسبة تغير.', 'New: nothing was collected in the comparison period, so no change rate is computed.') }
+  new: { short: bi('جديد', 'New'), message: bi('جديد: لا تحصيل موجب في فترة المقارنة، فلا تحسب نسبة تغير.', 'New: nothing was collected in the comparison period, so no change rate is computed.') }
 });
 export const REASON_CODES = Object.keys(REASONS);
 
@@ -126,7 +126,7 @@ export function buildLegend(metricId, values = [], { scale = null, comparison = 
   const cb = m.needsComparison ? comparisonBasisText(comparison) : null;
   const caption = cb
     ? (m.id === 'changeCollected'
-      ? bi(`القيمة: التغير في المحصّل (%) عن ${cb.label.ar} · اللون: حجم التغير`, `Value: change in collected (%) vs ${cb.label.en} · Color: the size of the change`)
+      ? bi(`القيمة: التغير في المحصل (%) عن ${cb.label.ar} · اللون: حجم التغير`, `Value: change in collected (%) vs ${cb.label.en} · Color: the size of the change`)
       : bi(`القيمة: التغير في نسبة التحصيل (نقطة مئوية) عن ${cb.label.ar} · اللون: حجم التغير`, `Value: change in collection rate (percentage points) vs ${cb.label.en} · Color: the size of the change`))
     : m.caption;
   return {

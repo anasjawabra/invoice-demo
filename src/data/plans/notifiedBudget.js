@@ -21,7 +21,7 @@ const bi = (ar, en) => ({ ar, en });
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-export const NOTIFIED_BUDGET_LABEL = (year) => bi(`الميزانية المبلّغة لعام ${year}`, `Notified budget ${year}`);
+export const NOTIFIED_BUDGET_LABEL = (year) => bi(`الميزانية المبلغة لعام ${year}`, `Notified budget ${year}`);
 export const NOTIFIED_BUDGET_UNAVAILABLE = bi('الميزانية المبلغة غير متاحة', 'Notified budget not available');
 export const NOTIFIED_BUDGET_MUNICIPALITY = bi('الميزانية المبلغة غير متاحة على مستوى البلدية', 'Notified budget is not available at municipality level');
 const RESTRICTED = bi('إجمالي الجهات المتاحة لك', 'Total of the entities available to you');
@@ -45,9 +45,9 @@ export function notifiedBudgetFor({ view = null, viewScope = null, entityKeys = 
   const period = view?.period || content?.period || null;
   const scope = view?.scope || content?.scope || { kind: 'ministry' };
   const y = fin(year) ? Number(year) : budgetYearOf(period);
-  if (!y) return unavailable('period_spans_years', { subLabel: bi('تمتد فترة الخطة على أكثر من سنة ميلادية فلا تُحدَّد سنة واحدة للميزانية.', 'The plan period spans more than one calendar year, so no single budget year applies.') });
+  if (!y) return unavailable('period_spans_years', { subLabel: bi('تمتد فترة الخطة على أكثر من سنة ميلادية فلا تحدد سنة واحدة للميزانية.', 'The plan period spans more than one calendar year, so no single budget year applies.') });
   const vs = { amanah: viewScope?.amanah && viewScope.amanah !== 'all' ? viewScope.amanah : 'all', muni: viewScope?.muni && viewScope.muni !== 'all' ? viewScope.muni : 'all' };
-  if (vs.muni !== 'all') return unavailable('municipality', { year: y, label: NOTIFIED_BUDGET_MUNICIPALITY, subLabel: bi('تُبلَّغ الميزانية للأمانة أو الجهة، لا للبلدية.', 'The budget is notified to the Amanah / entity, not to a municipality.') });
+  if (vs.muni !== 'all') return unavailable('municipality', { year: y, label: NOTIFIED_BUDGET_MUNICIPALITY, subLabel: bi('تبلغ الميزانية للأمانة أو الجهة، لا للبلدية.', 'The budget is notified to the Amanah / entity, not to a municipality.') });
 
   // ---- the entities in scope: the plan's scope ∩ what the viewer may see ∩ the chosen Amanah
   const all = appropriationKeys();
@@ -58,7 +58,7 @@ export function notifiedBudgetFor({ view = null, viewScope = null, entityKeys = 
   const restricted = (!!viewer || muniOnly.size > 0) && visible.length < planKeys.length;
   let keys = visible; let scopeLabel = restricted ? RESTRICTED : scope.kind === 'ministry' ? MINISTRY : bi(`${planKeys.length} جهة في الخطة`, `${planKeys.length} ${planKeys.length === 1 ? 'entity' : 'entities'} of the plan`);
   if (vs.amanah !== 'all') {
-    if (muniOnly.has(vs.amanah)) return unavailable('municipal_only', { year: y, restricted: true, scopeLabel: nameOf(vs.amanah), subLabel: bi('صلاحيتك على مستوى البلدية، فلا تُعرض ميزانية الأمانة الكاملة.', 'Your access is at municipality level, so the whole Amanah budget is not shown.') });
+    if (muniOnly.has(vs.amanah)) return unavailable('municipal_only', { year: y, restricted: true, scopeLabel: nameOf(vs.amanah), subLabel: bi('صلاحيتك على مستوى البلدية، فلا تعرض ميزانية الأمانة الكاملة.', 'Your access is at municipality level, so the whole Amanah budget is not shown.') });
     if (!visible.includes(vs.amanah)) return unavailable('entity_not_available', { year: y, restricted, subLabel: bi('الجهة المختارة خارج نطاق الخطة أو صلاحيتك.', 'The chosen entity is outside the plan scope or your access.') });
     keys = [vs.amanah]; scopeLabel = nameOf(vs.amanah);
   }
@@ -69,14 +69,14 @@ export function notifiedBudgetFor({ view = null, viewScope = null, entityKeys = 
   if (missing.length) {
     const none = missing.length === keys.length;
     return unavailable(none ? 'no_budget_for_year' : 'missing_entity_budget', { year: y, restricted, scopeLabel, missing,
-      subLabel: none ? bi(`لم تصل ميزانية ${y} المبلّغة بعد؛ لا تُستبدل بميزانية عام آخر ولا بمستهدف التحصيل.`, `The ${y} notified budget has not arrived yet; it is never replaced by another year's budget or by the collection target.`)
+      subLabel: none ? bi(`لم تصل ميزانية ${y} المبلغة بعد؛ لا تستبدل بميزانية عام آخر ولا بمستهدف التحصيل.`, `The ${y} notified budget has not arrived yet; it is never replaced by another year's budget or by the collection target.`)
         : bi(`ميزانية بعض الجهات (${missing.length}) غير متاحة لعام ${y}؛ لا يعرض مجموع ناقص.`, `The budget of ${missing.length} ${missing.length === 1 ? 'entity is' : 'entities are'} not available for ${y}; no partial total is shown.`) });
   }
   const amount = rows.reduce((t, r) => t + r.a.expAdjusted, 0);
   const includesHeadquarters = keys.includes(HQ_KEY);
   const partYear = !isWholeYear(period);
   const subLabel = partYear
-    ? bi(`ميزانية سنة ${y} الكاملة، وليست ميزانية فترة الخطة؛ لا تُجزَّأ ولا تُستبدل بالمتبقي من المستهدف.`, `The full-year ${y} budget, not a budget of the plan period; it is never prorated or replaced by the remaining requirement.`)
-    : bi('الأبواب 1–3 المبلَّغة من وزارة المالية — منفصلة عن مستهدف التحصيل.', 'Chapters 1–3 as notified by the Ministry of Finance — separate from the collection target.');
+    ? bi(`ميزانية سنة ${y} الكاملة، وليست ميزانية فترة الخطة؛ لا تجزأ ولا تستبدل بالمتبقي من المستهدف.`, `The full-year ${y} budget, not a budget of the plan period; it is never prorated or replaced by the remaining requirement.`)
+    : bi('الأبواب 1–3 المبلغة من وزارة المالية — منفصلة عن مستهدف التحصيل.', 'Chapters 1–3 as notified by the Ministry of Finance — separate from the collection target.');
   return { state: 'ok', year: y, amount, reason: null, label: NOTIFIED_BUDGET_LABEL(y), subLabel, scopeLabel, entityKeys: keys, includesHeadquarters, restricted, missing: [], annualOfPartYear: partYear };
 }

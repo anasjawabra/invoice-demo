@@ -16,11 +16,11 @@ import { collectReferences, isInvoiceKind, refKey, AMOUNT_TOLERANCE } from './or
 import { manualExtraction } from './ocrSimulation';
 
 export const AMOUNT_BASIS = {
-  ar: 'مبلغ الأمر = «المبلغ» في طلب سند؛ قيمة الفاتورة = قيمتها المفوترة (الإجمالي مع التعديلات المعتمدة) وليس الرصيد غير المحصَّل؛ كل فاتورة تُحتسب مرة واحدة؛ التسامح ريال واحد.',
+  ar: 'مبلغ الأمر = «المبلغ» في طلب سند؛ قيمة الفاتورة = قيمتها المفوترة (الإجمالي مع التعديلات المعتمدة) وليس الرصيد غير المحصل؛ كل فاتورة تحتسب مرة واحدة؛ التسامح ريال واحد.',
   en: 'Order amount = the Sanad «amount»; invoice amount = its billed value (gross with approved adjustments), not the outstanding balance; each invoice counted once; tolerance 1 SAR.'
 };
 export const SOURCES_NOTE = {
-  ar: 'تُطابَق الأرقام مع الفواتير الموحّدة من المصادر المتاحة (تحصيل وبقية المصادر)؛ وقسط عقد فرص يُمثَّل فاتورة واحدة موحّدة.',
+  ar: 'تطابق الأرقام مع الفواتير الموحدة من المصادر المتاحة (تحصيل وبقية المصادر)؛ وقسط عقد فرص يمثل فاتورة واحدة موحدة.',
   en: 'Numbers are matched against the unified invoices of the available sources (Tahseel and the others); a Furas contract installment is one unified invoice.'
 };
 
@@ -152,10 +152,10 @@ export function outcomeOf(detail) {
   return { ...base, state: 'not_excluded', reason: fully ? 'collected' : d.cancelled ? 'cancelled' : d.enfConflict ? 'source_conflict' : snd ? 'not_applied' : 'no_rule' };
 }
 export const OUTCOME_REASON = {
-  collected: { ar: 'محصّلة بالكامل — يُطبَّق الاستبعاد على غير المحصَّل فقط', en: 'Fully collected — exclusions apply to the uncollected amount only' },
+  collected: { ar: 'محصلة بالكامل — يطبق الاستبعاد على غير المحصل فقط', en: 'Fully collected — exclusions apply to the uncollected amount only' },
   cancelled: { ar: 'ملغاة في المصدر — علمت بتعارض يحتاج إلى مراجعة', en: 'Cancelled in the source — flagged as a conflict to review' },
   source_conflict: { ar: 'تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة', en: 'Source / enforcement conflict — review required' },
-  not_applied: { ar: 'لم يطبّق المحرك القاعدة', en: 'The engine did not apply the rule' },
+  not_applied: { ar: 'لم يطبق المحرك القاعدة', en: 'The engine did not apply the rule' },
   no_rule: { ar: 'لا قاعدة استبعاد منطبقة', en: 'No exclusion rule applied' }
 };
 

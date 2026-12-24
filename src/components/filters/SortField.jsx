@@ -9,7 +9,7 @@ export default function SortField({ value, onChange, options, id = 'list-sort' }
     <label className="ft-label" htmlFor={id}>{L('Sort', 'الترتيب')}</label>
     <Select id={id} className="ft-ctl ft-ctl--select" value={value} onChange={e => onChange(e.target.value)}>
       {options.map(o => <option key={o.value} value={o.value}>{o.label ?? (ar ? o.ar : o.en)}</option>)}
-      {!options.some(o => o.value === value) && <option value={value}>{L('Custom', 'مخصّص')}</option>}
+      {!options.some(o => o.value === value) && <option value={value}>{L('Custom', 'مخصص')}</option>}
     </Select>
   </div>;
 }

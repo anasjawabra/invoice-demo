@@ -32,8 +32,8 @@ import { DEFAULT_PAGE_SIZE, PAGE_SIZES, UNCOLLECTED_WORDS, dueLabel, invoiceCoun
 // The due position control of the toolbar is the shared scope status; the due-position bar is a chart selection (filters.dueState) that narrows the same list.
 const FACETS = ['source', 'due']; // unpaid by REVENUE SOURCE + due position (no product breakdown)
 const SORT_OPTIONS = [
-  { value: 'priority:desc', ar: 'الأولوية: الأعلى أولاً', en: 'Priority: highest first' }, { value: 'uncollected:desc', ar: 'غير المحصّل: الأعلى أولاً', en: 'Unpaid: highest first' }, { value: 'uncollected:asc', ar: 'غير المحصّل: الأقل أولاً', en: 'Unpaid: lowest first' },
-  { value: 'daysOverdue:desc', ar: 'أيام التأخر: الأكثر أولاً', en: 'Days overdue: most first' }, { value: 'issue:desc', ar: 'الأحدث إصداراً', en: 'Newest issued' }, { value: 'id:asc', ar: 'رقم الفاتورة', en: 'Invoice number' }
+  { value: 'priority:desc', ar: 'الأولوية: الأعلى أولا', en: 'Priority: highest first' }, { value: 'uncollected:desc', ar: 'غير المحصل: الأعلى أولا', en: 'Unpaid: highest first' }, { value: 'uncollected:asc', ar: 'غير المحصل: الأقل أولا', en: 'Unpaid: lowest first' },
+  { value: 'daysOverdue:desc', ar: 'أيام التأخر: الأكثر أولا', en: 'Days overdue: most first' }, { value: 'issue:desc', ar: 'الأحدث إصدارا', en: 'Newest issued' }, { value: 'id:asc', ar: 'رقم الفاتورة', en: 'Invoice number' }
 ];
 function useDebounced(value, ms) {
   const [v, setV] = useState(value);
@@ -126,7 +126,7 @@ export default function Collection({ backgroundParams }) {
     { key: 'excl', label: w(W.excluded), value: kpi ? short(kpi.excludedUnpaid) : null, title: kpi ? sar(kpi.excludedUnpaid) : undefined, sub: kpi ? L(`${count(kpi.excludedCount)} invoices`, invoiceCountAr(kpi.excludedCount, count)) : null, def: w(W.excludedDef), action: { label: L('Open exclusions management', 'فتح إدارة الاستبعادات'), onClick: () => nav('/exclusions') } },
     { key: 'net', label: w(W.net), value: kpi ? short(kpi.netUnpaid) : null, title: kpi ? sar(kpi.netUnpaid) : undefined, sub: kpi ? L(`${count(kpi.openCount)} invoices`, invoiceCountAr(kpi.openCount, count)) : null, def: w(W.netDef), tone: 'unpaid' }
   ];
-  const valueTitle = L('Net unpaid', 'صافي غير المحصّل');
+  const valueTitle = L('Net unpaid', 'صافي غير المحصل');
   return (
     <div className="il-page">
       <div className="page-head">
@@ -157,9 +157,9 @@ export default function Collection({ backgroundParams }) {
         )}
         {!loading && !error && total === 0 && filtered
           ? <NoResults lang={lang} title={L('No uncollected invoices match these filters', 'لا توجد فواتير غير محصلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every uncollected invoice of the default period.', 'امسح التصفية لعرض جميع الفواتير غير المحصلة في الفترة الافتراضية.')} onReset={clearAll} />
-          : <InvoiceListTable mode="uncollected" ariaLabel={L('Uncollected invoices', 'الفواتير غير المحصّلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} />}
+          : <InvoiceListTable mode="uncollected" ariaLabel={L('Uncollected invoices', 'الفواتير غير المحصلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
-        <p className="muted il-foot">{L('Collected invoices never appear here. An excluded invoice shows its reason in the details; the exclusion applies to the uncollected part only and never changes the payment status.', 'لا تظهر هنا الفواتير المحصّلة. وتظهر المستبعدة وسببها في التفاصيل؛ والاستبعاد يخص الجزء غير المحصّل فقط ولا يغيّر حالة السداد.')}</p>
+        <p className="muted il-foot">{L('Collected invoices never appear here. An excluded invoice shows its reason in the details; the exclusion applies to the uncollected part only and never changes the payment status.', 'لا تظهر هنا الفواتير المحصلة. وتظهر المستبعدة وسببها في التفاصيل؛ والاستبعاد يخص الجزء غير المحصل فقط ولا يغير حالة السداد.')}</p>
       </ListPanel>
       {!picking && (
         <div id="invoice-charts" tabIndex={-1} className="il-viz">

@@ -9,8 +9,8 @@ function GroupCard({ g, rank }) {
   const { ar, f, openDrill } = useNc(); const { L, invoices } = useL();
   const factors = [
     [L('Unpaid amount', 'المبلغ غير المسدد'), <span dir="ltr" title={f.exact(g.amount)}>{f.money(g.amount)}</span>],
-    [L('Longest overdue', 'أطول تأخر'), g.maxOverdueDays > 0 ? <span dir="ltr">{L(`${f.count(g.maxOverdueDays)} days`, `${f.count(g.maxOverdueDays)} يوماً`)}</span> : <span className="muted">—</span>],
-    [L('Process recorded', 'الإجراء المسجَّل'), <span dir="auto">{processText(g, ar) || '—'}</span>],
+    [L('Longest overdue', 'أطول تأخر'), g.maxOverdueDays > 0 ? <span dir="ltr">{L(`${f.count(g.maxOverdueDays)} days`, `${f.count(g.maxOverdueDays)} يوما`)}</span> : <span className="muted">—</span>],
+    [L('Process recorded', 'الإجراء المسجل'), <span dir="auto">{processText(g, ar) || '—'}</span>],
     [L('Data issues', 'مشكلات البيانات'), <span dir="ltr">{f.count(g.dataIssues)}</span>]
   ];
   return (
@@ -20,7 +20,7 @@ function GroupCard({ g, rank }) {
         <div className="nc-gcard__t"><h3 id={`nc-g-${g.key}`}>{titleOf(g, ar)}</h3><p dir="auto">{ar ? g.rationaleAr : g.rationaleEn}</p></div>
         <div className="nc-gcard__n"><b>{invoices(g.count)}</b></div>
       </header>
-      <dl className="nc-factors" aria-label={L('Ranking factors (no composite score)', 'عوامل الترتيب (بلا درجة مركّبة)')}>
+      <dl className="nc-factors" aria-label={L('Ranking factors (no composite score)', 'عوامل الترتيب (بلا درجة مركبة)')}>
         {factors.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
       <dl className="nc-gfacts">
@@ -31,7 +31,7 @@ function GroupCard({ g, rank }) {
       </dl>
       <footer className="nc-gcard__f">
         <button type="button" className="btn btn-sm btn-primary" onClick={() => openDrill(groupDrill(g, ar))}>{L('Show invoices', 'عرض الفواتير')}</button>
-        {g.nonAdditiveTags.count > g.count && <span className="nc-fine">{L(`Also applies, as a secondary tag, to ${invoices(g.nonAdditiveTags.count)} in total (not added to the figures above).`, `ينطبق أيضاً كوسم ثانوي على ${f.count(g.nonAdditiveTags.count)} فاتورة في المجموع (لا يُجمع مع الأرقام أعلاه).`)}</span>}
+        {g.nonAdditiveTags.count > g.count && <span className="nc-fine">{L(`Also applies, as a secondary tag, to ${invoices(g.nonAdditiveTags.count)} in total (not added to the figures above).`, `ينطبق أيضا كوسم ثانوي على ${f.count(g.nonAdditiveTags.count)} فاتورة في المجموع (لا يجمع مع الأرقام أعلاه).`)}</span>}
       </footer>
     </article>
   );
@@ -43,7 +43,7 @@ function Questions() {
   return (
     <section className="nc-card" aria-labelledby="nc-q-h">
       <h2 id="nc-q-h" className="nc-h">{L('Management questions', 'أسئلة الإدارة')}</h2>
-      <p className="nc-fine">{L('Each answer comes only from this analysis; where the data does not support one, it says so.', 'كل إجابة من هذا التحليل فقط؛ وحيث لا تدعمها البيانات يُذكر ذلك.')}</p>
+      <p className="nc-fine">{L('Each answer comes only from this analysis; where the data does not support one, it says so.', 'كل إجابة من هذا التحليل فقط؛ وحيث لا تدعمها البيانات يذكر ذلك.')}</p>
       <ol className="nc-qs">
         {qs.map((q) => (
           <li key={q.key} className="nc-q">

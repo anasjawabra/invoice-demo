@@ -16,12 +16,12 @@ export default function LocalDataPanel() {
   };
   const pick = async (e) => {
     const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
-    try { const obj = JSON.parse(await f.text()); const v = validateBackup(obj); if (!v.ok) { setPending(null); setMsg({ ok: false, text: L('الملف ليس نسخة احتياطية صالحة لهذا النظام؛ لم يتغير شيء.', 'This file is not a valid backup for this system; nothing was changed.') }); return; } setPending({ obj, summary: v.summary }); setMsg(null); } catch { setPending(null); setMsg({ ok: false, text: L('تعذّرت قراءة الملف؛ لم يتغير شيء.', 'The file could not be read; nothing was changed.') }); }
+    try { const obj = JSON.parse(await f.text()); const v = validateBackup(obj); if (!v.ok) { setPending(null); setMsg({ ok: false, text: L('الملف ليس نسخة احتياطية صالحة لهذا النظام؛ لم يتغير شيء.', 'This file is not a valid backup for this system; nothing was changed.') }); return; } setPending({ obj, summary: v.summary }); setMsg(null); } catch { setPending(null); setMsg({ ok: false, text: L('تعذرت قراءة الملف؛ لم يتغير شيء.', 'The file could not be read; nothing was changed.') }); }
   };
   const confirm = () => { applyBackup(pending.obj, window.localStorage, window.sessionStorage); window.location.reload(); };
   return (
     <details className="card st-card" id="local-data">
-      <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{L('أين تُحفظ بياناتي؟ النسخ الاحتياطي والاستعادة', 'Where is my data kept? Backup and restore')}</summary>
+      <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{L('أين تحفظ بياناتي؟ النسخ الاحتياطي والاستعادة', 'Where is my data kept? Backup and restore')}</summary>
       <div className="rv-callout" role="note">{L('الخطط والأهداف وسجل الإجراءات والمحادثات وعمل مطابقة أوامر التنفيذ (الروابط والمراجع المستخرجة والسجل) تحفظ في هذا المتصفح فقط (على هذا الجهاز). لا ترسل إلى خادم ولا تظهر لمستخدم آخر، وقد تضيع إذا مسحت بيانات المتصفح. نزل نسخة احتياطية قبل ذلك. ملفات مستندات الأوامر (PDF وWord وغيرها) تحفظ في المتصفح أيضا لكنها لا تدخل في ملف النسخة (تدخل أسماؤها وبصماتها والمراجع المستخرجة فقط): أضف الملف مرة أخرى بعد الاستعادة لفتحه.', 'Plans, objectives, the action register, conversations and the enforcement-order matching work (links, extracted references, history) are kept in this browser only (on this device). They are not sent to a server, other users cannot see them, and clearing the browser data removes them. Download a backup first. Order PDF files are kept in the browser too but are NOT included in the backup file (only their names, hashes and extracted references): add the file again after a restore to open it.')}</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <button type="button" className="btn btn-sm btn-primary" onClick={exportNow}>{L('تنزيل نسخة احتياطية', 'Download a backup')}</button>

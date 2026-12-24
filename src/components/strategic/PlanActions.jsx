@@ -32,8 +32,8 @@ export default function PlanActions({ view, status, error, canDrill, drillReason
 
       {!notCurrentYear && view?.available && (
         <>
-          <p className="pl-sub">{L('المبالغ أرصدة قائمة وليست إضافية إلى التوقع. لا يُقدَّر مبلغ قابل للاسترداد لعدم توفر بيانات تتحقق منه؛ ولا يُنسب سبب لا يدعمه سجل.', 'The amounts are standing balances, not additions to the forecast. No recoverable amount is estimated because no data can validate one, and no cause is named that a record does not support.')}</p>
-          {!hasGaps && <p className="pl-sub" role="note">{L('لا فجوة عن الخطة تُرتَّب بها الجهات في هذا الاختيار؛ الترتيب بالمبلغ القابل للمتابعة.', 'No gap to the plan ranks the entities in this selection; the order is by the actionable amount.')}</p>}
+          <p className="pl-sub">{L('المبالغ أرصدة قائمة وليست إضافية إلى التوقع. لا يقدر مبلغ قابل للاسترداد لعدم توفر بيانات تتحقق منه؛ ولا ينسب سبب لا يدعمه سجل.', 'The amounts are standing balances, not additions to the forecast. No recoverable amount is estimated because no data can validate one, and no cause is named that a record does not support.')}</p>
+          {!hasGaps && <p className="pl-sub" role="note">{L('لا فجوة عن الخطة ترتب بها الجهات في هذا الاختيار؛ الترتيب بالمبلغ القابل للمتابعة.', 'No gap to the plan ranks the entities in this selection; the order is by the actionable amount.')}</p>}
           {srcName && <div className="pl-sel"><span>{L('مصدر الإيراد المختار:', 'Revenue source chosen:')} <b>{srcName}</b></span><button type="button" className="btn btn-sm btn-ghost" onClick={onResetSource}>{L('إلغاء', 'Clear')}</button></div>}
           {view.cells.length ? (
             <div className="pl-tablewrap" tabIndex={0} role="region" aria-label={L('جدول الأولويات', 'Priority table')}>
@@ -73,7 +73,7 @@ export default function PlanActions({ view, status, error, canDrill, drillReason
                 </tbody>
               </table>
             </div>
-          ) : <div className="rv-empty" role="status">{L('لا رصيد قابل للمتابعة في هذا الاختيار (لا متأخر حتى 180 يوماً ولا مستحق قبل نهاية السنة).', 'No actionable balance in this selection (nothing overdue up to 180 days and nothing falling due by year-end).')}</div>}
+          ) : <div className="rv-empty" role="status">{L('لا رصيد قابل للمتابعة في هذا الاختيار (لا متأخر حتى 180 يوما ولا مستحق قبل نهاية السنة).', 'No actionable balance in this selection (nothing overdue up to 180 days and nothing falling due by year-end).')}</div>}
           <div className="pl-note">
             {L(`مجموع الصفوف المعروضة = المبلغ القابل للمتابعة ${short(view.actionableTotal)}؛ الصفوف لا تتداخل (فاتورة واحدة في صف واحد).`, `The rows add up to the actionable amount ${short(view.actionableTotal)}; the rows never overlap (one invoice, one row).`)}
             {view.hidden > 0 || expanded ? <> <button type="button" className="btn btn-sm btn-ghost" aria-expanded={!!expanded} onClick={onToggleExpanded}>{expanded ? L('عرض الأعلى فقط', 'Show the top only') : L(`عرض الكل (${count(view.all)})`, `View all (${count(view.all)})`)}</button></> : null}

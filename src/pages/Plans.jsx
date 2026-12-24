@@ -46,7 +46,7 @@ export default function Plans() {
   return (
     <div className="pl-page st-page pln-page" dir={ar ? 'rtl' : 'ltr'}>
       <div className="card pl-section rv-empty" role="status" id="plans-empty">
-        <p>{snap.status === 'error' ? L('تعذّر تحميل الخطط.', 'The plans could not be loaded.') : L('لا توجد خطط محفوظة بعد.', 'There are no saved plans yet.')}</p>
+        <p>{snap.status === 'error' ? L('تعذر تحميل الخطط.', 'The plans could not be loaded.') : L('لا توجد خطط محفوظة بعد.', 'There are no saved plans yet.')}</p>
         <Link className="btn btn-primary" to="/planning/new" id="plan-first">{L('خطة جديدة', 'New plan')}</Link>
       </div>
     </div>

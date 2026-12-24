@@ -350,7 +350,7 @@ export function checkEquation(a) {
 }
 
 /* ------------------------------------------------------------------ snapshot */
-const AGING = [{ key: '0', label: { ar: 'لم يحن استحقاقه', en: 'Not yet due' } }, { key: '1-30', label: { ar: '1–30 يوماً', en: '1–30 days' } }, { key: '31-90', label: { ar: '31–90 يوماً', en: '31–90 days' } }, { key: '91-180', label: { ar: '91–180 يوماً', en: '91–180 days' } }, { key: '180+', label: { ar: 'أكثر من 180 يوماً', en: 'Over 180 days' } }];
+const AGING = [{ key: '0', label: { ar: 'لم يحن استحقاقه', en: 'Not yet due' } }, { key: '1-30', label: { ar: '1–30 يوما', en: '1–30 days' } }, { key: '31-90', label: { ar: '31–90 يوما', en: '31–90 days' } }, { key: '91-180', label: { ar: '91–180 يوما', en: '91–180 days' } }, { key: '180+', label: { ar: 'أكثر من 180 يوما', en: 'Over 180 days' } }];
 export const agingBucket = (days) => (days <= 0 ? 0 : days <= 30 ? 1 : days <= 90 ? 2 : days <= 180 ? 3 : 4);
 export { AGING };
 
@@ -518,7 +518,7 @@ export function snapshot(st, req) {
     missingFieldRecords: ids(q.missing), missingFieldCount: q.missingN,
     contractIssues: ids(q.contract), contractIssueCount: q.contractN, contractUnverified: [], contractUnverifiedCount: q.unverifiedN,
     conflictAmountAtStake: q.conflictAtStake,
-    completenessNote: { en: `${q.checkable} of ${q.records} records have line-item evidence for an amount check; the rest could not be checked.`, ar: `${q.checkable} من ${q.records} سجلاً لديها بنود تفصيلية للتحقق من المبلغ؛ والباقي تعذّر فحصه.` }
+    completenessNote: { en: `${q.checkable} of ${q.records} records have line-item evidence for an amount check; the rest could not be checked.`, ar: `${q.checkable} من ${q.records} سجلا لديها بنود تفصيلية للتحقق من المبلغ؛ والباقي تعذر فحصه.` }
   };
   const receivedByAmanah = {}; for (let e = 0; e < NE; e += 1) if (recv.byEnt[e]) receivedByAmanah[ENTITIES[e].en] = recv.byEnt[e]; // payments in the period by Amanah (payment-date basis; excluded/cancelled invoices left out)
   // payments in the period by municipality group (revenue plans, municipal view): keyed by the municipality FILTER value; every payment is in exactly ONE group, so the groups add up to `recv.total`

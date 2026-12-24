@@ -40,7 +40,7 @@ export default function DueBar({ due, selected = null, onSelect, onReset, loadin
                   ))}
                 </ul>
                 <p className="il-card__cap muted">{L('Total', 'الإجمالي')}: <b dir="ltr" title={sar(d.total)}>{short(d.total)}</b> · {invoiceCount(d.count)}</p>
-                {selected && <div className="il-card__foot"><span className="il-sel" role="status">{L('Selected', 'المحدّد')}: <b>{dueLabel(selected, ar)}</b><button type="button" className="btn btn-sm btn-ghost" onClick={onReset}>{L('Reset', 'إلغاء التحديد')}</button></span></div>}
+                {selected && <div className="il-card__foot"><span className="il-sel" role="status">{L('Selected', 'المحدد')}: <b>{dueLabel(selected, ar)}</b><button type="button" className="btn btn-sm btn-ghost" onClick={onReset}>{L('Reset', 'إلغاء التحديد')}</button></span></div>}
               </>
             )}
     </section>

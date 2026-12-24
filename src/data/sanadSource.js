@@ -7,26 +7,26 @@
 // invoice numbers live mostly in the free-text description. A share of numeric identifiers arrive corrupted by a spreadsheet (scientific notation, e.g. «2.414E+11») and cannot be matched.
 
 export const SOURCE_FIELDS = [
-  { col: 'رقم طلب المطالبة بألاداء', key: 'claimNo', ar: 'رقم طلب المطالبة بالأداء', en: 'Claim request no.', place: 'detail', note: { ar: 'يجمع عدة طلبات تنفيذ أحياناً؛ قد يصل مشوّهاً بالصيغة العلمية.', en: 'Can group several enforcement requests; may arrive in scientific notation.' } },
+  { col: 'رقم طلب المطالبة بألاداء', key: 'claimNo', ar: 'رقم طلب المطالبة بالأداء', en: 'Claim request no.', place: 'detail', note: { ar: 'يجمع عدة طلبات تنفيذ أحيانا؛ قد يصل مشوها بالصيغة العلمية.', en: 'Can group several enforcement requests; may arrive in scientific notation.' } },
   { col: 'رقم طلب التنفيذ', key: 'requestNo', ar: 'رقم طلب التنفيذ', en: 'Enforcement request no.', place: 'list', note: { ar: 'مفتاح السجل: صف واحد لكل طلب تنفيذ.', en: 'Record key: one row per enforcement request.' } },
-  { col: 'تاريخ المطالبة', key: 'claimDate', ar: 'تاريخ المطالبة', en: 'Claim date', place: 'detail', note: { ar: 'يسبق إنشاء الطلب عادةً.', en: 'Normally precedes the request creation.' } },
-  { col: 'الأمانة', key: 'amanah', ar: 'الأمانة', en: 'Amanah', place: 'list', note: { ar: 'مملوء دائماً.', en: 'Always filled.' } },
-  { col: 'البلدية', key: 'municipality', ar: 'البلدية', en: 'Municipality', place: 'list', note: { ar: 'اختياري: فارغ في نحو نصف الطلبات (وفي بعض الأمانات دائماً).', en: 'Optional: empty in about half of the requests (always empty for some Amanahs).' } },
+  { col: 'تاريخ المطالبة', key: 'claimDate', ar: 'تاريخ المطالبة', en: 'Claim date', place: 'detail', note: { ar: 'يسبق إنشاء الطلب عادة.', en: 'Normally precedes the request creation.' } },
+  { col: 'الأمانة', key: 'amanah', ar: 'الأمانة', en: 'Amanah', place: 'list', note: { ar: 'مملوء دائما.', en: 'Always filled.' } },
+  { col: 'البلدية', key: 'municipality', ar: 'البلدية', en: 'Municipality', place: 'list', note: { ar: 'اختياري: فارغ في نحو نصف الطلبات (وفي بعض الأمانات دائما).', en: 'Optional: empty in about half of the requests (always empty for some Amanahs).' } },
   { col: 'رقم حالة الرفع للتنفيذ', key: 'statusId', ar: 'رقم حالة الرفع للتنفيذ', en: 'Status code', place: 'detail', note: { ar: 'رمز الحالة (33 قيمة).', en: 'Status code (33 values).' } },
   { col: 'حالة الرفع للتنفيذ', key: 'statusText', ar: 'حالة الرفع للتنفيذ', en: 'Referral-to-enforcement status', place: 'list', note: { ar: 'نص الحالة كما في المصدر؛ التصنيف إلى مفتوح/موقوف/مغلق مؤقت.', en: 'Status text as in the source; the open/suspended/closed class is provisional.' } },
   { col: 'رقم نوع المنفذ ضدة', key: 'debtorTypeId', ar: 'رقم نوع المنفذ ضده', en: 'Debtor type code', place: 'detail', note: { ar: 'رمز النوع (5 قيم).', en: 'Type code (5 values).' } },
   { col: 'نوع المنفذ ضدة', key: 'debtorType', ar: 'نوع المنفذ ضده', en: 'Debtor type', place: 'list', note: { ar: 'نوع فقط (شركة / فرد / مؤسسة…)؛ لا اسم ولا هوية في الملف.', en: 'Type only (company / individual / …); NO name or identity in the file.' } },
   { col: 'تاريخ الرفع للتنفيذ', key: 'raiseAt', ar: 'تاريخ الرفع للتنفيذ', en: 'Referred to enforcement on', place: 'list', note: { ar: 'تاريخ ووقت؛ لا يسبق إنشاء الطلب.', en: 'Date and time; never before the request creation.' } },
-  { col: 'تاريخ انشاء الطلب', key: 'createdAt', ar: 'تاريخ إنشاء الطلب', en: 'Request created on', place: 'detail', note: { ar: 'يسبق الرفع بدقائق عادةً.', en: 'Usually minutes before the referral.' } },
-  { col: 'رقم اسم الموظف منشئ الطلب', key: 'employeeId', ar: 'رقم الموظف المنشئ', en: 'Creating employee code', place: 'detail', note: { ar: 'بيانات موظف: تُحجب في العرض الفعلي بحسب الصلاحية.', en: 'Staff data: to be restricted by role in a real deployment.' } },
+  { col: 'تاريخ انشاء الطلب', key: 'createdAt', ar: 'تاريخ إنشاء الطلب', en: 'Request created on', place: 'detail', note: { ar: 'يسبق الرفع بدقائق عادة.', en: 'Usually minutes before the referral.' } },
+  { col: 'رقم اسم الموظف منشئ الطلب', key: 'employeeId', ar: 'رقم الموظف المنشئ', en: 'Creating employee code', place: 'detail', note: { ar: 'بيانات موظف: تحجب في العرض الفعلي بحسب الصلاحية.', en: 'Staff data: to be restricted by role in a real deployment.' } },
   { col: 'اسم الموظف منشئ الطلب', key: 'employeeName', ar: 'اسم الموظف المنشئ', en: 'Creating employee', place: 'detail', note: { ar: 'اسم تجريبي في العرض.', en: 'A fictional name in the demo.' } },
-  { col: 'المبلغ', key: 'amount', ar: 'المبلغ', en: 'Amount', place: 'list', note: { ar: 'مبلغ الطلب (أحياناً فارغ أو غير رقمي).', en: 'Request amount (occasionally empty or non-numeric).' } },
-  { col: 'المبلغ كتابة', key: 'amountWords', ar: 'المبلغ كتابة', en: 'Amount in words', place: 'detail', note: { ar: 'نص حر غير موحّد؛ لا يُستعمل في المطابقة.', en: 'Free text, not standardised; not used for matching.' } },
-  { col: 'رقم الانفاذ', key: 'enforcementNo', ar: 'رقم الإنفاذ', en: 'Enforcement no.', place: 'detail', note: { ar: 'مشترك بين عدة صفوف ومعناه غير مؤكد؛ كثير منه مشوّه بالصيغة العلمية. لا يُعامل رقم فاتورة.', en: 'Shared by several rows, meaning NOT confirmed; many are corrupted to scientific notation. Never treated as an invoice number.' } },
-  { col: 'رقم الفاتورة', key: 'invoiceNo', ar: 'رقم الفاتورة', en: 'Invoice no. (structured)', place: 'list', note: { ar: 'فارغ في الغالبية الساحقة؛ قيمة واحدة فقط؛ بعضها مشوّه بالصيغة العلمية.', en: 'Empty in the vast majority; a single value only; some corrupted to scientific notation.' } },
+  { col: 'المبلغ', key: 'amount', ar: 'المبلغ', en: 'Amount', place: 'list', note: { ar: 'مبلغ الطلب (أحيانا فارغ أو غير رقمي).', en: 'Request amount (occasionally empty or non-numeric).' } },
+  { col: 'المبلغ كتابة', key: 'amountWords', ar: 'المبلغ كتابة', en: 'Amount in words', place: 'detail', note: { ar: 'نص حر غير موحد؛ لا يستعمل في المطابقة.', en: 'Free text, not standardised; not used for matching.' } },
+  { col: 'رقم الانفاذ', key: 'enforcementNo', ar: 'رقم الإنفاذ', en: 'Enforcement no.', place: 'detail', note: { ar: 'مشترك بين عدة صفوف ومعناه غير مؤكد؛ كثير منه مشوه بالصيغة العلمية. لا يعامل رقم فاتورة.', en: 'Shared by several rows, meaning NOT confirmed; many are corrupted to scientific notation. Never treated as an invoice number.' } },
+  { col: 'رقم الفاتورة', key: 'invoiceNo', ar: 'رقم الفاتورة', en: 'Invoice no. (structured)', place: 'list', note: { ar: 'فارغ في الغالبية الساحقة؛ قيمة واحدة فقط؛ بعضها مشوه بالصيغة العلمية.', en: 'Empty in the vast majority; a single value only; some corrupted to scientific notation.' } },
   { col: 'رقم نوع التنفيذ', key: 'executionTypeId', ar: 'رقم نوع التنفيذ', en: 'Execution type code', place: 'detail', note: { ar: 'رمز النوع (5 قيم).', en: 'Type code (5 values).' } },
   { col: 'نوع التنفيذ', key: 'executionType', ar: 'نوع التنفيذ (السند التنفيذي)', en: 'Execution type (enforceable instrument)', place: 'detail', note: { ar: 'غالبيته «عقود أو محررات موثقة».', en: 'Mostly «documented contracts or instruments».' } },
-  { col: 'الوصف', key: 'description', ar: 'الوصف', en: 'Description', place: 'detail', note: { ar: 'نص حر طويل أحياناً متعدد الأسطر؛ فيه أرقام فواتير (غالباً 12 رقماً) وأرقام عقود ومبالغ — يُقرأ كله.', en: 'Free text, sometimes multi-line; carries invoice numbers (mostly 12 digits), contract numbers and amounts — read in full.' } }
+  { col: 'الوصف', key: 'description', ar: 'الوصف', en: 'Description', place: 'detail', note: { ar: 'نص حر طويل أحيانا متعدد الأسطر؛ فيه أرقام فواتير (غالبا 12 رقما) وأرقام عقود ومبالغ — يقرأ كله.', en: 'Free text, sometimes multi-line; carries invoice numbers (mostly 12 digits), contract numbers and amounts — read in full.' } }
 ];
 
 // Status vocabulary: code + text VERBATIM from the source (spelling kept). `cls`: 'closed' ONLY where the text itself says «مغلق» (basis 'stated'); every other status is 'unclassified'
@@ -48,7 +48,7 @@ export const SOURCE_STATUSES = [
 export const statusById = (id) => SOURCE_STATUSES.find((s) => s.id === Number(id)) || null;
 export const statusClassOf = (id) => statusById(id)?.cls || null; // 'closed' (stated by the text) | 'unclassified'
 export const DEBTOR_TYPES = [{ id: 1, text: 'شركة مسجلة في المملكة' }, { id: 4, text: 'مؤسسة اهلية' }, { id: 5, text: 'جمعية أهلية' }, { id: 6, text: 'فرد (مستثمر)' }, { id: 7, text: 'جهة إدارية' }];
-export const EXECUTION_TYPES = [{ id: 1, text: 'حكم نهائي أو عاجل صادر من ديوان المظالم' }, { id: 2, text: 'حكم نهائي او عاجل جهة الإدارة طرفًا فيه' }, { id: 3, text: 'عقود او محررات موثقة' }, { id: 4, text: 'احكام محكمين' }, { id: 5, text: 'أوراق تجارية' }];
+export const EXECUTION_TYPES = [{ id: 1, text: 'حكم نهائي أو عاجل صادر من ديوان المظالم' }, { id: 2, text: 'حكم نهائي او عاجل جهة الإدارة طرفا فيه' }, { id: 3, text: 'عقود او محررات موثقة' }, { id: 4, text: 'احكام محكمين' }, { id: 5, text: 'أوراق تجارية' }];
 
 // Scientific notation is a FORMAT, not by itself proof that digits were lost. The exact raw string decides, by string handling only (never Number — a double cannot hold a 17+ digit identifier):
 //   «4.08380122907E+11» → the mantissa writes all 12 integer digits → EXACT: the identifier is recoverable («408380122907»), the raw string is preserved beside it.
@@ -97,8 +97,8 @@ export function amountInWords(amount) {
   const riyal = Math.floor(v / 100); const halala = v % 100; const parts = [];
   const bn = Math.floor(riyal / 1e9); const mn = Math.floor((riyal % 1e9) / 1e6); const th = Math.floor((riyal % 1e6) / 1e3); const rest = riyal % 1e3;
   if (bn) parts.push(bn === 1 ? 'مليار' : bn === 2 ? 'ملياران' : `${below1000(bn)} مليار`);
-  if (mn) parts.push(mn === 1 ? 'مليون' : mn === 2 ? 'مليونان' : `${below1000(mn)} ${mn <= 10 ? 'ملايين' : 'مليوناً'}`);
-  if (th) parts.push(th === 1 ? 'ألف' : th === 2 ? 'ألفان' : `${below1000(th)} ${th <= 10 ? 'آلاف' : 'ألفاً'}`);
+  if (mn) parts.push(mn === 1 ? 'مليون' : mn === 2 ? 'مليونان' : `${below1000(mn)} ${mn <= 10 ? 'ملايين' : 'مليونا'}`);
+  if (th) parts.push(th === 1 ? 'ألف' : th === 2 ? 'ألفان' : `${below1000(th)} ${th <= 10 ? 'آلاف' : 'ألفا'}`);
   if (rest) parts.push(below1000(rest));
   const r = `${parts.join(' و')} ريال`; return halala ? `${r} و${below1000(halala)} هللة` : r;
 }

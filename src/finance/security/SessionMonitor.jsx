@@ -43,7 +43,7 @@ export default function SessionMonitor({ state }) {
   if (!token || checking || (!logoutFailed && deadline - now > 60000)) return null;
   async function renew() { setBusy(true); setError(false); const result = await renewRef.current(); setError(!result); setBusy(false); }
   return <aside className="iim-session-warning" role="alert" aria-label={t('تنبيه الجلسة', 'Session notice')}>
-    {logoutFailed ? <strong>{t('تعذر تأكيد تسجيل الخروج من الخادم. تحقق من الاتصال وأعد المحاولة.', 'Could not confirm sign-out with the server. Check your connection and retry.')}</strong> : <><strong>{deadline > now ? <>{t('ستنتهي الجلسة خلال ', 'Session expires in ')}{Math.ceil((deadline - now) / 1000)}{t(' ثانية', ' seconds')}</> : t('جارٍ التحقق من صلاحية الجلسة…', 'Checking session validity…')}</strong><button type="button" disabled={busy} onClick={renew}>{t('متابعة العمل', 'Continue working')}</button></>}
+    {logoutFailed ? <strong>{t('تعذر تأكيد تسجيل الخروج من الخادم. تحقق من الاتصال وأعد المحاولة.', 'Could not confirm sign-out with the server. Check your connection and retry.')}</strong> : <><strong>{deadline > now ? <>{t('ستنتهي الجلسة خلال ', 'Session expires in ')}{Math.ceil((deadline - now) / 1000)}{t(' ثانية', ' seconds')}</> : t('جار التحقق من صلاحية الجلسة…', 'Checking session validity…')}</strong><button type="button" disabled={busy} onClick={renew}>{t('متابعة العمل', 'Continue working')}</button></>}
     <button type="button" onClick={() => signOut()}>{logoutFailed ? t('إعادة محاولة الخروج', 'Retry sign-out') : t('تسجيل الخروج', 'Sign out')}</button>
     {error && <span>{t('تعذر تمديد الجلسة. تحقق من الاتصال.', 'Could not renew the session. Check your connection.')}</span>}
   </aside>;

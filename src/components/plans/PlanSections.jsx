@@ -40,10 +40,10 @@ export function PlanBaselineBlock({ view }) {
   const day = fmtDateText(b.cutoff, lang); const Row = ({ id, k, v }) => (<div id={id}><dt>{k}</dt><dd className="pl-num" dir="ltr" title={sar(v)}>{short(v)}</dd></div>);
   return (
     <div className="pln-baseline" id="plan-baseline" role="group" aria-labelledby="plan-baseline-h">
-      <h3 className="pl-h3" id="plan-baseline-h">{L(`الأساس حتى ${day}`, `Baseline to ${day}`)}<small>{L('مجمّد عند إنشاء الخطة — منفصل عن التحصيل المخطط لفترة الخطة', 'frozen when the plan was created — separate from the planned collections of the plan period')}</small></h3>
+      <h3 className="pl-h3" id="plan-baseline-h">{L(`الأساس حتى ${day}`, `Baseline to ${day}`)}<small>{L('مجمد عند إنشاء الخطة — منفصل عن التحصيل المخطط لفترة الخطة', 'frozen when the plan was created — separate from the planned collections of the plan period')}</small></h3>
       <dl className="pln-baseline__grid">
         <Row id="plan-baseline-annual" k={L('المستهدف السنوي 2026', '2026 annual target')} v={b.annualTarget} />
-        <Row id="plan-baseline-actual" k={L(`المحصّل حتى ${day}`, `Collected to ${day}`)} v={b.actualToCutoff} />
+        <Row id="plan-baseline-actual" k={L(`المحصل حتى ${day}`, `Collected to ${day}`)} v={b.actualToCutoff} />
         <Row id="plan-baseline-remaining" k={L('المطلوب تحصيله (المتبقي)', 'Remaining requirement')} v={b.remaining} />
         {b.surplus > 0 && <Row id="plan-baseline-surplus" k={L('الفائض (جهات تجاوزت مخصصها)', 'Surplus (entities above their allocation)')} v={b.surplus} />}
       </dl>
@@ -85,7 +85,7 @@ export function PlanSummary({ measures, view, plan, budget = null, basis = null 
         <div className="pln-upcoming" id="plan-upcoming" role="status">
           <span className="pl-chip pl-chip--info" data-chip="upcoming"><b>{pickL(startLabel, lang)}</b></span>
           {upNote && <span className="pl-chip pl-chip--warn" data-chip="illustrative"><b>{pickL(SYSTEM_PLAN, lang)}</b></span>}
-          <span className="pl-sub2" id="plan-upcoming-line">{L(`لا محصّل ولا انحراف ولا أداء مقابل المخطط قبل بدء الفترة؛ تظهر هذه المقاييس تلقائياً بعد ${fmtDateText(view?.period?.start, lang)}.`, `No collected, deviation or performance-against-plan figures before the period starts; they appear automatically from ${fmtDateText(view?.period?.start, lang)}.`)}</span>
+          <span className="pl-sub2" id="plan-upcoming-line">{L(`لا محصل ولا انحراف ولا أداء مقابل المخطط قبل بدء الفترة؛ تظهر هذه المقاييس تلقائيا بعد ${fmtDateText(view?.period?.start, lang)}.`, `No collected, deviation or performance-against-plan figures before the period starts; they appear automatically from ${fmtDateText(view?.period?.start, lang)}.`)}</span>
           {upNote && <span className="pl-sub2" id="plan-illustrative-note">{pickL(upNote, lang)}</span>}
         </div>
         <PlanBaselineBlock view={view} />
@@ -105,7 +105,7 @@ export function PlanSummary({ measures, view, plan, budget = null, basis = null 
         <div className="pln-upcoming" id="plan-upcoming" role="status">
           {future && <span className="pl-chip pl-chip--info" data-chip="upcoming"><b>{pickL(startLabel, lang)}</b></span>}
           {upNote && <span className="pl-chip pl-chip--warn" data-chip="illustrative"><b>{pickL(SYSTEM_PLAN, lang)}</b></span>}
-          {future && <span className="pl-sub2">{L('لا محصّل ولا مخطط حتى تاريخه ولا انحراف ولا توقع قبل بدء الفترة؛ المستهدف والتخصيص والجدول الشهري معروضة كما هي.', 'No collected, planned-to-date, deviation or forecast figures before the period starts; the target, allocation and monthly schedule are shown as they are.')}</span>}
+          {future && <span className="pl-sub2">{L('لا محصل ولا مخطط حتى تاريخه ولا انحراف ولا توقع قبل بدء الفترة؛ المستهدف والتخصيص والجدول الشهري معروضة كما هي.', 'No collected, planned-to-date, deviation or forecast figures before the period starts; the target, allocation and monthly schedule are shown as they are.')}</span>}
           {upNote && <span className="pl-sub2" id="plan-illustrative-note">{pickL(upNote, lang)}</span>}
         </div>
       )}
@@ -113,17 +113,17 @@ export function PlanSummary({ measures, view, plan, budget = null, basis = null 
       <div className="pl-pos pln-summary">
         <MetricTile id="plan-target" label={L('المستهدف', 'Target')} value={fin(m.target) && m.target > 0 ? <span title={sar(m.target)}>{short(m.target)}</span> : '—'}
           sub={fin(m.target) && m.target > 0 ? (masked ? pickL(RESTRICTED_LABEL, lang) : `${L('مستهدف الفترة كاملة', 'The full-period target')}${upNote ? ` · ${L('توضيحي', 'illustrative')}` : ''}`) : <b>{tNA}</b>} />
-        <MetricTile id="plan-actual" label={future ? L('المحصّل', 'Collected') : L(`المحصّل حتى ${cut}`, `Collected to ${cut}`)} value={fin(m.actual) ? <span title={sar(m.actual)}>{short(m.actual)}</span> : '—'}
+        <MetricTile id="plan-actual" label={future ? L('المحصل', 'Collected') : L(`المحصل حتى ${cut}`, `Collected to ${cut}`)} value={fin(m.actual) ? <span title={sar(m.actual)}>{short(m.actual)}</span> : '—'}
           sub={fin(m.achievementToDate)
-            ? <><span>{L('نسبة تحقيق المستهدف حتى تاريخه', 'Target achievement to date')}: </span><b className="pl-num" dir="ltr" title={L('المحصّل ÷ المستهدف الكامل للفترة، بلا سقف 100%', 'Collected ÷ the full-period target, not capped at 100%')}>{pct(m.achievementToDate)}</b></>
+            ? <><span>{L('نسبة تحقيق المستهدف حتى تاريخه', 'Target achievement to date')}: </span><b className="pl-num" dir="ltr" title={L('المحصل ÷ المستهدف الكامل للفترة، بلا سقف 100%', 'Collected ÷ the full-period target, not capped at 100%')}>{pct(m.achievementToDate)}</b></>
             : <span>{future ? pickL(BEFORE_START, lang) : noMuni ? pickL(NO_MUNICIPAL_TARGET, lang) : `${L('نسبة تحقيق المستهدف حتى تاريخه', 'Target achievement to date')}: ${pickL(NA, lang)}`}</span>} />
         <div className="rv-tile" id="plan-vs-plan">
           <div className="rv-tile__label"><span>{L('الأداء مقابل المخطط حتى تاريخه', 'Performance against the plan to date')}</span></div>
           {fin(m.deviation.amount) ? (
             <>
-              <div className="rv-tile__value" dir="ltr" title={`${L('الانحراف = المحصّل − المخطط حتى تاريخه', 'Deviation = collected − planned to date')}${fin(m.deviation.pct) ? ` — ${L('الانحراف %', 'Deviation %')} ${signedPct(m.deviation.pct)}` : ''} · ${sar(m.deviation.amount)}`}>{signedMoney(m.deviation.amount, short)}</div>
-              <div className="rv-tile__sub">{fin(m.vsPlanRatio) ? <><span>{L('نسبة الإنجاز مقابل المخطط', 'Achievement against plan')}: </span><b className="pl-num" dir="ltr" title={L('المحصّل ÷ المخطط حتى تاريخه', 'Collected ÷ planned to date')}>{pct(m.vsPlanRatio)}</b></> : <span>{L('نسبة الإنجاز مقابل المخطط', 'Achievement against plan')}: {pickL(NA, lang)}{m.vsPlanReason === 'planned_zero' ? ` — ${L('المخطط حتى تاريخه صفر', 'planned to date is zero')}` : ''}</span>}</div>
-              <div className="rv-tile__sub">{L('الفرق الموقّع = المحصّل − المخطط حتى تاريخه', 'Signed difference = collected − planned to date')}</div>
+              <div className="rv-tile__value" dir="ltr" title={`${L('الانحراف = المحصل − المخطط حتى تاريخه', 'Deviation = collected − planned to date')}${fin(m.deviation.pct) ? ` — ${L('الانحراف %', 'Deviation %')} ${signedPct(m.deviation.pct)}` : ''} · ${sar(m.deviation.amount)}`}>{signedMoney(m.deviation.amount, short)}</div>
+              <div className="rv-tile__sub">{fin(m.vsPlanRatio) ? <><span>{L('نسبة الإنجاز مقابل المخطط', 'Achievement against plan')}: </span><b className="pl-num" dir="ltr" title={L('المحصل ÷ المخطط حتى تاريخه', 'Collected ÷ planned to date')}>{pct(m.vsPlanRatio)}</b></> : <span>{L('نسبة الإنجاز مقابل المخطط', 'Achievement against plan')}: {pickL(NA, lang)}{m.vsPlanReason === 'planned_zero' ? ` — ${L('المخطط حتى تاريخه صفر', 'planned to date is zero')}` : ''}</span>}</div>
+              <div className="rv-tile__sub">{L('الفرق الموقع = المحصل − المخطط حتى تاريخه', 'Signed difference = collected − planned to date')}</div>
             </>
           ) : (<><div className="rv-tile__value" dir="ltr">—</div><div className="rv-tile__sub">{future ? pickL(BEFORE_START, lang) : noMuni ? pickL(NO_MUNICIPAL_TARGET, lang) : reasonText(m, lang) || pickL(NA, lang)}</div></>)}
         </div>
@@ -198,7 +198,7 @@ export function PlanCumulativeSection({ basis, chart, view, onViewChange }) {
   const future = basis.state === 'future_period';
   return (
     <section id="plan-cumulative" className="card pl-section" aria-labelledby="plan-cumulative-h">
-      <h2 id="plan-cumulative-h" className="pl-h2">{future ? L('المخطط التراكمي للفترة', 'Cumulative plan of the period') : L('المحصّل التراكمي مقابل المخطط والمتوقع', 'Cumulative actual, planned and forecast')}{future && <small>{L('الخطة (وتوقع الفترة إن توفّر) — لا فعلي قبل بدء الفترة', 'The plan (and the period forecast when available) — no actual before the period starts')}</small>}{basis.reportingCutoff && <small>{L(`الفعلي حتى ${fmtDateText(basis.reportingCutoff, lang)}`, `actual to ${fmtDateText(basis.reportingCutoff, lang)}`)}</small>}</h2>
+      <h2 id="plan-cumulative-h" className="pl-h2">{future ? L('المخطط التراكمي للفترة', 'Cumulative plan of the period') : L('المحصل التراكمي مقابل المخطط والمتوقع', 'Cumulative actual, planned and forecast')}{future && <small>{L('الخطة (وتوقع الفترة إن توفر) — لا فعلي قبل بدء الفترة', 'The plan (and the period forecast when available) — no actual before the period starts')}</small>}{basis.reportingCutoff && <small>{L(`الفعلي حتى ${fmtDateText(basis.reportingCutoff, lang)}`, `actual to ${fmtDateText(basis.reportingCutoff, lang)}`)}</small>}</h2>
       <div className="pl-chart"><PageChart block={chart} view={view} onViewChange={onViewChange} picker={false} table /></div>
     </section>
   );
@@ -208,7 +208,7 @@ export function PlanCumulativeSection({ basis, chart, view, onViewChange }) {
 const PACE_WHY = {
   period_ended: ['لا وتيرة مطلوبة: انتهت الفترة.', 'No required pace: the period has ended.'], target_reached: ['لا وتيرة مطلوبة: تحقق المستهدف.', 'No required pace: the target has been reached.'],
   no_target: ['لا وتيرة مطلوبة: لا مستهدف.', 'No required pace: there is no target.'], zero_target: ['لا وتيرة مطلوبة: لا مستهدف.', 'No required pace: there is no target.'], target_missing: ['لا وتيرة مطلوبة: لا مستهدف.', 'No required pace: there is no target.'],
-  not_started: ['لا وتيرة مطلوبة: لم تبدأ الفترة.', 'No required pace: the period has not started.'], no_municipal_target: ['لا وتيرة مطلوبة: لم يُحدد مستهدف لهذه البلدية.', 'No required pace: no target has been set for this municipality.'],
+  not_started: ['لا وتيرة مطلوبة: لم تبدأ الفترة.', 'No required pace: the period has not started.'], no_municipal_target: ['لا وتيرة مطلوبة: لم يحدد مستهدف لهذه البلدية.', 'No required pace: no target has been set for this municipality.'],
   no_actual: ['لا بيانات فعلية لحساب الوتيرة.', 'No actual data to compute the pace.']
 };
 /** the required / recent pace block — shared by the running and the upcoming period (the required pace needs only the target and the days of the period) */
@@ -221,13 +221,13 @@ function PaceBlock({ basis, forecast }) {
       <div className="pl-h3">{up ? L('الوتيرة المطلوبة للتحصيل', 'The required collection pace') : L('الوتيرة: المطلوبة مقابل الحالية', 'Pace: required against recent')}</div>
       {req.state === 'ok' ? (
         <div className="pl-pace">
-          <div id="plan-pace-monthly"><div className="pl-pace__k">{L('المطلوبة شهرياً', 'Required per month')}</div><div className="pl-pace__v" dir="ltr">{short(req.monthly)}</div><div className="pl-pace__s">{L(`${up ? 'المستهدف' : 'المتبقي من المستهدف'} ${short(basis.remainingTarget)} ÷ ${dec(req.remainingMonths)} شهراً (بالأيام)`, `${up ? 'target' : 'remaining target'} ${short(basis.remainingTarget)} ÷ ${dec(req.remainingMonths)} months (by days)`)}</div></div>
-          <div id="plan-pace-daily"><div className="pl-pace__k">{L('المطلوبة يومياً', 'Required per day')}</div><div className="pl-pace__v" dir="ltr">{short(req.daily)}</div><div className="pl-pace__s">{L(`÷ ${count(req.remainingDays)} يوماً ${up ? 'في الفترة' : 'متبقياً'} حتى ${basis.period?.end}`, `÷ ${count(req.remainingDays)} days ${up ? 'in the period' : 'left'} to ${basis.period?.end}`)}</div></div>
+          <div id="plan-pace-monthly"><div className="pl-pace__k">{L('المطلوبة شهريا', 'Required per month')}</div><div className="pl-pace__v" dir="ltr">{short(req.monthly)}</div><div className="pl-pace__s">{L(`${up ? 'المستهدف' : 'المتبقي من المستهدف'} ${short(basis.remainingTarget)} ÷ ${dec(req.remainingMonths)} شهرا (بالأيام)`, `${up ? 'target' : 'remaining target'} ${short(basis.remainingTarget)} ÷ ${dec(req.remainingMonths)} months (by days)`)}</div></div>
+          <div id="plan-pace-daily"><div className="pl-pace__k">{L('المطلوبة يوميا', 'Required per day')}</div><div className="pl-pace__v" dir="ltr">{short(req.daily)}</div><div className="pl-pace__s">{L(`÷ ${count(req.remainingDays)} يوما ${up ? 'في الفترة' : 'متبقيا'} حتى ${basis.period?.end}`, `÷ ${count(req.remainingDays)} days ${up ? 'in the period' : 'left'} to ${basis.period?.end}`)}</div></div>
           {(ok || !up) && <div><div className="pl-pace__k">{L('الحالية (آخر 3 أشهر مكتملة)', 'Recent (last 3 complete months)')}</div><div className="pl-pace__v" dir="ltr">{fin(rate) ? short(rate) : '—'}</div><div className="pl-pace__s">{ok ? B(fc.method?.window?.label) : fc.message ? B(fc.message) : ''}</div></div>}
           {ok && fin(fc.requiredVsRate) && <div><div className="pl-pace__k">{L('الزيادة اللازمة في الوتيرة', 'Increase needed in the pace')}</div><div className="pl-pace__v" dir="ltr">{dec(fc.requiredVsRate)}<AppIcon name="close" size={16} /></div><div className="pl-pace__s">{L('المطلوب ÷ الحالي', 'required ÷ recent')}</div></div>}
         </div>
       ) : (
-        <div className="pl-pace__s" role="status">{why}{ok && fin(rate) && <> {L(`الوتيرة الحالية ${short(rate)} شهرياً (${B(fc.method?.window?.label)}).`, `Recent pace ${short(rate)} a month (${B(fc.method?.window?.label)}).`)}</>}</div>
+        <div className="pl-pace__s" role="status">{why}{ok && fin(rate) && <> {L(`الوتيرة الحالية ${short(rate)} شهريا (${B(fc.method?.window?.label)}).`, `Recent pace ${short(rate)} a month (${B(fc.method?.window?.label)}).`)}</>}</div>
       )}
     </div>
   );
@@ -237,14 +237,14 @@ function PaceBlock({ basis, forecast }) {
 function ThreeThings({ basis, forecast }) {
   const { L, lang, short, sar } = useAr(); const B = (o) => (o == null ? '' : lang === 'en' ? o.en : o.ar); const T = basis.target?.value; const months = basis.months || [];
   const mname = (ym) => B(planMonthLabel(ym)).replace(/\s\d{4}$/, '');
-  const sched = months.length <= 3 ? months.map((m) => `${mname(m.ym)} ${short(m.planned)}`).join(' + ') + ` = ${short(months.reduce((t, m) => t + (m.planned || 0), 0))}` : L(`موزَّع على ${months.length} شهراً — الجدول أدناه`, `spread over ${months.length} months — see the schedule below`);
+  const sched = months.length <= 3 ? months.map((m) => `${mname(m.ym)} ${short(m.planned)}`).join(' + ') + ` = ${short(months.reduce((t, m) => t + (m.planned || 0), 0))}` : L(`موزع على ${months.length} شهرا — الجدول أدناه`, `spread over ${months.length} months — see the schedule below`);
   return (
     <dl className="pln-three" id="plan-three" aria-label={L('المستهدف والجدول والتوقع', 'Target, schedule and forecast')}>
       <div id="plan-three-target"><dt>{L('المستهدف — ما يجب تحصيله', 'Target — what must be collected')}</dt><dd className="pl-num" dir="ltr" title={sar(T)}>{short(T)}</dd></div>
-      <div id="plan-three-schedule"><dt>{L('الجدول المخطط — كيف يُوزَّع المستهدف', 'Planned schedule — how the target is distributed')}</dt><dd className="pl-num" dir="ltr">{sched}</dd></div>
+      <div id="plan-three-schedule"><dt>{L('الجدول المخطط — كيف يوزع المستهدف', 'Planned schedule — how the target is distributed')}</dt><dd className="pl-num" dir="ltr">{sched}</dd></div>
       <div id="plan-three-forecast"><dt>{L('التوقع — ما يشير إليه السجل الحديث', 'Forecast — what the recent evidence suggests')}</dt>
         <dd className="pl-num" dir="ltr" title={sar(forecast.forecastTotal)}>{short(forecast.forecastTotal)}</dd>
-        <dd className="pl-sub2" dir="auto">{L(`${(forecast.expectedAchievementPct * 100).toFixed(1)}% من المستهدف (نسبة تحقيق متوقعة — ليست احتمالاً)`, `${(forecast.expectedAchievementPct * 100).toFixed(1)}% of the target (expected achievement — not a probability)`)}{fin(forecast.gap) && forecast.gapKind && forecast.gapKind !== 'none' ? ` · ${B(forecast.gapLabel)}: ${short(Math.abs(forecast.gap))}` : ''}</dd></div>
+        <dd className="pl-sub2" dir="auto">{L(`${(forecast.expectedAchievementPct * 100).toFixed(1)}% من المستهدف (نسبة تحقيق متوقعة — ليست احتمالا)`, `${(forecast.expectedAchievementPct * 100).toFixed(1)}% of the target (expected achievement — not a probability)`)}{fin(forecast.gap) && forecast.gapKind && forecast.gapKind !== 'none' ? ` · ${B(forecast.gapLabel)}: ${short(Math.abs(forecast.gap))}` : ''}</dd></div>
     </dl>
   );
 }
@@ -259,11 +259,11 @@ export function PlanForecastSection({ basis, forecast, measures }) {
       <section id="plan-outlook" className="card pl-section" aria-labelledby="plan-outlook-h">
         <h2 id="plan-outlook-h" className="pl-h2">{upOk ? L('المستهدف والجدول والتوقع للفترة', 'Target, schedule and forecast of the period') : L('الوتيرة المطلوبة للفترة', 'The required pace of the period')}</h2>
         {upOk && <ThreeThings basis={basis} forecast={forecast} />}
-        {upOk && <p className="pl-sub" id="plan-forecast-composition">{L(`المتوقع للفترة ${short(forecast.forecastTotal)} = الوتيرة الحالية ${short(forecast.monthlyRate)} شهرياً × ${forecast.remaining.months.toFixed(2)} شهراً (${count(forecast.remaining.days)} يوماً، بالأيام). لا يشمل أي تحصيل قبل ${fmt(basis.period.start)}.`, `Expected for the period ${short(forecast.forecastTotal)} = the recent pace ${short(forecast.monthlyRate)} a month × ${forecast.remaining.months.toFixed(2)} months (${count(forecast.remaining.days)} days, by days). It includes no collection before ${fmt(basis.period.start)}.`)}</p>}
+        {upOk && <p className="pl-sub" id="plan-forecast-composition">{L(`المتوقع للفترة ${short(forecast.forecastTotal)} = الوتيرة الحالية ${short(forecast.monthlyRate)} شهريا × ${forecast.remaining.months.toFixed(2)} شهرا (${count(forecast.remaining.days)} يوما، بالأيام). لا يشمل أي تحصيل قبل ${fmt(basis.period.start)}.`, `Expected for the period ${short(forecast.forecastTotal)} = the recent pace ${short(forecast.monthlyRate)} a month × ${forecast.remaining.months.toFixed(2)} months (${count(forecast.remaining.days)} days, by days). It includes no collection before ${fmt(basis.period.start)}.`)}</p>}
         {!upOk && forecast.message && <div className="rv-callout" role="status" id="plan-outlook-unsupported">{B(forecast.message)}</div>}
         {hasPace && <PaceBlock basis={basis} forecast={forecast} />}
         {upOk && (
-          <p className="pl-note" id="plan-forecast-dates" role="note">{L(`تواريخ الأرقام: بيانات حتى ${fmt(forecast.reportingCutoff)} · آخر شهر مكتمل في الأساس ${forecast.lastCompleteMonth ? B(planMonthLabel(forecast.lastCompleteMonth)) : '—'} · بداية الفترة ${fmt(basis.period.start)} · أُنشئ التوقع ${forecast.forecastGeneratedAt ? forecast.forecastGeneratedAt.slice(0, 10) : '—'}. هذا توقع حديث الوتيرة ولا يُغيّر المستهدف ولا الجدول.`, `Dates of the figures: data to ${fmt(forecast.reportingCutoff)} · last complete month in the baseline ${forecast.lastCompleteMonth ? B(planMonthLabel(forecast.lastCompleteMonth)) : '—'} · period start ${fmt(basis.period.start)} · forecast generated ${forecast.forecastGeneratedAt ? forecast.forecastGeneratedAt.slice(0, 10) : '—'}. A recent-run-rate forecast; it changes neither the target nor the schedule.`)}</p>
+          <p className="pl-note" id="plan-forecast-dates" role="note">{L(`تواريخ الأرقام: بيانات حتى ${fmt(forecast.reportingCutoff)} · آخر شهر مكتمل في الأساس ${forecast.lastCompleteMonth ? B(planMonthLabel(forecast.lastCompleteMonth)) : '—'} · بداية الفترة ${fmt(basis.period.start)} · أنشئ التوقع ${forecast.forecastGeneratedAt ? forecast.forecastGeneratedAt.slice(0, 10) : '—'}. هذا توقع حديث الوتيرة ولا يغير المستهدف ولا الجدول.`, `Dates of the figures: data to ${fmt(forecast.reportingCutoff)} · last complete month in the baseline ${forecast.lastCompleteMonth ? B(planMonthLabel(forecast.lastCompleteMonth)) : '—'} · period start ${fmt(basis.period.start)} · forecast generated ${forecast.forecastGeneratedAt ? forecast.forecastGeneratedAt.slice(0, 10) : '—'}. A recent-run-rate forecast; it changes neither the target nor the schedule.`)}</p>
         )}
       </section>
     );
@@ -275,7 +275,7 @@ export function PlanForecastSection({ basis, forecast, measures }) {
       {forecast.state === 'insufficient_history' && <div className="rv-callout rv-callout--warn" role="status">{B(forecast.message)}</div>}
       {['incompatible_input', 'stale_input', 'no_data', 'no_target', 'future_period', 'invalid_view_scope'].includes(forecast.state) && <div className="rv-callout" role="status">{B(forecast.message || PLAN_STATE_TEXT[forecast.state])}</div>}
       {ok && (
-        <p className="pl-sub" id="plan-forecast-composition">{L(`المتوقع بنهاية الفترة ${short(forecast.forecastTotal)} = المحصّل حتى تاريخه ${short(forecast.actualToDate)} + المتوقع في ما تبقى ${short(forecast.expectedRemaining)}`, `Expected by the end of the period ${short(forecast.forecastTotal)} = collected to date ${short(forecast.actualToDate)} + expected in the rest of the period ${short(forecast.expectedRemaining)}`)}{forecast.targetState === 'no_municipal_target' ? ` — ${B(NO_MUNICIPAL_TARGET)}` : ''}</p>
+        <p className="pl-sub" id="plan-forecast-composition">{L(`المتوقع بنهاية الفترة ${short(forecast.forecastTotal)} = المحصل حتى تاريخه ${short(forecast.actualToDate)} + المتوقع في ما تبقى ${short(forecast.expectedRemaining)}`, `Expected by the end of the period ${short(forecast.forecastTotal)} = collected to date ${short(forecast.actualToDate)} + expected in the rest of the period ${short(forecast.expectedRemaining)}`)}{forecast.targetState === 'no_municipal_target' ? ` — ${B(NO_MUNICIPAL_TARGET)}` : ''}</p>
       )}
       {ok && forecast.bridge && (
         <div className="pl-block pl-block--soft" id="plan-bridge">
@@ -299,12 +299,12 @@ export function PlanScheduleSection({ basis }) {
   const B = (o) => (o == null ? '' : lang === 'en' ? o.en : o.ar); const { rows, totals } = sc; const assumed = !!basis.profile?.assumption;
   return (
     <section id="plan-schedule" className="card pl-section" aria-labelledby="plan-schedule-h">
-      <h2 id="plan-schedule-h" className="pl-h2">{L('الجدول الشهري المخطط', 'The planned monthly schedule')}<small>{L('كيف يُوزَّع المستهدف على أشهر الفترة', 'how the target is distributed over the months of the period')}</small></h2>
+      <h2 id="plan-schedule-h" className="pl-h2">{L('الجدول الشهري المخطط', 'The planned monthly schedule')}<small>{L('كيف يوزع المستهدف على أشهر الفترة', 'how the target is distributed over the months of the period')}</small></h2>
       <div className="pl-tablewrap" tabIndex={0} role="region" aria-label={L('الجدول الشهري المخطط', 'The planned monthly schedule')}>
         <table className="pl-table pln-break" id="plan-schedule-table">
           <caption className="sr-only">{L('الجدول الشهري المخطط', 'The planned monthly schedule')}</caption>
           <thead><tr><th scope="col">{L('الشهر', 'Month')}</th><th scope="col">{L('أيام الفترة في الشهر', 'Days of the period in the month')}</th><th scope="col">{L('المخطط', 'Planned')}</th><th scope="col">{L('حصته من المستهدف', 'Share of the target')}</th><th scope="col">{L('المخطط التراكمي', 'Cumulative plan')}</th>
-            {sc.hasActual && <th scope="col">{L('المحصّل', 'Collected')}</th>}{sc.hasActual && <th scope="col">{L('الانحراف (شهر مكتمل)', 'Deviation (complete month)')}</th>}</tr></thead>
+            {sc.hasActual && <th scope="col">{L('المحصل', 'Collected')}</th>}{sc.hasActual && <th scope="col">{L('الانحراف (شهر مكتمل)', 'Deviation (complete month)')}</th>}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.ym} data-month={r.ym} className={r.partial ? 'pln-partial' : ''}>
@@ -321,7 +321,7 @@ export function PlanScheduleSection({ basis }) {
           <tfoot><tr className="pln-total"><th scope="row">{L('إجمالي الفترة', 'Period total')}</th><td className="n" dir="ltr">{count(totals.days)}</td><td className="n" dir="ltr" title={sar(totals.planned)}>{short(totals.planned)}{totals.reconciles ? <GlyphIcon glyph="✓" /> : ''}</td><td className="n" dir="ltr">100%</td><td />{sc.hasActual && <td className="n" dir="ltr">{fin(totals.actual) ? short(totals.actual) : '—'}</td>}{sc.hasActual && <td />}</tr></tfoot>
         </table>
       </div>
-      <p className="pl-note" role="note" id="plan-schedule-note">{assumed ? `${B(EQUAL_ASSUMPTION)}. ` : ''}{sc.partial ? L('الشهر الجزئي يُوزَّع بنسبة أيامه من أيام الشهر (وزن اليوم)، ومجموع الأشهر = المستهدف إلى الريال.', 'A partial month is weighted by its days over the days of the month; the months add up to the target to the riyal.') : L('مجموع الأشهر = المستهدف إلى الريال.', 'The months add up to the target to the riyal.')} {L('هذا الجدول هو توزيع المستهدف وليس توقعاً.', 'This is how the target is distributed, not a forecast.')}</p>
+      <p className="pl-note" role="note" id="plan-schedule-note">{assumed ? `${B(EQUAL_ASSUMPTION)}. ` : ''}{sc.partial ? L('الشهر الجزئي يوزع بنسبة أيامه من أيام الشهر (وزن اليوم)، ومجموع الأشهر = المستهدف إلى الريال.', 'A partial month is weighted by its days over the days of the month; the months add up to the target to the riyal.') : L('مجموع الأشهر = المستهدف إلى الريال.', 'The months add up to the target to the riyal.')} {L('هذا الجدول هو توزيع المستهدف وليس توقعا.', 'This is how the target is distributed, not a forecast.')}</p>
     </section>
   );
 }
@@ -343,11 +343,11 @@ function PlanSourceBars({ sources, status, view, onViewChange, srcSel, onPickSou
   return (
     <div className="pl-block" id="plan-source-bars" data-status={status}>
       <p className="pl-sub" role="note" id="plan-source-note">{L('لا مستهدف لمصدر الإيراد، فلا انحراف على مستوى المصدر ولا توزع الخطة على المصادر؛ المعروض هو الرصيد القابل للمتابعة (أرصدة قائمة) من مسارات العمل.', 'There is no revenue-source target, so there is no source-level deviation and the plan is never allocated to sources; what is shown is the actionable balance (standing balances) from the action lines.')}</p>
-      {status === 'loading' ? <div className="st-skel" style={{ height: 160 }} aria-busy="true" role="status" aria-label={L('جارٍ التحميل', 'Loading')} />
+      {status === 'loading' ? <div className="st-skel" style={{ height: 160 }} aria-busy="true" role="status" aria-label={L('جار التحميل', 'Loading')} />
         : sources ? (
           <>
             <PageChart block={sources.block} view={view} onViewChange={onViewChange} picker="compact" table onPick={onPickSource ? pickSource : null} selected={srcSel && sources.block.keys.indexOf(srcSel) >= 0 ? { i: sources.block.keys.indexOf(srcSel) } : null} />
-            {onPickSource && <p className="pl-note" role="note">{L('اضغط شريطاً لتصفية جدول «أين نركز» على ذلك المصدر.', 'Click a bar to filter the “Where to focus” table to that source.')}</p>}
+            {onPickSource && <p className="pl-note" role="note">{L('اضغط شريطا لتصفية جدول «أين نركز» على ذلك المصدر.', 'Click a bar to filter the “Where to focus” table to that source.')}</p>}
             {srcSel && <div className="pl-sel" id="plan-source-sel"><span>{L('مصدر مختار لجدول الإجراءات:', 'Source chosen for the action table:')} <b>{sources.items.find((x) => x.key === srcSel)?.name || srcSel}</b></span><button type="button" className="btn btn-sm btn-ghost" onClick={onResetSource}>{L('إلغاء', 'Clear')}</button></div>}
           </>
         ) : status === 'error' ? <p className="pl-sub" role="alert">{L('تعذر تحميل مسارات العمل.', 'The action lines could not be loaded.')} {onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>{L('إعادة المحاولة', 'Retry')}</button>}</p>
@@ -365,9 +365,9 @@ function PlanBullets({ data, block, view, onViewChange, expanded, onToggleExpand
     <div className="pl-block" id="plan-bullets">
       {!block && <div className="pl-h3">{pickL(W.title, lang)}</div>}
       {block ? <PageChart block={block} view={view} onViewChange={onViewChange} picker={false} table /> : <p className="pl-sub" role="status">{data.reason ? pickL(data.reason, lang) : ''}</p>}
-      {data.hidden > 0 || expanded ? <button type="button" className="btn btn-sm btn-ghost" aria-expanded={!!expanded} onClick={onToggleExpanded}>{expanded ? L('عرض الأكبر مستهدفاً فقط', 'Show the largest targets only') : L(`عرض كل ${isMuni ? 'البلديات' : 'الجهات'} (${data.total})`, `Show all ${isMuni ? 'municipalities' : 'entities'} (${data.total})`)}</button> : null}
-      {block && data.hidden > 0 && !expanded && <p className="pl-note" role="note">{L(`الأكبر مستهدفاً: ${data.rows.filter((r) => !r.scope).length} من ${data.total}.`, `The largest targets: ${data.rows.filter((r) => !r.scope).length} of ${data.total}.`)}</p>}
-      {data.missing.length > 0 && <p className="pl-note" id="plan-bullets-missing" role="note">{L(`بلا مستهدف فلا يُرسم: ${data.missing.join('، ')}`, `No target, so not drawn: ${data.missing.join(', ')}`)}</p>}
+      {data.hidden > 0 || expanded ? <button type="button" className="btn btn-sm btn-ghost" aria-expanded={!!expanded} onClick={onToggleExpanded}>{expanded ? L('عرض الأكبر مستهدفا فقط', 'Show the largest targets only') : L(`عرض كل ${isMuni ? 'البلديات' : 'الجهات'} (${data.total})`, `Show all ${isMuni ? 'municipalities' : 'entities'} (${data.total})`)}</button> : null}
+      {block && data.hidden > 0 && !expanded && <p className="pl-note" role="note">{L(`الأكبر مستهدفا: ${data.rows.filter((r) => !r.scope).length} من ${data.total}.`, `The largest targets: ${data.rows.filter((r) => !r.scope).length} of ${data.total}.`)}</p>}
+      {data.missing.length > 0 && <p className="pl-note" id="plan-bullets-missing" role="note">{L(`بلا مستهدف فلا يرسم: ${data.missing.join('، ')}`, `No target, so not drawn: ${data.missing.join(', ')}`)}</p>}
     </div>
   );
 }
@@ -407,20 +407,20 @@ export function PlanBreakdownSection({ basis, dev, bd, view, onViewChange, onPic
         {dev?.available ? (
           <>
             <PageChart block={dev.block} view={view} onViewChange={onViewChange} picker="compact" table onPick={onPickRow ? pick : null} selected={selectedKey && dev.block.keys.indexOf(selectedKey) >= 0 ? { i: dev.block.keys.indexOf(selectedKey) } : null} />
-            <p className="pl-note" role="note">{L(`مجموع الأشرطة${dev.other ? ' (مع «أخرى»)' : ''} = الانحراف الكلي ${short(dev.sum)}. اضغط شريطاً لتصفية الصفحة على ذلك الصف.`, `The bars${dev.other ? ' (with “Other”)' : ''} add up to the total deviation ${short(dev.sum)}. Click a bar to filter the page to that row.`)}</p>
+            <p className="pl-note" role="note">{L(`مجموع الأشرطة${dev.other ? ' (مع «أخرى»)' : ''} = الانحراف الكلي ${short(dev.sum)}. اضغط شريطا لتصفية الصفحة على ذلك الصف.`, `The bars${dev.other ? ' (with “Other”)' : ''} add up to the total deviation ${short(dev.sum)}. Click a bar to filter the page to that row.`)}</p>
             {dev.folded.length > 0 || expanded ? <button type="button" className="btn btn-sm btn-ghost" aria-expanded={!!expanded} onClick={onToggleExpanded}>{expanded ? L('عرض الأعلى فقط', 'Show the top only') : L(`عرض الكل (${dev.shown.length + dev.folded.length})`, `Show all (${dev.shown.length + dev.folded.length})`)}</button> : null}
           </>
         ) : <p className="pl-sub" role="status">{dev?.reason ? (lang === 'en' ? dev.reason.en : dev.reason.ar) : ''}</p>}
       </div>
-      {showSources && <VisualBoundary id="sources" resetKey={`${sourceStatus}|${sources ? sources.items.length : 0}|${lang}`} message={L('تعذّر رسم مصادر الإيراد.', 'The revenue-source chart could not be drawn.')}><PlanSourceBars sources={sources} status={sourceStatus} view={view} onViewChange={onViewChange} srcSel={srcSel} onPickSource={onPickSource} onResetSource={onResetSource} onRetry={onRetrySources} /></VisualBoundary>}
+      {showSources && <VisualBoundary id="sources" resetKey={`${sourceStatus}|${sources ? sources.items.length : 0}|${lang}`} message={L('تعذر رسم مصادر الإيراد.', 'The revenue-source chart could not be drawn.')}><PlanSourceBars sources={sources} status={sourceStatus} view={view} onViewChange={onViewChange} srcSel={srcSel} onPickSource={onPickSource} onResetSource={onResetSource} onRetry={onRetrySources} /></VisualBoundary>}
       </div>
-      <VisualBoundary id="bullets" resetKey={`${bullets ? bullets.rows.length : 0}|${bulletsExpanded}|${lang}`} message={L('تعذّر رسم المقارنة بالمستهدف.', 'The comparison with the target could not be drawn.')}><PlanBullets data={bullets} block={bulletBlock} view={view} onViewChange={onViewChange} expanded={bulletsExpanded} onToggleExpanded={onToggleBulletsExpanded} /></VisualBoundary>
+      <VisualBoundary id="bullets" resetKey={`${bullets ? bullets.rows.length : 0}|${bulletsExpanded}|${lang}`} message={L('تعذر رسم المقارنة بالمستهدف.', 'The comparison with the target could not be drawn.')}><PlanBullets data={bullets} block={bulletBlock} view={view} onViewChange={onViewChange} expanded={bulletsExpanded} onToggleExpanded={onToggleBulletsExpanded} /></VisualBoundary>
       {showTable && (
         <div className="pl-tablewrap" tabIndex={0} role="region" aria-label={title}>
           <table className="pl-table pln-break" id="plan-breakdown-table">
             <caption className="sr-only">{title}</caption>
             <thead><tr>
-              <th scope="col">{isMuni ? L('البلدية', 'Municipality') : L('الجهة', 'Entity')}</th><th scope="col">{L('المستهدف', 'Target')}</th><th scope="col">{L('المحصّل', 'Collected')}</th><th scope="col">{L('المخطط حتى تاريخه', 'Planned to date')}</th>
+              <th scope="col">{isMuni ? L('البلدية', 'Municipality') : L('الجهة', 'Entity')}</th><th scope="col">{L('المستهدف', 'Target')}</th><th scope="col">{L('المحصل', 'Collected')}</th><th scope="col">{L('المخطط حتى تاريخه', 'Planned to date')}</th>
               <th scope="col">{L('الانحراف', 'Deviation')}</th><th scope="col">{L('نسبة الإنجاز مقابل المخطط', 'Achievement against plan')}</th><th scope="col">{L('نسبة تحقيق المستهدف', 'Target achievement')}</th>
             </tr></thead>
             <tbody>
@@ -449,11 +449,11 @@ export function PlanBreakdownSection({ basis, dev, bd, view, onViewChange, onPic
       {isMuni && bd.reconcile && (
         <p className="pl-note pln-reconcile" id="plan-reconcile" role="note">
           {L(`التسوية: مجموع البلديات + «غير موزع على البلديات» = الأمانة — المستهدف ${short(bd.reconcile.target.sum)} ${bd.reconcile.target.ok ? '=' : '≠'} ${fin(bd.reconcile.target.amanah) ? short(bd.reconcile.target.amanah) : '—'}`, `Reconciliation: municipalities + “not distributed to municipalities” = the Amanah — target ${short(bd.reconcile.target.sum)} ${bd.reconcile.target.ok ? '=' : '≠'} ${fin(bd.reconcile.target.amanah) ? short(bd.reconcile.target.amanah) : '—'}`)}
-          {' · '}{L(`المحصّل ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}`, `collected ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}`)}
+          {' · '}{L(`المحصل ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}`, `collected ${short(bd.reconcile.actual.sum)} ${bd.reconcile.actual.ok ? '=' : '≠'} ${fin(bd.reconcile.actual.amanah) ? short(bd.reconcile.actual.amanah) : '—'}`)}
           {bd.reconcile.excess > 0 ? ` — ${L(`زيادة على مخصص الأمانة ${short(bd.reconcile.excess)}`, `exceeds the Amanah allocation by ${short(bd.reconcile.excess)}`)}` : ''}
         </p>
       )}
-      {isMuni && <p className="pl-note" role="note">{L('«غير موزع على البلديات»: ما لم يُخصَّص لبلدية من مستهدف الأمانة، والتحصيل الذي لا يُنسب إلى بلدية مرجعية (صادر من الأمانة مباشرة أو بلدية غير محددة أو قيمة غير مطابقة). كل سجل في صف واحد فقط.', '“Not distributed to municipalities”: the part of the Amanah target not given to a municipality, and the collections not attributed to a reference municipality (issued directly by the Amanah, not specified, or unmatched). Each record sits in one row only.')}</p>}
+      {isMuni && <p className="pl-note" role="note">{L('«غير موزع على البلديات»: ما لم يخصص لبلدية من مستهدف الأمانة، والتحصيل الذي لا ينسب إلى بلدية مرجعية (صادر من الأمانة مباشرة أو بلدية غير محددة أو قيمة غير مطابقة). كل سجل في صف واحد فقط.', '“Not distributed to municipalities”: the part of the Amanah target not given to a municipality, and the collections not attributed to a reference municipality (issued directly by the Amanah, not specified, or unmatched). Each record sits in one row only.')}</p>}
     </section>
   );
 }

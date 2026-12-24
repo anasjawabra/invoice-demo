@@ -53,7 +53,7 @@ export default function FurasContract({ onClose }) {
 
   const recs = c.records; const multi = recs.length > 1; const today = todayIso();
   const date = (v, flag) => (empty(v) ? <NaCell /> : <><span dir="ltr">{v}</span>{flag && <> <Chip tone="warn" icon="alert">{B({ en: FLAG[flag][0], ar: FLAG[flag][1] })}</Chip></>}</>);
-  const link = (v) => (v == null ? <NaCell /> : !v.resolved ? (v.outsideSubset ? <Chip tone="warn" icon="alert" title={L('The link points to a record that exists in the full export but was not included in this subset.', 'الرابط يشير إلى سجل موجود في التصدير الكامل لكنه غير مضمَّن في هذه العيّنة.')}>{L('related record outside this subset', 'سجل مرتبط خارج هذه العيّنة')}</Chip> : L('target record not found', 'السجل المستهدف غير موجود')) : v.selfReference ? <Chip tone="warn" icon="alert">{L('points to itself — to review', 'يشير إلى نفسه — للمراجعة')}</Chip> : <span dir="ltr">{v.contractNumber}{v.sameContractNumber ? ` (${L('same number', 'الرقم نفسه')})` : ''}</span>);
+  const link = (v) => (v == null ? <NaCell /> : !v.resolved ? (v.outsideSubset ? <Chip tone="warn" icon="alert" title={L('The link points to a record that exists in the full export but was not included in this subset.', 'الرابط يشير إلى سجل موجود في التصدير الكامل لكنه غير مضمن في هذه العينة.')}>{L('related record outside this subset', 'سجل مرتبط خارج هذه العينة')}</Chip> : L('target record not found', 'السجل المستهدف غير موجود')) : v.selfReference ? <Chip tone="warn" icon="alert">{L('points to itself — to review', 'يشير إلى نفسه — للمراجعة')}</Chip> : <span dir="ltr">{v.contractNumber}{v.sameContractNumber ? ` (${L('same number', 'الرقم نفسه')})` : ''}</span>);
   const cell = (r, k, kind) => {
     const v = r[k];
     const display = displayForValue(r.fields?.[CONTRACT_FIELD_KEYS[k]], v);
@@ -94,7 +94,7 @@ export default function FurasContract({ onClose }) {
         <dl className="fu-hero__facts">
           <div><dt>{L('Opportunity name', 'اسم الفرصة')}</dt><dd>{names.length ? names.map((n) => <div key={n}><bdi>{displayForValue(c.fields?.opportunityName, n) ?? n}</bdi></div>) : <NaCell full />}</dd></div>
           <div><dt>{L('Amanah (source)', 'الأمانة (المصدر)')}</dt><dd>{amanahs.length ? amanahs.map((m) => <div key={m.code}>{m.sourceName}</div>) : <NaCell full />}</dd></div>
-          <div><dt>{L('Investor (masked)', 'المستثمر (مقنّع)')}</dt><dd>{c.investor.ids.length ? c.investor.ids.map((i, index) => <div key={index} dir="ltr">{i.masked}</div>) : <NaCell full />}</dd></div>
+          <div><dt>{L('Investor (masked)', 'المستثمر (مقنع)')}</dt><dd>{c.investor.ids.length ? c.investor.ids.map((i, index) => <div key={index} dir="ltr">{i.masked}</div>) : <NaCell full />}</dd></div>
         </dl>
         {c.scope && c.scope.hiddenRecords > 0 && <div className="fu-callout fu-callout--info" role="note"><Icon name="info" /><span>{L(`Approved contracts only: ${c.scope.hiddenRecords} other record${c.scope.hiddenRecords > 1 ? 's' : ''} with this number ${c.scope.hiddenRecords > 1 ? 'have' : 'has'} another status and ${c.scope.hiddenRecords > 1 ? 'are' : 'is'} not shown.`, `العقود المعتمدة فقط: ${c.scope.hiddenRecords} سجل آخر بهذا الرقم له حالة مختلفة ولا يظهر هنا.`)}</span></div>}
       </header>
@@ -103,7 +103,7 @@ export default function FurasContract({ onClose }) {
         <div className="fu-sec__head"><h2 id="h-info">{L('Contract information', 'بيانات العقد')}</h2></div>
         {multi && <p className="fu-sub" style={{ margin: 0 }}>{L(`${c.recordCount} records carry this number; fields that differ are marked and no record is chosen as current.`, `${c.recordCount} سجلات تحمل هذا الرقم. تظهر الحقول المختلفة مميزة، ولا يعتمد النظام أي سجل منها بوصفه السجل الحالي.`)}</p>}
         {multi ? (
-          <div className="fu-matrix-wrap" tabIndex={0} role="region" aria-label={L('Records side by side', 'السجلات جنباً إلى جنب')}>
+          <div className="fu-matrix-wrap" tabIndex={0} role="region" aria-label={L('Records side by side', 'السجلات جنبا إلى جنب')}>
             <table className="fu-matrix">
               <thead><tr><th scope="col">{L('Field', 'الحقل')}</th>{recs.map((r, i) => <th key={i} scope="col">{L(`Record ${i + 1}`, `السجل ${i + 1}`)}{r.opportunityNumber && <span className="fu-rec" dir="ltr">{r.opportunityNumber}</span>}</th>)}</tr></thead>
               <tbody>{groups.map((gr) => (<React.Fragment key={gr.g[0]}>
@@ -124,7 +124,7 @@ export default function FurasContract({ onClose }) {
         <div className="fu-sec__head"><h2 id="h-inv">{L('Investor', 'المستثمر')}</h2></div>
         <dl className="fu-kv">
           <div><dt>{L('Investor name', 'اسم المستثمر')}</dt><dd>{c.investor.nameAvailable && c.investor.names?.length ? c.investor.names.map((name) => <div key={name.en}><bdi>{B(name)}</bdi></div>) : <NaCell full />}</dd></div>
-          {c.investor.ids.map((i, k) => <div key={k}><dt>{L('Investor ID (masked)', 'رقم المستثمر (مقنّع)')}{c.investor.ids.length > 1 ? ` ${k + 1}` : ''}</dt><dd><span dir="ltr">{i.masked}</span>{i.found === false && <> <Chip tone="warn" icon="alert">{L('investor record not found', 'سجل المستثمر غير موجود')}</Chip></>}</dd></div>)}
+          {c.investor.ids.map((i, k) => <div key={k}><dt>{L('Investor ID (masked)', 'رقم المستثمر (مقنع)')}{c.investor.ids.length > 1 ? ` ${k + 1}` : ''}</dt><dd><span dir="ltr">{i.masked}</span>{i.found === false && <> <Chip tone="warn" icon="alert">{L('investor record not found', 'سجل المستثمر غير موجود')}</Chip></>}</dd></div>)}
         </dl>
       </section>
 
@@ -150,7 +150,7 @@ export default function FurasContract({ onClose }) {
                   </tr>))}
               </React.Fragment>))}</tbody>
           </table>
-          <div className="fu-legend"><NaCell /> {L('= Not available in the current data. Payable is the amount payable for the batch, not a collected amount; paid and outstanding are shown only where the batch fields are filled, and an empty value is never read as unpaid. VAT is a separate stored field and is not added to the payable amount.', '= غير متاح في البيانات الحالية. المستحق هو المبلغ المستحق للدفعة وليس مبلغاً محصَّلاً؛ ويُعرض المسدد والمتبقي فقط حيث تُملأ حقول الدفعة، ولا تُعدّ القيمة الفارغة غير مسددة. الضريبة حقل مخزَّن منفصل ولا تُضاف إلى المستحق.')}</div></div>
+          <div className="fu-legend"><NaCell /> {L('= Not available in the current data. Payable is the amount payable for the batch, not a collected amount; paid and outstanding are shown only where the batch fields are filled, and an empty value is never read as unpaid. VAT is a separate stored field and is not added to the payable amount.', '= غير متاح في البيانات الحالية. المستحق هو المبلغ المستحق للدفعة وليس مبلغا محصلا؛ ويعرض المسدد والمتبقي فقط حيث تملأ حقول الدفعة، ولا تعد القيمة الفارغة غير مسددة. الضريبة حقل مخزن منفصل ولا تضاف إلى المستحق.')}</div></div>
         ) : <div className="fu-callout" role="note"><Icon name="info" /><span>{L('No installment rows for this contract in the available data. That is not evidence that none exist.', 'لا تظهر دفعات لهذا العقد في البيانات المتاحة. وقد تكون هناك دفعات لم ترد في هذه البيانات.')}</span></div>}
       </section>
 
@@ -160,7 +160,7 @@ export default function FurasContract({ onClose }) {
         {bills.refs.length > 0 ? (
           <ul className="fu-bills">{bills.refs.map((b) => <li key={b.number}><span dir="ltr">{b.number}</span><span className="muted">{b.views.join(' · ')}</span></li>)}</ul>
         ) : bills.numbersNotRetained > 0 ? (
-          <p className="fu-sub" style={{ margin: 0 }}>{L(`${bills.numbersNotRetained} bill reference${bills.numbersNotRetained > 1 ? 's' : ''} exist on this contract's workflow cases, but bill numbers are not kept in this subset.`, `يوجد ${bills.numbersNotRetained} مرجع فاتورة في حالات سير عمل هذا العقد، لكن أرقام الفواتير غير محفوظة في هذه العيّنة.`)}</p>
+          <p className="fu-sub" style={{ margin: 0 }}>{L(`${bills.numbersNotRetained} bill reference${bills.numbersNotRetained > 1 ? 's' : ''} exist on this contract's workflow cases, but bill numbers are not kept in this subset.`, `يوجد ${bills.numbersNotRetained} مرجع فاتورة في حالات سير عمل هذا العقد، لكن أرقام الفواتير غير محفوظة في هذه العينة.`)}</p>
         ) : (
           <p className="fu-sub" style={{ margin: 0 }}>{L('No linked invoice found in the available data for the contract workflow preview.', 'لا يوجد مرجع فاتورة في معاينة إجراءات العقد.')}</p>
         )}

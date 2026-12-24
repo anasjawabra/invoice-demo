@@ -148,10 +148,10 @@ export const COLLECTED_WORDS = {
   periodBasis: { ar: 'تعتمد الفترة على تاريخ إصدار الفاتورة. وقد يكون السداد خارج هذه الفترة، إذ لا تتوفر تصفية حسب تاريخ السداد.', en: 'The period is the invoice ISSUE date. There is no payment-date filter, so the period does not mean the money was received within it.' }
 };
 export const UNCOLLECTED_WORDS = {
-  total: { ar: 'إجمالي غير المحصّل — يشمل المستبعد', en: 'Total unpaid — excluded included' },
-  excluded: { ar: 'غير المحصّل المستبعد', en: 'Excluded unpaid' },
-  net: { ar: 'صافي غير المحصّل بعد الاستبعاد المعتمد', en: 'Net unpaid after approved exclusions' },
+  total: { ar: 'إجمالي غير المحصل — يشمل المستبعد', en: 'Total unpaid — excluded included' },
+  excluded: { ar: 'غير المحصل المستبعد', en: 'Excluded unpaid' },
+  net: { ar: 'صافي غير المحصل بعد الاستبعاد المعتمد', en: 'Net unpaid after approved exclusions' },
   totalDef: { ar: 'كل المبالغ غير المسددة لجميع الفواتير المعروضة', en: 'Every unpaid amount of every listed invoice' },
-  excludedDef: { ar: 'الجزء غير المسدّد من الفواتير التي انطبقت عليها قاعدة استبعاد معتمدة', en: 'The unpaid part of invoices an approved exclusion rule applies to' },
-  netDef: { ar: 'إجمالي غير المحصّل − المستبعد', en: 'Total unpaid − excluded' }
+  excludedDef: { ar: 'الجزء غير المسدد من الفواتير التي انطبقت عليها قاعدة استبعاد معتمدة', en: 'The unpaid part of invoices an approved exclusion rule applies to' },
+  netDef: { ar: 'إجمالي غير المحصل − المستبعد', en: 'Total unpaid − excluded' }
 };

@@ -603,7 +603,7 @@ await test('F-03: the executive report never claims «no interventions» as a re
   const cards = buildDecisionCards(cYtd, { enforcementCases: [] });
   const withCards = buildReportModel({ spec: { ...defaultSpec(TODAY), sections: ['executive'] }, lang: 'ar', out: { ...mkOut(cYtd), cards }, targets: DEFAULT_TARGETS });
   const rec = withCards.sections.find((s) => s.key === 'recommendations');
-  if (cards.length) assert.ok(rec.blocks[0].items.length >= 1 && !rec.blocks[0].items.join(' ').includes('لم يولّد النظام'));
+  if (cards.length) assert.ok(rec.blocks[0].items.length >= 1 && !rec.blocks[0].items.join(' ').includes('لم يولد النظام'));
   const none = buildReportModel({ spec: { ...defaultSpec(TODAY), sections: ['executive'] }, lang: 'ar', out: mkOut(cYtd), targets: DEFAULT_TARGETS });
   const txt = none.sections.find((s) => s.key === 'recommendations').blocks[0].items.join(' ');
   assert.ok(!txt.includes('لا توجد تدخلات موصى بها'), 'the false "nothing recommended" sentence is gone'); assert.ok(txt.includes('لا يعني عدم الحاجة'));
@@ -782,7 +782,7 @@ await test('D-15: a partly typed date (year 0002 / 0202) is incomplete — never
   for (const y of ['0002', '0020', '0202', '1899']) assert.deepEqual(checkRange({ from: `${y}-02-01`, to: '2026-03-01' }, { today: '2026-10-09' }), { ok: false, code: 'incomplete' });
   assert.deepEqual(checkRange({ from: '', to: '2026-03-01' }, { today: '2026-10-09' }), { ok: false, code: 'incomplete' });
   assert.equal(checkRange({ from: '2026-02-01', to: '2026-03-01' }, { today: '2026-10-09' }).ok, true);
-  assert.ok(rangeMessage('incomplete', 'ar', { today: '2026-10-09' }).includes('لن تُطبَّق'));
+  assert.ok(rangeMessage('incomplete', 'ar', { today: '2026-10-09' }).includes('لن تطبق'));
 });
 
 await test('Smart-report safety: a part that cannot be applied is asked about before generating; actions are declined; follow-ups use the same checks; the offer to continue is a real request', () => {
@@ -1257,7 +1257,7 @@ await test('OCR simulation: deterministic, tied to the sample’s own content (t
   assert.deepEqual(refsOf(a), sortedIds([...o.covers, ...(o.hidden || [])].map(eInv)), 'the references are exactly the invoices written on the pages'); assert.deepEqual(a.pages.map((p) => p.needsOcr), [false, false, true], 'the stamp page has no text: reported as NOT read'); assert.equal(a.pages[2].reason, 'simulated_no_text');
   assert.equal(a.orderNumberMismatch, false); assert.equal(extractionFromSample(x, { orderNo: 'EN-9999' }).orderNumberMismatch, true, 'a sample used on another order is flagged, not silently accepted');
   const renamed = { ...x, file: 'whatever-12345.pdf', id: x.id }; assert.deepEqual(extractionFromSample(renamed, { orderNo: x.orderNo }).refs, a.refs, 'the file name plays no part');
-  const sum = summaryLines(orderCompleteness(buildEffectiveCases([ecase(o)], recordDocument(emptyStore(), o.enforceNum, { id: x.sha256, name: x.file, size: 1, kind: 'prepared_sample', sampleId: x.id, format: 'pdf', extraction: a }, NOW).store)[0]), []); assert.equal(sum.ext.ar, 'صفحة واحدة لم تُقرأ');
+  const sum = summaryLines(orderCompleteness(buildEffectiveCases([ecase(o)], recordDocument(emptyStore(), o.enforceNum, { id: x.sha256, name: x.file, size: 1, kind: 'prepared_sample', sampleId: x.id, format: 'pdf', extraction: a }, NOW).store)[0]), []); assert.equal(sum.ext.ar, 'صفحة واحدة لم تقرأ');
 });
 
 await test('Prepared scenarios (simulated reading → matching → review): one invoice · pages · mixed sources · same serial two years · ambiguous · genuine conflict · amount discrepancy · Arabic scan', () => {
@@ -1741,7 +1741,7 @@ await test('v3 · exclusions apply only to uncollected invoices: an excluded inv
   assert.ok(excluded > 50);
 });
 await test('v3 · R7: the Mumtathil appeal status decides — four statuses exclude, «مكتمل مرفوض» stays collectable (and is not an objection case); all five occur', () => {
-  assert.deepEqual(OBJ_ST_V3.map((x) => x.ar), ['بانتظار توجيه العضو', 'بانتظار مراجعة اللجنة', 'مقبول جزئيًا', 'مكتمل مقبول', 'مكتمل مرفوض']); assert.deepEqual(OBJ_ST_V3.map((x) => x.exclude), [true, true, true, true, false]);
+  assert.deepEqual(OBJ_ST_V3.map((x) => x.ar), ['بانتظار توجيه العضو', 'بانتظار مراجعة اللجنة', 'مقبول جزئيا', 'مكتمل مقبول', 'مكتمل مرفوض']); assert.deepEqual(OBJ_ST_V3.map((x) => x.exclude), [true, true, true, true, false]);
   const ctx = makeCtx(st, { cfg }); const seen = new Set(); let keptCollectable = 0;
   for (let i = 0; i < st.n; i += 1) { if (!(st.flags[i] & F_V3.OBJECTION) || st.issue[i] > ctx.cutoffN) continue; const k = objKey_V3(st, i); const D = derive(ctx, i, ctx.cutoffN); if (D.received >= D.billed || D.cancelled) continue; seen.add(k);
     if (k === 'complete_rejected') { assert.equal(D.mask & RULE_BIT_V3['OBJ-1'], 0, `${idOf(st, i)}: a rejected appeal is not R7`); assert.notEqual(CLASSES_V3[D.cls], 'objection'); assert.ok(D.outstanding > 0 || D.excluded); if (!D.excluded) keptCollectable += 1; }
@@ -1874,7 +1874,7 @@ await test('Group A · every contract value is illustrative: «From source» nee
 await test('Group A · «due — no invoice linked» is a proposed rule over the generated ledger: the API, the labels, the legend and the Decision Room say so, with the four prerequisites', async () => {
   const cards = contractCards_A(st, { cfg }); const r = cards[0].proposedRules[RULE_A.key];
   assert.equal(r.status, 'proposed'); assert.equal(r.scope, 'generated_demo_ledger'); assert.deepEqual(r.prerequisites, ['complete_schedule', 'contract_identity', 'invoice_linkage', 'due_grace_rule']); assert.deepEqual(contractRollup_A(cards).proposedRules, cards[0].proposedRules);
-  assert.ok(STATES_A.unlinked.en.includes('Proposed rule — requires confirmation')); assert.ok(STATES_A.unlinked.ar.includes('قاعدة مقترحة — تتطلب تأكيداً'));
+  assert.ok(STATES_A.unlinked.en.includes('Proposed rule — requires confirmation')); assert.ok(STATES_A.unlinked.ar.includes('قاعدة مقترحة — تتطلب تأكيدا'));
   for (const p of RULE_A.prerequisites) { assert.ok(HELP_A.unlinked.en.includes(p.en) && HELP_A.unlinked.ar.includes(p.ar), p.key); }
   assert.match(HELP_A.unlinked.en, /not a finding from the Furas extract/); assert.match(RULE_A.statement.en, /generated demo ledger|GENERATED demo ledger/);
   // the Decision Room item reads from the same text
@@ -1894,7 +1894,7 @@ await test('Data accuracy · one wording for what the data does not support («N
   assert.equal(NA_A.en, 'Not available in the current data'); assert.equal(PR_A.en, 'Proposed rule — requires confirmation'); assert.ok(NA_A.ar && PR_A.ar);
   assert.deepEqual(DSTATE_A.unknown, NA_A); assert.equal(cst_A(null, (x) => x.en, (en) => en), NA_A.en); assert.equal(cst_A('Contract-X', (x) => x.en, (en) => en), 'Contract-X (value not recognised)');
   for (const f of ['src/pages/InvoicePage.jsx', 'src/data/contracts.js', 'src/data/decisionRoom.js', 'src/data/dictionaryDocs.js', 'src/components/record/OriginParts.jsx', 'src/data/contractRules.js']) {
-    const src = nodeFs.readFileSync(f, 'utf8'); assert.ok(!/Not available from source|Not provided by source|غير متاح من المصدر|candidate rule|قاعدة مرشَّحة|candidate, unapproved/i.test(src), `${f}: no old wording`);
+    const src = nodeFs.readFileSync(f, 'utf8'); assert.ok(!/Not available from source|Not provided by source|غير متاح من المصدر|candidate rule|قاعدة مرشحة|candidate, unapproved/i.test(src), `${f}: no old wording`);
   }
   assert.deepEqual(Object.keys(PRS_A).sort(), ['due_no_invoice_linked', 'overdue_no_grace', 'term_ended']);
   for (const [k, r] of Object.entries(PRS_A)) assert.ok(r.statement.ar && r.statement.en && r.label.en, k);
@@ -2096,7 +2096,7 @@ await test('Furas mode · a renewal link to a record outside the subset is kept 
     await withFuras(async () => {
       const S = await furasSummary(); assert.deepEqual(S.contracts.renewal, { links: 1, resolved: 0, outsideSubset: 1, unresolved: 0, selfReference: 0, sameContractNumber: 0 }, 'an outside-subset link is neither resolved nor «not found»');
       const card = await furasContract('DROCN-9'); assert.deepEqual(card.records[0].renewalLink, { resolved: false, outsideSubset: true }); assert.ok(!JSON.stringify(card).includes('OUTSIDE-SUBSET'), 'the marker itself is not shown');
-      const item = furasItems(await furasDecisionInput()).find((i) => i.key === 'furas:renewal'); assert.ok(item.problem.en.includes('outside the subset') && item.problem.ar.includes('خارج العيّنة'));
+      const item = furasItems(await furasDecisionInput()).find((i) => i.key === 'furas:renewal'); assert.ok(item.problem.en.includes('outside the subset') && item.problem.ar.includes('خارج العينة'));
     }, fx2);
     const noLink = (await withFuras(async () => (await furasContract('CN-1')).records.map((r) => r.renewalLink), fx2)); assert.deepEqual(noLink, [null, null], 'a record without a link stays «no link»');
   } finally { nodeFs.rmSync(fx2, { recursive: true, force: true }); }
@@ -2111,7 +2111,7 @@ await test('Furas mode · subset wording: a scenario subset of contract numbers 
   for (const f of ['src/components/furas/FurasParts.jsx', 'src/pages/furas/FurasContracts.jsx', 'src/pages/furas/FurasContract.jsx', 'src/pages/furas/FurasProduct.jsx', 'src/pages/furas/FurasDecisionRoom.jsx', 'src/data/furasDecisions.js']) assert.ok(!read(f).replace(/width: '100%'/g, '').includes('%'), `${f} shows a percentage`);
   // every Decision Room item says the figure is the subset's only
   const base = { dataset: { subset: { contracts: 4 } }, repeated: { numbers: 2, records: 4, conflicts: { status: 1 } }, conflictingValues: 1, payments: { rows: 10000, capped: true, distinctNumbers: 5, rowsMatchingSeveralRecords: 1, rowsNotFound: 1, contractsWithThreePlusRows: 1, contiguous: 0 }, dateIssues: { due: 1, invoice: 0, payment: 0, flags: {} }, startDateFilled: 1, records: 7, statusValues: 3, renewal: { links: 1, selfReference: 1, sameContractNumber: 1, outsideSubset: 0 } };
-  const items = furasItems(base); assert.ok(items.length >= 6); for (const i of items) assert.ok(i.problem.en.includes('scenario subset only') && i.problem.ar.includes('عيّنة السيناريوهات'), `${i.key} is not scoped to the subset`);
+  const items = furasItems(base); assert.ok(items.length >= 6); for (const i of items) assert.ok(i.problem.en.includes('scenario subset only') && i.problem.ar.includes('عينة السيناريوهات'), `${i.key} is not scoped to the subset`);
   assert.ok(furasItems({ ...base, dataset: { subset: null } }).every((i) => !i.problem.en.includes('scenario subset only')), 'a full export is not labelled');
 });
 await test('Furas mode · the local subset (when present) keeps only whitelisted columns and holds no real investor id', async () => {
@@ -2262,7 +2262,7 @@ await test('Metrics and Glossary Dictionary: every metric and term has a card an
   const page = nodeFs.readFileSync('src/pages/Metrics.jsx', 'utf8'); assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"|DictionaryTabs/.test(page), 'no filters, no live snapshot values'); assert.equal((page.match(/<SearchBox\b/g) || []).length, 1, 'PD1: one shared dictionary text search (no financial filter)'); assert.equal((page.match(/<input\b/g) || []).length, 0, 'no additional inputs outside the shared SearchBox');
   assert.ok(page.includes("'قاموس المقاييس والمصطلحات'") && page.includes("'Metrics and Glossary Dictionary'") && page.includes("'View details'") && page.includes("'عرض التفاصيل'"));
   const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); assert.ok(app.includes("page('reference/metrics/:id'")); assert.ok(app.includes('path="settings/metrics/:id" element={<Redirect'), 'old dictionary detail links redirect');
-  assert.ok(SS_T.none.ar === 'مخطط البيانات غير متاح حالياً' && SS_T.none.en === 'Data schema is not currently available');
+  assert.ok(SS_T.none.ar === 'مخطط البيانات غير متاح حاليا' && SS_T.none.en === 'Data schema is not currently available');
 });
 
 import { compositeKey as ck_T, parseCompositeKey as pck_T, isCompositeKey as isck_T, sameInvoice as same_T, migrateReference as migRef_T, resolveByNumber as rbn_T, demoAmanahId as dAm_T, demoMunicipalityId as dMu_T, KEY_VERSION as KV_T } from '../src/data/invoiceIdentity.js';

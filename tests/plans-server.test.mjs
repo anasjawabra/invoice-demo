@@ -196,7 +196,7 @@ ok('a save is ONE atomic mutation: a failure injected at any step leaves the sto
       const g = (await get(DEMO, `/plans/${p.id}`)).body.plan; assert.equal(g.revision, p.revision); assert.equal(g.content.target.amount, 1000000); assert.equal(g.versions.length, 1);
     }
     planStore().fault = (name) => { if (name === 'create.insert') throw new Error('SECRET-BOOM-7731'); };
-    const c = await post(DEMO, '/plans', { name: nm('لن تُحفظ'), content: entityContent('x', [RIY], 1000), setDefault: true }); assert.equal(c.code, 500); assert.deepEqual(planStore().db, stored, 'a failed create stores nothing (no plan, no default, no audit)');
+    const c = await post(DEMO, '/plans', { name: nm('لن تحفظ'), content: entityContent('x', [RIY], 1000), setDefault: true }); assert.equal(c.code, 500); assert.deepEqual(planStore().db, stored, 'a failed create stores nothing (no plan, no default, no audit)');
   } finally { planStore().fault = null; console.error = origErr; }
   assert.ok(logged.length >= 1 && logged.every((l) => !l.includes('SECRET-BOOM')), 'the log line carries the path, never the message');
   const ok2 = await put(DEMO, `/plans/${p.id}`, { revision: p.revision, content: next }); assert.equal(ok2.code, 200, ok2.text);
@@ -451,7 +451,7 @@ ok('a file store whose directory becomes unwritable during persist downgrades to
 ok('MIGRATION in place (schema 1 → 3, via the simplified model): a store written in the OLD shape — seed, draft-only, active with versions, active WITH a pending working copy, archived, scenario, imported — keeps every value; nothing is invented; idempotent; audited; the old file is kept; the API serves the migrated plans', async () => {
   const at = '2026-02-01T00:00:00.000Z'; const A = (n2) => ({ userId: `usr-old${n2}`, name: `مستخدم قديم ${n2}`, nameEn: `Old user ${n2}` });
   const seedC = seedPlanContent(2026, { at }); const mk = (name, amount, keys = [RIY], period = FY) => normalizeContent(entityContent(name, keys, amount, period));
-  const cDraft = mk('مسودة قديمة', 1100000); const cAct1 = mk('فعّالة قديمة — الإصدار 1', 2100000); const cAct2 = mk('فعّالة قديمة — الإصدار 2', 2200000); const cBoth1 = mk('فعّالة مع مراجعة — المعتمدة في التقارير', 3100000); const cBoth2 = mk('فعّالة مع مراجعة — المراجعة غير المحفوظة', 3300000);
+  const cDraft = mk('مسودة قديمة', 1100000); const cAct1 = mk('فعالة قديمة — الإصدار 1', 2100000); const cAct2 = mk('فعالة قديمة — الإصدار 2', 2200000); const cBoth1 = mk('فعالة مع مراجعة — المعتمدة في التقارير', 3100000); const cBoth2 = mk('فعالة مع مراجعة — المراجعة غير المحفوظة', 3300000);
   const cArch = mk('مؤرشفة قديمة', 4100000); const cScen = mk('سيناريو قديم', 5100000); const cImp = mk('مستوردة قديمة', 6100000, [JED]);
   const base = (id, over) => ({ id, type: 'baseline', state: 'active', createdBy: A(1), createdAt: at, updatedAt: '2026-02-02T00:00:00.000Z', lastEditedBy: A(2), origin: 'user', legacy: null, working: null, versions: [], inForce: null, revision: 7, ...over });
   const v = (nn, c, extra = {}) => ({ n: nn, content: c, activatedBy: A(2), activatedAt: '2026-02-03T00:00:00.000Z', supersededAt: null, ...extra });
@@ -492,7 +492,7 @@ ok('MIGRATION in place (schema 1 → 3, via the simplified model): a store writt
   const list = await get(ADMIN, '/plans'); assert.equal(list.code, 200); assert.equal(list.body.plans.length, 9); for (const p of list.body.plans) { noOldSurface(p); assert.equal(p.migrated, undefined); assert.ok(p.content && p.versionCount >= 1); }
   assert.deepEqual(list.body.defaults, { userDefaultPlanId: null, globalDefaultPlanId: SEED_PLAN_ID, systemDefaultPlanId: SEED_PLAN_ID, effectiveDefaultPlanId: SEED_PLAN_ID, source: 'global' }); assert.deepEqual(list.body.references['2026'].planId, 'plan-5eed2026');
   const kv = await get(ADMIN, '/plans/plan-0b0b0003/versions/2'); assert.equal(kv.code, 200); assert.equal(kv.body.version.label, 'migrated-draft'); assert.equal(kv.body.version.content.target.amount, 3300000);
-  const edit = await put(ADMIN, '/plans/plan-0a0a0002', { revision: 7, content: { ...cAct2, name: 'فعّالة قديمة — بعد الترحيل', target: { amount: 2200000 } } }); assert.equal(edit.code, 200, edit.text); assert.equal(edit.body.plan.revision, 8); assert.equal(edit.body.plan.createdBy.userId, 'usr-old1', 'the migrated owner stays the owner'); assert.equal(edit.body.plan.lastEditedBy.userId, ADMIN.user.id);
+  const edit = await put(ADMIN, '/plans/plan-0a0a0002', { revision: 7, content: { ...cAct2, name: 'فعالة قديمة — بعد الترحيل', target: { amount: 2200000 } } }); assert.equal(edit.code, 200, edit.text); assert.equal(edit.body.plan.revision, 8); assert.equal(edit.body.plan.createdBy.userId, 'usr-old1', 'the migrated owner stays the owner'); assert.equal(edit.body.plan.lastEditedBy.userId, ADMIN.user.id);
   assert.equal((await put(ADMIN, '/plans/plan-5eed2026', { revision: 1, content: seedC })).body.error, 'system_plan_readonly');
   // an empty / already-new store gets no migrate event
   const fresh = openPlanStore(path.join(TMP, 'plans-new.json')); assert.equal(fresh.db.audit.filter((e) => e.action === 'migrate').length, 0); assert.equal(fresh.db.schemaVersion, 3);

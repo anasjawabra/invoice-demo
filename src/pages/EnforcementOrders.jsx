@@ -60,7 +60,7 @@ export default function OrdersView() {
           <tbody>
             {view.map(({ c, comp, review, alerts }) => { const sc = c.source || {}; const no = sc.requestNo || c.enforceNum; const to = orderPath(c.enforceNum); return (
               <OpenRow key={c.enforceNum} to={to}>
-                <td title={`${L('Ingestion · last import', 'طريقة الاستيراد · آخر استيراد')}: ${c.ingestion ? `${B(SOURCES.sanad)} / ${B(METHODS[c.ingestion.method])} · ${when(c.ingestion.importedAt)}` : L('Synthetic demo feed (generated)', 'تغذية تجريبية (مولّدة)')}`}><div className="ef-id"><RecordLink to={to} dir="ltr"><b>{no}</b></RecordLink>{sc.claimNo && <span className="ef-sub">{L('Claim no.', 'رقم المطالبة')} <span dir="ltr">{sc.claimNo}</span></span>}</div></td>
+                <td title={`${L('Ingestion · last import', 'طريقة الاستيراد · آخر استيراد')}: ${c.ingestion ? `${B(SOURCES.sanad)} / ${B(METHODS[c.ingestion.method])} · ${when(c.ingestion.importedAt)}` : L('Synthetic demo feed (generated)', 'تغذية تجريبية (مولدة)')}`}><div className="ef-id"><RecordLink to={to} dir="ltr"><b>{no}</b></RecordLink>{sc.claimNo && <span className="ef-sub">{L('Claim no.', 'رقم المطالبة')} <span dir="ltr">{sc.claimNo}</span></span>}</div></td>
                 <td>{amanahName(c.amanahEn, ar)}{sc.municipality ? <span className="muted"> · {sc.municipality}</span> : null}</td>
                 <td className="ef-status">{sc.statusText || '—'}</td>
                 <td className="num" dir="ltr">{sar(c.amount)}</td>

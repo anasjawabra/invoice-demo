@@ -74,7 +74,7 @@ export async function explainChange(data, scope, cfg = {}, pre = {}) {
   const [exC, exP] = await Promise.all([exceptionalOf(curr), exceptionalOf(prev)]);
   const sum = (a) => a.reduce((s, x) => s + x.amount, 0);
   out.exceptional = { curr: sum(exC), prev: sum(exP), currCount: exC.length, prevCount: exP.length };
-  if (exC.length || exP.length) out.factors.push({ key: 'exceptional', kind: 'measured', amount: sum(exC) - sum(exP), text: BI(`تحصيلات استثنائية كبيرة: ${exC.length} دفعة بقيمة ${mAr(sum(exC))} في الفترة الحالية مقابل ${exP.length} دفعة بقيمة ${mAr(sum(exP))} في السابقة؛ تُفصل عن الاتجاه المعتاد.`, `Large exceptional collections: ${exC.length} payment(s) worth ${money(sum(exC))} now vs ${exP.length} worth ${money(sum(exP))} before; separated from the usual trend.`) });
+  if (exC.length || exP.length) out.factors.push({ key: 'exceptional', kind: 'measured', amount: sum(exC) - sum(exP), text: BI(`تحصيلات استثنائية كبيرة: ${exC.length} دفعة بقيمة ${mAr(sum(exC))} في الفترة الحالية مقابل ${exP.length} دفعة بقيمة ${mAr(sum(exP))} في السابقة؛ تفصل عن الاتجاه المعتاد.`, `Large exceptional collections: ${exC.length} payment(s) worth ${money(sum(exC))} now vs ${exP.length} worth ${money(sum(exP))} before; separated from the usual trend.`) });
 
   // cancellations and exclusions as a share of gross
   const share = (snap, k) => (snap.totals.gross > 0 ? (snap.totals[k] / snap.totals.gross) * 100 : 0);
@@ -90,7 +90,7 @@ export async function explainChange(data, scope, cfg = {}, pre = {}) {
   out.dataScope = { records: [curr.totals.count, prev.totals.count], unapprovedExclusion: [curr.totals.exclusionsUnapproved, prev.totals.exclusionsUnapproved], conflicts: [curr.quality.amountConflictCount, prev.quality.amountConflictCount] };
   out.factors.push({ key: 'data_scope', kind: 'measured', text: BI(`نطاق البيانات: ${curr.totals.count} فاتورة مقابل ${prev.totals.count}؛ تعارضات المبالغ ${curr.quality.amountConflictCount} مقابل ${prev.quality.amountConflictCount}؛ استبعادات بقواعد غير معتمدة ${mAr(curr.totals.exclusionsUnapproved)} مقابل ${mAr(prev.totals.exclusionsUnapproved)}.`, `Data scope: ${curr.totals.count} invoices vs ${prev.totals.count}; amount conflicts ${curr.quality.amountConflictCount} vs ${prev.quality.amountConflictCount}; exclusions under unapproved rules ${money(curr.totals.exclusionsUnapproved)} vs ${money(prev.totals.exclusionsUnapproved)}.`) });
 
-  out.maturityCaveat = BI('كل فترة تُقاس عند نهايتها (العمر نفسه)، فلا تفسر نضجية التحصيل الفرق.', 'Each period is measured at its own end date (same age), so collection maturity does not explain the difference.');
+  out.maturityCaveat = BI('كل فترة تقاس عند نهايتها (العمر نفسه)، فلا تفسر نضجية التحصيل الفرق.', 'Each period is measured at its own end date (same age), so collection maturity does not explain the difference.');
   out.needsVerification.push(BI('لماذا غير الدافعون سلوكهم في السداد (سيولة، نزاع، تأخر إداري) غير مسجل في البيانات؛ يحتاج إلى تحقق ميداني قبل اعتباره سببا.', 'Why payers changed their behaviour (cash-flow, dispute, administrative delay) is not recorded in the data; it needs field verification before it is treated as a cause.'));
   return out;
 }

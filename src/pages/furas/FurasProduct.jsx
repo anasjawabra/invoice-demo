@@ -22,7 +22,7 @@ export default function FurasProduct() {
       <FurasOverview S={S} />
       {S && <section className="fu-card"><h2>{L('What these exports support — and what they do not', 'ما تدعمه هذه التصديرات — وما لا تدعمه')}</h2><LimitsPanel S={S} /></section>}
       <section className="fu-card"><h2>{L('Invoice-based indicators', 'مؤشرات الفواتير')}</h2>
-        <p>{L('Billed, collected, uncollected, collection rate, challenges and the largest uncollected invoices are computed from invoices. The exports contain no invoices.', 'المفوتر والمحصّل وغير المحصّل ونسبة التحصيل والتحديات وأكبر الفواتير غير المحصّلة تُحسب من الفواتير، والتصديرات لا تحوي فواتير.')} <NaCell full /></p></section>
+        <p>{L('Billed, collected, uncollected, collection rate, challenges and the largest uncollected invoices are computed from invoices. The exports contain no invoices.', 'المفوتر والمحصل وغير المحصل ونسبة التحصيل والتحديات وأكبر الفواتير غير المحصلة تحسب من الفواتير، والتصديرات لا تحوي فواتير.')} <NaCell full /></p></section>
     </div>
   );
 }

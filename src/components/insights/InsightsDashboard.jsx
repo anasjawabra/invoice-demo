@@ -82,9 +82,9 @@ function Body({ items, decisionsReady, canDecide }) {
     { key: 'gross', label: L('إجمالي المفوتر', 'Gross billed'), value: val(T.gross), unit, info: L('إجمالي فواتير الفترة قبل الاستبعادات.', 'All invoices of the period before exclusions.') },
     { key: 'exclusions', label: L('الاستبعادات', 'Exclusions'), value: val(T.exclusions), unit, sub: `${L('من الإجمالي', 'of gross')} ${pct(T.exclusionRate.calculable ? T.exclusionRate.value : null, na)}`, info: L('المبالغ المستبعدة من الإجمالي وفق قواعد الاستبعاد المعتمدة.', 'Amounts excluded from gross under the approved exclusion rules.') },
     { key: 'net', label: L('صافي المفوتر', 'Net billed'), value: val(T.net), unit, info: L('الإجمالي − الاستبعادات.', 'Gross − exclusions.') },
-    { key: 'collected', label: L('المحصّل', 'Collected'), value: val(T.collected), unit, tone: 'collected', info: <>{L('المحصّل من صافي فواتير الفترة.', 'Collected on the period’s net billed.')} <b>{cutoffInfo}</b></> },
-    { key: 'uncollected', label: L('غير المحصّل', 'Uncollected'), value: val(T.outstanding), unit, tone: 'unpaid', info: L('الصافي − المحصّل.', 'Net − collected.') },
-    { key: 'rate', label: L('نسبة التحصيل', 'Collection rate'), value: pct(T.collectedOverNet.calculable ? T.collectedOverNet.value : null, na), sub: <PpDelta change={comparison?.collectedOverNetPp} comparable={comparable} label={cmpLabel} />, info: <>{L('المحصّل ÷ صافي المفوتر.', 'Collected ÷ net billed.')} <b>{cutoffInfo}</b></> }
+    { key: 'collected', label: L('المحصل', 'Collected'), value: val(T.collected), unit, tone: 'collected', info: <>{L('المحصل من صافي فواتير الفترة.', 'Collected on the period’s net billed.')} <b>{cutoffInfo}</b></> },
+    { key: 'uncollected', label: L('غير المحصل', 'Uncollected'), value: val(T.outstanding), unit, tone: 'unpaid', info: L('الصافي − المحصل.', 'Net − collected.') },
+    { key: 'rate', label: L('نسبة التحصيل', 'Collection rate'), value: pct(T.collectedOverNet.calculable ? T.collectedOverNet.value : null, na), sub: <PpDelta change={comparison?.collectedOverNetPp} comparable={comparable} label={cmpLabel} />, info: <>{L('المحصل ÷ صافي المفوتر.', 'Collected ÷ net billed.')} <b>{cutoffInfo}</b></> }
   ];
   const bundleState = { ...bundle, data: bundle.data, loading: bundle.loading };
 

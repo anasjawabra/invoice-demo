@@ -14,31 +14,31 @@ const EPS = 0.5; // SAR (float accumulation)
 export const AGE_KEYS = ['not_due', '1-30', '31-90', '91-180', '180+', 'unavailable'];
 const AGE_ALIAS = { 0: 'not_due', '0': 'not_due' };
 const AGE_LABEL = [
-  { ar: 'لم يحن استحقاقه', en: 'Not yet due' }, { ar: '1–30 يوماً', en: '1–30 days' }, { ar: '31–90 يوماً', en: '31–90 days' },
-  { ar: '91–180 يوماً', en: '91–180 days' }, { ar: 'أكثر من 180 يوماً', en: 'Over 180 days' }, { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' }
+  { ar: 'لم يحن استحقاقه', en: 'Not yet due' }, { ar: '1–30 يوما', en: '1–30 days' }, { ar: '31–90 يوما', en: '31–90 days' },
+  { ar: '91–180 يوما', en: '91–180 days' }, { ar: 'أكثر من 180 يوما', en: 'Over 180 days' }, { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' }
 ];
-const DOCUMENTED_AR = 'اعتراض مسجَّل في المصدر'; const DOCUMENTED_EN = 'Objection recorded in the source';
+const DOCUMENTED_AR = 'اعتراض مسجل في المصدر'; const DOCUMENTED_EN = 'Objection recorded in the source';
 
 /* The action groups (doc §3). Precedence = order of this list: each unpaid invoice lands in exactly ONE primary group; the others are tags. */
 export const GROUPS = [
   { key: 'review_amount_conflict',
     titleAr: 'مراجعة تعارض المبلغ أو حالة المصدر', titleEn: 'Review a conflicting amount or an unresolved source status',
-    evidence: { status: 'calculated', textAr: 'الفرق بين مبلغ رأس الفاتورة وبنودها محسوب، ولم يُعتمد من المصدر', textEn: 'The gap between the header amount and the line items is calculated, not confirmed by the source' },
+    evidence: { status: 'calculated', textAr: 'الفرق بين مبلغ رأس الفاتورة وبنودها محسوب، ولم يعتمد من المصدر', textEn: 'The gap between the header amount and the line items is calculated, not confirmed by the source' },
     missingAr: 'المبلغ أو الحالة المعتمدة من سجل المصدر', missingEn: 'The amount or status confirmed by the source record',
     nextStepAr: 'مطابقة المبلغ والحالة مع سجل المصدر وطلب التصحيح من مالك البيانات', nextStepEn: 'Match the amount and status with the source record and ask the data owner to correct it',
-    rationaleAr: 'لا يصحّ البناء على مبلغ أو حالة متعارضة قبل حسمها', rationaleEn: 'A conflicting amount or status must be settled before anything is built on it' },
+    rationaleAr: 'لا يصح البناء على مبلغ أو حالة متعارضة قبل حسمها', rationaleEn: 'A conflicting amount or status must be settled before anything is built on it' },
   { key: 'request_missing_info',
     titleAr: 'طلب بيانات المدين أو الفاتورة الناقصة', titleEn: 'Request the missing payer or invoice information',
     evidence: { status: 'missing', textAr: 'حقل أساسي غير متاح في السجل (معرف المدين أو تاريخ الاستحقاق)', textEn: 'A key field is absent from the record (payer identifier or due date)' },
-    missingAr: 'معرّف المدين أو تاريخ الاستحقاق', missingEn: 'Payer identifier or due date',
-    nextStepAr: 'طلب الحقول الناقصة من الجهة المصدِّرة للفاتورة', nextStepEn: 'Request the missing fields from the issuing body',
+    missingAr: 'معرف المدين أو تاريخ الاستحقاق', missingEn: 'Payer identifier or due date',
+    nextStepAr: 'طلب الحقول الناقصة من الجهة المصدرة للفاتورة', nextStepEn: 'Request the missing fields from the issuing body',
     rationaleAr: 'دون هذه البيانات لا يمكن تحديد حالة الاستحقاق أو الإحالة', rationaleEn: 'Without these fields the due position and any referral cannot be established' },
   { key: 'verify_proposed_link',
     titleAr: 'التحقق من ربط مقترح بأمر تنفيذ', titleEn: 'Verify a proposed enforcement link',
     evidence: { status: 'unverified', textAr: 'الربط بأمر تنفيذ مقترح ولم يؤكده مراجع', textEn: 'The link to an enforcement order is proposed and not confirmed by a reviewer' },
     missingAr: 'تأكيد مراجع للربط بأمر التنفيذ', missingEn: 'A reviewer’s confirmation of the link to the order',
     nextStepAr: 'مراجعة المطابقة وتأكيد الربط أو رفضه', nextStepEn: 'Review the match and confirm or reject the link',
-    rationaleAr: 'الربط المقترح لا يغيّر حالة الفاتورة ولا يدل على سداد', rationaleEn: 'A proposed link changes nothing about the invoice and implies no payment' },
+    rationaleAr: 'الربط المقترح لا يغير حالة الفاتورة ولا يدل على سداد', rationaleEn: 'A proposed link changes nothing about the invoice and implies no payment' },
   { key: 'review_contract',
     titleAr: 'مراجعة فاتورة استثمار مقابل عقدها في فرص', titleEn: 'Review an investment invoice against its Furas contract',
     evidence: { status: 'calculated', textAr: 'حالة العقد (غير مطابق أو غير مرتبط) محسوبة من مطابقة الفاتورة مع سجل العقود', textEn: 'The contract status (unmatched or unlinked) is calculated from matching the invoice with the contract register' },
@@ -46,17 +46,17 @@ export const GROUPS = [
     nextStepAr: 'مراجعة الفاتورة مع إدارة العقود الاستثمارية لربطها بعقدها', nextStepEn: 'Review the invoice with investment contracts to link it to its contract',
     rationaleAr: 'فاتورة استثمار مركزية لا يعرفها سجل العقود', rationaleEn: 'A centrally billed investment invoice that the contract register does not know' },
   { key: 'review_objection',
-    titleAr: 'مراجعة حالة الاعتراض المسجَّل', titleEn: 'Review the recorded objection status',
-    evidence: { status: 'source_record', textAr: 'اعتراض مسجَّل في ممتثل بحالته', textEn: 'An objection is recorded in Mumtathil with its status' },
+    titleAr: 'مراجعة حالة الاعتراض المسجل', titleEn: 'Review the recorded objection status',
+    evidence: { status: 'source_record', textAr: 'اعتراض مسجل في ممتثل بحالته', textEn: 'An objection is recorded in Mumtathil with its status' },
     missingAr: 'قرار نهائي على الاعتراض', missingEn: 'A final decision on the objection',
     nextStepAr: 'متابعة حالة الاعتراض مع الجهة المختصة', nextStepEn: 'Follow up the objection status with the responsible body',
-    rationaleAr: 'السبب الوحيد الموثَّق في المصدر هو الاعتراض', rationaleEn: 'The objection is the only reason the source documents' },
+    rationaleAr: 'السبب الوحيد الموثق في المصدر هو الاعتراض', rationaleEn: 'The objection is the only reason the source documents' },
   { key: 'monitor_enforcement',
     titleAr: 'أمر تنفيذ مؤكد — متابعة دون إحالة جديدة', titleEn: 'Confirmed enforcement order — monitor, no new referral',
     evidence: { status: 'source_record', textAr: 'أمر تنفيذ مؤكد مرتبط بالفاتورة', textEn: 'A confirmed enforcement order is linked to the invoice' },
     missingAr: 'نتيجة الأمر (سداد أو حفظ)', missingEn: 'The outcome of the order (payment or closure)',
     nextStepAr: 'متابعة الأمر القائم دون إحالة جديدة', nextStepEn: 'Monitor the existing order without a new referral',
-    rationaleAr: 'الفاتورة محالة فعلاً؛ الأمر لا يعني حدوث سداد', rationaleEn: 'The invoice is already referred; an order does not mean any payment' },
+    rationaleAr: 'الفاتورة محالة فعلا؛ الأمر لا يعني حدوث سداد', rationaleEn: 'The invoice is already referred; an order does not mean any payment' },
   { key: 'follow_up_overdue',
     titleAr: 'متابعة فاتورة متأخرة بيانات مكتملة', titleEn: 'Follow up an overdue invoice with complete data',
     evidence: { status: 'calculated', textAr: 'تحسب أيام التأخر من تاريخ الاستحقاق إلى التاريخ المرجعي', textEn: 'Days overdue are calculated from the due date and the reference date' },
@@ -67,12 +67,12 @@ export const GROUPS = [
     titleAr: 'لم يحن استحقاقها — لا إجراء', titleEn: 'Not yet due — no action',
     evidence: { status: 'calculated', textAr: 'يأتي تاريخ الاستحقاق بعد التاريخ المرجعي', textEn: 'The due date is after the reference date' },
     missingAr: 'لا شيء مطلوب', missingEn: 'Nothing required',
-    nextStepAr: 'لا إجراء حالياً', nextStepEn: 'No action at present',
+    nextStepAr: 'لا إجراء حاليا', nextStepEn: 'No action at present',
     rationaleAr: 'الفاتورة لم يحل موعد سدادها بعد', rationaleEn: 'The invoice is not yet due for payment' }
 ];
 const G_INDEX = Object.fromEntries(GROUPS.map((g, k) => [g.key, k]));
 const QUALITY = [
-  { key: 'missing_fields', labelAr: 'معرّف المدين ناقص', labelEn: 'Payer identifier missing' },
+  { key: 'missing_fields', labelAr: 'معرف المدين ناقص', labelEn: 'Payer identifier missing' },
   { key: 'amount_conflict', labelAr: 'تعارض في المبلغ', labelEn: 'Amount conflict' },
   { key: 'link_unresolved', labelAr: 'حالة أو ربط غير محسوم', labelEn: 'Status or link unresolved' },
   { key: 'contract_unmatched', labelAr: 'فاتورة استثمار غير مطابقة لعقد في فرص', labelEn: 'Investment invoice not matched to a Furas contract' },
@@ -81,11 +81,11 @@ const QUALITY = [
 const PROCESS = [
   { key: 'confirmed', labelAr: 'أمر تنفيذ مؤكد', labelEn: 'Confirmed enforcement order' },
   { key: 'proposed', labelAr: 'ربط مقترح بأمر تنفيذ (غير مؤكد)', labelEn: 'Proposed enforcement link (unverified)' },
-  { key: 'objection', labelAr: 'اعتراض مسجَّل', labelEn: 'Objection recorded' },
-  { key: 'none', labelAr: 'لا إجراء مسجَّل', labelEn: 'No process recorded' }
+  { key: 'objection', labelAr: 'اعتراض مسجل', labelEn: 'Objection recorded' },
+  { key: 'none', labelAr: 'لا إجراء مسجل', labelEn: 'No process recorded' }
 ];
 const CONFIRMED_SUB = [
-  { key: 'confirmed_open', labelAr: 'قيد التنفيذ', labelEn: 'In execution' }, { key: 'confirmed_suspended', labelAr: 'معلَّق', labelEn: 'Suspended' }, { key: 'confirmed_closed', labelAr: 'مغلق', labelEn: 'Closed' }
+  { key: 'confirmed_open', labelAr: 'قيد التنفيذ', labelEn: 'In execution' }, { key: 'confirmed_suspended', labelAr: 'معلق', labelEn: 'Suspended' }, { key: 'confirmed_closed', labelAr: 'مغلق', labelEn: 'Closed' }
 ];
 
 /* ------------------------------------------------------------------ per-invoice classification (shared by the analysis, the list filter and the row output) */
@@ -258,10 +258,10 @@ export function nonCollectionAnalysis(st, req) {
     chk('unpaidGross_eq_excluded_plus_net', pop.unpaidGross.amount, pop.excludedUnpaid.amount + N.amount, 'إجمالي غير المسدد = المستبعد غير المسدد + صافي غير المسدد', 'Gross unpaid = excluded unpaid + net unpaid'),
     chk('unpaidGross_count', pop.unpaidGross.count, pop.excludedUnpaid.count + N.count, 'عدد إجمالي غير المسدد = المستبعد + الصافي', 'Gross-unpaid count = excluded + net', 0),
     chk('net_eq_due_partition', N.amount, pop.overdue.amount + pop.notYetDue.amount + pop.dueUnknown.amount, 'صافي غير المسدد = متأخر + لم يحن + تاريخ غير متاح', 'Net unpaid = overdue + not yet due + due date unavailable'),
-    chk('net_eq_payment_partition', N.amount, pop.fullyUnpaid.amount + pop.partlyPaid.amount, 'صافي غير المسدد = غير مسدد كلياً + مسدد جزئياً (المتبقي)', 'Net unpaid = fully unpaid + partly paid (remainder)'),
+    chk('net_eq_payment_partition', N.amount, pop.fullyUnpaid.amount + pop.partlyPaid.amount, 'صافي غير المسدد = غير مسدد كليا + مسدد جزئيا (المتبقي)', 'Net unpaid = fully unpaid + partly paid (remainder)'),
     chk('net_eq_reason_partition', N.amount, pop.documented.amount + pop.undocumented.amount, 'صافي غير المسدد = موثق السبب + غير موثق', 'Net unpaid = documented + not documented'),
     chk('reasons_sum_eq_net', sum(reasons, (r) => r.amount), N.amount, 'مجموع الأسباب (التوزيع الأساسي) = صافي غير المسدد', 'Reasons (primary allocation) sum to net unpaid'),
-    chk('net_eq_snapshot_outstanding', N.amount, snap.totals.outstanding, 'صافي غير المسدد = غير المحصّل في اللقطة المالية لنفس النطاق', 'Net unpaid = uncollected in the financial snapshot of the same scope'),
+    chk('net_eq_snapshot_outstanding', N.amount, snap.totals.outstanding, 'صافي غير المسدد = غير المحصل في اللقطة المالية لنفس النطاق', 'Net unpaid = uncollected in the financial snapshot of the same scope'),
     chk('excluded_eq_snapshot_exclusions', pop.excludedUnpaid.amount, snap.totals.exclusionsRules, 'المستبعد غير المسدد = استبعادات القواعد في اللقطة المالية', 'Excluded unpaid = rule exclusions in the financial snapshot'),
     chk('amanah_sum_eq_net', sum(byAmanah, (r) => r.unpaid), N.amount, 'مجموع الأمانات = صافي غير المسدد', 'Σ Amanahs = net unpaid'),
     chk('municipality_sum_eq_net', sum(byMunicipality, (r) => r.unpaid), N.amount, 'مجموع البلديات = صافي غير المسدد', 'Σ municipalities = net unpaid'),
@@ -279,10 +279,10 @@ export function nonCollectionAnalysis(st, req) {
   const notes = [
     { ar: 'سبب عدم التحصيل موثق فقط حين يسجله المصدر (الاعتراض وحالته)؛ ما عداه «غير موثق» ولا يستنتج من التأخر أو السداد الجزئي أو التنفيذ أو نقص البيانات.', en: 'A reason is documented only where the source records it (an objection and its status); everything else is «not documented» and is never inferred from lateness, part payment, enforcement or missing data.' },
     { ar: 'تواريخ الاستحقاق متاحة لكل سجل في البيانات التجريبية؛ وأي سجل بلا تاريخ استحقاق يعد منفصلا ولا يصنف متأخرا.', en: 'A due date is available for every record in the synthetic data; a record without one is counted apart and is never classed as overdue.' },
-    { ar: 'السجلات غير المطابقة (تقرير فقط) خارج كل الإجماليات وتُعرض منفصلة.', en: 'Unmatched (report-only) records are outside every total and shown apart.' },
+    { ar: 'السجلات غير المطابقة (تقرير فقط) خارج كل الإجماليات وتعرض منفصلة.', en: 'Unmatched (report-only) records are outside every total and shown apart.' },
     { ar: 'يختلف نطاق الرصيد القائم في التاريخ المرجعي عن نطاق فواتير الفترة، لذا لا يجمع المبلغان.', en: 'The standing balance at the reference date is a different population from the period cohort and is never added to it.' },
     { ar: 'العروض (الإجراء، جودة البيانات) متداخلة وغير قابلة للجمع؛ أما الأسباب ومجموعات الإجراء فتوزيع أساسي يجمع إلى الصافي.', en: 'The process and data-quality views overlap and are not additive; reasons and action groups are a primary allocation that sums to the net.' },
-    { ar: 'لا يُقيَّم القابل للاسترداد ولا يُقدَّر تحصيل متوقع؛ والربط المقترح أو الأمر المؤكَّد لا يدل على سداد. التعارض في المبلغ يبقى بمبلغ رأس الفاتورة مع وسمه.', en: 'Recoverability is not assessed and no expected recovery is estimated; a proposed link or a confirmed order implies no payment. Conflicting amounts stay at their header amount and are flagged.' },
+    { ar: 'لا يقيم القابل للاسترداد ولا يقدر تحصيل متوقع؛ والربط المقترح أو الأمر المؤكد لا يدل على سداد. التعارض في المبلغ يبقى بمبلغ رأس الفاتورة مع وسمه.', en: 'Recoverability is not assessed and no expected recovery is estimated; a proposed link or a confirmed order implies no payment. Conflicting amounts stay at their header amount and are flagged.' },
     { ar: 'المالك والموعد النهائي المقترحان للمجموعات مقترحات فقط؛ لا شيء هنا يبدأ إجراء تنفيذ أو يعتمد استبعادا أو يغير سجلا في المصدر.', en: 'Suggested owners are suggestions only; nothing here starts enforcement, approves an exclusion or changes a source record.' }
   ];
   const sCl = req.scope || {};

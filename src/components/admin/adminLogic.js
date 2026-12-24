@@ -129,7 +129,7 @@ export const selectedMunicipalityCount = (model, key) => (model.munis[key] || []
 const MSG = {
   no_option: { ar: 'اختر نوع الوصول الجغرافي.', en: 'Choose the type of geographic access.' },
   no_amanah: { ar: 'اختر أمانة واحدة على الأقل.', en: 'Choose at least one Amanah.' },
-  no_municipality: { ar: 'حدّد بلدية واحدة على الأقل لأمانة «{name}»، أو فعّل تضمين سجلات الأمانة المباشرة.', en: 'Select at least one municipality for “{name}”, or include the Amanah-level records.' }
+  no_municipality: { ar: 'حدد بلدية واحدة على الأقل لأمانة «{name}»، أو فعل تضمين سجلات الأمانة المباشرة.', en: 'Select at least one municipality for “{name}”, or include the Amanah-level records.' }
 };
 /** client-side validation BEFORE saving → { ok, messages:[{ code, amanah?, text }] } in the language asked. Uses validateGeoScope for everything the server also checks. */
 export function validateAccess(model, lang, hier) {

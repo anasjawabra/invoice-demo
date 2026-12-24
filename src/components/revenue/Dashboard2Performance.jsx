@@ -17,7 +17,7 @@ const signed = v => v > 0 ? '+' : '';
 function TargetNotice({ issue, targets }) {
   const { L,lang } = useAr();
   const messages = {
-    unallocated_filter: L('لم يُوزَّع مستهدف الخطة على مصدر الإيراد أو تصنيف الفواتير المختار. اختر جميع المصادر والتصنيفات لعرض المقارنة.','The plan target is not allocated by the selected revenue stream or invoice classification. Select all streams and classifications to compare.'),
+    unallocated_filter: L('لم يوزع مستهدف الخطة على مصدر الإيراد أو تصنيف الفواتير المختار. اختر جميع المصادر والتصنيفات لعرض المقارنة.','The plan target is not allocated by the selected revenue stream or invoice classification. Select all streams and classifications to compare.'),
     future: L('الفترة المختارة لم تبدأ بعد؛ لا يوجد أداء فعلي للمقارنة.','The selected period has not started; actual performance is not available.'),
     period: L('لا توجد خطة مرجعية سنوية تغطي الفترة المختارة بالكامل.','No annual reference plan covers the entire selected period.'),
     entities: L('الخطة المرجعية تغطي جهات محددة. اختر أمانة مشمولة بالخطة لعرض مستهدفها.','The reference plan covers specific entities. Select an included Amanah to view its target.'),
@@ -31,8 +31,8 @@ function TargetNotice({ issue, targets }) {
 function TargetValues({ targets, outlook, Money }) {
   const rev = useRevenue(); const { L,lang } = useAr();
   const cash = useAsync(()=>rev.data.series(rev.scopeEff,{asOf:rev.scopeEff.to < rev.cfg.cutoff ? rev.scopeEff.to : rev.cfg.cutoff}),[rev.data,rev.currentScopeKey,rev.dataVersion,rev.cfg]);
-  if (cash.loading) return <p className="d2-note" role="status">{L('جارٍ مطابقة التحصيل النقدي مع مستهدف الفترة…','Matching receipts to the period target…')}</p>;
-  if (cash.error) return <p className="d2-note" role="alert">{L('تعذر تحميل التحصيل النقدي للمقارنة. استخدم تحديث المؤشرات للمحاولة مجددًا.','Receipts could not be loaded. Use Refresh indicators to try again.')}</p>;
+  if (cash.loading) return <p className="d2-note" role="status">{L('جار مطابقة التحصيل النقدي مع مستهدف الفترة…','Matching receipts to the period target…')}</p>;
+  if (cash.error) return <p className="d2-note" role="alert">{L('تعذر تحميل التحصيل النقدي للمقارنة. استخدم تحديث المؤشرات للمحاولة مجددا.','Receipts could not be loaded. Use Refresh indicators to try again.')}</p>;
   const p = dashboardPeriodPerformance({targets,scope:rev.scopeEff,cutoff:rev.cfg.cutoff,series:cash.data,outlook:outlook.loading||outlook.error?null:outlook.data});
   if (p.issue) return <TargetNotice issue={p.issue} targets={targets}/>;
   const max = Math.max(p.actual||0,p.target||0,1)*1.15;
@@ -46,7 +46,7 @@ function TargetValues({ targets, outlook, Money }) {
       <div className="d2-target-measure"><span>{L(`الفرق المتوقع بنهاية ${p.year}`,`Expected difference at end of ${p.year}`)}</span><strong className={p.expectedGap==null?'':p.expectedGap<0?'d2-negative':'d2-positive'}><bdi>{signed(p.expectedGap)}</bdi><Money value={p.expectedGap}/></strong><small>{p.expectedGap==null?L('التوقع غير متاح لهذا التاريخ','Outlook unavailable at this date'):p.expectedGap<0?L('عجز متوقع','Expected shortfall'):p.expectedGap>0?L('تجاوز متوقع','Expected surplus'):L('مطابق للمستهدف','On target')}</small><small>{L('المستهدف السنوي','Annual target')} <Money value={p.annualTarget}/></small></div>
     </div>
     <p className="d2-footnote">{L('التحصيل النقدي بتاريخ السداد خلال','Receipts by payment date during')} {fmtRangeText(p.from,p.through,lang)}. {L('المستهدف من التوزيع الشهري للخطة، مع احتساب الجزء المنقضي من الشهر.','The target follows the plan’s monthly distribution, prorated for elapsed days.')}</p>
-    {p.actual==null&&<p className="d2-note">{L('بيانات التحصيل النقدي لا تغطي الفترة كاملة؛ لم يُحتسب الفرق أو نسبة التحقيق.','Receipts do not cover the full period; attainment and variance are unavailable.')}</p>}
+    {p.actual==null&&<p className="d2-note">{L('بيانات التحصيل النقدي لا تغطي الفترة كاملة؛ لم يحتسب الفرق أو نسبة التحقيق.','Receipts do not cover the full period; attainment and variance are unavailable.')}</p>}
   </>;
 }
 
@@ -79,7 +79,7 @@ export function ChangeContributions({ Panel, Money, Segments }) {
   const select=r=>{if(r.remainder){setAll(true);return;} if(dimension==='amanah')rev.setAmanah(r.key);else rev.setSource(r.key)};
   const previous=rev.prevSnapshot?.scope;
   return <Panel title={L('المساهمة في تغير التحصيل','Contribution to collection change')} subtitle={L('الزيادة والانخفاض حسب فواتير فترتين متقارنتين','Increases and decreases across comparable invoice periods')} icon="chart" className="rm-contributions" actions={<Segments label={L('تحليل التغير حسب','Break down change by')} value={dimension} options={[["amanah",L('الأمانات والجهات','Amanahs & entities')],["source",L('مصادر الإيراد','Revenue streams')]]} onChange={v=>{setDimension(v);setAll(false)}}/>}>
-    {pair.loading?<p className="d2-note" role="status">{L('جارٍ تحليل التغير…','Analysing change…')}</p>:!model?.available?<p className="d2-note">{L('لا تتوفر مقارنة مكتملة لهذه الفترة.','A complete comparison is unavailable for this period.')}</p>:<>
+    {pair.loading?<p className="d2-note" role="status">{L('جار تحليل التغير…','Analysing change…')}</p>:!model?.available?<p className="d2-note">{L('لا تتوفر مقارنة مكتملة لهذه الفترة.','A complete comparison is unavailable for this period.')}</p>:<>
       <div className="rm-change-overview"><div className={`rm-change-net ${model.total<0?'is-negative':''}`}><span>{L('صافي التغير في التحصيل','Net collection change')}</span><strong dir="ltr"><bdi>{signed(model.total)}</bdi><Money value={model.total}/></strong></div><div className="rm-change-components"><span className="d2-positive"><AppIcon name="chart" size={16}/>{L('زيادات','Increases')}<strong dir="ltr"><bdi>+</bdi><Money value={model.increases}/></strong></span><span className="d2-negative"><AppIcon name="down" size={16}/>{L('انخفاضات','Decreases')}<strong dir="ltr"><Money value={model.decreases}/></strong></span></div></div>
       <div className="rm-contribution-axis" dir="ltr"><span>{L('انخفاض','Decrease')}</span><bdi>0</bdi><span>{L('زيادة','Increase')}</span></div>
       <div className="d2-contributions">{rows.map((r,index)=><button key={r.key} type="button" className="d2-contribution" onClick={()=>select(r)} title={`${L('السابق','Previous')}: ${r.previous.toLocaleString('en-US')} · ${L('الحالي','Current')}: ${r.current.toLocaleString('en-US')}`}>

@@ -186,7 +186,7 @@ test('UI08: neutral payment, order and referral states use the status variant an
   for (const lang of ['ar','en']) {
     const markup = render(lang, <><PayStatusChip status="cancelled" /><OrderStatusChip status="closed" /><EnforcementChips enf={{current:'none',referredEver:false,proposed:[]}} /></>);
     assert.equal((markup.match(/\brv-status\b/g) || []).length, 4);
-    for (const text of lang === 'en' ? ['Cancelled','Closed','No open order','Never referred'] : ['ملغاة','مغلق','لا أمر مفتوح','لم تُحَل إلى التنفيذ']) assert(markup.includes(text));
+    for (const text of lang === 'en' ? ['Cancelled','Closed','No open order','Never referred'] : ['ملغاة','مغلق','لا أمر مفتوح','لم تحل إلى التنفيذ']) assert(markup.includes(text));
     assert(!markup.includes('rv-tag-category'));
   }
 });

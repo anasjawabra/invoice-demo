@@ -25,10 +25,10 @@ export const STATUS_LABELS = {
   cancellation_review: { ar:'الإلغاء قيد المراجعة', en:'Cancellation under review' },
   payment_review: { ar:'السداد قيد المراجعة', en:'Payment under review' },
   paid_pending: { ar:'مدفوع بانتظار التسوية', en:'Paid, awaiting settlement' },
-  collected: { ar: 'محصّلة بالكامل', en: 'Collected in full' },
+  collected: { ar: 'محصلة بالكامل', en: 'Collected in full' },
   open: { ar: 'قائمة (غير مسددة)', en: 'Still owing (open)' },
   overdue: { ar: 'متأخرة', en: 'Overdue' },
-  partial: { ar: 'محصّلة جزئياً', en: 'Partially collected' },
+  partial: { ar: 'محصلة جزئيا', en: 'Partially collected' },
   not_due: { ar: 'لم يحن استحقاقها', en: 'Not yet due' },
   cancelled: { ar: 'ملغاة', en: 'Cancelled' },
   excluded: { ar: 'مستبعدة', en: 'Excluded' }

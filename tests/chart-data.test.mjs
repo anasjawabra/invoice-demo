@@ -174,7 +174,7 @@ test('tree: additive to the SAR at every node; root = net billed; Amanah level =
 
 /* ---------------------------------------------------------------- 7. bullet: only against an APPROVED target */
 test('bullet: no approved target → no bullet and the reason is listed; an approved national target → the actual weighted rate; a narrowed or restricted scope → none', () => {
-  const sh = shareBlock(MA); assert.ok(!sh.alts?.bullet); assert.ok(sh.altsNotes.bullet.ar.includes('لا يُرسم') && /illustrative|not drawn/.test(shareBlock(ME).altsNotes.bullet.en));
+  const sh = shareBlock(MA); assert.ok(!sh.alts?.bullet); assert.ok(sh.altsNotes.bullet.ar.includes('لا يرسم') && /illustrative|not drawn/.test(shareBlock(ME).altsNotes.bullet.en));
   assert.ok(!monthly(MA).alts?.bullet && monthly(MA).altsNotes.bullet, 'the amount bullet also needs an approved annual target');
   const approved = { ...DEFAULT_TARGETS, collectionRate: { ...DEFAULT_TARGETS.collectionRate, value: 0.7, status: 'approved' } };
   const r = bulletRateAlt({ targets: approved, T, scope: NAT.scope, snapScope: NAT.snap.scope, lang: 'en' }).alts.bullet;

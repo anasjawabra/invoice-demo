@@ -13,7 +13,7 @@ for case in manifest['results']:
     deck_text=' '.join([s.text for slide in deck.slides for s in slide.shapes if s.has_text_frame]+[c.text for slide in deck.slides for s in slide.shapes if s.has_table for r in s.table.rows for c in r.cells])
     missing={}
     for fmt,text in [('docx',doc_text),('pptx',deck_text)]:
-        missing[fmt]=[p for p in case['paragraphs'] if norm(p) and not p.startswith(('Prepared ','أُعدّ في')) and norm(p) not in norm(text)]
+        missing[fmt]=[p for p in case['paragraphs'] if norm(p) and not p.startswith(('Prepared ','أعد في')) and norm(p) not in norm(text)]
     bounds=[]
     for number,slide in enumerate(deck.slides,1):
         for shape in slide.shapes:
