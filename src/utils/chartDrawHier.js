@@ -96,7 +96,7 @@ function refuse(c, code, ar, en) { // the «No data» drawing (never a wrong cha
 const REASON = {
   negative: ['قيم سالبة — لا يصلح هذا النوع من المخططات', 'Negative values — this chart type cannot show them'],
   sum: ['المجموع لا يساوي مجموع الأجزاء — لم يُرسم المخطط', 'A total does not equal the sum of its parts — not drawn'],
-  missing: ['قيمة غير متوفرة — لم يُرسم المخطط', 'A value is missing — not drawn'],
+  missing: ['تعذر رسم المخطط لعدم توفر قيمة', 'A value is missing — not drawn'],
   imbalance: ['التدفق لا يتطابق عند إحدى العقد — لم يُرسم المخطط', 'The flow does not reconcile at a node — not drawn'],
   zero: ['', ''], empty: ['', ''], flat: ['لا مستوى تحت الإجمالي — لا شيء لعرضه', 'No level below the total — nothing to show']
 };

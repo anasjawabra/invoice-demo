@@ -20,10 +20,10 @@ export const VIEW_ACTION = bi('عرض', 'View');
 const ABSENT = {
   no_comparison: bi('لا فترة مماثلة سابقة ضمن تغطية البيانات، فلا يُحسب التغير.', 'No comparable previous period inside the data coverage, so no change is computed.'),
   no_material_change: bi('لا تغير جوهري في المحصّل عن الفترة المماثلة.', 'No material change in collected against the comparable period.'),
-  no_data: bi('لا بيانات في هذا النطاق.', 'No data in this scope.'),
+  no_data: bi('لا توجد بيانات ضمن هذا النطاق.', 'No data in this scope.'),
   no_uncollected: bi('لا رصيد غير محصّل في هذا النطاق.', 'There is no uncollected balance in this scope.'),
   no_access: bi('غرفة القرارات غير متاحة لدورك.', 'The Decision Room is not available for your role.'),
-  no_items: bi('لا بنود تدعمها البيانات في هذا النطاق.', 'The data supports no findings in this scope.')
+  no_items: bi('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق.', 'The data supports no findings in this scope.')
 };
 const money = (v, signed = true) => { const f = formatValue('collected', v, { signed, scale: pickUnit(Math.abs(v)) }); const e = formatValue('collected', v, { signed, lang: 'en', scale: pickUnit(Math.abs(v)) }); return { ar: f, en: e }; };
 
@@ -45,7 +45,7 @@ export function buildPerformanceSummary({ dataset, items = null, canSeeDecisions
       const amount = money(d); const absAmount = money(Math.abs(d), false); const level = r.level === 'region' ? 'region' : 'entity';
       const pctText = pct != null ? { ar: formatValue('changeCollected', pct, { lang: 'ar' }), en: formatValue('changeCollected', pct, { lang: 'en' }) } : null;
       const pctAbs = pct != null ? { ar: formatValue('collectionRate', Math.abs(pct), { lang: 'ar' }), en: formatValue('collectionRate', Math.abs(pct), { lang: 'en' }) } : null;
-      const compare = dataset.comparison.basis === 'same_period_last_year' ? bi('الفترة نفسها من العام الماضي', 'the same period last year') : bi('الفترة السابقة المماثلة', 'the previous like-for-like period');
+      const compare = dataset.comparison.basis === 'same_period_last_year' ? bi('الفترة نفسها من العام الماضي', 'the same period last year') : bi('الفترة المماثلة السابقة', 'the previous like-for-like period');
       const chStatus = pct != null ? statusOf('changeCollected', pct) : null;
       findings.push({
         id: 'change', title: up ? bi('أكبر ارتفاع في المحصّل', 'Largest increase in collected') : bi('أكبر تراجع في المحصّل', 'Largest decrease in collected'),

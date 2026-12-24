@@ -11,7 +11,7 @@ export default function PlanFactors({ factors }) {
     return (
       <section id="plan-factors" className="card pl-section" aria-labelledby="plan-factors-h">
         <h2 id="plan-factors-h" className="pl-h2">{T(FACTORS_TITLE.gap)}</h2>
-        <p className="pl-sub" role="status">{L('لا مستهدف أو لا بيانات فعلية لهذا الاختيار، فلا عوامل تُعرض.', 'There is no target or no actual data for this selection, so no factors are shown.')}</p>
+        <p className="pl-sub" role="status">{L('لا يتوفر مستهدف أو بيانات فعلية لهذا الاختيار، لذا لا تظهر عوامل التحليل.', 'There is no target or no actual data for this selection, so no factors are shown.')}</p>
       </section>
     );
   }

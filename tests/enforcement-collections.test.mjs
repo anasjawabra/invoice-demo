@@ -40,7 +40,7 @@ ok('filters: the period is the PAYMENT date (inclusive), the Amanah scope filter
   assert.equal(run([A, B, C], { scope: { amanah: 'Riyadh Amanah', source: 'all' } }).total, 0, 'another Amanah: the invoices are out of scope'); assert.equal(run([A, B, C], { scope: { amanah: 'Housing Sector', source: 'all' } }).total, all.total);
   assert.equal(run([A, B, C], { from: '2027-01-01' }).total, 0); assert.ok(run([A, B, C]).rows.every((r) => r.date <= TODAY), 'nothing after the cut-off');
 });
-ok('«غير متوفر من المصدر»: payments exist but none carries attribution evidence → no amount, neither assumed nor zero', () => {
+ok('«غير متاح من المصدر»: payments exist but none carries attribution evidence → no amount, neither assumed nor zero', () => {
   const blind = { ...st, pCh: new Uint8Array(st.pCh.length).fill(99) }; const r = run([F], { synthetic: false }, blind);
   assert.equal(r.available, false); assert.equal(r.total, null); assert.equal(r.reason, 'no_attribution_evidence'); assert.equal(r.notCounted.count >= 1, true);
   const real = run([F], { synthetic: false }); assert.equal(real.available, true);

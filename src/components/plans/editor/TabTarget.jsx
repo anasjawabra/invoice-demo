@@ -1,53 +1,94 @@
-import React, { useState } from 'react';
-import { Field, AmountInput, Notice } from './editorBits';
-import { applyBudgetAid, barStatus, clearTargetBasis, milText, normalizeNumberText, riyalText, setTargetAmount } from './editorLogic';
-import { allocationSummary, budgetAid, MASKED_TARGET_LABEL } from '../../../data/plans/planRules';
+import React, { useEffect, useRef, useState } from 'react';
+import Select from '../../ui/Select';
+import { AmountInput, Field, Notice } from './editorBits';
+import { clearTargetBasis, entityName, milText, setEntityAmount, setTargetAmount } from './editorLogic';
+import { allocationSummary, distributionSummary, MASKED_TARGET_LABEL } from '../../../data/plans/planRules';
+import { isCalendarYear, monthRows } from '../../../data/plans/planMath';
+import { scopeEntityKeys } from '../../../data/plans/planAccess';
 import { fmtRiyadh } from '../../../data/clock';
+import TabAllocation from './TabAllocation';
+import TabMonthly, { monthLabel } from './TabMonthly';
+import TargetCoverage from './TargetCoverage';
+import './targetWorkspace.css';
 
-/** «المستهدف»: the plan target typed in million riyals (exact riyals in the tooltip, rounding stated), and the budget × coverage AID — a suggestion with «استخدم هذا المبلغ» that stores only a basis NOTE. Changing the target never edits allocation rows. */
-export default function TabTarget({ ctx }) {
-  const { tx, lang, content, update, canEdit, reason } = ctx;
-  const [cov, setCov] = useState('66');
-  const year = Number((content.period?.start || '').slice(0, 4)) || undefined;
-  const covNum = Number(normalizeNumberText(cov)) / 100;
-  const aid = budgetAid({ scope: content.scope, year, coverage: covNum > 0 && covNum <= 2 ? covNum : 0.66 });
+// Display the sum of entity schedules, including their own overrides and rounding.
+function selectedTarget(content, entityKey, month) {
+  const keys = entityKey ? [entityKey] : content.allocations.map(a => a.entityKey);
+  if (!keys.length) keys.push(null);
+  const amounts = keys.map(k => {
+    const split = distributionSummary(content, { entityKey: k });
+    return split.complete ? split.months.find(r => r.ym === month)?.amount : null;
+  });
+  return amounts.every(Number.isFinite) ? amounts.reduce((a, b) => a + b, 0) : null;
+}
+
+export default function TabTarget({ ctx, scopePicker, jump }) {
+  const { tx, lang, content, update, canEdit, reason, viewScope } = ctx;
+  const L = (ar, en) => lang === 'ar' ? ar : en;
+  const [month, setMonth] = useState('');
+  const monthly = useRef(null);
+  const allocation = useRef(null);
+  const keys = scopeEntityKeys(content.scope);
+  const entityKey = keys.includes(viewScope?.amanah) ? viewScope.amanah : null;
+  const year = content.period.start?.slice(0, 4);
+  const rows = monthRows(content.period);
+  const selected = rows.find(r => r.ym === month);
+  const period = selected || content.period;
   const masked = !!content.target?.masked;
-  const sum = allocationSummary(content); const st = barStatus({ ...sum, hasTarget: sum.hasTarget });
+  const dis = !canEdit || masked;
+  const sum = allocationSummary(content);
   const basis = content.target?.basis;
-  const dis = !canEdit;
+  const item = content.allocations.find(a => a.entityKey === entityKey);
+  const target = entityKey ? item?.amount : content.target?.amount;
+  const monthlyAmount = selected && target != null ? selectedTarget(content, entityKey, selected.ym) : null;
+  const scopeName = entityKey ? entityName(entityKey, lang) : L('الخطة', 'Plan');
+  const annual = isCalendarYear(content.period);
+  const label = annual ? L('المستهدف السنوي', 'Annual target') : L('مستهدف فترة الخطة', 'Plan period target');
+  const setTarget = value => update(c => entityKey ? setEntityAmount(c, entityKey, value) : setTargetAmount(c, value));
+  useEffect(() => {
+    if (!jump) return;
+    const dest = jump.tab === 'monthly' ? monthly.current : allocation.current;
+    if (!dest) return;
+    if (jump.tab === 'monthly') dest.open = true;
+    dest.scrollIntoView?.({ block: 'nearest' });
+  }, [jump]);
   return (
-    <div className="pe-tab">
+    <div className="tc-workspace">
+      <div className="tc-controls">
+        {scopePicker}
+        <Field label={L('عرض الفترة', 'Display period')} htmlFor="pe-view-month">
+          <Select id="pe-view-month" className="select" value={selected?.ym || ''} onChange={e => setMonth(e.target.value)}>
+            <option value="">{annual ? L('كامل السنة', 'Full year') + ' ' + year : L('كامل الفترة', 'Full period')}</option>
+            {rows.map(r => <option key={r.ym} value={r.ym}>{monthLabel(r.ym, lang)}</option>)}
+          </Select>
+        </Field>
+        <small>{L('جميع المبالغ بمليون ريال', 'All amounts in SAR millions')}</small>
+      </div>
       {masked && <Notice kind="info" title={(content.target?.label || MASKED_TARGET_LABEL)[lang]}>{tx('target.maskedNote')}</Notice>}
-      <Field label={`${tx('target.amount')} (${tx('unit.million')})`} htmlFor="pe-target" hint={tx('target.hint')}>
-        <AmountInput id="pe-target" value={content.target?.amount ?? null} disabled={dis || masked} disabledReason={reason} label={tx('target.amount')} describedBy="pe-target-hint" onCommit={(v) => update((c) => setTargetAmount(c, v))} />
-      </Field>
-      <p className="pe-note">{tx('target.unitRounding')}</p>
-
-      {!masked && (
-        <div className="pe-status-line" role="status">
-          {st === 'no_target' ? tx('target.statusNoTarget')
-            : st === 'complete' ? tx('target.statusComplete')
-              : st === 'unallocated' ? tx('target.statusUnallocated', { value: `${milText(sum.unallocated)} ${tx('unit.million')}` })
-                : tx('target.statusExcess', { value: `${milText(sum.excess)} ${tx('unit.million')}` })}
-          <span className="pe-note"> · {tx('target.noRowEdit')}</span>
-        </div>
-      )}
-
-      <section className="pe-aid" aria-labelledby="pe-aid-h">
-        <h3 id="pe-aid-h" className="pe-h3">{tx('aid.title')}</h3>
-        <p className="pe-note">{tx('aid.intro')}</p>
-        {aid.available ? (
-          <>
-            <div className="pe-aid__calc">
-              <Field label={tx('aid.budget')} htmlFor="pe-aid-budget"><output id="pe-aid-budget" className="pe-out" dir="ltr" title={riyalText(aid.budget, lang)}>{milText(aid.budget)} {tx('unit.million')}</output></Field>
-              <Field label={tx('aid.coverage')} htmlFor="pe-aid-cov"><span className="pe-pct"><input id="pe-aid-cov" className="input pe-pct__in" dir="ltr" inputMode="decimal" value={cov} onChange={(e) => setCov(e.target.value)} /><span className="pe-pct__sign" aria-hidden="true">%</span></span></Field>
-              <Field label={tx('aid.suggestion')} htmlFor="pe-aid-sug"><output id="pe-aid-sug" className="pe-out pe-out--strong" dir="ltr" title={riyalText(aid.suggestion, lang)}>{milText(aid.suggestion)} {tx('unit.million')}</output></Field>
-            </div>
-            <p className="pe-note">{aid.note[lang]}{aid.missing.length ? ` ${tx('aid.missing', { n: aid.missing.length })}` : ''}</p>
-            <button type="button" className="btn btn-sm" disabled={dis || masked} title={dis ? reason : undefined} onClick={() => update((c) => applyBudgetAid(c, { ...aid, basis: { ...aid.basis, at: new Date().toISOString() } }))}>{tx('aid.use')}</button>
-          </>
-        ) : <Notice kind="info">{aid[lang]}</Notice>}
-        {basis && (
+      {!masked && rows.length > 0 && keys.length > 0 && <TargetCoverage key={[entityKey, content.period.start, content.period.end, selected?.ym].join(':')}
+        ctx={ctx} entityKey={entityKey} period={period} />}
+      <div className={'tc-plan' + (selected ? ' tc-plan--monthly' : '')}>
+        <Field htmlFor="pe-target" label={label + ' · ' + scopeName}>
+          <AmountInput key={entityKey || "plan"} id="pe-target" value={target ?? null} disabled={dis} disabledReason={reason} label={label} onCommit={setTarget} />
+        </Field>
+        {selected && <div className="tc-total tc-month-target">
+          <span>{L('مستهدف', 'Target for')} {monthLabel(selected.ym, lang)}</span>
+          <strong dir="ltr">{milText(monthlyAmount) || '—'}</strong>
+        </div>}
+        {!masked && <div className="tc-total">
+          <span>{L('مجموع مستهدفات الجهات', 'Entity targets total')}</span>
+          <strong dir="ltr">{milText(sum.allocated)}</strong>
+          {sum.allocated > 0 && sum.target !== sum.allocated && <button type="button" className="pe-linkbtn" disabled={dis}
+            onClick={() => update(c => setTargetAmount(c, allocationSummary(c).allocated))}>{L('استخدام المجموع كمستهدف للخطة', 'Use total as plan target')}</button>}
+        </div>}
+        {!masked && <div className="tc-total"><span>{L('المتبقي للتخصيص', 'Left to allocate')}</span>
+          <strong dir="ltr">{sum.hasTarget ? milText(sum.target - sum.allocated) : '—'}</strong>
+          {sum.excess > 0 && <small>{L('تجاوز التخصيص المستهدف', 'Over target')}</small>}
+        </div>}
+        <details className="tc-help">
+          <summary>{L('تفاصيل الحساب', 'Calculation notes')}</summary>
+          <p>{tx('target.unitRounding')}</p><p>{tx('target.noRowEdit')}</p>
+        {basis && !entityKey && (
           <div className="pe-basis" role="status">
             <b>{tx('aid.basisTitle')}</b>
             <span> {tx('aid.basisText', { budget: milText(basis.budget), cov: (basis.coverage * 100).toFixed(1).replace(/\.0$/, ''), at: basis.at ? fmtRiyadh(basis.at, { time: false }) : '—' })}</span>
@@ -56,7 +97,14 @@ export default function TabTarget({ ctx }) {
             <button type="button" className="pe-linkbtn" disabled={dis} onClick={() => update((c) => clearTargetBasis(c))}>{tx('aid.clearBasis')}</button>
           </div>
         )}
-      </section>
+        </details>
+      </div>
+      {(!entityKey || item) && <details ref={monthly} className="tc-profile" key={entityKey || 'plan'}>
+        <summary>{entityKey ? L('التوزيع الشهري للجهة', 'Monthly split for entity') : L('التوزيع الشهري الافتراضي للجهات', 'Default monthly split for entities')}
+          <span>{scopeName}</span></summary>
+        <TabMonthly ctx={ctx} fixedEntity={entityKey} />
+      </details>}
+      <div ref={allocation}><TabAllocation ctx={ctx} month={selected?.ym} /></div>
     </div>
   );
 }

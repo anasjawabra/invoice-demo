@@ -1,6 +1,6 @@
 {
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api" },
-    { "source": "/((?!api/|assets/|samples/|favicon\\.svg).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|branding/|icons/|samples/|templates/|favicon\\.svg).*)", "destination": "/index.html" }
   ]
 }

@@ -18,6 +18,6 @@ export function exclusionsReasonChart(rows, lang) {
     title: L('المبلغ المستبعد حسب السبب الفعلي', 'Excluded amount by effective reason'),
     labels: used.map((r) => (ar ? r.ar : r.en)), keys: used.map((r) => r.ruleId),
     series: [{ label: L('المبلغ المستبعد', 'Excluded amount'), values: used.map((r) => r.amount) }],
-    note: L('كل فاتورة تُحتسب مرة واحدة تحت سببها الفعلي، فمجموع الأعمدة = إجمالي المستبعد. انقر عموداً لعرض فواتيره.', 'Each invoice is counted once, under its effective reason, so the bars add up to the total excluded. Click a bar to list its invoices.')
+    note: L('تحتسب كل فاتورة مرة واحدة حسب سبب الاستبعاد المعتمد، فمجموع الأعمدة = إجمالي المستبعد. انقر عمودا لعرض فواتيره.', 'Each invoice is counted once, under its effective reason, so the bars add up to the total excluded. Click a bar to list its invoices.')
   };
 }

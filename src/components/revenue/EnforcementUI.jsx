@@ -15,10 +15,14 @@ export const ORDER_STATUS_LABEL = {
   closed: { en: 'Closed', ar: 'مغلق', cls: 'rv-cat--excluded' }
 };
 export const PAY_STATUS_LABEL = {
+  due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unknown' , cls:'rv-cat--partial' },
+  cancellation_review: { ar:'الإلغاء قيد المراجعة', en:'Cancellation under review' , cls:'rv-cat--partial' },
+  payment_review: { en:'Payment needs review', ar:'السداد قيد المراجعة', cls:'rv-cat--partial' },
+  paid_pending: { en: 'Paid, awaiting settlement', ar: 'مدفوع بانتظار التسوية', cls: 'rv-cat--partial' },
   collected: { en: 'Collected', ar: 'محصّلة', cls: 'rv-cat--collected' },
-  partial: { en: 'Partly paid', ar: 'مدفوعة جزئياً', cls: 'rv-cat--partial' },
+  partial: { en: 'Partly paid', ar: 'مسددة جزئيا', cls: 'rv-cat--partial' },
   overdue: { en: 'Overdue', ar: 'متأخرة', cls: 'rv-cat--overdue' },
-  not_due: { en: 'Not yet due', ar: 'غير مستحقة بعد', cls: 'rv-cat--not_due' },
+  not_due: { en: 'Not yet due', ar: 'لم يحن استحقاقها', cls: 'rv-cat--not_due' },
   cancelled: { en: 'Cancelled', ar: 'ملغاة', cls: 'rv-cat--excluded' }
 };
 export const LINK_STATUS_LABEL = {
@@ -30,7 +34,7 @@ export const CONFLICT_LABEL = {
   debtor_mismatch: { en: 'The invoice payer is not the order debtor', ar: 'دافع الفاتورة ليس مدين الأمر' },
   amanah_mismatch: { en: 'Different Amanah', ar: 'أمانة مختلفة' },
   linked_to_other_order: { en: 'Also linked to another order', ar: 'مرتبطة أيضاً بأمر آخر' },
-  invoice_cancelled: { en: 'Cancelled in the source — a confirmed link raises a source/enforcement conflict to review', ar: 'ملغاة في المصدر — الرابط المؤكد يُنشئ «تعارض بين المصدر والتنفيذ — يحتاج مراجعة»' },
+  invoice_cancelled: { en: 'Cancelled in the source — a confirmed link raises a source/enforcement conflict to review', ar: 'ملغاة في المصدر — الرابط المؤكد ينشئ «تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة»' },
   invoice_excluded: { en: 'Invoice is excluded', ar: 'الفاتورة مستبعدة' },
   invoice_collected: { en: 'Invoice already collected in full', ar: 'الفاتورة محصّلة بالكامل' },
   invoice_issued_after_order: { en: 'Invoice issued after the order opened', ar: 'الفاتورة صدرت بعد فتح الأمر' },
@@ -120,7 +124,7 @@ export function CompletenessMarks({ comp }) {
   const m = (ok, text) => <div className={ok ? 'rp-ok' : 'rp-warn'} style={{ fontSize: 12 }}>{ok ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />} {text}</div>;
   return (
     <div>
-      {m(comp.references.state === 'complete', comp.references.state === 'complete' ? L('references complete', 'المراجع مكتملة') : comp.references.state === 'none' ? L('invoice numbers not identified — needs review', 'لم يتم تحديد أرقام الفواتير — تحتاج مراجعة') : L(`${comp.references.unresolved + comp.references.proposed} reference(s) open`, `${comp.references.unresolved + comp.references.proposed} مرجع مفتوح`))}
+      {m(comp.references.state === 'complete', comp.references.state === 'complete' ? L('references complete', 'المراجع مكتملة') : comp.references.state === 'none' ? L('invoice numbers not identified — needs review', 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة') : L(`${comp.references.unresolved + comp.references.proposed} reference(s) open`, `${comp.references.unresolved + comp.references.proposed} مرجع مفتوح`))}
       {m(comp.extraction.state === 'complete', comp.extraction.state === 'complete' ? L('all pages have text', 'لكل الصفحات نص') : comp.extraction.state === 'incomplete' ? (comp.extraction.unreadPages ? L(`${comp.extraction.unreadPages} page(s) unread`, `${comp.extraction.unreadPages} صفحة لم تُقرأ`) : L(`${comp.extraction.attachmentsPending} attachment(s) not added`, `${comp.extraction.attachmentsPending} مرفق لم يُضَف`)) : L('no document', 'لا مستند'))}
       {m(comp.finance.state === 'reconciled', comp.finance.state === 'reconciled' ? L('amount reconciled', 'المبلغ متطابق') : comp.finance.state === 'short' || comp.finance.state === 'over' ? L('amount difference', 'فرق في المبلغ') : L('amount not checkable', 'المبلغ غير قابل للفحص'))}
     </div>

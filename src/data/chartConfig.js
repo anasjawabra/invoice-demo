@@ -67,7 +67,7 @@ export const treeLeaves = (tree) => { const l = (n) => (Array.isArray(n?.childre
 // (no amount appears twice), and every INTERMEDIATE node has inflow = outflow (± tol SAR). At least one source and one sink.
 export function sankeyCheck(s, tol = 0.5) {
   const nodes = Array.isArray(s?.nodes) ? s.nodes : []; const links = Array.isArray(s?.links) ? s.links : [];
-  if (nodes.length < 3 || links.length < 2) return { ok: false, reason: T('التدفق يحتاج ثلاث عُقد وربطين على الأقل.', 'A flow needs at least three nodes and two links.') };
+  if (nodes.length < 3 || links.length < 2) return { ok: false, reason: T('يتطلب مخطط التدفق ثلاث عقد ورابطين على الأقل.', 'A flow needs at least three nodes and two links.') };
   const col = new Map(); for (const n of nodes) { if (n == null || n.id == null || col.has(n.id)) return { ok: false, reason: T('معرّفات عُقد التدفق مكررة أو ناقصة.', 'The flow nodes have duplicate or missing ids.') }; col.set(n.id, n.col); }
   const inn = new Map(); const out = new Map(); const seen = new Set();
   for (const l of links) {
@@ -82,7 +82,7 @@ export function sankeyCheck(s, tol = 0.5) {
     const i = inn.get(n.id) || 0; const o = out.get(n.id) || 0; const hasIn = inn.has(n.id); const hasOut = out.has(n.id);
     if (!hasIn && !hasOut) return { ok: false, reason: T('عقدة بلا أي ربط.', 'A node has no link.') };
     if (!hasIn) sources += 1; else if (!hasOut) sinks += 1;
-    else if (Math.abs(i - o) > tol) return { ok: false, reason: T(`عقدة وسيطة لا يتطابق وارده مع صادره (${Math.round(i)} ≠ ${Math.round(o)}).`, `An intermediate node does not balance: inflow ${Math.round(i)} ≠ outflow ${Math.round(o)}.`) };
+    else if (Math.abs(i - o) > tol) return { ok: false, reason: T(`عقدة وسيطة لا يتساوى فيها التدفق الوارد مع الصادر (${Math.round(i)} ≠ ${Math.round(o)}).`, `An intermediate node does not balance: inflow ${Math.round(i)} ≠ outflow ${Math.round(o)}.`) };
   }
   if (!sources || !sinks) return { ok: false, reason: T('التدفق بلا مصدر أو بلا مصبّ.', 'The flow has no source or no sink.') };
   return { ok: true };
@@ -160,7 +160,7 @@ const R = {
   special: T('بيانات هذا الرسم ليست فئات وسلاسل فلا يمكن إعادة رسمها بنوع آخر؛ استخدم «عرض الجدول».', 'This chart’s data is not categories × series, so it cannot be redrawn as another type; use “View data table”.'),
   units: T('السلاسل بوحدات مختلفة (مبلغ بجانب نسبة أو عدد) ولا تتشارك محوراً واحداً؛ استخدم الجمع (أعمدة + خط).', 'The series use different units (an amount next to a rate or a count) and cannot share one axis; use the combo chart (columns + line).'),
   unordered: T('لا ترتيب مفيداً لهذا المحور (فئات مثل الأمانات ليست تسلسلاً زمنياً ولا مقياساً)، والخط أو المساحة توحي باتجاه غير موجود.', 'This axis has no meaningful order (categories such as Amanahs are not a time sequence or a scale), so a line or area would imply a trend that does not exist.'),
-  onePoint: T('الاتجاه يحتاج نقطتين على الأقل؛ توجد نقطة واحدة.', 'A trend needs at least two points; there is only one.'),
+  onePoint: T('يتطلب عرض الاتجاه نقطتين على الأقل، والمتاح نقطة واحدة فقط.', 'A trend needs at least two points; there is only one.'),
   nonAdditive: T('السلاسل ليست أجزاءً متنافية من كلٍّ واحد (صافي المفوتر والمحصّل يتداخلان مثلاً) فتكديسها يكرّر الحساب؛ المحصّل + غير المحصّل يصحّان.', 'The series are not non-overlapping parts of one whole (net billed and collected overlap, for example), so stacking them would double count; collected + uncollected would be fine.'),
   twoSeries: T('يحتاج إلى سلسلتين أو أكثر.', 'Needs two or more series.'),
   nulls: T('توجد قيم مفقودة (والمفقود ليس صفراً)؛ هذا النوع كان سيخفيها أو يرسمها صفراً.', 'Some values are missing (and missing is not zero); this type would hide them or draw them as zero.'),
@@ -184,7 +184,7 @@ const NEEDS = {
   sankey: T('يحتاج إلى تدفقات محفوظة ومتطابقة (الوارد = الصادر لكل عقدة وسيطة) ولا يتوفر ذلك في هذا التقرير.', 'Needs saved flows that reconcile (inflow = outflow at every intermediate node); this report has none.'),
   sunburst: T('يحتاج إلى هرم إضافي (مجموع الأبناء = الأب) بمستويين أو ثلاثة ولم يُحفظ في هذا التقرير.', 'Needs an additive hierarchy (children add up to the parent) with 2–3 levels, which this report did not save.'),
   treemap: T('يحتاج إلى سلسلة واحدة غير سالبة بأجزاء من كلٍّ واحد، أو هرماً إضافياً محفوظاً.', 'Needs one non-negative series of parts of one whole, or a saved additive hierarchy.'),
-  bullet: T('لا يوجد مستهدف معتمد: الرسم الرصاصي يحتاج مستهدفاً معتمداً (مستهدفات التخطيط) ولا يُخترع مستهدف.', 'No approved target: a bullet chart needs an approved target (planning targets), and a target is never invented.'),
+  bullet: T('لا يوجد مستهدف معتمد: الرسم الرصاصي يتطلب مستهدفا معتمدا (مستهدفات التخطيط) ولا يخترع مستهدف.', 'No approved target: a bullet chart needs an approved target (planning targets), and a target is never invented.'),
   waterfall: T('الشلال يُبنى من مطابقة حسابية محفوظة في التقرير ولا يُشتق من أعمدة.', 'A waterfall comes from a reconciliation saved in the report; it is not derived from bars.'),
   heatmap: T('يحتاج إلى مقياس واحد عبر بُعدين (السلاسل فئات بعد ثانٍ) أو مصفوفة محفوظة في التقرير؛ ولا يتوفر ذلك هنا.', 'Needs one measure across two dimensions (the series are categories of a second dimension) or a matrix saved in the report; neither is available here.'),
   pareto: T('يحتاج إلى سلسلة واحدة غير سالبة من ٣ فئات فأكثر بقيم تُجمع.', 'Needs one non-negative series of 3 or more categories whose values add up.')
@@ -476,12 +476,12 @@ export function planConfig(base, cfgIn, opts = {}) {
     // monthly → cumulative (a running sum, the basis is named)
     if (c.cumulative === true && !p.cumulative) {
       if (!TIME_OK.has(id)) ignored.push(msg('cumulative', 'الإجمالي التراكمي لا يناسب هذا النوع.', 'A running total does not fit this type.'));
-      else if (!canCumulate(pNow)) ignored.push(msg('cumulative', 'التراكمي يحتاج قيماً شهرية محفوظة، قابلة للجمع، بلا شهور مفقودة في الوسط.', 'Cumulative needs saved, additive monthly values with no missing month in between.'));
+      else if (!canCumulate(pNow)) ignored.push(msg('cumulative', 'التراكمي يتطلب قيما شهرية محفوظة، قابلة للجمع، بلا شهور مفقودة في الوسط.', 'Cumulative needs saved, additive monthly values with no missing month in between.'));
       else { data = cumulate(data, lang); pNow = profileOf(data); changes.push(msg('basis', 'الأساس: من قيم شهرية إلى مجموع تراكمي (جمع جارٍ؛ آخر قيمة = مجموع الفترة).', 'Basis: monthly values become a running total (the last value = the period total).')); }
     } else if (c.cumulative === false && p.cumulative) ignored.push(msg('cumulative', 'القيم الشهرية الأصلية غير محفوظة لهذا الرسم التراكمي.', 'The original monthly values of this cumulative chart are not saved.'));
     // amount → share of the series total
     if (c.mode === 'share' && SHARE_PLAIN.has(id)) {
-      if (!pNow.summable || pNow.negative || pNow.cumulative) ignored.push(msg('percentage', 'الحصص تحتاج مبالغ أو أعداداً غير سالبة غير تراكمية.', 'Shares need non-negative, non-cumulative amounts or counts.'));
+      if (!pNow.summable || pNow.negative || pNow.cumulative) ignored.push(msg('percentage', 'يتطلب عرض الحصص مبالغ أو أعدادا غير سالبة غير تراكمية.', 'Shares need non-negative, non-cumulative amounts or counts.'));
       else { data = toShare(data, lang); changes.push(msg('percentage', 'أساس النسبة: كل قيمة ÷ مجموع سلسلتها (المقام: مجموع الفئات المعروضة)؛ تُعرض كنسبة مئوية لا كمبلغ.', 'Percentage basis: each value ÷ its series total (denominator: the sum of the displayed categories); shown as a percentage, not an amount.')); }
     }
   } else if (!altTree) {

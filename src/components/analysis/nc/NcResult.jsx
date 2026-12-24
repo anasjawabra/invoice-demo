@@ -2,7 +2,7 @@ import Select from '../../ui/Select';
 // «تحليل أسباب عدم التحصيل» — the result as a decision-ready report: a header block (scope · period · cut-off · generation time · version), four tabs and, behind every chart mark and card,
 // the supporting invoices. The tab, the drill-down filter, the search, the sort and the page live in the ADDRESS (search parameters), so a return from an invoice page restores exactly this view.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useL } from '../../../utils/bi';
 import { ENTITIES } from '../../../data/catalog';
 import { REVENUE_SOURCES } from '../../../data/revenueLedger';
@@ -35,13 +35,14 @@ export default function NcResult({ analysis, version, versions, onSelectVersion,
   const rev = useRevenue();
   const { L, ar, money, count, sar, num, unitFor, uLabel } = useL();
   const [sp, setSp] = useSearchParams();
+  const { state } = useLocation();
   const tabRaw = sp.get('tab'); const tab = TABS.includes(tabRaw) ? tabRaw : 'overview';
   const drill = useMemo(() => decodeDrill(sp.get('d')), [sp.get('d')]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = sp.get('q') || ''; const page = Math.max(0, Number(sp.get('p')) || 0);
   const sort = { key: SORT_KEYS.includes(sp.get('sk')) ? sp.get('sk') : 'amount', dir: sp.get('sd') === 'asc' ? 'asc' : 'desc' };
   const f = useMemo(() => ({ money, count, num, exact: sar, full: (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }), unitFor, uLabel }), [money, count, num, sar, unitFor, uLabel]);
 
-  const update = useCallback((patch) => setSp((p) => { const n = new URLSearchParams(p); for (const [k, v] of Object.entries(patch)) { if (v == null || v === '' || (k === 'p' && Number(v) === 0)) n.delete(k); else n.set(k, String(v)); } return n; }, { replace: true }), [setSp]);
+  const update = useCallback((patch) => setSp((p) => { const n = new URLSearchParams(p); for (const [k, v] of Object.entries(patch)) { if (v == null || v === '' || (k === 'p' && Number(v) === 0)) n.delete(k); else n.set(k, String(v)); } return n; }, { replace: true, state }), [setSp, state]);
   const scrollPending = useRef(false);
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return undefined; const h = setTimeout(() => setToast(''), 6000); return () => clearTimeout(h); }, [toast]);

@@ -2,7 +2,7 @@
 // Run with `npm run test:invoicelists`. Synthetic values only.
 import assert from 'node:assert/strict';
 import {
-  TOP_N, PAGE_SIZES, sharePct, shareText, facetLabel, rankItems, rankedBlock, barTip, toggleKey, selectionFilters, selectionCount, collectedKpis, periodContext,
+  TOP_N, PAGE_SIZES, sharePct, shareText, facetLabel, rankItems, rankedBlock, barTip, invoiceCountAr, toggleKey, selectionFilters, selectionCount, collectedKpis, periodContext,
   uncollectedKpis, dueSegments, priorityAria, priorityText, exportLabel, COLLECTED_WORDS, UNCOLLECTED_WORDS, DUE_LABEL
 } from '../src/components/invoices/listLogic.js';
 import { collectedListFilters, uncollectedListFilters } from '../src/components/filters/pageFilters.js';
@@ -14,6 +14,12 @@ import { snapshot as engineSnapshot } from '../server/engine.js';
 import { list as serviceList } from '../server/lists.js';
 
 let n = 0; const ok = (name, fn) => { try { fn(); n += 1; } catch (e) { console.error(`FAIL: ${name}`); throw e; } };
+ok('Arabic invoice counts use the singular, dual and plural with the supplied number format', () => {
+  assert.deepEqual([0, 1, 2, 3, 10, 11, 103, 158].map(n => invoiceCountAr(n)),
+    ['0 فاتورة', 'فاتورة واحدة', 'فاتورتان', '3 فواتير', '10 فواتير', '11 فاتورة', '103 فواتير', '158 فاتورة']);
+  assert.equal(invoiceCountAr(1000, n => n.toLocaleString('en-US')), '1,000 فاتورة');
+});
+
 // facets.source: the REVENUE SOURCES (never products)
 const items = [
   { key: 'fines', count: 64, collected: 300 }, { key: 'municipal_fees', count: 43, collected: 160 }, { key: 'accommodation', count: 54, collected: 140 }, { key: 'licenses', count: 30, collected: 80 },
@@ -133,7 +139,7 @@ ok('priority is High / Medium / Low with the rule in the accessible name — nev
   assert.equal(priorityAria(null, false), 'Priority not available');
 });
 ok('export label says ALL filtered results with the count (not the page)', () => {
-  assert.equal(exportLabel(146, true), 'تصدير كل النتائج المصفّاة (146)'); assert.equal(exportLabel(146, false), 'Export all filtered results (146)');
+  assert.equal(exportLabel(146, true), 'تصدير جميع النتائج المطابقة (146)'); assert.equal(exportLabel(146, false), 'Export all filtered results (146)');
 });
 ok('population wording: register includes partly paid; «collected» is on these invoices; period = issue date, no receipts implied; no «collectible»', () => {
   assert.ok(/جزئي/.test(COLLECTED_WORDS.registerNote.ar) && /partly/i.test(COLLECTED_WORDS.registerNote.en) && /these same invoices/.test(COLLECTED_WORDS.registerNote.en));

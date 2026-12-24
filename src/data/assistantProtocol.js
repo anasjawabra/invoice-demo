@@ -78,11 +78,11 @@ export function buildProtocolAnswer(intent, out, ctx) {
     const am = concentrationBy(snap, 'amanah').slice(0, 3).map((g) => `${pickBi(g.label || { ar: g.key, en: g.key }, lang)}: ${M(g.outstanding)}${g.shareOfOwnNet != null ? ` (${Math.round(g.shareOfOwnNet * 100)}% ${L('of its own net billed to date', 'من صافي مفوترها حتى تاريخه')})` : ''}`).join('; ');
     const src = concentrationBy(snap, 'source').slice(0, 4).map((g) => `${REVENUE_SOURCES[g.key] ? pickBi(REVENUE_SOURCES[g.key], lang) : g.key}: ${M(g.outstanding)}`).join('; ');
     text = L(
-      `${scopeTxt}. Net uncollected is ${M(S.netUncollected)} at ${snap.cutoff} (a standing balance of everything issued up to the cutoff, whatever the selected issue period): overdue ${M(S.overdue)}, not yet due ${M(S.notYetDue)} (future installments are never arrears). Bridge — ${lines.join(' → ')}. By age (from the due date): ${aging || '—'}. By Amanah: ${am || '—'}. By revenue source: ${src || '—'}.`,
-      `${scopeTxt}. الرصيد القائم ${M(S.netUncollected)} عند ${snap.cutoff} (رصيد قائم لكل ما صدر حتى القطع بغض النظر عن فترة الإصدار المحددة): متأخر ${M(S.overdue)} ولم يحن استحقاقه ${M(S.notYetDue)} (الأقساط المستقبلية ليست متأخرات). الجسر — ${lines.join(' ← ')}. حسب العمر (من تاريخ الاستحقاق): ${aging || '—'}. حسب الأمانة: ${am || '—'}. حسب مصدر الإيراد: ${src || '—'}.`
+      `${scopeTxt}. Net uncollected is ${M(S.netUncollected)} at ${snap.cutoff} (a standing balance of everything issued up to the cutoff, whatever the selected issue period): overdue ${M(S.overdue)}, not yet due ${M(S.notYetDue)}${S.dueUnknown ? `, due date unknown ${M(S.dueUnknown)}` : ''} (future installments are never arrears). Bridge — ${lines.join(' → ')}. By age (from the due date): ${aging || '—'}. By Amanah: ${am || '—'}. By revenue source: ${src || '—'}.`,
+      `${scopeTxt}. الرصيد القائم ${M(S.netUncollected)} عند ${snap.cutoff} (رصيد قائم لكل ما صدر حتى القطع بغض النظر عن فترة الإصدار المحددة): متأخر ${M(S.overdue)} ولم يحن استحقاقه ${M(S.notYetDue)}${S.dueUnknown ? ` وتاريخ الاستحقاق غير متاح ${M(S.dueUnknown)}` : ''} (الأقساط المستقبلية ليست متأخرات). الجسر — ${lines.join(' ← ')}. حسب العمر (من تاريخ الاستحقاق): ${aging || '—'}. حسب الأمانة: ${am || '—'}. حسب مصدر الإيراد: ${src || '—'}.`
     );
     facts.length = 0;
-    facts.push(netU, { k: L('Overdue', 'متأخر'), v: M(S.overdue) }, { k: L('Not yet due', 'لم يحن'), v: M(S.notYetDue) }, { k: L('Cancelled', 'الملغى'), v: M(T.cancelled) }, { k: L('Rule-excluded', 'المستبعد بقواعد'), v: M(T.exclusionsRules) });
+    facts.push(netU, { k: L('Overdue', 'متأخر'), v: M(S.overdue) }, { k: L('Not yet due', 'لم يحن'), v: M(S.notYetDue) }, ...(S.dueUnknown ? [{k:L('Due date unknown','تاريخ الاستحقاق غير متاح'),v:M(S.dueUnknown)}] : []), { k: L('Cancelled', 'الملغى'), v: M(T.cancelled) }, { k: L('Rule-excluded', 'المستبعد بقواعد'), v: M(T.exclusionsRules) });
   } else if (intent === 'why_decline') {
     const ex = out.explanation;
     if (!ex) {
@@ -93,9 +93,9 @@ export function buildProtocolAnswer(intent, out, ctx) {
       const d = ex.deltaPp;
       text = L(
         `${scopeTxt}. Collected ÷ net billed moved ${d == null ? 'by an amount that is not calculable' : `${d >= 0 ? '+' : ''}${d.toFixed(1)} percentage points`} versus ${ex.scopePrev.basis === 'same_period_last_year' ? 'the same period last year' : 'the previous period of equal length'} (${ex.scopePrev.from} → ${ex.scopePrev.to}). Measurable factors: ${ex.factors.map((f) => pickBi(f.text, 'en')).join(' ')} ${pickBi(ex.maturityCaveat, 'en')} No causal evidence is recorded: the reason payers changed behaviour needs verification.`,
-        `${scopeTxt}. تغيّر المحصّل ÷ صافي المفوتر ${d == null ? 'بمقدار غير قابل للاحتساب' : `${d >= 0 ? '+' : ''}${d.toFixed(1)} نقطة مئوية`} مقابل ${ex.scopePrev.basis === 'same_period_last_year' ? 'نفس الفترة من العام السابق' : 'الفترة السابقة المماثلة'} (${ex.scopePrev.from} ← ${ex.scopePrev.to}). عوامل قابلة للقياس: ${ex.factors.map((f) => pickBi(f.text, 'ar')).join(' ')} ${pickBi(ex.maturityCaveat, 'ar')} لا يوجد دليل سببي مسجل: سبب تغير سلوك الدافعين يحتاج تحققاً.`
+        `${scopeTxt}. تغير المحصل ÷ صافي المفوتر ${d == null ? 'بمقدار غير قابل للاحتساب' : `${d >= 0 ? '+' : ''}${d.toFixed(1)} نقطة مئوية`} مقابل ${ex.scopePrev.basis === 'same_period_last_year' ? 'نفس الفترة من العام السابق' : 'الفترة المماثلة السابقة'} (${ex.scopePrev.from} ← ${ex.scopePrev.to}). عوامل قابلة للقياس: ${ex.factors.map((f) => pickBi(f.text, 'ar')).join(' ')} ${pickBi(ex.maturityCaveat, 'ar')} لا يوجد دليل سببي مسجل: سبب تغير سلوك الدافعين يحتاج إلى تحقق.`
       );
-      sections.push({ kind: 'hypothesis', title: BI('يحتاج تحققاً', 'Needs verification'), items: ex.needsVerification });
+      sections.push({ kind: 'hypothesis', title: BI('يحتاج إلى تحقق', 'Needs verification'), items: ex.needsVerification });
       out.explanation = ex;
     }
   } else if (intent === 'overview' || intent === 'target_coverage' || intent === 'amanah_compare') {
@@ -109,11 +109,11 @@ export function buildProtocolAnswer(intent, out, ctx) {
   if (T.cancelledCount) causes.push(BI(`${cnt(T.cancelledCount)} فاتورة ملغاة في المصدر (${M(T.cancelled)}).`, `${cnt(T.cancelledCount)} invoice(s) cancelled in the source (${M(T.cancelled)}).`));
   for (const [rule, n] of Object.entries(snap.exclusionReasonCounts)) causes.push(BI(`${cnt(n)} فاتورة تحمل سبب الاستبعاد ${rule}.`, `${cnt(n)} invoice(s) carry exclusion reason ${rule}.`));
   if (nc.objection.count) causes.push(BI(`${cnt(nc.objection.count)} فاتورة قيد اعتراض مفتوح (${M(nc.objection.amount)}).`, `${cnt(nc.objection.count)} invoice(s) under open objection (${M(nc.objection.amount)}).`));
-  { const en = snap.stock?.enforcement; if (en && en.everReferred.count) causes.push(BI(`${cnt(en.inExecution.count)} فاتورة لها أمر غير مغلق و${cnt(en.closedOnly.count)} سبقت إحالتها وأُغلقت أوامرها — الإنفاذ بُعد منفصل ولا يغيّر حالة السداد.`, `${cnt(en.inExecution.count)} invoice(s) with an order that is not closed, ${cnt(en.closedOnly.count)} referred before with all orders closed — enforcement is a separate dimension and does not change the payment state.`)); }
+  { const en = snap.stock?.enforcement; if (en && en.everReferred.count) causes.push(BI(`${cnt(en.inExecution.count)} فاتورة لها أمر غير مغلق و${cnt(en.closedOnly.count)} سبقت إحالتها وأغلقت أوامرها — تعرض حالة التنفيذ بشكل مستقل ولا تؤثر في حالة السداد.`, `${cnt(en.inExecution.count)} invoice(s) with an order that is not closed, ${cnt(en.closedOnly.count)} referred before with all orders closed — enforcement is a separate dimension and does not change the payment state.`)); }
   if (nc.linkage_unresolved.count) causes.push(BI(`${cnt(nc.linkage_unresolved.count)} فاتورة بحالة أو ربط عقد غير محسوم (${M(nc.linkage_unresolved.amount)}).`, `${cnt(nc.linkage_unresolved.count)} invoice(s) with unresolved status or contract linkage (${M(nc.linkage_unresolved.amount)}).`));
   sections.unshift({ kind: 'fact', title: BI('حقيقة محسوبة', 'Calculated fact'), body: text });
   if (causes.length && intent !== 'why_decline') sections.push({ kind: 'cause', title: BI('سبب موثق في السجلات', 'Documented in the records'), items: causes });
-  if (result?.hypotheses?.length) sections.push({ kind: 'hypothesis', title: BI('فرضية تحتاج تحققاً', 'Hypothesis to verify'), items: result.hypotheses.map((h) => h.text) });
+  if (result?.hypotheses?.length) sections.push({ kind: 'hypothesis', title: BI('فرضية تحتاج إلى تحقق', 'Hypothesis to verify'), items: result.hypotheses.map((h) => h.text) });
   if (result?.recommendations?.length) sections.push({ kind: 'recommendation', title: BI('توصية', 'Recommendation'), items: result.recommendations.slice(0, 3).map((r) => r.text) });
   const limits = [...(result?.missing || []).map((m) => m.text), ...(result?.limitations || [])];
   if (snap.unapprovedRulesApplied.length) limits.unshift(BI(`قواعد استبعاد غير معتمدة مطبّقة (${snap.unapprovedRulesApplied.join('، ')}) — النتائج المتأثرة بها غير معتمدة.`, `Unapproved exclusion rules applied (${snap.unapprovedRulesApplied.join(', ')}) — affected results are unapproved.`));

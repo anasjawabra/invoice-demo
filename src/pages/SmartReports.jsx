@@ -1,3 +1,4 @@
+import { targetsForPeriod } from '../data/viewerTargets';
 import { SearchBox } from '../components/filters/FilterBar';
 import GlyphIcon from '../components/GlyphIcon';
 import AppIcon from '../components/AppIcon';
@@ -104,8 +105,8 @@ function InterpretationSummary({ msg, chips, L, editable, editing, onEdit, panel
   const changed = new Set(msg.changeKeys || []); const keyOf = { period: ['period'], amanah: ['amanah', 'muni'], source: ['source'], status: ['status', 'scopeType'], cmp: ['compare'] };
   const secs = msg.spec?.sections || sections || [];
   const sc0 = msg.spec?.scope; const inherited = (g) => !!sc0 && ((g === 'amanah' && (sc0.amanah !== 'all' || sc0.muni !== 'all')) || (g === 'source' && sc0.source !== 'all') || (g === 'status' && ((sc0.status || 'all') !== 'all' || (sc0.scopeType || 'all') !== 'all')));
-  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية لوحة المعلومات', 'from the dashboard filter')) : null);
-  const allMuni = L('كل البلديات', 'All municipalities'); const allMuni2 = L('كل البلديات ضمن صلاحيتك', 'All municipalities within your access'); const allStatus = L('كل الحالات', 'All statuses');
+  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية قمرة القيادة', 'from the dashboard filter')) : null);
+  const allMuni = L('جميع البلديات', 'All municipalities'); const allMuni2 = L('جميع البلديات ضمن صلاحيتك', 'All municipalities within your access'); const allStatus = L('جميع الحالات', 'All statuses');
   const parts = [
     ['period', by.period?.value],
     ['amanah', [by.amanah?.value, by.muni?.value && by.muni.value !== allMuni && by.muni.value !== allMuni2 ? by.muni.value : null].filter(Boolean).join(' · ')],
@@ -349,7 +350,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       // bins + quartiles (never rows) for the histogram / box / 3-level tree companions of the chart picker; measured at the SAME cut-off as the snapshot (`atEnd`), otherwise the model refuses the payload. A failure only removes those companions.
       rev.data.distributions(ncScope, atEnd).catch(() => null)
     ]);
-    const inputs = { spec: sp, out, prev, compare: sp.compare, prevScope: prevSc, cash, bridge, targets: rev.targets, cases: rev.cases, meta: rev.meta, ncAnalysis, dist, access: coverageGeo(sp, token.access) }; // the model builder states the scope the report COVERS (request ∩ the user's access) in the report and its files
+    const inputs = { spec: sp, out, prev, compare: sp.compare, prevScope: prevSc, cash, bridge, targets: targetsForPeriod(rev.targets, sc), cases: rev.cases, meta: rev.meta, ncAnalysis, dist, access: coverageGeo(sp, token.access) }; // the model builder states the scope the report COVERS (request ∩ the user's access) in the report and its files
     const generatedAt = new Date(); // ONE moment for both language models: they hold the same figures
     const warn = { ar: 'تعذّر تحقق إحدى علاقات المطابقة المالية لهذا الاختيار؛ راجع قسم اكتمال البيانات والمطابقة.', en: 'One financial reconciliation identity did not hold for this selection; see the completeness and reconciliation section.' };
     const build = (l) => { const m = buildReportModel({ ...inputs, lang: l, generatedAt }); if (!m.equationOk) m.sections.unshift({ key: 'warn', title: l === 'ar' ? 'تنبيه' : 'Warning', purpose: '', blocks: [{ type: 'callout', tone: 'warn', text: warn[l] }] }); return m; };
@@ -395,7 +396,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const stop = () => { if (!busy) return; if (busy.step === 'think') { busy.token.finish?.(); return; } busy.token.cancelled = true; if (busy.token.taskId) rev.cancelTask(busy.token.taskId); };
 
   /* ---------------- attached files: read, match with the system data, answer ---------------- */
-  const scopeTextOf = useCallback((sp) => { const sc = sp.scope; const am = sc.amanah === 'all' ? (access.all ? L('كل الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); return [fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en'), am, sc.source !== 'all' ? (ar ? sourceAr(sc.source) : sourceEn(sc.source)) : null].filter(Boolean).join(' · '); }, [L, ar, labelOfAmanah, viewer.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scopeTextOf = useCallback((sp) => { const sc = sp.scope; const am = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); return [fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en'), am, sc.source !== 'all' ? (ar ? sourceAr(sc.source) : sourceEn(sc.source)) : null].filter(Boolean).join(' · '); }, [L, ar, labelOfAmanah, viewer.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const buildAttModel = useCallback((data, { groupTerm = null, question = '' } = {}) => buildAttachmentModel({ atts: data.recs, refs: data.refs, resolved: data.resolved, snapshot: data.snapshot, scopeText: data.scopeText, lang, groupTerm, cutoff: today, question }), [lang, today]);
 
   const runAttach = useCallback(async (convId, msgId, recs, { groupTerm = null, question = '', sp }) => {
@@ -616,12 +617,12 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) send(input); } };
 
   /* ---------------- pieces ---------------- */
-  const sourceName = (k) => (k === 'all' ? L('كل المصادر', 'All sources') : ar ? sourceAr(k) : sourceEn(k));
+  const sourceName = (k) => (k === 'all' ? L('جميع المصادر', 'All sources') : ar ? sourceAr(k) : sourceEn(k));
   const specChips = useCallback((sp) => {
     const sc = sp.scope;
-    const amLabel = sc.amanah === 'all' ? (access.all ? L('كل الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); // «all» under a restricted access = everything the access allows (never a wider reading)
+    const amLabel = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); // «all» under a restricted access = everything the access allows (never a wider reading)
     const mu = (sc.muni || 'all') === 'all' ? allMunicipalitiesLabel(access, sc.amanah, ar ? 'ar' : 'en') : muniLabel(sc.muni, ar ? 'ar' : 'en'); // the reference name (or the explicit group), never an internal id
-    const st = { all: L('كل الحالات', 'All statuses'), collected: L('محصّلة', 'Collected'), open: L('قائمة', 'Open'), overdue: L('متأخرة', 'Overdue'), partial: L('جزئية', 'Partial'), not_due: L('لم تستحق', 'Not due'), cancelled: L('ملغاة', 'Cancelled'), excluded: L('مستبعدة', 'Excluded') }[sc.status || 'all'];
+    const st = { all: L('جميع الحالات', 'All statuses'), collected: L('محصلة', 'Collected'), open: L('قائمة', 'Open'), overdue: L('متأخرة', 'Overdue'), partial: L('جزئية', 'Partial'), not_due: L('لم تستحق', 'Not due'), cancelled: L('ملغاة', 'Cancelled'), excluded: L('مستبعدة', 'Excluded') }[sc.status || 'all'];
     const cmp = { none: null, prev_month: L('مقارنة بالشهر الماضي', 'vs last month'), prev_year: L('مقارنة بالعام الماضي', 'vs last year') }[sp.compare];
     return [
       { k: 'period', label: L('الفترة', 'Period'), value: fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en') }, { k: 'amanah', label: L('الأمانة / الجهة', 'Amanah'), value: amLabel }, { k: 'muni', label: L('البلدية', 'Municipality'), value: mu },
@@ -737,7 +738,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
           </aside></div>);
       })()}
 
-      {spec && scopeDiffers && <div className="sr-note" role="note">{L('لهذه المحادثة نطاقها الخاص، وهو يختلف عن تصفية لوحة المعلومات الحالية؛ لن يتغير نطاقها تلقائياً.', 'This conversation keeps its own scope, which differs from the current dashboard filters; it never changes automatically.')} <button type="button" className="sr-link" onClick={() => applyFilters({ scope: sharedSpec.scope })}>{L('مزامنة نطاق المحادثة مع لوحة المعلومات', 'Sync the conversation scope with the dashboard')}</button></div>}
+      {spec && scopeDiffers && <div className="sr-note" role="note">{L('لهذه المحادثة نطاقها الخاص، وهو يختلف عن تصفية قمرة القيادة الحالية؛ لن يتغير نطاقها تلقائيا.', 'This conversation keeps its own scope, which differs from the current dashboard filters; it never changes automatically.')} <button type="button" className="sr-link" onClick={() => applyFilters({ scope: sharedSpec.scope })}>{L('مزامنة نطاق المحادثة مع قمرة القيادة', 'Sync the conversation scope with the dashboard')}</button></div>}
 
 
       {!restricted && saveFail && <div className="sr-warn" role="alert">{L('تعذّر حفظ تقارير هذه المحادثة في هذا المتصفح (مساحة التخزين ممتلئة أو غير متاحة). تبقى معروضة حتى تغلق الصفحة ولن تكون في السجل بعد إعادة التحميل. احذف محادثات قديمة من السجل ثم حدّث التقرير.', 'The reports of this conversation could not be saved in this browser (storage is full or unavailable). They stay on screen until you close the page and will not be in the history after a reload. Delete old conversations from the history, then refresh the report.')}</div>}
@@ -840,7 +841,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
                         {curRec.kind === 'report' && <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => refreshReport(curRec.msgId)} title={L('يبني إصداراً جديداً ببيانات اليوم ولا يستبدل هذا الإصدار', 'Builds a new version with today’s data; this version is not replaced')}><GlyphIcon glyph="↻" /> {L('تحديث التقرير', 'Refresh report')}</button>}
                         <small className="sr-saved__note">{curRec.kind === 'report' ? L('الأرقام كما حُفظت وقت الإنشاء؛ التحديث ينشئ إصداراً جديداً ولا يستبدل هذا.', 'The figures are as they were when generated; refreshing builds a new version and never replaces this one.') : L('الملفات المرفقة لا تُحفظ؛ يُحفظ التحليل فقط.', 'The attached files are not stored; only the analysis is.')}</small>
                       </div>)}
-                    {!(collapsed[m.id] ?? !isLast) && (shown.empty ? <div className="rv-empty">{isFileResult ? L('لم يمكن قراءة أي ملف من المرفقات؛ راجع الملاحظات أعلاه.', 'None of the attached files could be read; see the notes above.') : L('لا فواتير في هذا الاختيار؛ البيانات غير متاحة وليست صفراً. وسّع الفترة أو التصفية.', 'No invoices in this selection; the data is unavailable, not zero. Widen the period or filters.')}</div> : <ReportView model={shown} base={isLast && !busy ? res.base : null} view={res.view} onChartView={isLast && !busy ? commitChartView : null} />)}
+                    {!(collapsed[m.id] ?? !isLast) && (shown.empty ? <div className="rv-empty">{isFileResult ? L('لم يمكن قراءة أي ملف من المرفقات؛ راجع الملاحظات أعلاه.', 'None of the attached files could be read; see the notes above.') : L('لا توجد فواتير ضمن هذا النطاق؛ البيانات غير متاحة وليست صفرا. وسع الفترة أو التصفية.', 'No invoices in this selection; the data is unavailable, not zero. Widen the period or filters.')}</div> : <ReportView model={shown} base={isLast && !busy ? res.base : null} view={res.view} onChartView={isLast && !busy ? commitChartView : null} />)}
                   </div>
                 )}
                 {m.status === 'done' && m.spec && (m.kind === 'report' || m.kind === 'question') && !model && !isBusy && <div className="sr-warn" role="alert">{unreadableRef.current.has(m.id) ? L('تعذّر استرجاع هذا الإصدار المحفوظ (بياناته تالفة)، ولن يُعرض بأرقام غير مطابقة لما حُفظ.', 'This saved version could not be restored (its data is damaged); it is not shown with figures that differ from what was saved.') : L('لم يُحفظ هذا الإصدار في هذا المتصفح، فلا يمكن عرضه كما كان.', 'This version was not saved in this browser, so it cannot be shown as it was.')} <button type="button" className="btn btn-sm" onClick={() => refreshReport(m.id)} disabled={!!busy}>{L('إنشاء إصدار جديد ببيانات اليوم', 'Create a new version with current data')}</button></div>}
@@ -854,16 +855,16 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
 
       <div className="sr-dock" ref={dockRef}>
         {!restricted && <details className="sr-request-scope" open={requestScopeOpen} onToggle={e => setRequestScopeOpen(e.currentTarget.open)} aria-label={L('نطاق الطلب قبل الإرسال', 'Scope before sending')}>
-          <summary><SystemIcon name="data" size={16}/><span>{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)} · {composeSpec.scope.amanah === 'all' ? (access.all ? L('كل الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}</span><span className="sr-link">{L('تعديل النطاق', 'Edit scope')}</span></summary>
+          <summary><SystemIcon name="data" size={16}/><span>{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)} · {composeSpec.scope.amanah === 'all' ? (access.all ? L('جميع الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}</span><span className="sr-link">{L('تعديل النطاق', 'Edit scope')}</span></summary>
           <div className="sr-request-scope__head"><strong>{L('نطاق الطلب التالي', 'Scope for your next request')}</strong>
-            <button type="button" className="sr-link" disabled={!!busy} onClick={() => { setRequestScope({ ...composeSpec, scope: { ...composeSpec.scope, amanah: 'all', muni: 'all' } }); setRequestScopeOpen(false); }}>{L('كل الجهات ضمن صلاحياتي', 'All entities within my access')}</button>
+            <button type="button" className="sr-link" disabled={!!busy} onClick={() => { setRequestScope({ ...composeSpec, scope: { ...composeSpec.scope, amanah: 'all', muni: 'all' } }); setRequestScopeOpen(false); }}>{L('جميع الجهات ضمن صلاحياتي', 'All entities within my access')}</button>
           </div>
           <div className="sr-request-scope__values">
             <span>{L('الفترة: ', 'Period: ')}{fmtRangeText(composeSpec.scope.from, composeSpec.scope.to, lang)}</span>
-            <span>{L('الجهة: ', 'Entity: ')}{composeSpec.scope.amanah === 'all' ? (access.all ? L('كل الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}{composeSpec.scope.muni && composeSpec.scope.muni !== 'all' ? ` · ${muniLabel(composeSpec.scope.muni, lang)}` : ''}</span>
-            <span>{L('المصدر: ', 'Source: ')}{composeSpec.scope.source === 'all' ? L('كل المصادر', 'All sources') : (ar ? sourceAr(composeSpec.scope.source) : sourceEn(composeSpec.scope.source))}</span>
+            <span>{L('الجهة: ', 'Entity: ')}{composeSpec.scope.amanah === 'all' ? (access.all ? L('جميع الجهات', 'All entities') : allAuthorizedLabel(access, lang)) : [].concat(composeSpec.scope.amanah).map(labelOfAmanah).join('، ')}{composeSpec.scope.muni && composeSpec.scope.muni !== 'all' ? ` · ${muniLabel(composeSpec.scope.muni, lang)}` : ''}</span>
+            <span>{L('المصدر: ', 'Source: ')}{composeSpec.scope.source === 'all' ? L('جميع المصادر', 'All sources') : (ar ? sourceAr(composeSpec.scope.source) : sourceEn(composeSpec.scope.source))}</span>
           </div>
-          <div className="sr-request-scope__origin">{requestScope ? L('نطاق اخترته لهذا الطلب.', 'Scope selected for this request.') : spec ? L('موروث من المحادثة الحالية.', 'Inherited from the current conversation.') : L('موروث من تصفية لوحة المعلومات. يمكنك تعديله قبل الإرسال.', 'Inherited from dashboard filters. You can change it before sending.')}</div>
+          <div className="sr-request-scope__origin">{requestScope ? L('نطاق اخترته لهذا الطلب.', 'Scope selected for this request.') : spec ? L('موروث من المحادثة الحالية.', 'Inherited from the current conversation.') : L('موروث من تصفية قمرة القيادة. يمكنك تعديله قبل الإرسال.', 'Inherited from dashboard filters. You can change it before sending.')}</div>
           {requestScopeOpen && <FilterPanel key={JSON.stringify(composeSpec)} spec={composeSpec} today={today} ar={ar} L={L} access={access} beforeRequest onCancel={() => setRequestScopeOpen(false)} onApply={(patch) => { setRequestScope({ ...composeSpec, ...patch, scope: { ...composeSpec.scope, ...patch.scope } }); setRequestScopeOpen(false); }} />}
         </details>}
         {!restricted && versions.length > 1 && curRec?.kind === 'report' && <div className="sr-buildson" role="note">{L('الطلب التالي يُبنى على', 'Your next request builds on')} <b>{L('الإصدار', 'version')} {curRec.version}</b> · <bdi dir="ltr">{when(curRec.generatedAt)}</bdi>{curRec.msgId !== versions[versions.length - 1].msgId ? <> · <button type="button" className="sr-link" onClick={() => pickVersion(versions[versions.length - 1].msgId)}>{L('الانتقال إلى الأحدث', 'Switch to the latest')}</button></> : null}</div>}

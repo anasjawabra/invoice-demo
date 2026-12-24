@@ -29,7 +29,7 @@ export function buildDecisionCharts(inputs, lang = 'ar') {
     const m = new Map(); for (const c of cells) if (c.overdue > 0) m.set(c[groupKey], (m.get(c[groupKey]) || 0) + c.overdue);
     const all = [...m.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); if (!all.length) return null;
     const top = all.slice(0, MAX_BARS); const total = sum(all, (x) => x[1]); const shown = sum(top, (x) => x[1]);
-    const basis = { ar: 'فواتير الفترة المختارة، المتأخر عن الاستحقاق حتى تاريخ القطع (دون ما لم يحن موعده)', en: 'invoices of the selected period, past due at the cutoff (not-yet-due excluded)' };
+    const basis = { ar: 'فواتير الفترة المختارة، المتأخر عن الاستحقاق حتى تاريخ القطع (باستثناء المبالغ التي لم يحن استحقاقها)', en: 'invoices of the selected period, past due at the cutoff (not-yet-due excluded)' };
     return {
       type: 'chart', kind: 'hbar', ranked: true, ...frame, basis: L(basis.ar, basis.en),
       title: kind === 'amanah' ? L('أكبر المتأخرات غير المسدّدة حسب الأمانة', 'Largest unpaid overdue by entity') : L('أكبر المتأخرات غير المسدّدة حسب مصدر الإيراد', 'Largest unpaid overdue by revenue source'),
@@ -50,7 +50,7 @@ export function buildDecisionCharts(inputs, lang = 'ar') {
     const ents = P.entities.filter((e) => okA(e.key) && (!sl || sl.includes(e.key)) && e.plannedToDate > 0).sort((a, b) => b.plannedToDate - a.plannedToDate).slice(0, MAX_BARS);
     if (!ents.length) unavailable.planVsActual = L('لا مخطط حتى تاريخه للجهات المعروضة.', 'No planned-to-date amount for the entities in view.');
     else {
-      const from0 = P.period?.start || `${P.year}-01-01`; const basis = { ar: `المحصّل حسب تاريخ الدفع من ${from0} مقابل المخطط التراكمي حتى تاريخ التقرير`, en: `collected by payment date from ${from0} against the cumulative plan to the reporting date` };
+      const from0 = P.period?.start || `${P.year}-01-01`; const basis = { ar: `المحصل حسب تاريخ السداد من ${from0} مقابل المخطط التراكمي حتى تاريخ التقرير`, en: `collected by payment date from ${from0} against the cumulative plan to the reporting date` };
       planVsActual = {
         type: 'chart', kind: 'bar', ...frame, period: { from: P.period?.start || `${P.year}-01-01`, to: P.reportingDate }, cutoff: P.reportingDate, basis: L(basis.ar, basis.en),
         title: L('المحصّل مقابل المخطط حتى تاريخه', 'Collected against the plan to date'),
@@ -68,7 +68,7 @@ export function buildDecisionCharts(inputs, lang = 'ar') {
     const buckets = ag.filter((a) => a.key !== '0');
     if (!buckets.some((a) => a.amount > 0)) unavailable.aging = L('لا رصيد متأخر في النطاق.', 'No overdue balance in the scope.');
     else {
-      const basis = { ar: 'الرصيد القائم المتأخر حتى تاريخ القطع (كل الفترات)، حسب أيام التأخر بعد الاستحقاق', en: 'standing overdue balance to the cutoff (all periods), by days past due' };
+      const basis = { ar: 'الرصيد القائم المتأخر حتى تاريخ القطع (جميع الفترات)، حسب أيام التأخر بعد الاستحقاق', en: 'standing overdue balance to the cutoff (all periods), by days past due' };
       aging = {
         type: 'chart', kind: 'bar', ...frame, period: { from: null, to: cutoff }, basis: L(basis.ar, basis.en),
         title: L('الرصيد المتأخر حسب عمر التأخر', 'Overdue balance by age past due'),

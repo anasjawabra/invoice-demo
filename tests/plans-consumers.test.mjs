@@ -19,7 +19,8 @@ import { maskPlanForViewer } from '../src/data/plans/planRules.js';
 import { visibleEntityKeysOfScope as visKeys } from '../src/data/plans/planAccess.js';
 import { entireAmanahGrant, normalizeGeoScope } from '../src/data/geoScope.js';
 import { municipalitiesOf } from '../src/data/amanahHierarchy.js';
-import { viewerTargets } from '../src/data/viewerTargets.js';
+import { viewerTargets, targetsForPeriod } from '../src/data/viewerTargets.js';
+import { settingsSelection, alignPeriod, annualReferenceYear, revenueYears } from '../src/data/plans/revenuePeriods.js';
 import { referenceFor, referenceTargets, referenceLine, targetSourceText, targetUnavailableText, targetsForScope, planSourceOf } from '../src/data/referenceTarget.js';
 import { forecastReceipts, targetVsForecast } from '../src/data/revenueOutlook.js';
 import { planSectionOf, buildDecisionItems, THRESHOLDS } from '../src/data/decisionRoom.js';
@@ -238,6 +239,40 @@ await ok('no consumer reads the browser’s plan-target store, and no consumer k
     assert.ok(!/المقبوض/.test(s), `${f}: retired term`);
   }
   for (const f of consumers.filter((x) => /^src\/data\/(decisionRoom|revenueOutlook|assistantAnswers|smartReport|revenueInsights|referenceTarget|viewerTargets)\.js$/.test(x))) assert.ok(!/وفق الخطة/.test(fs.readFileSync(f, 'utf8')), `${f}: «وفق الخطة»`);
+});
+
+await ok('revenue settings and report periods use the matching year without widening access', () => {
+  const pa = customPlanRecord({ id: 'plan-aaaabbbb', year: YEAR, allocations: { [RIY]: 1e6, [JED]: 2e6 } });
+  const pb = customPlanRecord({ id: 'plan-ccccdddd', year: YEAR + 1, allocations: { [RIY]: 4e6, [JED]: 2e6 } });
+  const state = { plans: [pa, pb], references: { [YEAR]: referenceEntry(pa.id), [YEAR + 1]: referenceEntry(pb.id) } };
+  setPlansForTest(state);
+  const v = viewerTargets([RIY], { year: YEAR, fresh: true });
+  const next = targetsForPeriod(v, { to: '2027-06-30' });
+  assert.equal(next.fiscalYear, YEAR + 1);
+  assert.equal(next.collectionAmountAnnual.value, 4e6);
+  assert.equal(v.collectionAmountAnnual.value, 1e6);
+  assert.equal(settingsSelection(state, YEAR + 1).plan.id, pb.id);
+  assert.equal(settingsSelection(state, YEAR, pb.id).plan, undefined);
+  assert.equal(settingsSelection(state, YEAR, 'new').creating, true);
+  assert.equal(settingsSelection(state, YEAR + 2).creating, true);
+  const other = customPlanRecord({ year: YEAR, allocations: { [RIY]: 3e6 } });
+  const ambiguous = settingsSelection({ plans: [pa, other], references: {} }, YEAR);
+  assert.equal(ambiguous.reference.state, 'ambiguous');
+  assert.ok(!ambiguous.plan && !ambiguous.creating);
+  assert.ok(revenueYears(YEAR, [customPlanRecord({ year: 2037 })]).includes(2037));
+  clearPlans();
+});
+
+await ok('shortening a period retains manual shares in range and leaves the original plan intact', () => {
+  const full = { start: '2026-01-01', end: '2026-12-31' };
+  const period = { start: '2026-02-01', end: '2026-02-28' };
+  const distribution = { profile: 'manual', weights: { '2026-01': 3000, '2026-02': 3000, '2026-03': 4000 } };
+  const adjusted = alignPeriod({ period, distribution, entityDistributions: { [RIY]: distribution } }, full);
+  assert.equal(annualReferenceYear(full), YEAR);
+  assert.equal(annualReferenceYear(period), null);
+  assert.deepEqual(adjusted.distribution.weights, { '2026-02': 3000 });
+  assert.deepEqual(adjusted.entityDistributions[RIY].weights, { '2026-02': 3000 });
+  assert.equal(Object.keys(distribution.weights).length, 3);
 });
 
 console.log(`plans consumers: ${n} test groups passed`);

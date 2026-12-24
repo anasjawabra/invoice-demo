@@ -15,7 +15,7 @@ export const DOC_FIELDS = [
   { key: 'municipality', kind: 'text', ar: 'البلدية', en: 'Municipality' },
   { key: 'amount', kind: 'amount', ar: 'المبلغ', en: 'Amount' },
   { key: 'amountWords', kind: 'text', ar: 'المبلغ كتابة', en: 'Amount in words' },
-  { key: 'enforcementNo', kind: 'identifier', ar: 'رقم الانفاذ', en: 'Enforcement no.' },
+  { key: 'enforcementNo', kind: 'identifier', ar: 'رقم الإنفاذ', en: 'Enforcement no.' },
   { key: 'invoiceNo', kind: 'identifier', ar: 'رقم الفاتورة', en: 'Invoice no.' },
   { key: 'debtorType', kind: 'text', ar: 'نوع المنفذ ضده', en: 'Debtor type' },
   { key: 'executionType', kind: 'text', ar: 'نوع التنفيذ', en: 'Execution type' }

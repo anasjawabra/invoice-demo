@@ -11,6 +11,7 @@ import {
   ROUTE_PERMISSIONS, LANDING_ORDER, routeEntry, canOpenRoute, firstAllowedRoute, filterNav, settingsPagesFor, canOpenSettings, gate, allGates, ACTIONS, exportGate, deriveCanReview, REVIEW_MODULES, MUTATING_MODULES,
   DATA_MODULES, GEO_MODULES, READ_ONLY_REASON, buildAccess, accessKeyOf, userOf, roleName, authErrorText, accessErrorText, matchPattern, moduleName
 } from '../src/data/accessModel.js';
+import { contractListOrigin, invoiceListOrigin, workspaceGroups, workspaceDestination } from '../src/data/workspaceNavigation.js';
 import * as session from '../src/api/session.js';
 import { post, get, request, ApiError, ForbiddenError, isForbidden, isReadOnlyRefusal, bumpEpoch, api } from '../src/api/client.js';
 
@@ -33,6 +34,75 @@ const ADMIN = meOf(MODULE_IDS); const AUDITOR = meOfRole('role-auditor'); const 
 const ENFORCER = meOfRole('role-enforcement'); const NOBODY = meOf([]); const ONLY_METRICS = meOf(['metrics']);
 const accOf = (me) => buildAccess(me);
 const canOf = (me) => buildAccess(me).can;
+
+ok('invoices have a single list entry and only open over an accessible originating list', () => {
+  for (const [module, path] of [['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection']]) {
+    const access = accOf(meOf([module], ALL_SCOPE, { readOnly: true }));
+    const from = { path, search: '?pick=invoice' };
+    const record = { pathname: '/invoices/123', state: { from } };
+    const card = workspaceGroups(access, ar => ar).find(group => group.key === 'invoices');
+    assert.deepEqual(card.items.map(item => item.to), [path]);
+    assert.equal(workspaceDestination(new URL(path + from.search, 'https://iim.test')), path);
+    assert.equal(invoiceListOrigin(record, access.can), from);
+    assert.equal(invoiceListOrigin(record, canOf(meOf(['enforcement']))), null);
+    assert.equal(invoiceListOrigin({ ...record, state: { from, restore: true } }, access.can), null);
+  }
+  assert.equal(invoiceListOrigin({ pathname: '/invoices/123' }, canOf(ADMIN)), null);
+  assert.equal(invoiceListOrigin({ pathname: '/invoices/123', state: { from: { path: '/exclusions' } } }, canOf(ADMIN)), null);
+});
+
+ok('one analysis entry retains all four tab links and one contracts list retains legacy links', () => {
+  const entries = (module, key) => workspaceGroups(accOf(meOf([module], ALL_SCOPE, { readOnly: true })), ar => ar)
+    .find(group => group.key === key).items.map(item => item.to);
+  const destination = url => workspaceDestination(new URL(url, 'https://iim.test'));
+  assert.deepEqual(entries('invoices_uncollected', 'analysis'), ['/workspaces?analysis=overview']);
+  for (const tab of ['overview', 'reasons', 'priorities', 'quality']) {
+    assert.equal(destination('/workspaces?analysis=' + tab), '/workspaces?analysis=overview');
+  }
+  assert.equal(destination('/workspaces?analysis=unknown'), '/workspaces');
+  assert.deepEqual(entries('contracts', 'contracts'), ['/contracts']);
+  assert.equal(destination('/contracts?pick=contract'), '/contracts');
+  assert.equal(destination('/contracts/123'), '/contracts');
+  const from = { path: '/contracts', search: '?q=123' };
+  const record = { pathname: '/contracts/123', state: { from } };
+  assert.equal(contractListOrigin(record, canOf(meOf(['contracts']))), from);
+  assert.equal(contractListOrigin(record, canOf(meOf(['enforcement']))), null);
+  assert.equal(contractListOrigin({ pathname: record.pathname }, canOf(ADMIN)), null);
+  assert.equal(contractListOrigin({ ...record, state: { from, restore: true } }, canOf(ADMIN)), null);
+  assert.equal(contractListOrigin({ ...record, state: { from: { path: '/enforcement' } } }, canOf(ADMIN)), null);
+});
+
+ok('workspace cards and active tabs agree, including single-module and read-only users', () => {
+  const cards = (me) => workspaceGroups(accOf(me), ar => ar);
+  const destinations = (me) => cards(me).flatMap(group => group.items.map(item => item.to));
+  const all = destinations(ADMIN);
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(!all.some(to => to.startsWith('/decisions')));
+  assert.deepEqual(destinations(meOf(['decisions'])), ['/decisions']);
+  assert.ok(!all.some(to => /^\/(review|reports|assistant)/.test(to)));
+  for (const id of MODULE_IDS) {
+    assert.equal(canOpenRoute('/review', [id]), id === 'decisions');
+    assert.equal(canOpenRoute('/reports', [id]), id === 'smart_reports');
+  }
+  for (const to of all) {
+    assert.equal(workspaceDestination(new URL(to, 'https://iim.test')), to);
+    assert.ok(!/^\/(products|reference|settings|insights-2)/.test(to));
+  }
+  for (const id of MODULE_IDS) {
+    const user = meOf([id]);
+    const items = destinations(user);
+    assert.equal(items.length > 0, canOpenRoute('/workspaces', canOf(user)), id);
+    for (const to of items) assert.ok(canOpenRoute(to.split(/[?#]/)[0], canOf(user)), to);
+    if (id !== 'invoices_uncollected') assert.ok(!items.some(to => to.includes('?analysis=')));
+  }
+  const viewer = destinations(meOf(MODULE_IDS, ALL_SCOPE, { readOnly: true }));
+  assert.deepEqual(viewer.filter(to => to.startsWith('/planning')), ['/planning']);
+  assert.ok(all.includes('/revenue-settings'));
+  assert.ok(!viewer.includes('/revenue-settings'));
+  assert.ok(!viewer.includes('/exclusions#exclusion-upload'));
+  assert.equal(workspaceDestination(new URL('https://iim.test/planning/sample?edit=1&editorTab=target')), '/planning#plan-targets');
+  assert.equal(workspaceDestination(new URL('https://iim.test/enforcement/violations/sample')), '/enforcement?view=eefaa');
+});
 
 /* ------------------------------------------------------------------ 0. the catalog the client relies on */
 ok('the client knows exactly the 14 module ids of the catalog; the data modules mirror the data service', () => {
@@ -107,15 +177,19 @@ ok('the landing route is the first page the user may open', () => {
 /* ------------------------------------------------------------------ 2. navigation */
 ok('navigation shows only the modules the user holds; empty groups disappear', () => {
   const flat = (me) => filterNav(canOf(me)).flatMap((g) => g.items.map((i) => i.to));
-  assert.deepEqual(flat(ADMIN), ['/insights-2', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.deepEqual(flat(ADMIN), ['/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
   assert.ok(!flat(ADMIN).includes('/insights'));
-  assert.ok(!flat(ADMIN).includes('/decisions')); // the Decision room is reached from the dashboard when the dashboard is allowed
+  assert.ok(!flat(meOf(['dashboard'])).includes('/decisions'));
+  assert.ok(canOpenRoute('/workspaces', canOf(ADMIN)));
+  assert.ok(!canOpenRoute('/workspaces', canOf(NOBODY)));
+  const operational = ['decisions', 'invoices_uncollected', 'invoices_collected', 'exclusions', 'contracts', 'enforcement', 'planning'];
+  for (const id of MODULE_IDS) assert.equal(canOpenRoute('/workspaces', [id]), operational.includes(id), id);
   assert.deepEqual(flat(NOBODY), []); assert.deepEqual(filterNav(canOf(NOBODY)), []);
   assert.ok(!flat(COLLECTOR).includes('/planning') && flat(COLLECTOR).includes('/collection') && !flat(COLLECTOR).includes('/exclusions') && !flat(COLLECTOR).includes('/products'));
   assert.deepEqual(flat(ENFORCER), ['/decisions', '/collection', '/invoices', '/enforcement', '/contracts', '/reference/metrics']);
-  // Removing Revenue Management exposes Decision room only for users who hold that module.
-  for (const [m, to] of [['dashboard', '/insights-2'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['data_sources', '/products']]) {
-    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - (m === 'dashboard' ? 0 : 1), m);
+  // The cockpit and Decision Room have independent permissions.
+  for (const [m, to] of [['dashboard', '/insights-2'], ['decisions', '/decisions'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['data_sources', '/products']]) {
+    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - 1, m);
     if (m === 'dashboard') assert.ok(!f.includes('/insights-2'));
   }
   assert.equal(canOpenRoute('/assistant', canOf(ADMIN)), true);
@@ -136,7 +210,7 @@ ok('useAccess() shape: every documented member exists (buildAccess is what the p
   assert.equal(typeof a.can, 'function'); assert.equal(typeof a.scopeFor, 'function'); assert.equal(typeof a.scopeSummary, 'function'); assert.equal(typeof a.summary, 'function');
   assert.equal(a.can('invoices_collected'), true); assert.equal(buildAccess(NOBODY).can('invoices_collected'), false); assert.equal(buildAccess(null).can('invoices_collected'), false);
   assert.equal(a.canAny(['nope', 'invoices_collected']), true); assert.equal(a.canAny([]), false);
-  assert.equal(a.scopeSummary('ar'), 'كل الأمانات والبلديات'); assert.equal(a.scopeSummary('en'), 'All Amanahs and municipalities'); // derived from the one scope (the service's wording)
+  assert.equal(a.scopeSummary('ar'), 'جميع الأمانات والبلديات'); assert.equal(a.scopeSummary('en'), 'All Amanahs and municipalities'); // derived from the one scope (the service's wording)
   assert.equal(buildAccess({ ...ADMIN, scope: undefined }).scopeSummary('en'), 'Summary', 'without a scope the service\'s own text is used');
   assert.equal(a.summary('ar'), 'دور · ملخص'); assert.equal(a.summary('en'), 'Role · Summary');
   assert.ok(a.permissions instanceof Set && a.permissions.size === 14 && a.modules.length === 14); assert.equal(a.role.id, 'r'); assert.equal(a.readOnly, false);

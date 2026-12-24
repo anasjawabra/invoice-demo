@@ -74,7 +74,7 @@ ok('custom range: from <= to and inside the data availability, with the reason',
 
 /* ---- date basis ---- */
 ok('date-basis labels per page kind', () => {
-  assert.equal(dateBasisLabel('issue', 'ar'), 'تاريخ الإصدار'); assert.equal(dateBasisLabel('payment', 'ar'), 'تاريخ الدفع'); assert.equal(dateBasisLabel('contract', 'ar'), 'تاريخ العقد'); assert.equal(dateBasisLabel('order', 'ar'), 'تاريخ الأمر');
+  assert.equal(dateBasisLabel('issue', 'ar'), 'تاريخ الإصدار'); assert.equal(dateBasisLabel('payment', 'ar'), 'تاريخ السداد'); assert.equal(dateBasisLabel('contract', 'ar'), 'تاريخ العقد'); assert.equal(dateBasisLabel('order', 'ar'), 'تاريخ الأمر');
   assert.equal(dateBasisLabel('payment', 'en'), 'Payment date'); assert.equal(dateBasisLabel('nope', 'en'), '');
   assert.equal(dateBasisLine('order', 'en'), 'Date basis: Order date');
   const dated = Object.entries(FILTER_PAGES).filter(([, v]) => v.dateBasis); for (const [k, v] of dated) assert.ok(dateBasisLabel(v.dateBasis, 'ar'), `${k} has a valid date basis`);

@@ -93,7 +93,7 @@ export const EXCLUSION_RULES = [
     note: { en: 'Source: Efaa in the current form, Mumtathil also in future (appeal status column). Excluded: بانتظار توجيه العضو · بانتظار مراجعة اللجنة · مقبول جزئيًا · مكتمل مقبول. Kept collectable: مكتمل مرفوض. The status is shown on the invoice.', ar: 'المصدر: إيفاء في الشكل الحالي، وممتثل أيضًا مستقبلًا (عمود حالة الاستئناف). تُستبعد: بانتظار توجيه العضو · بانتظار مراجعة اللجنة · مقبول جزئيًا · مكتمل مقبول. تبقى قابلة للتحصيل: مكتمل مرفوض. وتظهر الحالة على الفاتورة.' } },
   { id: 'ENF-1', category: 'enforcement', version: 1, priority: 99, defaultEnabled: false, locked: true, basis: 'not_an_exclusion', approval: 'approved', effectiveFrom: '2026-07-01', owner: { en: 'Revenue data steward', ar: 'أمين بيانات الإيرادات' },
     label: { en: 'Referred to enforcement (reported as a separate dimension)', ar: 'محال إلى التنفيذ (يُعرض كبُعد منفصل)' },
-    note: { en: 'Not applied: a source-cancelled invoice referred to enforcement stays cancelled (conditions and approver unconfirmed); enforcement is reported as a separate dimension.', ar: 'غير مطبّقة: الفاتورة الملغاة في المصدر والمحالة للتنفيذ تبقى ملغاة (الشروط وجهة الاعتماد غير مؤكدة)؛ ويُعرض الإنفاذ بُعداً منفصلاً.' } }
+    note: { en: 'Not applied: a source-cancelled invoice referred to enforcement stays cancelled (conditions and approver unconfirmed); enforcement is reported as a separate dimension.', ar: 'غير مطبقة: الفاتورة الملغاة في المصدر والمحالة للتنفيذ تبقى ملغاة (الشروط وجهة الاعتماد غير مؤكدة)؛ ويعرض التنفيذ بعدا منفصلا.' } }
 ,
   { id: 'SND-1', category: 'executed_against_sanad', version: 1, priority: 1, defaultEnabled: true, locked: false, basis: 'stated_in_meeting', approval: 'approved', effectiveFrom: '2026-10-18', owner: { en: 'Revenue management (meeting 18 Oct)', ar: 'إدارة الإيرادات (اجتماع 18 أكتوبر)' },
     label: { en: 'Linked to a confirmed enforcement order', ar: 'مرتبطة بأمر تنفيذ مؤكد' },
@@ -260,12 +260,12 @@ export const CATEGORY_LABELS = {
   cancelled: { en: 'Cancelled in the source (removed from the base)', ar: 'ملغاة في المصدر (خارج الأساس)' },
   excluded: { en: 'Excluded under a rule (review decision approved)', ar: 'مستبعدة وفق قاعدة (بقرار مراجعة معتمد)' },
   objection: { en: 'Under objection', ar: 'قيد الاعتراض' },
-  enforcement: { en: 'Enforcement (a separate dimension — no longer a collection category)', ar: 'الإنفاذ (بُعد منفصل — لم يعد فئة تحصيل)' },
+  enforcement: { en: 'Enforcement (a separate dimension — no longer a collection category)', ar: 'التنفيذ (بعد منفصل — لم يعد فئة تحصيل)' },
   linkage_unresolved: { en: 'Status or linkage unresolved', ar: 'حالة أو ربط غير محسوم' },
   ineligible_referral: { en: 'Ineligible for referral (incomplete data)', ar: 'غير مؤهلة للإحالة (بيانات ناقصة)' },
   partial: { en: 'Partially collected', ar: 'محصّلة جزئياً' },
   overdue: { en: 'Due and overdue', ar: 'مستحقة ومتأخرة' },
-  not_due: { en: 'Not yet due', ar: 'لم يحن موعد استحقاقها' }
+  not_due: { en: 'Not yet due', ar: 'لم يحن استحقاقها' }
 };
 
 const REFERRAL_REQUIRED_FIELDS = ['debtor_id_number'];
@@ -648,7 +648,7 @@ export function monthlyFromCumulative(series) {
 // The appropriation attainment of the dashboard (revAdjusted) is a DIFFERENT measure with its own name and basis (revenueAnalysis.js) — it is not "the target".
 export const DEFAULT_TARGETS = referenceTargets(null, {
   year: APPROPRIATION_YEAR,
-  base: { fiscalYear: Number(DATA_CUTOFF.slice(0, 4)), collectionRate: { value: 0.6, status: 'demo', provenance: { en: 'Illustrative demo input — no approved collection-rate target was supplied. Replace via configuration.', ar: 'مُدخل توضيحي — لم يُزوَّد بهدف معتمد لمعدل التحصيل. استبدله عبر الإعدادات.' }, version: 1 } }
+  base: { fiscalYear: Number(DATA_CUTOFF.slice(0, 4)), collectionRate: { value: 0.6, status: 'demo', provenance: { en: 'Illustrative demo input — no approved collection-rate target was supplied. Replace via configuration.', ar: 'مدخل توضيحي — لم يزود بهدف معتمد لنسبة التحصيل. استبدله عبر الإعدادات.' }, version: 1 } }
 });
 
 export function curveWeights(targets) {
@@ -740,15 +740,15 @@ export const METRIC_DEFINITIONS = {
     label: { en: 'Collected (attributed to period invoices)', ar: 'المحصّل (منسوب لفواتير الفترة)' },
     numerator: { en: 'Payments up to the as-of date on invoices issued in the period (non-excluded)', ar: 'المدفوعات حتى تاريخ القياس على فواتير صادرة في الفترة (غير مستبعدة)' },
     denominator: null,
-    dateBasis: { en: 'Payment date ≤ data cutoff (or period end if configured)', ar: 'تاريخ الدفع ≤ تاريخ قطع البيانات (أو نهاية الفترة إن ضُبط)' },
+    dateBasis: { en: 'Payment date ≤ data cutoff (or period end if configured)', ar: 'تاريخ السداد ≤ تاريخ قطع البيانات (أو نهاية الفترة إن ضبط)' },
     population: 'B',
     notes: { en: 'Partial payments count as received; adjustments reduce the billed base; overpayments are shown separately.', ar: 'تُحتسب الدفعات الجزئية كمحصّلة؛ والتسويات تخفض الأساس المفوتر؛ والمدفوعات الزائدة تُعرض منفصلة.' }
   },
   received: {
-    label: { en: 'Received in period', ar: 'الإيرادات المحصلة بتاريخ الدفع خلال الفترة' },
+    label: { en: 'Received in period', ar: 'الإيرادات المحصلة بتاريخ السداد خلال الفترة' },
     numerator: { en: 'All payments dated within the period, on invoices of ANY issue period', ar: 'جميع المدفوعات المؤرخة ضمن الفترة على فواتير من أي فترة إصدار' },
     denominator: null,
-    dateBasis: { en: 'Payment date within the selected period', ar: 'تاريخ الدفع ضمن الفترة المحددة' },
+    dateBasis: { en: 'Payment date within the selected period', ar: 'تاريخ السداد ضمن الفترة المحددة' },
     population: 'A',
     notes: { en: 'Different population from "Collected": includes receipts on earlier-period invoices. Never divided by period-issued net billed.', ar: 'مجتمع مختلف عن "المحصّل": يشمل الإيرادات المحصلة على فواتير فترات سابقة. لا يُقسم أبداً على صافي مفوتر الفترة.' }
   },
@@ -766,7 +766,7 @@ export const METRIC_DEFINITIONS = {
     denominator: { en: 'Net billed (after approved exclusions)', ar: 'صافي المفوتر (بعد الاستبعادات المعتمدة)' },
     dateBasis: { en: 'Population B (invoices issued in the period)', ar: 'المجتمع B (فواتير صادرة في الفترة)' },
     population: 'B',
-    notes: { en: 'Analytical view. The meeting describes the Ministry collection rate over net billed, but exclusion rules are unresolved, so this is not labelled "official".', ar: 'عرض تحليلي. وصف الاجتماع معدل تحصيل الوزارة على صافي المفوتر، لكن قواعد الاستبعاد غير محسومة، لذا لا يُوصف بأنه "رسمي".' }
+    notes: { en: 'Analytical view. The meeting describes the Ministry collection rate over net billed, but exclusion rules are unresolved, so this is not labelled "official".', ar: 'مؤشر تحليلي. تحسب نسبة تحصيل الوزارة على أساس صافي المفوتر حسب ما ورد في الاجتماع. لم تعتمد قواعد الاستبعاد بعد، لذا فالنسبة غير رسمية.' }
   },
   collectedOverGross: {
     label: { en: 'Collected ÷ gross billed', ar: 'المحصّل ÷ إجمالي المفوتر' },

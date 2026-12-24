@@ -20,7 +20,7 @@ export async function detectFormat(bytes) {
 export const FORMAT_LABEL = { pdf: { en: 'PDF', ar: 'PDF' }, docx: { en: 'Word (.docx)', ar: 'Word (.docx)' }, doc: { en: 'Legacy Word (.doc)', ar: 'Word قديم (.doc)' }, image: { en: 'Image', ar: 'صورة' }, zip_other: { en: 'Other archive', ar: 'أرشيف آخر' }, unknown: { en: 'Unknown format', ar: 'صيغة غير معروفة' } };
 export const UNREAD_REASON = {
   no_text_layer: { en: 'NOT read — no text layer (scanned image); this system performs no OCR', ar: 'لم تُقرأ — بلا طبقة نص (صورة ممسوحة)؛ ولا يجري هذا النظام OCR' },
-  needs_ocr: { en: 'NOT read — an image needs OCR, which this system does not perform', ar: 'لم تُقرأ — الصورة تحتاج OCR ولا يجريه هذا النظام' },
+  needs_ocr: { en: 'NOT read — an image needs OCR, which this system does not perform', ar: 'لم تقرأ — تتطلب الصورة تعرفا ضوئيا على النصوص (OCR)، وهذه الميزة غير متاحة' },
   unsupported_format: { en: 'NOT read — legacy .doc is not supported: convert it to .docx or PDF', ar: 'لم تُقرأ — صيغة .doc القديمة غير مدعومة: حوّلها إلى .docx أو PDF' },
   simulated_no_text: { en: 'NOT read — the page has no recognisable text (OCR simulation of a prepared sample)', ar: 'لم تُقرأ — لا نص يمكن التعرف عليه في الصفحة (محاكاة OCR لعينة معدّة)' },
   unknown_format: { en: 'NOT read — this file format is not supported', ar: 'لم تُقرأ — صيغة الملف غير مدعومة' }

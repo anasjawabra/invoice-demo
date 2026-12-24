@@ -52,7 +52,7 @@ export default function NcInvoices() {
     <section id="nc-invoices" className="nc-card nc-inv" aria-labelledby="nc-inv-h" tabIndex={-1}>
       <h2 id="nc-inv-h" className="nc-h">{L('Supporting invoices', 'الفواتير الداعمة')}</h2>
       <div className="nc-filterbar" role="group" aria-label={L('Active filter', 'التصفية الحالية')}>
-        <span className="nc-chip">{drill ? (drill.src === 'chart' ? L('From the chart: ', 'من الرسم: ') : L('Filter: ', 'التصفية: ')) : ''}<b dir="auto">{dl}</b>{drill && <button type="button" className="nc-chip__x" onClick={() => nc.clearDrill()} aria-label={L('Remove the filter', 'إزالة التصفية')}><AppIcon name="close" size={16} /></button>}</span>
+        <span className="nc-chip">{drill ? (drill.src === 'chart' ? L('From the chart: ', 'من الرسم: ') : L('Filter: ', 'التصفية: ')) : ''}<b dir="auto">{dl}</b>{drill && <button type="button" className="nc-chip__x" onClick={() => nc.clearDrill()} aria-label={L('Remove the filter', 'مسح التصفية')}><AppIcon name="close" size={16} /></button>}</span>
         {q && <span className="nc-chip">{L('Search: ', 'بحث: ')}<b dir="auto">{q}</b><button type="button" className="nc-chip__x" onClick={() => setView({ q: '', page: 0 })} aria-label={L('Clear the search', 'مسح البحث')}><AppIcon name="close" size={16} /></button></span>}
         <SearchBox id="nc-invoice-search" value={text} onChange={setText} label={L('Search', 'بحث')} placeholder={L('Invoice number, payer, SADAD…', 'رقم الفاتورة أو الجهة المفوترة أو سداد…')} lang={ar ? 'ar' : 'en'} />
         <ExportLink filters={rq.filters} href={exportHref}>{L('Export CSV (this filter)', 'تصدير CSV (هذه التصفية)')}</ExportLink>

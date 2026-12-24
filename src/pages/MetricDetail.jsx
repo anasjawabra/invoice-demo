@@ -51,7 +51,7 @@ export default function MetricDetail() {
           {e.period && <><dt>{L('Period', 'الفترة')}</dt><dd dir="auto">{B(e.period)}</dd></>}
           {e.dateBasis && <><dt>{L('Date basis', 'أساس التاريخ')}</dt><dd dir="auto">{B(e.dateBasis)}</dd></>}
           {e.unit && <><dt>{L('Unit', 'الوحدة')}</dt><dd dir="auto">{B(e.unit)}</dd></>}
-          {e.filters && <><dt>{L('Applicable filters', 'التصفيات المنطبقة')}</dt><dd dir="auto">{B(e.filters)}</dd></>}
+          {e.filters && <><dt>{L('Applicable filters', 'خيارات التصفية المطبقة')}</dt><dd dir="auto">{B(e.filters)}</dd></>}
           {e.sourceFields && <><dt>{L('Source fields', 'حقول المصدر')}</dt><dd dir="auto">{B(e.sourceFields)}</dd></>}
           {e.missing && <><dt>{L('Missing and zero values', 'القيم المفقودة والصفرية')}</dt><dd dir="auto">{B(e.missing)}</dd></>}
           {e.where && <><dt>{L('Implemented in (provenance)', 'موضع التنفيذ (المرجع)')}</dt><dd dir="ltr"><code>{e.where}</code></dd></>}

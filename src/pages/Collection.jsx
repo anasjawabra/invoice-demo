@@ -16,13 +16,14 @@ import { FILTER_PAGES } from '../components/filters/filterConfig';
 import { uncollectedLocal, uncollectedListFilters, categoryTarget, dueStatusFor, scopeIsDefault, narrowing } from '../components/filters/pageFilters';
 import { planLineFromQuery, planLineText } from '../data/planningActionsView';
 import InvoiceListTable from '../components/invoices/InvoiceListTable';
+import InvoicePickerHeading from '../components/invoices/InvoicePickerHeading';
 import RankedBars from '../components/invoices/RankedBars';
 import { usePageChartView } from '../components/charts/usePageChartView';
 import DueBar from '../components/invoices/DueBar';
 import KpiStrip from '../components/invoices/KpiStrip';
 import ListTools from '../components/invoices/ListTools';
 import Pager from '../components/Pager';
-import { DEFAULT_PAGE_SIZE, PAGE_SIZES, UNCOLLECTED_WORDS, dueLabel, selectionCount, uncollectedKpis } from '../components/invoices/listLogic';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, UNCOLLECTED_WORDS, dueLabel, invoiceCountAr, selectionCount, uncollectedKpis } from '../components/invoices/listLogic';
 
 // Uncollected invoices list (IIM-06 / IIM-07). Structure: title + description (primary action: analyse the reasons) → compact filters + search → the three populations of unpaid money
 //   total unpaid (excluded included)  =  excluded unpaid  +  net unpaid after approved exclusions
@@ -40,14 +41,16 @@ function useDebounced(value, ms) {
   return v;
 }
 
-export default function Collection() {
+export default function Collection({ backgroundParams }) {
   const rev = useRevenue();
   const [chartView, onChartView] = usePageChartView('collection');
   const nav = useNavigate();
   const { lang } = useI18n();
   const { L, ar, short, count, sar } = useL();
   const restore = useShouldRestore(); const mem = useMemo(() => readListMemory('collection', restore) || {}, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [routeParams, setSearchParams] = useSearchParams();
+  const searchParams = backgroundParams || routeParams;
+  const picking = searchParams.get('pick') === 'invoice';
   const legacy = useMemo(() => categoryTarget(searchParams.get('category')), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [processStatus, setProcessStatus] = useState(legacy.processStatus || mem.processStatus || 'all');
   // a drill from the planning page («أين نركز») carries ONE action line: ?planLine=B,C[&planBlocker=…] + the whole stock scope (from 2000-01-01); it is shown as a removable chip and sent as filters.planLine
@@ -112,28 +115,27 @@ export default function Collection() {
   const dropSel = (dim) => () => setSel((s) => ({ ...s, [dim]: undefined }));
   const extraChips = [
     ...(planLine ? [{ key: 'plan-line', label: L('Planning line', 'سطر التخطيط'), value: planLineText(planLine, ar ? 'ar' : 'en'), onRemove: () => setPlanLine(null) }] : []),
-    ...(sel.dueState ? [{ key: 'sel-due', label: L('Due position (chart)', 'موقف الاستحقاق (الرسم)'), value: dueLabel(sel.dueState, ar), onRemove: dropSel('dueState') }] : [])
+    ...(sel.dueState ? [{ key: 'sel-due', label: L('Due position (chart)', 'حالة الاستحقاق (الرسم)'), value: dueLabel(sel.dueState, ar), onRemove: dropSel('dueState') }] : [])
   ];
   const filtered = narrowing({ scopeActive: !scopeIsDefault(rev.scope, rev.cfg.cutoff), local, values: localValues, search: debouncedSearch, extra: selectionCount(sel) + (planLine ? 1 : 0) });
   const srcSel = rev.scopeEff.source && rev.scopeEff.source !== 'all' && typeof rev.scopeEff.source === 'string' ? rev.scopeEff.source : null;
 
   const W = UNCOLLECTED_WORDS; const w = (o) => (ar ? o.ar : o.en);
   const kpiItems = [
-    { key: 'total', label: w(W.total), value: kpi ? short(kpi.totalUnpaid) : null, title: kpi ? sar(kpi.totalUnpaid) : undefined, sub: kpi ? L(`${count(kpi.count)} invoices`, `${count(kpi.count)} فاتورة`) : null, def: w(W.totalDef) },
-    { key: 'excl', label: w(W.excluded), value: kpi ? short(kpi.excludedUnpaid) : null, title: kpi ? sar(kpi.excludedUnpaid) : undefined, sub: kpi ? L(`${count(kpi.excludedCount)} invoices`, `${count(kpi.excludedCount)} فاتورة`) : null, def: w(W.excludedDef), action: { label: L('Open exclusions management', 'فتح إدارة الاستبعادات'), onClick: () => nav('/exclusions') } },
-    { key: 'net', label: w(W.net), value: kpi ? short(kpi.netUnpaid) : null, title: kpi ? sar(kpi.netUnpaid) : undefined, sub: kpi ? L(`${count(kpi.openCount)} invoices`, `${count(kpi.openCount)} فاتورة`) : null, def: w(W.netDef), tone: 'unpaid' }
+    { key: 'total', label: w(W.total), value: kpi ? short(kpi.totalUnpaid) : null, title: kpi ? sar(kpi.totalUnpaid) : undefined, sub: kpi ? L(`${count(kpi.count)} invoices`, invoiceCountAr(kpi.count, count)) : null, def: w(W.totalDef) },
+    { key: 'excl', label: w(W.excluded), value: kpi ? short(kpi.excludedUnpaid) : null, title: kpi ? sar(kpi.excludedUnpaid) : undefined, sub: kpi ? L(`${count(kpi.excludedCount)} invoices`, invoiceCountAr(kpi.excludedCount, count)) : null, def: w(W.excludedDef), action: { label: L('Open exclusions management', 'فتح إدارة الاستبعادات'), onClick: () => nav('/exclusions') } },
+    { key: 'net', label: w(W.net), value: kpi ? short(kpi.netUnpaid) : null, title: kpi ? sar(kpi.netUnpaid) : undefined, sub: kpi ? L(`${count(kpi.openCount)} invoices`, invoiceCountAr(kpi.openCount, count)) : null, def: w(W.netDef), tone: 'unpaid' }
   ];
   const valueTitle = L('Net unpaid', 'صافي غير المحصّل');
   return (
     <div className="il-page">
       <div className="page-head">
-        <div>
-          <h1 className="page-title">{L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة')}</h1>
-          <div className="page-sub">{L('Every uncollected invoice — the excluded ones too, with the reason — with its priority, so the follow-up starts where it matters.', 'كل الفواتير غير المحصّلة — ومنها المستبعدة مع سببها — بأولوية كل فاتورة لتبدأ المتابعة من الأهم.')}</div>
-        </div>
+        <InvoicePickerHeading picking={picking}>
+          {L('View uncollected invoices, follow-up priorities and reasons for exclusion.', 'استعرض الفواتير غير المحصلة وأولويات المتابعة وأسباب الاستبعاد.')}
+        </InvoicePickerHeading>
         <div className="il-head-act">
           <button type="button" className="btn btn-primary btn-sm" onClick={() => rev.startAnalysis('noncollection', {}, { origin: 'collection' })}>{L('Analyze reasons for noncollection', 'تحليل أسباب عدم التحصيل')}</button>
-          <Link className="il-head-link" to="/planning">{L('Collection goal', 'هدف التحصيل السنوي')} <span aria-hidden="true">{ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</span></Link>
+          <Link className="il-head-link" to={rev.canDo.planningUpdate ? '/revenue-settings?year=' + rev.scopeEff.to.slice(0, 4) : '/planning?year=' + rev.scopeEff.to.slice(0, 4)}>{L('Collection goal', 'مستهدف التحصيل السنوي')} <span aria-hidden="true">{ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</span></Link>
         </div>
       </div>
 
@@ -141,31 +143,34 @@ export default function Collection() {
         trailing={<SortField value={`${sort.key}:${sort.dir}`} onChange={sortValue} options={SORT_OPTIONS} />}
         search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري أو دافع', en: 'Invoice, SADAD, subscription, violation, CR or payer' } }} />
 
-      <KpiStrip items={kpiItems} loading={loading} label={L('The three populations of unpaid money', 'المجاميع الثلاثة لغير المحصّل')} />
-
-      <div className="il-viz">
-        <RankedBars id="source" dim="source" title={L('Unpaid by revenue source', 'غير المحصّل حسب مصدر الإيراد')} valueTitle={valueTitle}
-          caption={L('Net unpaid after approved exclusions — excluded invoices are not counted here. Revenue source = the type of revenue, not the supplying system. Click a bar to filter the list.', 'صافي غير المحصّل بعد الاستبعاد المعتمد — الفواتير المستبعدة غير محسوبة هنا. مصدر الإيراد = نوع الإيراد وليس النظام المُورِّد. اضغط شريطاً لتصفية القائمة.')}
-          items={facets?.source} measure="outstanding" role="uncollected" chartView={chartView} onChartView={onChartView} selectedKey={srcSel} onSelect={(k) => rev.setSource(srcSel === String(k) ? 'all' : String(k))} onReset={() => rev.setSource('all')} loading={loading} />
-        <DueBar title={L('Due position of the net unpaid', 'موقف الاستحقاق لصافي غير المحصّل')} due={facets?.due} selected={sel.dueState ?? null} loading={loading}
-          caption={L('The bar shows the net unpaid. Choosing a segment lists its invoices plus the excluded ones whose own due date gives the same position (“+N excluded”).', 'الشريط يمثل صافي غير المحصّل. واختيار قطعة يعرض فواتيرها مع الفواتير المستبعدة التي يعطيها تاريخ استحقاقها الموقف نفسه («+ن مستبعدة»).')}
-          onSelect={(k) => setSel((s) => ({ ...s, dueState: k }))} onReset={dropSel('dueState')} />
-      </div>
-
+      {!picking && <>
+      <KpiStrip compact items={kpiItems} loading={loading} label={L('The three populations of unpaid money', 'تفاصيل المبالغ غير المحصلة')} />
+      </>}
       <ListPanel className="il-listcard" id="uncollected-list">
-        {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذّر على خدمة البيانات تحميل هذه الصفحة.')} {String(error.message || '')}</div>}
+        {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذر تحميل بيانات الصفحة. حاول مرة أخرى.')} {String(error.message || '')}</div>}
         {!error && (
           <ListTools
-            heading={loading && !res ? <span className="muted">{L('Loading…', 'جارٍ التحميل…')}</span> : <b>{L(`${count(total)} uncollected invoices`, `${count(total)} فاتورة غير محصّلة`)}</b>}
-            sub={kpi && total > 0 ? L(`${count(kpi.openCount)} open + ${count(kpi.excludedCount)} excluded`, `${count(kpi.openCount)} مفتوحة + ${count(kpi.excludedCount)} مستبعدة`) : null}
+            heading={loading && !res ? <span className="muted">{L('Loading…', 'جار التحميل…')}</span> : <b>{L(`${count(total)} uncollected invoices`, `الفواتير غير المحصلة (${count(total)})`)}</b>}
+            sub={kpi && total > 0 ? L(`${count(kpi.openCount)} open + ${count(kpi.excludedCount)} excluded`, `المفتوحة (${count(kpi.openCount)}) · المستبعدة (${count(kpi.excludedCount)})`) : null}
+            charts={!picking}
             showSort={false} sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
         )}
         {!loading && !error && total === 0 && filtered
-          ? <NoResults lang={lang} title={L('No uncollected invoices match these filters', 'لا توجد فواتير غير محصّلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every uncollected invoice of the default period.', 'لم تُوسَّع القائمة. امسح الفلاتر لعرض كل الفواتير غير المحصّلة في الفترة الافتراضية.')} onReset={clearAll} />
+          ? <NoResults lang={lang} title={L('No uncollected invoices match these filters', 'لا توجد فواتير غير محصلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every uncollected invoice of the default period.', 'امسح التصفية لعرض جميع الفواتير غير المحصلة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="uncollected" ariaLabel={L('Uncollected invoices', 'الفواتير غير المحصّلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
         <p className="muted il-foot">{L('Collected invoices never appear here. An excluded invoice shows its reason in the details; the exclusion applies to the uncollected part only and never changes the payment status.', 'لا تظهر هنا الفواتير المحصّلة. وتظهر المستبعدة وسببها في التفاصيل؛ والاستبعاد يخص الجزء غير المحصّل فقط ولا يغيّر حالة السداد.')}</p>
       </ListPanel>
+      {!picking && (
+        <div id="invoice-charts" tabIndex={-1} className="il-viz">
+          <RankedBars id="source" dim="source" title={L('Unpaid by revenue source', 'غير المحصل حسب مصدر الإيراد')} valueTitle={valueTitle}
+            caption={L('Net unpaid after approved exclusions — excluded invoices are not counted here. Revenue source = the type of revenue, not the supplying system. Click a bar to filter the list.', 'يعرض الرسم صافي المبلغ غير المحصل بعد الاستبعاد المعتمد، حسب نوع الإيراد لا حسب النظام الذي وفر البيانات. اختر شريطا لتصفية القائمة.')}
+            items={facets?.source} measure="outstanding" role="uncollected" chartView={chartView} onChartView={onChartView} selectedKey={srcSel} onSelect={(k) => rev.setSource(srcSel === String(k) ? 'all' : String(k))} onReset={() => rev.setSource('all')} loading={loading} />
+          <DueBar title={L('Due position of the net unpaid', 'حالة الاستحقاق لصافي غير المحصل')} due={facets?.due} selected={sel.dueState ?? null} loading={loading}
+            caption={L('The bar shows the net unpaid. Choosing a segment lists its invoices plus the excluded ones whose own due date gives the same position (“+N excluded”).', 'يمثل الشريط صافي المبلغ غير المحصل. اختر جزءا منه لعرض فواتيره والفواتير المستبعدة التي تنطبق عليها حالة الاستحقاق نفسها.')}
+            onSelect={(k) => setSel((s) => ({ ...s, dueState: k }))} onReset={dropSel('dueState')} />
+        </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // Money is whole riyals; every split uses planMath.apportion (largest remainder) and the ROUNDING REMAINDER is always returned. Nothing is distributed, spread or normalised implicitly: each action is a pure PREVIEW, then an explicit APPLY.
 // User-facing text is returned as { ar, en } pairs; errors and checks carry a stable `code`/`id` + `params` so the UI can render them its own way. Every function returns NEW objects (inputs are never mutated).
 import { apportion, BP_TOTAL, fiscalYearPeriod, isCalendarYear, isISODate, monthAmounts, monthRows, periodValid, weightsTotal } from './planMath.js';
+import { normalizeCoverage } from './targetCoverage.js';
 import { authorisedMunicipalities, entityUniverse, municipalCoverage, mutateDecision, scopeEntityKeys } from './planAccess.js';
 import { GEO_HIERARCHY, normalizeGeoScope } from '../geoScope.js';
 import { municipalitiesOf, municipalityByRef } from '../amanahHierarchy.js';
@@ -66,6 +67,8 @@ export function normalizeContent(c) {
   const preset = p.preset !== 'range' && isCalendarYear({ start, end }) ? 'fiscal-year' : 'range'; // 'fiscal-year' is only valid for a whole calendar year
   const amt = numOrNull(src.target?.amount);
   const target = { amount: Number.isFinite(amt) ? Math.round(amt) : null };
+  const coverageInputs = normalizeCoverage(src.target?.coverageInputs, scope, { start, end });
+  if (coverageInputs.length) target.coverageInputs = coverageInputs;
   const b = src.target?.basis;
   if (isObj(b) && b.method === 'budget_x_coverage' && Number.isFinite(Number(b.coverage)) && Number.isFinite(Number(b.budget))) target.basis = { method: 'budget_x_coverage', coverage: Number(b.coverage), budget: Math.round(Number(b.budget)), at: typeof b.at === 'string' ? b.at : null, ...(Number.isInteger(b.carriedFromYear) ? { carriedFromYear: b.carriedFromYear } : {}) }; // carriedFromYear = the budget is the communicated budget of ANOTHER year, carried forward as an assumption (the 2027 collection plan)
   const allocations = (Array.isArray(src.allocations) ? src.allocations : []).filter(isObj).map((a) => {

@@ -62,7 +62,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
           {chips.map((c) => (<span key={c.key} className="ins-chipx"><span>{pick(c.label, lang)}{c.value ? `: ${pick(c.value, lang)}` : ''}</span><button type="button" className="ins-chipx__x" aria-label={`${L('إزالة', 'Remove')}: ${pick(c.label, lang)}${c.value ? ` ${pick(c.value, lang)}` : ''}`} onClick={() => onSelect(c.remove)}><AppIcon name="close" size={16} /></button></span>))}
           <button type="button" className="btn btn-sm btn-ghost" disabled={total} onClick={() => onSelect(TOTAL_SEL)}>{L('إزالة التحديد', 'Clear selection')}</button>
         </div>
-        <small className="muted">{L('يغيّر هذا التحديد اللوحة فقط، ولا يغيّر مرشحات الصفحة.', 'This selection changes the panel only; the page filters are not changed.')}</small>
+        <small className="muted">{L('يقتصر هذا التحديد على اللوحة ولا يغير خيارات تصفية الصفحة.', 'This selection changes the panel only; the page filters are not changed.')}</small>
 
         <div className="ins-figs">
           <Fig label={L('المحصّل (فواتير الفترة)', 'Collected (period invoices)')}><Val text={M(f.collected)} lang={lang} /></Fig>
@@ -130,7 +130,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
 
         <section className="ins-det__sec" aria-label={L('الزيادات والانخفاضات', 'Increases and decreases')}>
           <h3>{L('الزيادات والانخفاضات', 'Increases and decreases')}</h3>
-          {!comparable ? <div className="muted" role="note">{L('لا فترة مماثلة سابقة ضمن تغطية البيانات: لا تُحسب التغيرات.', 'No comparable previous period inside the data coverage: changes are not computed.')}</div> : (
+          {!comparable ? <div className="muted" role="note">{L('لا تغطي البيانات فترة مماثلة سابقة، لذا يتعذر حساب التغيرات.', 'No comparable previous period inside the data coverage: changes are not computed.')}</div> : (
             <>
               <small className="muted">{L(`المحصّل مقارنةً مع ${compareLbl}`, `Collected against ${compareLbl}`)}</small>
               <div className="ins-chg">

@@ -64,7 +64,7 @@ export default function AnalysisProgress({ task, variant = 'modal', stale = fals
     invalid_period: L('The period is invalid (start is after end). Nothing was calculated.', 'الفترة غير صالحة (البداية بعد النهاية). لم يُحسب شيء.'),
     reconciliation_failed: L('Totals did not reconcile with their breakdowns, so results were withheld.', 'لم تتطابق الإجماليات مع تفصيلاتها، لذلك حُجبت النتائج.'),
     invoice_not_accessible: L('The invoice is not available in your access scope.', 'الفاتورة غير متاحة ضمن نطاق صلاحيتك.'),
-    case_not_found: L('The enforcement case was not found.', 'لم يُعثر على قضية الإنفاذ.'),
+    case_not_found: L('The enforcement case was not found.', 'لم يعثر على قضية التنفيذ.'),
     baseline_unavailable: L('Not enough history to build the independent baseline, so the scenario cannot be calculated.', 'لا يوجد سجل كافٍ لبناء خط الأساس المستقل، لذا تعذّر احتساب السيناريو.'),
     injected_failure: L('A processing step failed.', 'فشلت خطوة معالجة.')
   }[failed.error] || L('A processing step failed. No results were produced.', 'فشلت خطوة معالجة. لم تُنتج نتائج.')) : null;

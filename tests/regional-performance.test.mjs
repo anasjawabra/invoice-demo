@@ -64,7 +64,7 @@ await ok('registry: EXACTLY four metrics, in the agreed order, with bilingual la
   assert.ok(!PLAN_WORDS.test(all), `no plan wording: ${(PLAN_WORDS.exec(all) || [])[0]}`); assert.ok(!/المقبوضات|مقبوض|Najiz/.test(all), 'retired terms');
   assert.ok(!/متأخر عن الخطة|behind plan/i.test(all));
   // the selector texts: the unit of a change is in the option so % and percentage points are never confused
-  assert.deepEqual(REGIONAL_METRICS.map((id) => metricOptionText(id, 'ar')), ['المحصّل', 'نسبة التحصيل', 'التغير في المحصّل عن الفترة المقارنة (%)', 'التغير في نسبة التحصيل (نقطة مئوية)']);
+  assert.deepEqual(REGIONAL_METRICS.map((id) => metricOptionText(id, 'ar')), ['المحصل', 'نسبة التحصيل', 'التغير في المحصل عن فترة المقارنة (%)', 'التغير في نسبة التحصيل (نقطة مئوية)']);
   assert.deepEqual(REGIONAL_METRICS.map((id) => metricOptionText(id, 'en')), ['Collected', 'Collection rate', 'Change in collected vs the comparison period (%)', 'Change in collection rate (pp)']);
   assert.deepEqual(BANDS_TITLE, { ar: 'نطاقات أداء التحصيل', en: 'Collection-performance bands' });
 });

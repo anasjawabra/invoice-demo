@@ -143,7 +143,7 @@ export function treeAlt({ cells = null, muniRows = [], total, lang, labelAmanah,
   const tree = { key: 'root', label: scopeLabel, value: rootValue, children: amChildren };
   const why = trimmed ? { ar: 'مستوى مصدر الإيراد غير معروض في النطاق الواسع حفاظاً على حجم التقرير المحفوظ؛ اختر أمانة واحدة لعرضه', en: 'the revenue-source level is left out of a wide scope to keep the saved report small; select one Amanah to see it' } : { ar: 'تقسيم مصدر الإيراد غير متاح في هذا النموذج', en: 'the revenue-source split is not available in this model' };
   const note = L(
-    `${measure.ar} موزع على ${levels === 3 ? 'الأمانة ← البلدية ← مصدر الإيراد' : `الأمانة ← البلدية (${why.ar})`}؛ كل أب = مجموع أبنائه والجذر = ${scopeLabel}. المجموعات الصريحة («مباشر على الأمانة»، «بلا بلدية (غير محددة في المصدر)»، «تحتاج مراجعة») تظهر كما هي؛ ما بعد أكبر ${fmtInt(maxMuni)} بلدية في كل أمانة مجمّع في «بلديات أخرى». الصافي الصفري لا يُرسم.`,
+    `${measure.ar} موزع على ${levels === 3 ? 'الأمانة ← البلدية ← مصدر الإيراد' : `الأمانة ← البلدية (${why.ar})`}؛ كل أب = مجموع أبنائه والجذر = ${scopeLabel}. المجموعات الصريحة («مباشر على الأمانة»، «بلا بلدية (غير محددة في المصدر)»، «تحتاج إلى مراجعة») تظهر كما هي؛ ما بعد أكبر ${fmtInt(maxMuni)} بلدية في كل أمانة مجمع في «بلديات أخرى». الصافي الصفري لا يرسم.`,
     `${measure.en} split by ${levels === 3 ? 'Amanah → municipality → revenue source' : `Amanah → municipality (${why.en})`}; every parent is the sum of its children and the root is ${scopeLabel}. The explicit groups (“Issued directly by the Amanah”, “No municipality (not specified in source)”, “Needs review”) appear as they are; beyond the ${fmtInt(maxMuni)} largest municipalities of each Amanah the rest is one “Other municipalities” node. Zero net is not drawn.`);
   const title = L(`${measure.ar}: ${levels === 3 ? 'الأمانة ← البلدية ← المصدر' : 'الأمانة ← البلدية'}`, `${measure.en}: ${levels === 3 ? 'Amanah → municipality → source' : 'Amanah → municipality'}`);
   const base = { type: 'chart', tree, note, dim: dimOf('amanah', { measures: [measure.key === 'net' ? M_NET : M_UNCOLLECTED], additive: true, whole: { label: scopeLabel, value: rootValue } }), levels: [L('الأمانة', 'Amanah'), L('البلدية', 'Municipality'), ...(useCells ? [L('مصدر الإيراد', 'Revenue source')] : [])], valueTitle: L(measure.ar, measure.en) };
@@ -184,7 +184,7 @@ const nationalScope = (sc, snapScope) => (sc?.amanah ?? 'all') === 'all' && (sc?
 export function bulletRateAlt({ targets, T, scope, snapScope, lang }) {
   const L = lx(lang); const t = targets?.collectionRate;
   const why = [];
-  if (!isApproved(t)) why.push(L('لا مستهدف معتمد لنسبة التحصيل (المُدخل الحالي توضيحي)', 'no approved collection-rate target (the current input is illustrative)'));
+  if (!isApproved(t)) why.push(L('لا يوجد مستهدف معتمد لنسبة التحصيل (المدخل الحالي توضيحي)', 'no approved collection-rate target (the current input is illustrative)'));
   if (!nationalScope(scope, snapScope)) why.push(L('المستهدف المعتمد وطني ولا توزيع معتمد له على أمانة أو مصدر أو بلدية أو نطاق مقيَّد', 'the approved target is national; no approved allocation exists for an Amanah, source, municipality or restricted scope'));
   if (!T.collectedOverNet?.calculable) why.push(L('لا صافي مفوتر لحساب النسبة الفعلية', 'no net billed to calculate the actual rate'));
   if (why.length) return { notes: { bullet: { ar: `لا يُرسم مؤشر الإنجاز: ${why.map((w) => w).join('؛ ')}.`, en: `The bullet is not drawn: ${why.join('; ')}.` } } };
@@ -196,16 +196,16 @@ export function bulletRateAlt({ targets, T, scope, snapScope, lang }) {
 /** received (payment date) in the fiscal year to date vs the approved cumulative target — only for a fiscal-year-to-date national scope with an approved annual target */
 export function bulletAmountAlt({ targets, snapshot, scope, lang }) {
   const L = lx(lang); const t = targets?.collectionAmountAnnual; const why = [];
-  if (!isApproved(t)) why.push(L('لا مستهدف سنوي معتمد للتحصيل (المُدخل الحالي توضيحي)', 'no approved annual collection target (the current input is illustrative)'));
+  if (!isApproved(t)) why.push(L('لا يوجد مستهدف سنوي معتمد للتحصيل (المدخل الحالي توضيحي)', 'no approved annual collection target (the current input is illustrative)'));
   if (!nationalScope(scope, snapshot.scope)) why.push(L('المستهدف السنوي وطني', 'the annual target is national'));
   const fy = targets?.fiscalYear; const to = snapshot.scope?.to || ''; const from = snapshot.scope?.from || '';
   if (from !== `${fy}-01-01` || !to.startsWith(String(fy))) why.push(L('الفترة ليست من بداية السنة المالية إلى تاريخ ضمنها', 'the period is not the fiscal year to date'));
   if (why.length) return { notes: { bullet: { ar: `لا يُرسم مؤشر الإنجاز: ${why.join('؛ ')}.`, en: `The bullet is not drawn: ${why.join('; ')}.` } } };
   const through = to < snapshot.cutoff ? to : snapshot.cutoff; const tgt = cumulativeTargetToDate(targets, through);
-  if (!(tgt > 0)) return { notes: { bullet: { ar: 'لا مستهدف تراكمي معتمد حتى نهاية الفترة.', en: 'No approved cumulative target to the end of the period.' } } };
+  if (!(tgt > 0)) return { notes: { bullet: { ar: 'لا يوجد مستهدف تراكمي معتمد حتى نهاية الفترة.', en: 'No approved cumulative target to the end of the period.' } } };
   return put('bullet', { type: 'chart', kind: 'bullet', title: L('الإيرادات المحصلة مقابل المستهدف التراكمي المعتمد', 'Received vs the approved cumulative target'),
-    bullets: [{ key: 'received', label: L('الإيرادات المحصلة (تاريخ الدفع) منذ بداية السنة', 'Received (payment date) since the start of the year'), actual: snapshot.receivedInPeriod.total, target: tgt }], valueTitle: L('ريال', 'SAR'), valueKind: 'amount',
-    note: L(`الفعلي على أساس تاريخ الدفع حتى ${through}؛ المستهدف التراكمي المعتمد حتى ${through} (الشهر الحالي موزَّع بالأيام).`, `Actual on a payment-date basis up to ${through}; the approved cumulative target to ${through} (the current month prorated by days).`),
+    bullets: [{ key: 'received', label: L('الإيرادات المحصلة (تاريخ السداد) منذ بداية السنة', 'Received (payment date) since the start of the year'), actual: snapshot.receivedInPeriod.total, target: tgt }], valueTitle: L('ريال', 'SAR'), valueKind: 'amount',
+    note: L(`الفعلي على أساس تاريخ السداد حتى ${through}؛ المستهدف التراكمي المعتمد حتى ${through} (الشهر الحالي موزع بالأيام).`, `Actual on a payment-date basis up to ${through}; the approved cumulative target to ${through} (the current month prorated by days).`),
     dim: dimOf('entity', { measures: [{ key: 'received', kind: 'amount' }] }) });
 }
 
@@ -243,7 +243,7 @@ export function muniChartRows(rows, { single, top, fields, explicitLabel, otherL
   if (single) { for (const r of explicit.slice().sort(byField)) groups.push({ key: r.key, label: r.label, ...sum([r]) }); }
   else {
     const bucket = (st) => (['needs_review', 'unmapped_source_value', 'conflict'].includes(st) ? 'needs_review' : st);
-    for (const st of ['direct_amanah', 'not_specified', 'needs_review']) { const rs = explicit.filter((r) => bucket(r.status) === st); if (rs.length) groups.push({ key: `group:${st}`, label: `${explicitLabel[st]}${L(` — كل الأمانات (${fmtInt(rs.length)})`, ` — all Amanahs (${fmtInt(rs.length)})`)}`, ...sum(rs) }); }
+    for (const st of ['direct_amanah', 'not_specified', 'needs_review']) { const rs = explicit.filter((r) => bucket(r.status) === st); if (rs.length) groups.push({ key: `group:${st}`, label: `${explicitLabel[st]}${L(` — جميع الأمانات (${fmtInt(rs.length)})`, ` — all Amanahs (${fmtInt(rs.length)})`)}`, ...sum(rs) }); }
   }
   const head = mapped.slice(0, top).map((r) => ({ key: r.key, label: r.label, ...sum([r]) })); const rest = mapped.slice(top);
   const out = [...groups, ...head]; if (rest.length) out.push({ key: 'other', label: L(`${otherLabel.ar} (${fmtInt(rest.length)})`, `${otherLabel.en} (${fmtInt(rest.length)})`), ...sum(rest) });

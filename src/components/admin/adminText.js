@@ -3,7 +3,7 @@
 
 export const TEXT = {
   /* common */
-  'common.search': ['بحث', 'Search'], 'common.all': ['الكل', 'All'], 'common.actions': ['إجراءات', 'Actions'], 'common.cancel': ['إلغاء', 'Cancel'], 'common.clearFilters': ['مسح الفلاتر', 'Clear filters'], 'common.close': ['إغلاق', 'Close'],
+  'common.search': ['بحث', 'Search'], 'common.all': ['الكل', 'All'], 'common.actions': ['إجراءات', 'Actions'], 'common.cancel': ['إلغاء', 'Cancel'], 'common.clearFilters': ['مسح التصفية', 'Clear filters'], 'common.close': ['إغلاق', 'Close'],
   'common.copied': ['تم النسخ', 'Copied'], 'common.delete': ['حذف', 'Delete'], 'common.dismiss': ['إخفاء الرسالة', 'Dismiss the message'], 'common.edit': ['تعديل', 'Edit'], 'common.view': ['عرض', 'View'],
   'common.forbiddenTitle': ['لا تملك الصلاحية', 'You do not have access'], 'common.loading': ['جارٍ التحميل…', 'Loading…'], 'common.off': ['غير مفعّل', 'Off'], 'common.on': ['مفعّل', 'On'],
   'common.retry': ['إعادة المحاولة', 'Try again'], 'common.save': ['حفظ', 'Save'], 'common.saving': ['جارٍ الحفظ…', 'Saving…'],
@@ -35,7 +35,7 @@ export const TEXT = {
 
   /* geographic access */
   'geo.title': ['الوصول الجغرافي', 'Geographic access'],
-  'geo.opt.all': ['كل الكيانات والبلديات', 'All entities and municipalities'], 'geo.opt.allDesc': ['يرى سجلات كل الأمانات والبلديات والكيانات.', 'Sees the records of every Amanah, municipality and entity.'],
+  'geo.opt.all': ['كل الكيانات والبلديات', 'All entities and municipalities'], 'geo.opt.allDesc': ['يرى سجلات جميع الأمانات والبلديات والكيانات.', 'Sees the records of every Amanah, municipality and entity.'],
   'geo.opt.amanahs': ['أمانات محددة — بكل بلدياتها', 'Selected Amanahs — all their municipalities'], 'geo.opt.amanahsDesc': ['الأمانة كاملة: بلدياتها وسجلاتها المباشرة وغير المحددة.', 'The whole Amanah: its municipalities and its direct and unspecified records.'],
   'geo.opt.municipal': ['بلديات محددة ضمن أمانات محددة', 'Selected municipalities under selected Amanahs'], 'geo.opt.municipalDesc': ['تختار الأمانات ثم بلديات كل أمانة.', 'Choose the Amanahs, then the municipalities of each.'],
   'geo.amanahs': ['الأمانات', 'Amanahs'], 'geo.searchAmanahs': ['ابحث عن أمانة', 'Search Amanahs'], 'geo.searchMunis': ['ابحث عن بلدية', 'Search municipalities'],
@@ -57,9 +57,9 @@ export const TEXT = {
 
   /* confirmations / flash */
   'confirm.deactivateTitle': ['تعطيل الحساب', 'Deactivate the account'], 'confirm.deactivateBody': ['ينتهي دخول المستخدم عند طلبه التالي ولا يستطيع الدخول حتى يُعاد تفعيله. تبقى بياناته وسجل التدقيق.', 'The user is signed out at their next request and cannot sign in until re-activated. Their data and the audit trail are kept.'],
-  'confirm.deactivateYes': ['تعطيل الحساب', 'Deactivate'], 'confirm.deactivateSelf': ['هذا حسابك: سينتهي دخولك أنت أيضًا.', 'This is your own account: your own session will end too.'],
+  'confirm.deactivateYes': ['تعطيل الحساب', 'Deactivate'], 'confirm.deactivateSelf': ['هذا حسابك. ستنتهي جلستك الحالية أيضا.', 'This is your own account: your own session will end too.'],
   'confirm.activateTitle': ['تفعيل الحساب', 'Activate the account'], 'confirm.activateBody': ['يستطيع المستخدم الدخول من جديد بدوره ونطاقه الحاليين.', 'The user can sign in again with the current role and geographic access.'], 'confirm.activateYes': ['تفعيل الحساب', 'Activate'],
-  'confirm.reissueTitle': ['إصدار رمز تفعيل جديد', 'Issue a new activation code'], 'confirm.reissueBody': ['يُلغى أي رمز سابق لم يُستخدم، ويُعرض الرمز الجديد مرة واحدة فقط. لا يُرسَل أي بريد.', 'Any earlier unused code is cancelled and the new code is shown once only. No e-mail is sent.'], 'confirm.reissueYes': ['إصدار الرمز', 'Issue the code'],
+  'confirm.reissueTitle': ['إصدار رمز تفعيل جديد', 'Issue a new activation code'], 'confirm.reissueBody': ['يلغى أي رمز سابق لم يستخدم. يظهر الرمز الجديد مرة واحدة فقط، ولا يرسل بالبريد الإلكتروني.', 'Any earlier unused code is cancelled and the new code is shown once only. No e-mail is sent.'], 'confirm.reissueYes': ['إصدار الرمز', 'Issue the code'],
   'flash.created': ['تم إنشاء المستخدم {name}.', 'User {name} was created.'], 'flash.updated': ['تم حفظ تغييرات {name}.', 'Changes to {name} were saved.'], 'flash.deactivated': ['تم تعطيل حساب {name}.', 'The account of {name} was deactivated.'],
   'flash.activated': ['تم تفعيل حساب {name}.', 'The account of {name} was activated.'], 'flash.reissued': ['صدر رمز تفعيل جديد للمستخدم {name}.', 'A new activation code was issued for {name}.'],
   'flash.roleCreated': ['تم إنشاء الدور {name}.', 'Role {name} was created.'], 'flash.roleUpdated': ['تم حفظ الدور {name}.', 'Role {name} was saved.'], 'flash.roleDeleted': ['تم حذف الدور {name}.', 'Role {name} was deleted.'],
@@ -68,9 +68,9 @@ export const TEXT = {
   'act.title': ['رمز التفعيل لمرة واحدة', 'One-time activation code'], 'act.titleReissue': ['رمز التفعيل الجديد', 'New activation code'], 'act.done': ['تم — أغلق', 'Done — close'],
   'act.onceTitle': ['يظهر هذا الرمز مرة واحدة فقط', 'This code is shown only once'], 'act.onceBody': ['انسخ الرابط وسلّمه للمستخدم الآن. لا يُخزَّن الرمز بصيغة مقروءة؛ بعد الإغلاق لا يبقى إلا «رمز جديد».', 'Copy the link and hand it to the user now. The code is not stored in readable form; after you close this, only "New code" remains.'],
   'act.link': ['رابط التفعيل', 'Activation link'], 'act.code': ['الرمز', 'Code'], 'act.copyLink': ['نسخ الرابط', 'Copy link'], 'act.copyCode': ['نسخ الرمز', 'Copy code'],
-  'act.expires': ['ينتهي الرمز في {at} (بتوقيت الرياض) ولا يصلح إلا لمرة واحدة.', 'The code expires at {at} (Riyadh time) and works once only.'],
+  'act.expires': ['تنتهي صلاحية الرمز في {at} (بتوقيت الرياض) ولا يصلح إلا لمرة واحدة.', 'The code expires at {at} (Riyadh time) and works once only.'],
   'act.noteNoMail': ['لا يُرسَل أي بريد إلكتروني في النسخة التجريبية.', 'No e-mail is sent in the demo.'], 'act.noteSetPassword': ['يفتح المستخدم الرابط ويضع كلمة مروره بنفسه في صفحة الدخول.', 'The user opens the link and sets their own password on the sign-in page.'],
-  'act.noteReissue': ['إن ضاع الرمز أو انتهى، أصدر رمزًا جديدًا من جدول المستخدمين.', 'If the code is lost or expires, issue a new one from the users table.'],
+  'act.noteReissue': ['إذا فقدت الرمز أو انتهت صلاحيته، فأصدر رمزا جديدا من جدول المستخدمين.', 'If the code is lost or expires, issue a new one from the users table.'],
 
   /* audit */
   'audit.title': ['سجل التدقيق', 'Audit trail'], 'audit.help': ['سجل تغييرات المستخدمين والأدوار والنطاقات ومحاولات الوصول المرفوضة. لا يحتوي أي بيانات سرية.', 'The trail of user, role and access changes and denied attempts. It holds no secrets.'],

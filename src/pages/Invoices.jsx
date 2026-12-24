@@ -16,6 +16,7 @@ import { useAsync } from '../utils/useAsync';
 import { useOpenRecord, readListMemory, writeListMemory, useShouldRestore, useRestoreScroll } from '../utils/returnContext';
 import { invoicePath } from '../utils/paths';
 import InvoiceListTable from '../components/invoices/InvoiceListTable';
+import InvoicePickerHeading from '../components/invoices/InvoicePickerHeading';
 import RankedBars from '../components/invoices/RankedBars';
 import { usePageChartView } from '../components/charts/usePageChartView';
 import KpiStrip from '../components/invoices/KpiStrip';
@@ -38,11 +39,13 @@ const FACETS = ['source']; // the ONE breakdown of this page: collected by REVEN
 
 // The collected-invoice register. Structure: title + description → compact filters + search → KPI strip of the DISPLAYED population → visuals (collected by product · by invoice source)
 // → the table (count · sort · pagination · export of ALL filtered rows). The browser never holds the invoices: counts, totals, facets, sorting and paging come from the data service.
-export default function Invoices() {
+export default function Invoices({ backgroundParams }) {
   const { t, lang } = useI18n();
   const rev = useRevenue();
   const [chartView, onChartView] = usePageChartView('invoices');
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [routeParams, setSearchParams] = useSearchParams();
+  const searchParams = backgroundParams || routeParams;
+  const picking = searchParams.get('pick') === 'invoice';
   useClearStatusOnEnter(rev);
   const highlightCo = searchParams.get('co');
   const idParam = searchParams.get('id');
@@ -89,7 +92,7 @@ export default function Invoices() {
   const kpi = res ? collectedKpis(res) : null;
   const facets = res?.facets || null;
 
-  const openRecord = useOpenRecord(); // a row opens the invoice's own full page; «back» returns here with everything as it was
+  const openRecord = useOpenRecord();
   const openDetail = useCallback((row) => openRecord(invoicePath(row.id)), [openRecord]);
   useRestoreScroll(rows.length > 0 && !loading);
 
@@ -112,27 +115,26 @@ export default function Invoices() {
   const pickSource = (key) => rev.setSource(toggleKey(srcSel, key) || 'all');
   // a contract link lists that contract's invoices of EVERY period: the period control would otherwise state a range that is not applied
   const extraChips = [
-    ...(allPeriods ? [{ key: 'co', label: L('Contract', 'العقد'), value: L(`${highlightCo} — all periods`, `${highlightCo} — كل الفترات`), onRemove: dropContract }] : []),
+    ...(allPeriods ? [{ key: 'co', label: L('Contract', 'العقد'), value: L(`${highlightCo} — all periods`, `${highlightCo} — جميع الفترات`), onRemove: dropContract }] : []),
   ];
   const filtered = narrowing({ scopeActive: !scopeIsDefault(rev.scope, rev.cfg.cutoff), local, values: localValues, search: debouncedSearch, extra: (filterMode ? 1 : 0) + (allPeriods ? 1 : 0) });
 
   if (idParam) return <Navigate to={invoicePath(idParam)} replace />; // the old «?id=» address of the former drawer
 
   const kpiItems = [
-    { key: 'n', label: L('Collected invoices', 'عدد الفواتير المحصّلة'), value: kpi ? nf(kpi.count) : null, sub: L('invoices with money collected', 'فواتير حُصّل منها مبلغ'), tone: 'collected' },
-    { key: 'amt', label: L('Collected amount', 'المبلغ المحصّل'), value: kpi ? short(kpi.amount) : null, title: kpi ? sar(kpi.amount) : undefined, sub: L('collected on these invoices', 'المحصّل على هذه الفواتير'), tone: 'collected' },
-    { key: 'full', label: L('Fully paid', 'مسدّدة بالكامل'), value: kpi ? nf(kpi.fully) : null, sub: L('invoices collected in full', 'فواتير حُصّلت كاملة') },
-    { key: 'part', label: L('Partly paid', 'مسدّدة جزئياً'), value: kpi ? nf(kpi.partly) : null, sub: L('collected in part — included in the register', 'حُصّل جزء منها — مشمولة في السجل') }
+    { key: 'n', label: L('Collected invoices', 'عدد الفواتير المحصلة'), value: kpi ? nf(kpi.count) : null, sub: L('invoices with money collected', 'فواتير سددت كليا أو جزئيا'), tone: 'collected' },
+    { key: 'amt', label: L('Collected amount', 'المبلغ المحصل'), value: kpi ? short(kpi.amount) : null, title: kpi ? sar(kpi.amount) : undefined, sub: L('collected on these invoices', 'إجمالي ما تم تحصيله من هذه الفواتير'), tone: 'collected' },
+    { key: 'full', label: L('Fully paid', 'مسددة بالكامل'), value: kpi ? nf(kpi.fully) : null, sub: L('invoices collected in full', 'فواتير سددت بالكامل') },
+    { key: 'part', label: L('Partly paid', 'مسددة جزئيا'), value: kpi ? nf(kpi.partly) : null, sub: L('collected in part — included in the register', 'يشمل السجل الفواتير التي سدد جزء من قيمتها') }
   ];
   const valueTitle = L('Collected', 'المحصّل');
 
   return (
     <div className="il-page">
       <div className="page-head">
-        <div>
-          <h1 className="page-title">{t('invoices')}</h1>
-          <div className="page-sub">{L('Invoices with money collected, in full or in part — filtered, ranked and opened one by one.', 'الفواتير التي حُصّل منها مبلغ، كلياً أو جزئياً — للتصفية والترتيب وفتح كل فاتورة على حدة.')}</div>
-        </div>
+        <InvoicePickerHeading picking={picking}>
+          {L('View invoices collected in full or in part.', 'استعرض الفواتير التي حصلت مبالغها كليا أو جزئيا.')}
+        </InvoicePickerHeading>
       </div>
 
       <ScopeFilters {...FILTER_PAGES.collected} local={{ ...local, values: localValues, onChange: onLocalChange }} extraChips={extraChips} onClearLocal={clearLocal} onChange={() => setPage(0)}
@@ -140,16 +142,10 @@ export default function Invoices() {
         search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري، دافع أو عقد', en: 'Invoice, SADAD, subscription, violation, CR, payer or contract' } }}
         resultCount={<span className="muted">{L(COLLECTED_WORDS.periodBasis.en, COLLECTED_WORDS.periodBasis.ar)}</span>} />
 
-      <KpiStrip items={kpiItems} loading={loading} label={L('Figures of the collected register shown below', 'أرقام سجل المحصّل المعروض أدناه')} />
+      {!picking && <>
+      <KpiStrip compact items={kpiItems} loading={loading} label={L('Figures of the collected register shown below', 'أرقام سجل المحصل المعروض أدناه')} />
       <p className="il-regnote muted">{L(COLLECTED_WORDS.registerNote.en, COLLECTED_WORDS.registerNote.ar)}</p>
-
-      <div className="il-viz il-viz--rate">
-        <RankedBars id="source" dim="source" title={L('Collected by revenue source', 'المحصّل حسب مصدر الإيراد')} valueTitle={valueTitle}
-          caption={L('Revenue source = the type of revenue (investment, fines, fees …) — not the supplying system. Click a bar to filter the list.', 'مصدر الإيراد = نوع الإيراد (استثمار، غرامات، رسوم …) — وليس النظام المُورِّد. اضغط شريطاً لتصفية القائمة.')}
-          items={facets?.source} measure="collected" role="collected" chartView={chartView} onChartView={onChartView} selectedKey={srcSel} onSelect={pickSource} onReset={() => rev.setSource('all')} loading={loading} shareLabel={L('of collected', 'من المحصّل')} />
-        <CollectionRateCard totals={rev.snapshot?.totals} loading={!rev.snapshot} />
-      </div>
-
+      </>}
       <ListPanel className="il-listcard">
         {filterMode === 'problem' && (
           <div className="card il-problem">
@@ -157,18 +153,27 @@ export default function Invoices() {
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSearchParams((p) => { const n = new URLSearchParams(p); n.delete('filter'); return n; })}>{t('inv_filter_clear')} <AppIcon name="close" size={16} /></button>
           </div>
         )}
-        {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذّر على خدمة البيانات تحميل هذه الصفحة.')} {String(error.message || '')}</div>}
+        {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذر تحميل بيانات الصفحة. حاول مرة أخرى.')} {String(error.message || '')}</div>}
         {!error && (
           <ListTools
-            heading={loading && !res ? <span className="muted">{L('Loading…', 'جارٍ التحميل…')}</span> : <b>{L(`${nf(total)} collected invoices`, `${nf(total)} فاتورة محصّلة`)}</b>}
-            sub={res && total > 0 ? L('Amounts are full SAR.', 'المبالغ بالريال كاملة.') : null}
+            heading={loading && !res ? <span className="muted">{L('Loading…', 'جار التحميل…')}</span> : <b>{L(`${nf(total)} collected invoices`, `الفواتير المحصلة (${nf(total)})`)}</b>}
+            sub={res && total > 0 ? L('Amounts are full SAR.', 'تعرض المبالغ كاملة بالريال.') : null}
+            charts={!picking}
             showSort={false} sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
         )}
         {!loading && !error && total === 0 && filtered
-          ? <NoResults lang={lang} title={L('No collected invoices match these filters', 'لا توجد فواتير محصّلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every collected invoice of the default period.', 'لم تُوسَّع القائمة. امسح الفلاتر لعرض كل الفواتير المحصّلة في الفترة الافتراضية.')} onReset={clearAll} />
+          ? <NoResults lang={lang} title={L('No collected invoices match these filters', 'لا توجد فواتير محصلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every collected invoice of the default period.', 'امسح التصفية لعرض جميع الفواتير المحصلة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="collected" ariaLabel={L('Collected invoices', 'الفواتير المحصّلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} highlightId={idParam} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
       </ListPanel>
+      {!picking && (
+        <div id="invoice-charts" tabIndex={-1} className="il-viz il-viz--rate">
+          <RankedBars id="source" dim="source" title={L('Collected by revenue source', 'المحصل حسب مصدر الإيراد')} valueTitle={valueTitle}
+            caption={L('Revenue source = the type of revenue (investment, fines, fees …) — not the supplying system. Click a bar to filter the list.', 'مصدر الإيراد = نوع الإيراد (استثمار، غرامات، رسوم …) — وليس النظام المورد. اضغط شريطا لتصفية القائمة.')}
+            items={facets?.source} measure="collected" role="collected" chartView={chartView} onChartView={onChartView} selectedKey={srcSel} onSelect={pickSource} onReset={() => rev.setSource('all')} loading={loading} shareLabel={L('of collected', 'من المحصل')} />
+          <CollectionRateCard totals={rev.snapshot?.totals} loading={!rev.snapshot} />
+        </div>
+      )}
     </div>
   );
 }

@@ -56,7 +56,7 @@ export default function OrdersView() {
       <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}>
         <table className="ef-table" aria-label={L('Enforcement requests', 'طلبات التنفيذ')}>
-          <thead><tr><th>{L('Request no.', 'رقم الطلب')}</th><th>{L('Amanah · municipality', 'الأمانة · البلدية')}</th><th>{L('Source status', 'حالة الطلب في سند')}</th><InfoTh num label={L('Amount', 'المبلغ')} def={L('The claim amount stated in the Sanad request (not an outstanding balance, not an invoice amount).', 'مبلغ المطالبة المذكور في طلب سند (ليس رصيداً مستحقاً ولا مبلغ فاتورة).')} /><th className="num">{L('Linked invoices', 'الفواتير المربوطة')}</th><th>{L('Sanad document', 'مستند سند')}</th><th>{L('Matching review', 'مراجعة المطابقة')}</th><OpenTh /></tr></thead>
+          <thead><tr><th>{L('Request no.', 'رقم الطلب')}</th><th>{L('Amanah · municipality', 'الأمانة · البلدية')}</th><th>{L('Source status', 'حالة الطلب في سند')}</th><InfoTh num label={L('Amount', 'المبلغ')} def={L('The claim amount stated in the Sanad request (not an outstanding balance, not an invoice amount).', 'مبلغ المطالبة المذكور في طلب سند (ليس رصيدا مستحقا ولا مبلغ فاتورة).')} /><th className="num">{L('Linked invoices', 'الفواتير المرتبطة')}</th><th>{L('Sanad document', 'مستند سند')}</th><th>{L('Matching review', 'مراجعة المطابقة')}</th><OpenTh /></tr></thead>
           <tbody>
             {view.map(({ c, comp, review, alerts }) => { const sc = c.source || {}; const no = sc.requestNo || c.enforceNum; const to = orderPath(c.enforceNum); return (
               <OpenRow key={c.enforceNum} to={to}>
@@ -69,7 +69,7 @@ export default function OrdersView() {
                 <td><ReviewChip review={review} />{alerts.length > 0 && <div className="oj-alerts">{alerts.map((a) => <span key={a.key} className="oj-alert" title={B(a.why)}><GlyphIcon glyph="⚠" /> {B(a)}</span>)}</div>}</td>
                 <OpenCell to={to} id={no} />
               </OpenRow>); })}
-            {!view.length && <EmptyRow cols={8}>{L('No requests match these filters.', 'لا توجد طلبات مطابقة.')} {rows.length > 0 && <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button>}</EmptyRow>}
+            {!view.length && <EmptyRow cols={8}>{L('No requests match these filters.', 'لا توجد طلبات مطابقة.')} {rows.length > 0 && <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح التصفية')}</button>}</EmptyRow>}
           </tbody>
         </table>
       </div>

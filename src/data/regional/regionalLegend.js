@@ -41,16 +41,16 @@ export const METRICS = Object.freeze({
   },
   changeCollected: {
     id: 'changeCollected', rule: 'changeCollected', unit: 'pct', signed: true, needsComparison: true,
-    label: bi('التغير في المحصّل عن الفترة المقارنة', 'Change in collected vs the comparison period'), short: bi('التغير في المحصّل', 'Change in collected'),
-    basis: bi('التغير النسبي (%) في المحصّل عن الفترة المقارنة (الفترة نفسها من العام الماضي أو الفترة السابقة المماثلة، من المقارنة الموجودة) المقاسة في نهاية فترتها. لا يُحسب إذا كان محصّل فترة المقارنة صفرًا أو أقل (جديد / غير متاح). اللون يصف حجم التغير: انخفاض 25% فأكثر أحمر · 10% إلى أقل من 25% برتقالي · أقل من 10% أصفر · ارتفاع أو دون تغيير أخضر · رمادي مخطّط = لا فترة مقارنة. الألوان تصف التغير وليست تقييم مخاطر.', 'Relative change (%) in collected against the comparison period (the same period last year or the previous like-for-like period, from the existing comparison), measured at the end of its own period. Not computed when the comparison period collected zero or less (new / unavailable). The color describes the size of the change: a decrease of 25 % or more red · 10 % to under 25 % orange · under 10 % yellow · an increase or no change green · gray/hatched = no comparison period. The colors describe the change; they are not a risk rating.'),
-    caption: bi('القيمة: التغير في المحصّل (%) · اللون: حجم التغير عن الفترة المقارنة', 'Value: change in collected (%) · Color: the size of the change vs the comparison period'),
+    label: bi('التغير في المحصل عن فترة المقارنة', 'Change in collected vs the comparison period'), short: bi('التغير في المحصل', 'Change in collected'),
+    basis: bi('التغير النسبي (%) في المحصل عن فترة المقارنة (الفترة نفسها من العام الماضي أو الفترة المماثلة السابقة، من المقارنة الموجودة) المقاسة في نهاية فترتها. لا يحسب إذا كان محصل فترة المقارنة صفرا أو أقل (جديد / غير متاح). اللون يصف حجم التغير: انخفاض 25% فأكثر أحمر · 10% إلى أقل من 25% برتقالي · أقل من 10% أصفر · ارتفاع أو دون تغيير أخضر · رمادي مخطط = لا فترة مقارنة. الألوان تصف التغير وليست تقييم مخاطر.', 'Relative change (%) in collected against the comparison period (the same period last year or the previous like-for-like period, from the existing comparison), measured at the end of its own period. Not computed when the comparison period collected zero or less (new / unavailable). The color describes the size of the change: a decrease of 25 % or more red · 10 % to under 25 % orange · under 10 % yellow · an increase or no change green · gray/hatched = no comparison period. The colors describe the change; they are not a risk rating.'),
+    caption: bi('القيمة: التغير في المحصل (%) · اللون: حجم التغير عن فترة المقارنة', 'Value: change in collected (%) · Color: the size of the change vs the comparison period'),
     scaleNote: bi('انخفاض 25% فأكثر · 10% · أقل من 10% · ارتفاع أو دون تغيير', 'Decrease 25 % or more · 10 % · under 10 % · increase or no change')
   },
   changeRate: {
     id: 'changeRate', rule: 'changeRate', unit: 'pp', signed: true, needsComparison: true,
     label: bi('التغير في نسبة التحصيل', 'Change in collection rate'), short: bi('التغير في النسبة', 'Change in rate'),
-    basis: bi('الفرق بالنقاط المئوية بين نسبة التحصيل الآن ونسبتها في الفترة المقارنة (نقطة مئوية، وليس نسبة مئوية). اللون يصف حجم التغير: انخفاض 15 نقطة فأكثر أحمر · 5 إلى أقل من 15 برتقالي · أقل من 5 أصفر · ارتفاع أو دون تغيير أخضر · رمادي مخطّط = لا فترة مقارنة. الألوان تصف التغير وليست تقييم مخاطر.', 'The difference in percentage POINTS between the collection rate now and in the comparison period (points, not a percentage). The color describes the size of the change: a decrease of 15 points or more red · 5 to under 15 orange · under 5 yellow · an increase or no change green · gray/hatched = no comparison period. The colors describe the change; they are not a risk rating.'),
-    caption: bi('القيمة: التغير في نسبة التحصيل (نقطة مئوية) · اللون: حجم التغير عن الفترة المقارنة', 'Value: change in collection rate (percentage points) · Color: the size of the change vs the comparison period'),
+    basis: bi('الفرق بالنقاط المئوية بين نسبة التحصيل الآن ونسبتها في فترة المقارنة (نقطة مئوية، وليس نسبة مئوية). اللون يصف حجم التغير: انخفاض 15 نقطة فأكثر أحمر · 5 إلى أقل من 15 برتقالي · أقل من 5 أصفر · ارتفاع أو دون تغيير أخضر · رمادي مخطط = لا فترة مقارنة. الألوان تصف التغير وليست تقييم مخاطر.', 'The difference in percentage POINTS between the collection rate now and in the comparison period (points, not a percentage). The color describes the size of the change: a decrease of 15 points or more red · 5 to under 15 orange · under 5 yellow · an increase or no change green · gray/hatched = no comparison period. The colors describe the change; they are not a risk rating.'),
+    caption: bi('القيمة: التغير في نسبة التحصيل (نقطة مئوية) · اللون: حجم التغير عن فترة المقارنة', 'Value: change in collection rate (percentage points) · Color: the size of the change vs the comparison period'),
     scaleNote: bi('انخفاض 15 نقطة فأكثر · 5 · أقل من 5 · ارتفاع أو دون تغيير', 'Decrease 15 points or more · 5 · under 5 · increase or no change')
   }
 });
@@ -65,16 +65,16 @@ export function metricOptionText(id, lang = 'ar') {
 export function comparisonBasisText(comparison) {
   const kind = comparison?.comparable ? (comparison.basis === 'same_period_last_year' ? 'same_period_last_year' : 'previous_period') : null;
   if (kind === 'same_period_last_year') return { kind, label: bi('الفترة نفسها من العام الماضي', 'the same period last year') };
-  if (kind === 'previous_period') return { kind, label: bi('الفترة السابقة المماثلة', 'the previous like-for-like period') };
-  return { kind: null, label: bi('الفترة المقارنة (غير متاحة)', 'the comparison period (not available)') };
+  if (kind === 'previous_period') return { kind, label: bi('الفترة المماثلة السابقة', 'the previous like-for-like period') };
+  return { kind: null, label: bi('فترة المقارنة (غير متاحة)', 'the comparison period (not available)') };
 }
 
 /** the coded cause of an unavailable value: a figure that cannot be computed is NEVER shown as 0 */
 export const REASONS = Object.freeze({
-  no_invoices: { short: bi('لا فواتير', 'No invoices'), message: bi('لا فواتير في هذه الجهة ضمن الفترة والمرشحات المختارة.', 'No invoices for this unit in the selected period and filters.') },
+  no_invoices: { short: bi('لا فواتير', 'No invoices'), message: bi('لا توجد فواتير لهذه الجهة ضمن الفترة وخيارات التصفية المحددة.', 'No invoices for this unit in the selected period and filters.') },
   no_comparison: { short: bi('لا مقارنة', 'No comparison'), message: bi('لا فترة مقارنة ضمن تغطية البيانات.', 'No comparison period inside the data coverage.') },
   zero_denominator: { short: bi('المقام صفر', 'Zero denominator'), message: bi('المقام صفر أو غير موجب (صافي المفوتر، أو محصّل فترة المقارنة)، فلا تُحسب النسبة.', 'The denominator is zero or not positive (net invoiced, or the comparison period’s collected), so the ratio is not computed.') },
-  no_data: { short: bi('لا بيانات', 'No data'), message: bi('لا بيانات متاحة لهذه الوحدة.', 'No data is available for this unit.') },
+  no_data: { short: bi('لا بيانات', 'No data'), message: bi('لا تتوفر بيانات لهذه الوحدة.', 'No data is available for this unit.') },
   new: { short: bi('جديد', 'New'), message: bi('جديد: لا تحصيل موجب في فترة المقارنة، فلا تُحسب نسبة تغير.', 'New: nothing was collected in the comparison period, so no change rate is computed.') }
 });
 export const REASON_CODES = Object.keys(REASONS);

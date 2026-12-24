@@ -45,10 +45,12 @@ export function dashboard2Model(snapshot, previous, comparison) {
   const priorMonths = previous ? monthsBetween(previous.scope.from, previous.scope.to < previous.cutoff ? previous.scope.to : previous.cutoff) : [];
   const timeline = months.map((month, index) => {
     const row = monthly.get(month);
-    const prev = comparable ? oldMonths.get(priorMonths[index]) : null;
+    const priorMonth = priorMonths[index];
+    const priorCovered = comparable && priorMonth && priorMonth >= DATA_START.slice(0,7);
     // The service covers the selected months; a covered month without invoices is zero.
     const covered = month >= DATA_START.slice(0,7);
-    return { month, gross: covered ? row?.gross || 0 : null, net: covered ? row?.net || 0 : null, collected: covered ? row?.collected || 0 : null, previous: comparable ? prev?.collected || 0 : null };
+    return { month, gross: covered ? row?.gross || 0 : null, net: covered ? row?.net || 0 : null, collected: covered ? row?.collected || 0 : null,
+      previous: priorCovered ? oldMonths.get(priorMonth)?.collected ?? 0 : null };
   });
   return { totals, sources, exclusions, statuses, timeline, comparable,
     beforeRate: totals.collectedOverGross?.calculable ? totals.collectedOverGross.value : null,

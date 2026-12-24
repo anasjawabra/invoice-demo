@@ -82,7 +82,7 @@ const BAR_FAMILY = new Set(['bar', 'hbar', 'stacked_col', 'stacked_hbar', 'stack
 const FAM = { bar: ['v', 'grouped', 'amount'], hbar: ['h', 'grouped', 'amount'], stacked_col: ['v', 'stacked', 'amount'], stacked_hbar: ['h', 'stacked', 'amount'], stacked100_col: ['v', 'stacked', 'share'], stacked100_hbar: ['h', 'stacked', 'share'] };
 const SHARE_OK = new Set(['bar', 'hbar', 'line', 'line_markers', 'area', 'stacked_col', 'stacked_hbar', 'stacked100_col', 'stacked100_hbar']);
 const DIMS = [['amanah', 'الأمانة', 'Amanah'], ['municipality', 'البلدية', 'Municipality'], ['source', 'مصدر الإيراد', 'Revenue source'], ['product', 'المنتج', 'Product']];
-export const DIMENSION_NEEDS_TEXT = { ar: 'يحتاج إصداراً جديداً من التقرير', en: 'needs a new report version' };
+export const DIMENSION_NEEDS_TEXT = { ar: 'يتطلب إصدارا جديدا من التقرير', en: 'needs a new report version' };
 const L2 = (ar, en) => ({ ar, en });
 const ignoredMsg = (r, key) => { const i = r && r.ignored && r.ignored.find((x) => x.key === key); return i ? L2(i.ar, i.en) : null; };
 

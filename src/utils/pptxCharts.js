@@ -42,7 +42,7 @@ export const PPTX_FALLBACK_NOTE = {
   box: { ar: 'لا يوجد مخطط صندوقي أصلي في PowerPoint المتوافق: الرسم صورة متجهية.', en: 'There is no native box plot in compatible PowerPoint: the drawing is a vector image.' },
   treemap: { ar: 'خريطة الشجرة ليست نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية (وليست مخططاً أعمدة).', en: 'The treemap is not an editable native type here: the drawing is a vector image (not a bar chart).' },
   sunburst: { ar: 'مخطط الشمس المشعة ليس نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية.', en: 'The sunburst is not an editable native type here: the drawing is a vector image.' },
-  sankey: { ar: 'مخطط ساكي (Sankey) غير متوفر أصلياً في PowerPoint: الرسم صورة متجهية.', en: 'PowerPoint has no native Sankey: the drawing is a vector image.' }
+  sankey: { ar: 'لا يدعم PowerPoint مخطط سانكي (Sankey) مباشرة، لذلك يظهر المخطط كصورة متجهة.', en: 'PowerPoint has no native Sankey: the drawing is a vector image.' }
 };
 const IMAGE_NOTE = { ar: 'صورة رسم متجهية (لا تُحرَّر كمخطط) — البيانات في الجدول', en: 'Chart image (not editable as a chart) — data in the table' };
 const NO_CAUSE = { ar: 'يُظهر الرسم ارتباطاً بين قيمتين فقط، ولا يعني أن إحداهما سبب الأخرى.', en: 'The chart shows how two measures move together; it does not mean one causes the other.' };
@@ -218,7 +218,7 @@ export function nativeBlocker(block, lang = 'en') {
   if ((k === 'area' || k === 'stacked_area') && anyNull) return L('القيمة المفقودة لا تُرسم أصلياً في مخطط المساحة (يرسمها PowerPoint صفراً): الصورة المتجهية تُبقيها فجوة.', 'A missing value cannot be a gap in a native area chart (PowerPoint draws it as zero): the vector image keeps it a gap.');
   if ((k === 'stacked100_col' || k === 'stacked100_hbar') && ser.some((s) => (s.values || []).some((v) => fin(v) && v < 0))) return L('الأجزاء السالبة لا تصلح لمخطط 100٪ المكدّس.', 'Negative parts do not fit a 100 % stacked chart.');
   if (k === 'donut' && (labels.length > 8 || ser[0]?.values?.some((v) => fin(v) && v < 0))) return L('الدائري المجوّف يقبل حتى ٨ أجزاء غير سالبة.', 'A donut takes at most 8 non-negative parts.');
-  if (k === 'pareto' && (ser.length !== 1 || ser[0].values.some((v) => !fin(v) || v < 0))) return L('باريتو يحتاج سلسلة واحدة غير سالبة بلا قيم مفقودة.', 'Pareto needs one non-negative series without missing values.');
+  if (k === 'pareto' && (ser.length !== 1 || ser[0].values.some((v) => !fin(v) || v < 0))) return L('باريتو يتطلب سلسلة واحدة غير سالبة بلا قيم مفقودة.', 'Pareto needs one non-negative series without missing values.');
   if (k === 'combo' && (ser.some((s) => s.type !== 'line' && s.axis === 'secondary') || !ser.some((s) => s.axis !== 'secondary'))) return L('الأعمدة على المحور الثانوي (أو غياب المحور الأول) غير مدعوم أصلياً.', 'Bars on the secondary axis (or no first-axis series) are not supported natively.');
   if (k === 'scatter' || k === 'bubble') { const pts = (block.points || []).filter((p) => fin(p.x) && fin(p.y) && (k === 'scatter' || fin(p.size))); if (!pts.length) return L('لا نقاط صالحة للرسم.', 'No plottable points.'); }
   if (k === 'histogram' && !(block.bins || []).length) return L('لا فئات.', 'No bins.');

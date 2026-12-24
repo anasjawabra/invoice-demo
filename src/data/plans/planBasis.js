@@ -41,7 +41,7 @@ export const planMonthLabel = (ym) => { const m = Number(ym.slice(5, 7)); return
 export const EQUAL_ASSUMPTION = bi('توزيع متساوٍ — افتراض', 'Equal distribution — an assumption');
 export const CALENDAR_YEAR_ASSUMPTION = bi('السنة المالية يناير–ديسمبر افتراض بانتظار تأكيد الجهة المعنية', 'The January–December fiscal year is an assumption pending business confirmation');
 export const RESTRICTED_LABEL = bi('إجمالي الجهات المتاحة لك', 'Total of the entities available to you');
-export const MINISTRY_LABEL = bi('الوزارة (كل الجهات)', 'The Ministry (all entities)');
+export const MINISTRY_LABEL = bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)');
 export const UNALLOCATED_MUNI_KEY = '__unallocated_muni__';
 export const UNALLOCATED_MUNI_LABEL = bi('غير موزع على البلديات', 'Not distributed to municipalities');
 export const NO_MUNICIPAL_TARGET = bi('لم يُحدد مستهدف لهذه البلدية', 'No target has been set for this municipality');
@@ -52,7 +52,7 @@ export const PLAN_STATE_TEXT = {
   future_period: bi('فترة الخطة لم تبدأ بعد: لا محصّل ولا انحراف ولا توقع', 'The plan period has not started: no actual, no deviation, no forecast'),
   completed: bi('انتهت فترة الخطة: النتيجة النهائية للتحقيق، بلا وتيرة مطلوبة ولا توقع', 'The plan period has ended: final achievement, no required pace, no forecast'),
   no_target: bi('لا مستهدف لهذه الخطة: لا نسبة تحقق ولا انحراف ولا فجوة', 'This plan has no target: no achievement, no deviation, no gap'),
-  no_data: bi('لا بيانات فعلية لهذه الفترة بعد', 'No actual data for this period yet'),
+  no_data: bi('لا تتوفر بيانات فعلية لهذه الفترة بعد', 'No actual data for this period yet'),
   incompatible_input: bi('مدخلات البيانات لا تخص هذه الخطة/الإصدار/النطاق/الفترة: لا تُعرض أرقام', 'The data input does not belong to this plan / version / scope / period: no figures are shown'),
   stale_input: bi('مدخلات البيانات محسوبة لتاريخ إغلاق مختلف: لا تُعرض أرقام', 'The data input was computed for a different cut-off date: no figures are shown'),
   invalid_period: bi('فترة الخطة غير صالحة', 'The plan period is not valid'),

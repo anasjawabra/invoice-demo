@@ -118,7 +118,7 @@ const S = {
   exclusionsReview: {
     id: 'exclusions',
     label: bi('Check cancelled invoices and exclusions', 'التحقق من الملغى والاستبعادات'),
-    active: bi('Checking approved exclusions, pending candidates and enforcement links', 'فحص الاستبعادات المعتمدة والمرشحين المعلقين وروابط الإنفاذ'),
+    active: bi('Checking approved exclusions, pending candidates and enforcement links', 'فحص الاستبعادات المعتمدة والمرشحين المعلقين وروابط التنفيذ'),
     async run(ctx, h) {
       const snap = await getSnapshot(ctx);
       const pending = snap.quality.pendingExclusionCount;
@@ -131,8 +131,8 @@ const S = {
       if (T.cancelledCount) h.detail(bi(`${T.cancelledCount} cancelled invoice(s) · ${money(T.cancelled)}; ${T.overlapCount} also carry an exclusion reason (deducted once, as cancelled)`, `${T.cancelledCount} فاتورة ملغاة · ${mAr(T.cancelled)}؛ منها ${T.overlapCount} لها سبب استبعاد أيضاً (تُخصم مرة واحدة كملغاة)`));
       if (snap.unapprovedRulesApplied.length) h.warn(bi(`Exclusion rules applied without business approval: ${snap.unapprovedRulesApplied.join(', ')} (${money(T.exclusionsUnapproved)}). The result is shown as "unapproved".`, `قواعد استبعاد مطبّقة دون اعتماد: ${snap.unapprovedRulesApplied.join('، ')} (${mAr(T.exclusionsUnapproved)}). تُعرض النتيجة بوصفها "غير معتمدة".`), { limitation: true });
       if (pending) h.warn(bi(`${pending} exclusion candidate(s) are not yet approved and stay in net billed.`, `${pending} مرشح استبعاد غير معتمد بعد ويبقى ضمن صافي المفوتر.`), { limitation: false });
-      if (!cases.length) h.skipNote(bi('No enforcement cases available.', 'لا توجد قضايا إنفاذ متاحة.'));
-      h.detail(bi(`${Object.keys(snap.exclusionsByCategory).length} exclusion categor(ies) applied; ${states.filter((s) => s !== 'linked').length} enforcement order(s) not fully matched to invoices`, `${Object.keys(snap.exclusionsByCategory).length} فئة استبعاد مطبّقة؛ ${states.filter((s) => s !== 'linked').length} أمر إنفاذ غير مطابق بالكامل مع الفواتير`));
+      if (!cases.length) h.skipNote(bi('No enforcement cases available.', 'لا توجد قضايا تنفيذ متاحة.'));
+      h.detail(bi(`${Object.keys(snap.exclusionsByCategory).length} exclusion categor(ies) applied; ${states.filter((s) => s !== 'linked').length} enforcement order(s) not fully matched to invoices`, `${Object.keys(snap.exclusionsByCategory).length} فئة استبعاد مطبقة؛ ${states.filter((s) => s !== 'linked').length} أمر تنفيذ غير مطابق بالكامل مع الفواتير`));
     }
   },
   gaps: (label) => ({
@@ -248,7 +248,7 @@ export const TASK_KINDS = {
       {
         id: 'invoice_evidence',
         label: bi('Check amounts, exclusions and links', 'فحص المبالغ والاستبعادات والروابط'),
-        active: bi('Comparing header amount with line items and checking exclusion, contract and enforcement links', 'مقارنة مبلغ الفاتورة مع بنودها وفحص الاستبعاد والعقد والإنفاذ'),
+        active: bi('Comparing header amount with line items and checking exclusion, contract and enforcement links', 'مقارنة مبلغ الفاتورة مع بنودها وفحص الاستبعاد والعقد والتنفيذ'),
         async run(ctx, h) {
           const rec = ctx.invoice;
           ctx.extra = { invoiceId: rec.id, derived: ctx.invoiceDetail?.derived, amountCheck: rec.amountCheck, exclusion: rec.exclusion, contract: rec.contract, enforcementLinks: rec.enforcementLinks, objection: rec.objection, missingFields: rec.missingFields };

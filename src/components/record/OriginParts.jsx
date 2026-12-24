@@ -24,7 +24,7 @@ export function OriginNote({ origin }) {
   return (
     <div className="rp-limit rp-originnote" role="note">
       <span className="rp-origin rp-origin--illustrative">{B(ORIGIN.illustrative)}</span> {B(ORIGIN_NOTE)}
-      {n === 0 ? ` ${L('Values from a source on this page: none.', 'القيم من مصدر في هذه الصفحة: لا شيء.')}` : ''}
+      {n === 0 ? ` ${L('Values from a source on this page: none.', 'لا توجد قيم من المصدر في هذه الصفحة.')}` : ''}
     </div>
   );
 }
@@ -34,7 +34,7 @@ export function CandidateRuleNote({ open = false }) {
   const { B, L } = useL();
   return (
     <details className="rp-rulenote" open={open}>
-      <summary>{L('“Due — no invoice linked”: what the rule is and what it needs', '«مستحقة — لا فاتورة مرتبطة»: ما القاعدة وما تحتاجه')} — {B(PROPOSED_RULE)}</summary>
+      <summary>{L('“Due — no invoice linked”: what the rule is and what it needs', '«مستحقة — لا توجد فاتورة مرتبطة»: ما القاعدة وما تحتاجه')} — {B(PROPOSED_RULE)}</summary>
       <p>{B(UNLINKED_RULE.statement)}</p>
       <p>{L('It could become a finding only when all of these exist:', 'لا تصبح نتيجة إلا عند توفر كل ما يلي:')}</p>
       <ul>{UNLINKED_RULE.prerequisites.map((p) => <li key={p.key}>{B(p)}</li>)}</ul>

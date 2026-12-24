@@ -51,7 +51,7 @@ export default function MoreFilters({ defs, allDefs, values, onApply, lang = 'ar
   const [open, setOpen] = useState(false); const [draft, setDraft] = useState(values); const [note, setNote] = useState('');
   const wrap = useRef(null); const trigger = useRef(null);
   const count = activeKeys(defs, values, ctx).length;
-  const text = label || (ar ? 'المزيد من الفلاتر' : 'More filters');
+  const text = label || (ar ? 'خيارات تصفية إضافية' : 'More filters');
   const openIt = () => { setDraft(values); setNote(''); setOpen(true); };
   const change = (patch) => { const r = cascadePatch(allDefs || defs, draft, patch); setDraft(r.values); setNote(clearedNoticeText(allDefs || defs, r.cleared, lang)); };
   const apply = () => { const patch = {}; for (const d of defs) if (!isEqualJson(draft[d.key], values[d.key])) patch[d.key] = draft[d.key]; setOpen(false); if (Object.keys(patch).length) onApply(patch, note); if (trigger.current) trigger.current.focus(); };
@@ -59,14 +59,14 @@ export default function MoreFilters({ defs, allDefs, values, onApply, lang = 'ar
   return (
     <div className="ft-pop-wrap ft-more" ref={wrap}>
       <button ref={trigger} type="button" className={`btn btn-sm btn-ghost ft-more__btn${count ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={`${id}-pop`} onClick={() => (open ? setOpen(false) : openIt())}>
-        <Sliders />{text}{count > 0 && <span className="ft-badge" aria-label={ar ? `${count} فلتر مطبّق` : `${count} applied`}>{count}</span>}
+        <Sliders />{text}{count > 0 && <span className="ft-badge" aria-label={ar ? `عدد خيارات التصفية المطبقة: ${count}` : `${count} applied`}>{count}</span>}
       </button>
       <Popover open={open} onClose={() => setOpen(false)} wrapRef={wrap} triggerRef={trigger} id={`${id}-pop`} label={text} align="end" wide className="ft-panel">
         <FieldsForm defs={defs} values={draft} onChange={change} lang={lang} ctx={ctx} notice={note} idPrefix={`${id}-d`} />
         <div className="ft-panel__foot">
           <button type="button" className="btn btn-sm btn-primary ft-btn" onClick={apply}>{ar ? 'تطبيق' : 'Apply'}</button>
           <button type="button" className="btn btn-sm btn-ghost ft-btn" onClick={() => { setOpen(false); if (trigger.current) trigger.current.focus(); }}>{ar ? 'إلغاء' : 'Cancel'}</button>
-          <button type="button" className="ft-link" onClick={reset} disabled={defs.every((d) => isEqualJson(draft[d.key], defaultOf(d)))}>{ar ? 'إعادة ضبط هذه الفلاتر' : 'Reset these filters'}</button>
+          <button type="button" className="ft-link" onClick={reset} disabled={defs.every((d) => isEqualJson(draft[d.key], defaultOf(d)))}>{ar ? 'إعادة ضبط خيارات التصفية' : 'Reset these filters'}</button>
         </div>
       </Popover>
     </div>

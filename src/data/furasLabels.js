@@ -15,7 +15,7 @@ const T = {
   rental: { 'started': 'بدأ', 'finished': 'انتهى', 'prepare-to-start': 'تهيئة للبدء', 'prepare-to-finish': 'تهيئة للانتهاء' },
   renewal: { 'Renewed': 'مُجدَّد', 'Started': 'بدأ' },
   payStatus: { // BATCHSTATUS
-    'Paid': 'مدفوعة', 'New': 'جديدة', 'Default': 'تقصير', 'Suspend': 'موقوفة', 'Unpaid': 'غير مدفوعة', 'In Progress': 'قيد التنفيذ', 'Cancelled': 'مُلغاة',
+    'Paid': 'مسددة', 'New': 'جديدة', 'Default': 'تقصير', 'Suspend': 'موقوفة', 'Unpaid': 'غير مسددة', 'In Progress': 'قيد التنفيذ', 'Cancelled': 'ملغاة',
     'Invoice canceled due to contract termination': 'فاتورة مُلغاة بسبب إنهاء العقد', 'Invoice canceled due to contract cancellation': 'فاتورة مُلغاة بسبب إلغاء العقد',
     'Cancel-Regenerated': 'إلغاء — أُعيد إنشاؤها', 'Cancel-PaymentFromTanfeeth': 'إلغاء — دفع عبر تنفيذ'
   }

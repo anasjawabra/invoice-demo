@@ -51,7 +51,7 @@ const NOTES = {
   box: T('لا يوجد مخطط صندوقي أصلي في PowerPoint المتوافق: الرسم صورة متجهية.', 'There is no native box plot in compatible PowerPoint: the drawing is a vector image.'),
   treemap: T('خريطة الشجرة ليست نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية (وليست مخططاً أعمدة).', 'The treemap is not an editable native type here: the drawing is a vector image (not a bar chart).'),
   sunburst: T('مخطط الشمس المشعة ليس نوعاً أصلياً قابلاً للتحرير هنا: الرسم صورة متجهية.', 'The sunburst is not an editable native type here: the drawing is a vector image.'),
-  sankey: T('مخطط ساكي (Sankey) غير متوفر أصلياً في PowerPoint: الرسم صورة متجهية.', 'PowerPoint has no native Sankey: the drawing is a vector image.')
+  sankey: T('لا يدعم PowerPoint مخطط سانكي (Sankey) مباشرة، لذلك يظهر المخطط كصورة متجهة.', 'PowerPoint has no native Sankey: the drawing is a vector image.')
 };
 const exp = (pptx, id) => ({ pdf: 'vector', word: 'png', pptx, note: pptx === 'vector-image' ? (NOTES[id] || NOTE_VEC) : pptx === 'table' ? NOTE_TBL : null });
 // the PPTX column follows what src/utils/pptxCharts.js + pptxDeckPlan.js implement (updated at the end of the chart-library work)

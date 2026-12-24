@@ -26,7 +26,7 @@ import '../styles/enforcement-lists.css';
 
 const VIEWS = ['all', 'sanad', 'eefaa', 'eligible', 'invoices', 'contracts']; // (the old ?view=imports falls back to «الكل»: there is no upload any more)
 const EXC_LABEL = {
-  no_references: { en: 'Invoice numbers not identified — needs review', ar: 'لم يتم تحديد أرقام الفواتير — تحتاج مراجعة', def: { en: 'No invoice reference in the structured fields, the description, the notes or any document added. This is NOT «no related invoices».', ar: 'لا مرجع فاتورة في الحقول المهيكلة ولا الوصف ولا الملاحظات ولا أي مستند مضاف. وهذا ليس «لا فواتير مرتبطة».' } },
+  no_references: { en: 'Invoice numbers not identified — needs review', ar: 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة', def: { en: 'No invoice reference in the structured fields, the description, the notes or any document added. This is NOT «no related invoices».', ar: 'لا مرجع فاتورة في الحقول المهيكلة ولا الوصف ولا الملاحظات ولا أي مستند مضاف. وهذا ليس «لا فواتير مرتبطة».' } },
   corrupted_reference: { en: 'Corrupted invoice number (scientific notation)', ar: 'رقم فاتورة مشوّه (صيغة علمية)', def: { en: 'The structured invoice number arrived as scientific notation (digits lost): it cannot be matched. The description or a document may carry the full number.', ar: 'وصل رقم الفاتورة المهيكل بصيغة علمية (ضاعت أرقامه): لا يمكن مطابقته. وقد يحمل الوصف أو مستند الرقم الكامل.' } },
   unresolved_references: { en: 'References not yet accounted for', ar: 'مراجع لم تُحسم', def: { en: 'A reference was found (Sanad or document) that no link or decision accounts for.', ar: 'وُجد مرجع (من سند أو مستند) لا يحسمه رابط أو قرار.' } },
   proposals_pending: { en: 'Proposals awaiting confirmation', ar: 'اقتراحات بانتظار التأكيد', def: { en: 'A proposed link has no effect until a person confirms it.', ar: 'الرابط المقترح بلا أثر حتى يؤكده شخص.' } },
@@ -34,7 +34,7 @@ const EXC_LABEL = {
   unread_pages: { en: 'Document pages not read', ar: 'صفحات مستند لم تُقرأ', def: { en: 'A document page has no text layer and no text was supplied for it (this system performs no OCR).', ar: 'صفحة مستند بلا طبقة نص ولم يُزوَّد نص لها (لا يجري هذا النظام OCR).' } },
   attachments_not_retrieved: { en: 'Attachments listed but not added', ar: 'مرفقات مدرجة لم تُضَف', def: { en: 'Sanad lists attachments that this system cannot retrieve (not connected). The invoices they name are not identified until the files are added by hand.', ar: 'تدرج سند مرفقات لا يستطيع هذا النظام جلبها (غير متصل). وتبقى الفواتير التي تذكرها غير محددة حتى تُضاف الملفات يدوياً.' } },
   contract_mention_unreviewed: { en: 'Contract mentioned, not reviewed', ar: 'عقد مذكور دون مراجعة', def: { en: 'A contract number appears in the description or a document. A mention alone is not a direct referral: confirm it only with supporting evidence.', ar: 'يظهر رقم عقد في الوصف أو مستند. والذكر وحده ليس إحالة مباشرة: يُؤكَّد فقط بدليل داعم.' } },
-  amount_difference: { en: 'Amount difference', ar: 'فرق في المبلغ', def: { en: 'The confirmed invoices do not add up to the order amount (reported, never forced).', ar: 'الفواتير المؤكدة لا تساوي مبلغ الأمر (يُعرض ولا يُفرض).' } },
+  amount_difference: { en: 'Amount difference', ar: 'فرق في المبلغ', def: { en: 'The confirmed invoices do not add up to the order amount (reported, never forced).', ar: 'يختلف مجموع مبالغ الفواتير المؤكدة عن مبلغ الأمر. يعرض النظام الفرق دون فرض التطابق.' } },
   contract_level_only: { en: 'Contract-level request, invoices not identified', ar: 'طلب على مستوى العقد، فواتيره غير محددة', def: { en: 'Sanad names a contract number but no invoice; it is not spread over the contract’s invoices.', ar: 'تذكر سند رقم عقد دون فاتورة؛ ولا يُوزَّع على فواتير العقد.' } }
 };
 
@@ -78,12 +78,14 @@ export default function EnforcementHome() {
   useEffect(() => { let off = false; loadPreparedSamples().then((x) => { if (!off) setSamples(x); }); return () => { off = true; }; }, []);
 
   const go = (v, extra = {}) => setSp({ view: v, ...extra });
-  const SOURCES_NAV = [['all', L('All', 'الكل'), null], ['sanad', L('Sanad', 'سند'), cases.length], ['eefaa', L('Eefaa', 'إيفاء'), sr.groups.length]]; // «الكل» carries NO number: Sanad requests and Eefaa violations are different units
+  const SOURCES_NAV = [['all', L('All enforcement orders', 'جميع أوامر التنفيذ'), null], ['sanad', L('Sanad requests', 'طلبات سند'), cases.length], ['eefaa', L('Eefaa violations', 'مخالفات إيفاء'), sr.groups.length]]; // «الكل» carries NO number: Sanad requests and Eefaa violations are different units
   const RELATED_NAV = [['eligible', L('Invoices eligible for referral', 'الفواتير القابلة للإحالة'), eligibleN ?? 0], ['invoices', L('Referred invoices', 'الفواتير المحالة'), inv.ever], ['contracts', L('Related contracts', 'العقود ذات الصلة'), contracts.length]];
+  const referral = RELATED_NAV.some(([key]) => key === view);
+  const title = (referral ? RELATED_NAV : SOURCES_NAV).find(([key]) => key === view)[1];
   return (
     <div className="rp">
-      <header className="rp-head"><div className="rp-titlebar"><div className="rp-title"><h1 className="page-title">{L('Enforcement orders management', 'إدارة أوامر التنفيذ')}</h1>
-        <div className="page-sub">{L('Sanad enforcement requests and Eefaa violations, the invoices they refer to and what needs your review.', 'طلبات التنفيذ في سند ومخالفات إيفاء، والفواتير التي تشير إليها، وما يحتاج مراجعتك.')}</div></div>
+      <header className="rp-head"><div className="rp-titlebar"><div className="rp-title"><h1 className="page-title">{title}</h1>
+        <div className="page-sub">{L('Sanad enforcement requests and Eefaa violations, the invoices they refer to and what needs your review.', 'طلبات التنفيذ في سند ومخالفات إيفاء، والفواتير التي تشير إليها، وما يحتاج إلى مراجعتك.')}</div></div>
         <div className="ef-head-actions">
           <IntegrationNotice />
         </div></div></header>
@@ -114,13 +116,12 @@ export default function EnforcementHome() {
       </section>
 
       {(<div className="ef-nav">
-          <div className="ef-seg" role="group" aria-label={L('Source', 'المصدر')}>
+          {referral ? <div className="ef-seg" role="group" aria-label={L('Enforcement orders', 'أوامر التنفيذ')}>
             {SOURCES_NAV.map(([k, label, n]) => <button key={k} type="button" className="ef-seg__b" aria-pressed={view === k} onClick={() => go(k)}>{label}{n != null && <span className="ef-seg__n" dir="ltr">{fmt(n)}</span>}</button>)}
-          </div>
-          <nav className="ef-related" aria-label={L('Related views', 'عروض ذات صلة')}>
-            <span className="ef-related__t">{L('Related:', 'عروض ذات صلة:')}</span>
+          </div> : <nav className="ef-related" aria-label={L('Enforcement referrals', 'إحالات التنفيذ')}>
+            <span className="ef-related__t">{L('Enforcement referrals', 'إحالات التنفيذ')}</span>
             {RELATED_NAV.map(([k, label, n]) => <button key={k} type="button" className="ef-rtab" aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}>{label} <span className="rp-count" dir="ltr">{fmt(n)}</span></button>)}
-          </nav>
+          </nav>}
         </div>)}
       {view === 'all' && <AllView />}
       {view === 'sanad' && <OrdersView />}
@@ -200,11 +201,11 @@ function ReferredInvoices({ idx }) {
   useRestoreScroll(view.length > 0);
   return (
     <section className="rp-section ef-data-list" aria-label={L('Referred invoices', 'الفواتير المحالة')}>
-      {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Invoices with at least one CONFIRMED order. Payment status and remaining balance are the invoice’s own; the enforcement columns are separate.', 'فواتير عليها أمر مؤكد واحد على الأقل. حالة السداد والمتبقي من الفاتورة نفسها؛ وأعمدة الإنفاذ منفصلة.')}</div>}
+      {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Invoices with at least one CONFIRMED order. Payment status and remaining balance are the invoice’s own; the enforcement columns are separate.', 'فواتير عليها أمر مؤكد واحد على الأقل. حالة السداد والمتبقي من الفاتورة نفسها؛ وأعمدة التنفيذ منفصلة.')}</div>}
       <ListToolbar fields={fields} values={fv} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder="177-2200000123" count={<><b>{all.length}</b> {L('invoices', 'فاتورة')}</>} />
       <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Referred invoices', 'الفواتير المحالة')}>
-        <thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Payer', 'الدافع')}</th><th>{L('Payment status', 'حالة السداد')}</th><th className="num">{L('Remaining', 'المتبقي')}</th><th>{L('Enforcement status', 'حالة الإنفاذ')}</th><th>{L('Orders', 'الأوامر')}</th></tr></thead>
+        <thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Payer', 'الدافع')}</th><th>{L('Payment status', 'حالة السداد')}</th><th className="num">{L('Remaining', 'المتبقي')}</th><th>{L('Enforcement status', 'حالة التنفيذ')}</th><th>{L('Orders', 'الأوامر')}</th></tr></thead>
         <tbody>{view.map(({ id, e }) => { const k = by.get(id); return (
           <tr key={id}>
             <td><RecordLink to={invoicePath(id)} dir="ltr"><b>{id}</b></RecordLink><div className="muted" style={{ fontSize: 12 }}>{k ? B(SOURCE_LABEL[k.source] || { en: k.source, ar: k.source }) : ''}</div></td>
@@ -213,7 +214,7 @@ function ReferredInvoices({ idx }) {
             <td><EnforcementChips enf={e} /></td>
             <td style={{ fontSize: 12 }}>{e.confirmed.map((o) => <div key={o.enforceNum}><RecordLink to={orderPath(o.enforceNum)} dir="ltr">{o.enforceNum}</RecordLink> <OrderStatusChip status={o.orderStatus} /></div>)}</td>
           </tr>); })}
-          {!view.length && <tr><td colSpan={6} className="muted">{L('No invoice matches.', 'لا فاتورة مطابقة.')} {idx.size > 0 && <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button>}</td></tr>}</tbody>
+          {!view.length && <tr><td colSpan={6} className="muted">{L('No invoice matches.', 'لا فاتورة مطابقة.')} {idx.size > 0 && <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح التصفية')}</button>}</td></tr>}</tbody>
       </table></div>
       <Pager page={page} total={all.length} size={25} onPage={setPage} />
       </ListPanel>
@@ -228,7 +229,7 @@ function RelatedContracts({ items }) {
   const view = items.slice(page * 25, (page + 1) * 25);
   return (
     <section className="rp-section ef-data-list" aria-label={L('Related contracts', 'العقود ذات الصلة')}>
-      {amLabel && <div className="ft-notice" role="status">{L(`Limited to the Amanah selected in the platform scope: ${amLabel}.`, `مقيّدة بالأمانة المختارة في نطاق المنصة: ${amLabel}.`)} <button type="button" className="rv-link" onClick={() => rev.setAmanah('all')}>{L('Clear filters', 'مسح الفلاتر')}</button></div>}
+      {amLabel && <div className="ft-notice" role="status">{L(`Limited to the Amanah selected in the platform scope: ${amLabel}.`, `مقيدة بالأمانة المختارة في نطاق المنصة: ${amLabel}.`)} <button type="button" className="rv-link" onClick={() => rev.setAmanah('all')}>{L('Clear filters', 'مسح التصفية')}</button></div>}
       {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Three different facts, never merged: «mentioned» (an order’s text or a document names the contract, unreviewed); «directly referred» (Sanad’s structured field, or a mention a reviewer confirmed from a document); «invoices referred» (the contract’s own invoices that carry a confirmed order). None implies another, and a contract is never linked by an amount or a payer name.', 'ثلاث حقائق مختلفة لا تُدمج: «مذكورة» (نص أمر أو مستند يذكر العقد دون مراجعة)؛ و«محالة مباشرة» (حقل سند المهيكل أو ذكر أكّده مراجع من مستند)؛ و«فواتير محالة» (فواتير العقد نفسه التي عليها أمر مؤكد). لا تدل إحداها على أخرى، ولا يُربط عقد بمبلغ أو اسم دافع.')}</div>}
       <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Related contracts', 'العقود ذات الصلة')}>

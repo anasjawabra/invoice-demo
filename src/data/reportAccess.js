@@ -171,12 +171,12 @@ export const describeAccess = (scope, lang = 'ar') => describeGeoScope(asGeoScop
 /** «all Amanahs» as the user's own access reads it: unrestricted → the plain wording; restricted → «everything your access allows (summary)» */
 export function allAuthorizedLabel(scope, lang = 'ar') {
   const s = asGeoScope(scope);
-  if (s.all) return lang === 'ar' ? 'كل الأمانات والجهات' : 'All Amanahs and entities';
+  if (s.all) return lang === 'ar' ? 'جميع الأمانات والجهات' : 'All Amanahs and entities';
   return lang === 'ar' ? `كل ما تتيحه صلاحيتك (${describeGeoScope(s, 'ar')})` : `Everything your access allows (${describeGeoScope(s, 'en')})`;
 }
 export function allMunicipalitiesLabel(scope, amanah, lang = 'ar') {
   const s = asGeoScope(scope); const full = s.all || (typeof amanah === 'string' && amanah !== 'all' && (() => { const g = grantOf(s, amanah); return !!g && g.municipalities === 'all'; })());
-  return full ? (lang === 'ar' ? 'كل البلديات' : 'All municipalities') : (lang === 'ar' ? 'كل البلديات ضمن صلاحيتك' : 'All municipalities within your access');
+  return full ? (lang === 'ar' ? 'جميع البلديات' : 'All municipalities') : (lang === 'ar' ? 'جميع البلديات ضمن صلاحيتك' : 'All municipalities within your access');
 }
 
 /* ------------------------------------------------------------------ per-user state */

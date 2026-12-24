@@ -22,7 +22,7 @@ function TargetNotice({ issue, targets }) {
     period: L('لا توجد خطة مرجعية سنوية تغطي الفترة المختارة بالكامل.','No annual reference plan covers the entire selected period.'),
     entities: L('الخطة المرجعية تغطي جهات محددة. اختر أمانة مشمولة بالخطة لعرض مستهدفها.','The reference plan covers specific entities. Select an included Amanah to view its target.'),
     distribution: L('التوزيع الشهري للمستهدف غير مكتمل.','The target’s monthly distribution is incomplete.'),
-    access_scope: L('نطاق الخطة المتاح لك يختلف عن نطاق لوحة المعلومات؛ المقارنة غير متاحة لهذا الاختيار.','Your available plan scope differs from the dashboard scope; this selection cannot be compared.'),
+    access_scope: L('نطاق الخطة المتاح لك يختلف عن نطاق قمرة القيادة؛ المقارنة غير متاحة لهذا الاختيار.','Your available plan scope differs from the dashboard scope; this selection cannot be compared.'),
     stale: L('تعذر تحديث الخطة المرجعية. أعد تحديث الصفحة لعرض المستهدف.','The reference plan could not be refreshed. Reload the page to view its target.')
   };
   return <p className="d2-note" role="status">{messages[issue] || referenceNotice(targets.reference,lang) || targetUnavailableText(targets,lang) || L('المستهدف غير متاح لهذا الاختيار.','The target is unavailable for this selection.')}</p>;

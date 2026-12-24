@@ -196,7 +196,7 @@ test('the CSV export honours every filter, always holds ALL filtered rows (not t
   const reqs = [{ scope: SC, cfg, filters: UN, page: 3, pageSize: 10 }, { scope: SC, cfg, filters: { ...UN, dueState: 'overdue', origin: 'central' } }, { scope: SC, cfg, filters: PAID, facets: ALLF }, { scope: { ...SC, source: 'fines' }, cfg, filters: { ...UN, product: 'mumtathil' } }];
   for (const rq of reqs) {
     const ls = lines(rq); const total = list(st, { ...rq, page: 0, pageSize: 1 }).total; assert.ok(ls[0].startsWith('#'), 'first line is a comment');
-    assert.ok(ls[0].includes(`يشمل كل النتائج المصفّاة (${total})`), 'Arabic note with the count'); assert.ok(ls[0].includes(`includes all ${total} filtered results`), 'English note with the count'); assert.ok(ls[0].includes('demo data'), 'the synthetic-data line stays');
+    assert.ok(ls[0].includes(`يشمل جميع النتائج المطابقة (${total})`), 'Arabic note with the count'); assert.ok(ls[0].includes(`includes all ${total} filtered results`), 'English note with the count'); assert.ok(ls[0].includes('demo data'), 'the synthetic-data line stays');
     assert.equal(ls[1], EXPORT_COLUMNS.join(','), 'header on line 2'); assert.equal(ls.length - 2, total, 'every filtered row, not the page');
   }
   const ls = lines(reqs[0]); const head = ls[1].split(','); assert.deepEqual(head.slice(-5, -3), ['priority', 'exclusion_flag'], 'the earlier columns keep their place'); assert.deepEqual(head.slice(-3), ['municipality_ref_id', 'municipality_status', 'municipality_source_value'], 'the municipality columns are appended last'); assert.equal(head[0], 'invoice_id'); assert.equal(head[34], 'payment_status');

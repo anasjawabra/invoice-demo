@@ -17,8 +17,8 @@ export function NoPermission({ modules, permissions = [], compact = false }) {
         <b>{L('ليست لديك صلاحية', 'You do not have permission')}</b> {compact ? L('للاطلاع على هذه البيانات أو تنفيذ هذا الإجراء.', 'to see this data or perform this action.') : L('لفتح هذه الصفحة. لا تُعرض أي بيانات.', 'to open this page. No data is shown.')}
         {needs.length > 0 && <> {L('الوحدة المطلوبة:', 'Required module:')} <bdi>{needs.join(L('، ', ', '))}</bdi>.</>}
       </p>
-      {!compact && <p className="muted">{L('إن كنت تحتاج هذه الصفحة فاطلب من مسؤول النظام تفعيل الوحدة لدورك.', 'If you need this page, ask the system administrator to switch the module on for your role.')}</p>}
-      {!compact && home && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Link className="btn btn-primary" to={home}>{L('الانتقال إلى صفحة متاحة لك', 'Go to a page you can open')}</Link></div>}
+      {!compact && <p className="muted">{L('إن كنت تحتاج إلى هذه الصفحة فاطلب من مدير النظام تفعيل الوحدة لدورك.', 'If you need this page, ask the system administrator to switch the module on for your role.')}</p>}
+      {!compact && home && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Link className="btn btn-primary" to={home}>{L('فتح صفحة متاحة لك', 'Go to a page you can open')}</Link></div>}
     </div>
   );
 }

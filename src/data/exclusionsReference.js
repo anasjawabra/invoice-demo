@@ -949,7 +949,7 @@ export const EXCLUSIONS_REFERENCE = {
     "en": "R7 with the same treatment."
    },
    {
-    "ar": "متسق. قائمة قيم الحالات في المصدر تحتاج تأكيداً.",
+    "ar": "متسق. قائمة قيم الحالات في المصدر تحتاج إلى تأكيد.",
     "en": "Consistent. The list of status values in the source needs confirmation."
    }
   ],

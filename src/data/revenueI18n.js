@@ -5,7 +5,7 @@ export const revenueI18n = {
   en: {
     nav_executive: 'Executive',
     nav_revenue_analysis: 'Revenue Analysis',
-    nav_insights: 'Revenue Management',
+    nav_insights: 'Leadership cockpit',
     nav_noncollection: 'Noncollection & Exclusions',
     nav_contracts: 'Investment contracts',
     nav_metrics: 'Metrics and Glossary Dictionary',
@@ -19,7 +19,7 @@ export const revenueI18n = {
   ar: {
     nav_executive: 'التنفيذي',
     nav_revenue_analysis: 'تحليل الإيرادات',
-    nav_insights: 'إدارة الإيرادات',
+    nav_insights: 'قمرة القيادة',
     nav_noncollection: 'عدم التحصيل والاستبعادات',
     nav_contracts: 'العقود الاستثمارية',
     nav_metrics: 'قاموس المقاييس والمصطلحات',

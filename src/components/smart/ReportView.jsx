@@ -52,7 +52,7 @@ function Table({ b }) {
             {shown.map((i) => { const r = t.rows[i]; const link = b.links?.[i]; return (
               <tr key={i} className={link ? 'rv-row--link' : undefined}>{r.map((c, j) => <td key={j} dir={j === 0 ? 'auto' : 'ltr'} title={b.headers[j].kind === 'money' && typeof b.rows[i][j] === 'number' ? fmtSar(b.rows[i][j], lang) : undefined}>{j === 0 && link ? <Link to={link} title={L('افتح الفواتير غير المحصّلة لهذا الصف', 'Open the uncollected invoices for this row')}>{c}</Link> : c}</td>)}</tr>
             ); })}
-            {!t.rows.length && <tr><td colSpan={t.headers.length}><div className="rv-empty">{L('لا بيانات في هذا الاختيار.', 'No data in this selection.')}</div></td></tr>}
+            {!t.rows.length && <tr><td colSpan={t.headers.length}><div className="rv-empty">{L('لا توجد بيانات ضمن هذا النطاق.', 'No data in this selection.')}</div></td></tr>}
             {t.total && t.rows.length > 0 && <tr style={{ fontWeight: 700 }}>{t.total.map((c, j) => <td key={j} dir={j === 0 ? 'auto' : 'ltr'}>{c}</td>)}</tr>}
           </tbody>
         </table>

@@ -45,21 +45,21 @@ const amanahNames = (k) => { const e = ENTITIES.find((x) => x.en === k); return 
 
 /* ------------------------------------------------------------------ 1. «all municipalities» and entity resolution */
 ok('«all municipalities» means all AUTHORIZED ones: the reading, the labels and the covered scope', () => {
-  const sel = RUN('تقرير أمانة جدة كل البلديات', null, { access: S_SEL }); assert.equal(sel.kind, 'report'); assert.equal(sel.spec.scope.amanah, JD); assert.equal(sel.spec.scope.muni, 'all');
+  const sel = RUN('تقرير أمانة جدة جميع البلديات', null, { access: S_SEL }); assert.equal(sel.kind, 'report'); assert.equal(sel.spec.scope.amanah, JD); assert.equal(sel.spec.scope.muni, 'all');
   assert.equal(sel.interpretation.access.restricted, true);
-  assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'ar'), 'كل البلديات ضمن صلاحيتك'); assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'en'), 'All municipalities within your access');
-  assert.equal(allMunicipalitiesLabel(S_ALL, JD, 'ar'), 'كل البلديات'); assert.equal(allMunicipalitiesLabel(S_RY, RY, 'en'), 'All municipalities', 'an entire grant: plain wording');
+  assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'ar'), 'جميع البلديات ضمن صلاحيتك'); assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'en'), 'All municipalities within your access');
+  assert.equal(allMunicipalitiesLabel(S_ALL, JD, 'ar'), 'جميع البلديات'); assert.equal(allMunicipalitiesLabel(S_RY, RY, 'en'), 'All municipalities', 'an entire grant: plain wording');
   // the covered scope is the request ∩ the access: ONLY the two granted Jeddah municipalities — never the whole Amanah, never a direct / not-specified group
   const cov = coverageGeo(sel.spec, S_SEL); assert.deepEqual(cov.grants, [mapped(JD, [QOUZ.refId, RABIGH.refId].sort())]);
   assert.equal(geoScopeSubset(cov, S_SEL), true); assert.equal(geoScopeSubset(requestedGeoScope(sel.spec.scope), S_SEL), false, 'the unrestricted request is wider than the access');
   // «all Amanahs» under a restricted access = everything the access allows
-  const allA = RUN('تقرير كل الأمانات', null, { access: S_SEL }); assert.equal(allA.kind, 'report'); assert.equal(allA.spec.scope.amanah, 'all'); assert.deepEqual(coverageGeo(allA.spec, S_SEL), S_SEL);
+  const allA = RUN('تقرير جميع الأمانات', null, { access: S_SEL }); assert.equal(allA.kind, 'report'); assert.equal(allA.spec.scope.amanah, 'all'); assert.deepEqual(coverageGeo(allA.spec, S_SEL), S_SEL);
   assert.match(allAuthorizedLabel(S_SEL, 'ar'), /^كل ما تتيحه صلاحيتك/); assert.match(allAuthorizedLabel(S_SEL, 'en'), /^Everything your access allows/); assert.equal(allAuthorizedLabel(S_ALL, 'en'), 'All Amanahs and entities');
   const lbl = describeChange({ key: 'amanah', value: 'all' }, 'ar', { access: S_SEL }); assert.match(lbl, /كل ما تتيحه صلاحيتك/);
   const lblM = describeChange({ key: 'muni', value: 'all' }, 'en', { access: S_SEL, spec: sel.spec }); assert.match(lblM, /within your access/);
   assert.match(describeChange({ key: 'amanah', value: 'all' }, 'en', { access: S_ALL }), /All Amanahs/, 'unrestricted wording is unchanged');
   // an open request under an unrestricted access reads exactly as before
-  const open = RUN('تقرير أمانة جدة كل البلديات', null, { access: S_ALL }); assert.equal(open.kind, 'report'); assert.equal(open.interpretation.access, undefined);
+  const open = RUN('تقرير أمانة جدة جميع البلديات', null, { access: S_ALL }); assert.equal(open.kind, 'report'); assert.equal(open.interpretation.access, undefined);
   assert.deepEqual(coverageGeo(open.spec, S_ALL).grants, [entireAmanahGrant(JD)]);
 });
 
@@ -268,12 +268,12 @@ ok('picker options come ONLY from the access: Amanahs, municipalities ∩ grant,
   // the field definitions of the shared toolbar
   const defs = buildScopeDefs(['amanah', 'municipality'], { access: S_SEL }); const am = defs.find((d) => d.key === 'amanah'); const mu = defs.find((d) => d.key === 'municipality');
   assert.deepEqual(am.options({ amanah: 'all' }).map((o) => o.value).sort(), ['all', JD, RY].sort()); assert.equal(am.options({ amanah: 'all' })[0].label.ar, 'كل ما تتيحه صلاحيتك');
-  assert.deepEqual(mu.options({ amanah: JD }).map((o) => o.value).sort(), ['all', QOUZ.key, RABIGH.key].sort()); assert.equal(mu.options({ amanah: JD })[0].label.ar, 'كل البلديات ضمن صلاحيتك'); assert.equal(mu.disabled({ amanah: MK }), true, 'an Amanah outside the access has no municipalities');
+  assert.deepEqual(mu.options({ amanah: JD }).map((o) => o.value).sort(), ['all', QOUZ.key, RABIGH.key].sort()); assert.equal(mu.options({ amanah: JD })[0].label.ar, 'جميع البلديات ضمن صلاحيتك'); assert.equal(mu.disabled({ amanah: MK }), true, 'an Amanah outside the access has no municipalities');
   const open = buildScopeDefs(['amanah', 'municipality'], {}); assert.equal(open.find((d) => d.key === 'amanah').options({ amanah: 'all' })[0].label.ar, 'جميع الأمانات والجهات');
   // contextChips: the report names the authorized scope; «all» reads as «within your access»; an unrestricted report is unchanged
   const snap = { cutoff: TODAY, basis: {} }; const chipsOf = (access) => contextChips(SPEC(), { lang: 'ar', snapshot: snap, snapshotMeta: null, labelOfAmanah: (k) => k, labelOfMuni: (k) => k, access });
   const restricted = chipsOf(S_SEL); assert.ok(restricted.find((c) => c.k === 'access').value.includes(describeAccess(S_SEL, 'ar'))); assert.match(restricted.find((c) => c.k === 'amanah').value, /كل ما تتيحه صلاحيتك/); assert.match(restricted.find((c) => c.k === 'muni').value, /ضمن صلاحيتك/);
-  assert.equal(chipsOf(S_ALL).some((c) => c.k === 'access'), false); assert.equal(chipsOf(null).find((c) => c.k === 'amanah').value, 'كل الأمانات والجهات');
+  assert.equal(chipsOf(S_ALL).some((c) => c.k === 'access'), false); assert.equal(chipsOf(null).find((c) => c.k === 'amanah').value, 'جميع الأمانات والجهات');
 });
 
 ok('a value injected through the URL / a stored selection outside the access is dropped (never kept, never widened)', () => {

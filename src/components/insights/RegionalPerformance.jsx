@@ -69,7 +69,7 @@ export default function RegionalPerformance({ dataset, initialView = 'map', init
           </span>
         </div>
       </div>
-      {empty ? <div className="rv-empty" role="status">{L('لا بيانات لمناطق في هذا النطاق.', 'No regional data in this scope.')}</div> : (
+      {empty ? <div className="rv-empty" role="status">{L('لا تتوفر بيانات للمناطق ضمن هذا النطاق.', 'No regional data in this scope.')}</div> : (
         <>
           {naSrc ? <div className="rv-callout rv-callout--warn ins-na-note" role="status"><b>{naHead}</b> — {naText}</div> : null}
           {st.view === 'map' ? (

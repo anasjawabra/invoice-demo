@@ -9,16 +9,24 @@ export function RecordHeader({ crumbs = [], title, id = null, kind = null, statu
   const { L } = useL();
   // the browser tab names the record (history, bookmarks and screen readers announce it)
   useEffect(() => { const base = document.title.split(' | ').pop(); document.title = `${title} | ${base}`; }, [title]);
-  useEffect(() => { window.scrollTo(0, 0); }, []); // a record page opens at its top, whatever position the list had
+  const inDialog = !!ret?.close;
+  useEffect(() => { if (!inDialog) window.scrollTo(0, 0); }, [inDialog]);
+  const closeFromCrumb = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    ret.close();
+  };
   return (
     <header className="rp-head">
       <nav className="rp-crumbs" aria-label={L('Breadcrumb', 'مسار التنقل')}>
         <ol>
           {crumbs.map((c, i) => (
-            <li key={i}>{c.to && i < crumbs.length - 1 ? <Link to={c.to}>{c.label}</Link> : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} dir={c.ltr ? 'ltr' : undefined}>{c.label}</span>}</li>
+            <li key={i}>{c.to && i < crumbs.length - 1
+              ? <Link to={c.to} onClick={inDialog && c.to === ret.path ? closeFromCrumb : undefined}>{c.label}</Link>
+              : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} dir={c.ltr ? 'ltr' : undefined}>{c.label}</span>}</li>
           ))}
         </ol>
-        {ret && <button type="button" className="btn btn-sm rp-return" onClick={ret.go}><span aria-hidden="true"><GlyphIcon glyph={L('←', '→')} /></span> {L('Back to', 'العودة إلى')} {ret.label}</button>}
+        {ret && <button type="button" className="btn btn-sm rp-return" onClick={ret.close || ret.go}><span aria-hidden="true"><GlyphIcon glyph={L('←', '→')} /></span> {L('Back to', 'العودة إلى')} {ret.label}</button>}
       </nav>
       <div className="rp-titlebar">
         <div className="rp-title">

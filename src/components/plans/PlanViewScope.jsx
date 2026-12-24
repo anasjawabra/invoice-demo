@@ -8,12 +8,12 @@ import { entityNameOf, bi } from './planUi';
 import { municipalitiesOf } from '../../data/amanahHierarchy';
 
 export function viewScopeFields({ vsc, ministry = true, restrictedLabel = null }) {
-  const all = restrictedLabel || (ministry ? bi('الوزارة (كل الجهات)', 'The Ministry (all entities)') : bi('كل جهات الخطة', 'All entities of the plan'));
+  const all = restrictedLabel || (ministry ? bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)') : bi('كل جهات الخطة', 'All entities of the plan'));
   const fields = [{ key: 'amanah', type: 'select', primary: true, searchable: vsc.amanahOptions.length > 12, label: bi('الأمانة / الجهة', 'Amanah / entity'), options: [{ value: 'all', label: all }, ...vsc.amanahOptions.map((k) => ({ value: k, label: entityNameOf(k) }))] }];
   if (vsc.showMunicipality) {
     fields.push({
       key: 'muni', type: 'select', primary: true, searchable: true, className: 'ft-field--muni', dependsOn: 'amanah', label: bi('البلدية', 'Municipality'),
-      options: [{ value: 'all', label: bi('كل البلديات التابعة للأمانة', 'All the Amanah’s municipalities') }, ...vsc.municipalityOptions.map((m) => ({ value: m.muniId, label: m.name }))],
+      options: [{ value: 'all', label: bi('جميع البلديات التابعة للأمانة', 'All the Amanah’s municipalities') }, ...vsc.municipalityOptions.map((m) => ({ value: m.muniId, label: m.name }))],
       clearedNotice: bi('أُزيلت البلدية لأن الأمانة تغيّرت', 'The municipality was cleared because the Amanah changed')
     });
   }

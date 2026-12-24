@@ -70,7 +70,7 @@ function Body({ items, decisionsReady, canDecide }) {
   const closeDetail = useCallback(() => setDetail(null), []);
   const closeHeat = useCallback(() => setHeat(false), []);
 
-  if (T.count === 0) return <div className="rv-empty" role="status"><b>{L('لا فواتير في هذا الاختيار.', 'There are no invoices in this selection.')}</b><div>{L('البيانات غير متاحة لهذه التصفية؛ وسّع الفترة أو أزل مرشحاً. لا تُعرض أصفار بدلاً من الغياب.', 'No data for these filters — widen the period or remove a filter. Absence is not shown as zero.')}</div><button type="button" className="btn btn-sm btn-ghost" style={{ marginTop: 8 }} onClick={rev.resetScope}>{L('مسح الفلاتر', 'Clear filters')}</button></div>;
+  if (T.count === 0) return <div className="rv-empty" role="status"><b>{L('لا توجد فواتير ضمن هذا النطاق.', 'There are no invoices in this selection.')}</b><div>{L('لا تتوفر بيانات لهذه التصفية. وسع الفترة أو أزل أحد خيارات التصفية. لا نعرض القيم المفقودة على أنها أصفار.', 'No data for these filters — widen the period or remove a filter. Absence is not shown as zero.')}</div><button type="button" className="btn btn-sm btn-ghost" style={{ marginTop: 8 }} onClick={rev.resetScope}>{L('مسح التصفية', 'Clear filters')}</button></div>;
 
   /* ---- the ONE KPI strip ---- */
   const u = unitOfValues([T.gross, T.exclusions, T.net, T.collected, T.outstanding]); const unit = unitLabel(u, lang); const val = (v) => scaled(v, u);

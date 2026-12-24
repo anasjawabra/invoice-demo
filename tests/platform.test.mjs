@@ -1189,7 +1189,7 @@ await test('Matching 4 · a genuine conflicting reference (an invoice of ANOTHER
   const bad2 = rows2.find((r) => r.candidates[0].invoiceId === eInv(other)); assert.ok(bad2.resolved[eInv(other)].some((x) => x.by === 'document_names_payer'), 'a document that names the payer’s identity IS evidence'); assert.equal(rowState(bad2).selectable, true);
 });
 
-await test('Cancelled 1 · S9 (19 Oct): an invoice cancelled in Sadad because it was referred (an order of the Sanad feed) stays billed and is excluded as «مرتبطة بأمر تنفيذ مؤكد» and flagged «تعارض بين المصدر والتنفيذ — يحتاج مراجعة»; the identities hold', () => {
+await test('Cancelled 1 · S9 (19 Oct): an invoice cancelled in Sadad because it was referred (an order of the Sanad feed) stays billed and is excluded as «مرتبطة بأمر تنفيذ مؤكد» and flagged «تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة»; the identities hold', () => {
   for (const q of [eo('cancelled_open'), eo('cancelled_closed')]) {
     const i = q.covers[0]; const id = eInv(i); const det = (links) => detail(est, i, makeCtx(est, { cfg: ecfg, links })).derived;
     for (const links of [{}, { [id]: 'candidate' }, { [id]: 'open' }, { [id]: 'closed' }, { [id]: 'withdrawn' }]) {
@@ -1286,10 +1286,10 @@ await test('Selection and confirmation: one action links the selected invoices o
 });
 
 await test('Summaries: concise Arabic one-liners and the exact «not identified» wording; stored extraction methods stay distinct (digital · docx · simulated · imported OCR · typed)', () => {
-  assert.equal(NOT_IDENTIFIED.ar, 'لم يتم تحديد أرقام الفواتير — تحتاج مراجعة');
+  assert.equal(NOT_IDENTIFIED.ar, 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة');
   const none = summaryLines(orderCompleteness(buildEffectiveCases([{ enforceNum: 'EN-N', amount: 5, requestStatus: 'قيد التنفيذ', links: [], refs: [] }], emptyStore())[0]), []); assert.equal(none.refs.ar, NOT_IDENTIFIED.ar);
   const q = prep('ambiguous_serial'); const o = est.requests.find((r) => r.enforceNum === q.orderNo); const eff = buildEffectiveCases([ecase(o)], emptyStore())[0]; const rows = reviewRows(ecase(o)).rows;
-  assert.ok(/^تم العثور على .* — مرجع واحد يحتاج مراجعة$/.test(summaryLines(orderCompleteness(eff), rows).refs.ar) || summaryLines(orderCompleteness(eff), rows).refs.ar.includes('يحتاج'));
+  assert.ok(/^تم العثور على .* — مرجع واحد يحتاج إلى مراجعة$/.test(summaryLines(orderCompleteness(eff), rows).refs.ar) || summaryLines(orderCompleteness(eff), rows).refs.ar.includes('يحتاج'));
   const kinds = new Set([extractionFromSample(q, { orderNo: q.orderNo }).method, buildExtraction([{ page: 1, text: 'Invoice 177-407270123447' }], 'text_layer').method, buildExtraction([{ page: 1, text: 'Invoice 177-407270123447' }], 'ocr_import').method, manualExtraction('177-407270123447').method]); assert.deepEqual([...kinds].sort(), ['manual_entry', 'ocr_import', 'ocr_simulated', 'text_layer']);
   const me = manualExtraction('301-409710122349\n0000054\nnot a number'); assert.deepEqual(me.refs.map((r) => `${r.kind}:${r.value}`), ['invoice_no:301-409710122349', 'invoice_serial:0000054']); assert.equal(me.method, 'manual_entry');
   const store = recordManualReferences(emptyStore(), 'EN-M', me, NOW).store; assert.equal(store.orders['EN-M'].docs[MANUAL_DOC_ID].extraction.method, 'manual_entry'); assert.equal(store.orders['EN-M'].docs[MANUAL_DOC_ID].kind, 'manual'); assert.equal(store.orders['EN-M'].history[0].action, 'manual_references_added');
@@ -1641,7 +1641,7 @@ await test('IIM-03 · an invoice whose revenue account is not in the classificat
 });
 
 import { matchCriteria, PARTIAL_MATCH, REVIEW_LABEL as REVIEW_LABEL_I, confidenceOf } from '../src/data/orderSummary.js';
-await test('IIM-17 · an invoice matches an order only when number + Amanah + amount agree; anything less is a partial match that is not preselected; an order with no linked invoice reads «تحتاج مراجعة»', () => {
+await test('IIM-17 · an invoice matches an order only when number + Amanah + amount agree; anything less is a partial match that is not preselected; an order with no linked invoice reads «تحتاج إلى مراجعة»', () => {
   const row = (extra = {}) => ({ status: 'resolved_by_reference', candidates: [{ invoiceId: '177-882607310000', amanahEn: 'Riyadh Amanah', grossAmount: 1000 }], unresolved: {}, weak: false, link: null, rejected: false, ...extra });
   const order = { amanahEn: 'Riyadh Amanah', amount: 1000 };
   assert.deepEqual(matchCriteria(order, row(), 1000), { invoiceNo: true, amanah: true, amount: true, full: true });
@@ -1649,8 +1649,8 @@ await test('IIM-17 · an invoice matches an order only when number + Amanah + am
   assert.equal(matchCriteria({ ...order, amanahEn: 'Jeddah Amanah' }, row(), 1000).full, false, 'the Amanah differs → partial');
   assert.equal(matchCriteria(order, row({ weak: true }), 1000).invoiceNo, false, 'an incomplete number is not an invoice-number match');
   assert.equal(rowState(row({ partialMatch: true })).preselect, false); assert.equal(rowState(row()).preselect, true);
-  assert.ok(PARTIAL_MATCH.ar.includes('مطابقة جزئية') && PARTIAL_MATCH.ar.includes('تحتاج تأكيد المستخدم'));
-  assert.ok(REVIEW_LABEL_I.not_identified.ar.startsWith('تحتاج مراجعة'));
+  assert.ok(PARTIAL_MATCH.ar.includes('مطابقة جزئية') && PARTIAL_MATCH.ar.includes('تحتاج إلى تأكيد المستخدم'));
+  assert.ok(REVIEW_LABEL_I.not_identified.ar.startsWith('تحتاج إلى مراجعة'));
   assert.deepEqual(confidenceOf(order, row({ kind: 'invoice_no', origins: [] }), matchCriteria(order, row(), 1000)), { score: 100, level: 'high' });
   assert.equal(confidenceOf(order, row({ kind: 'invoice_no', origins: [{ type: 'document_ocr_simulated' }] }), matchCriteria(order, row(), 1000)).level, 'high');
   const part = confidenceOf({ ...order, amount: 1500 }, row({ kind: 'invoice_no', origins: [] }), matchCriteria({ ...order, amount: 1500 }, row(), 1000)); assert.deepEqual(part, { score: 75, level: 'medium' });
@@ -2172,7 +2172,7 @@ await test('Furas mode · local only: nothing is written, logged, committed, bui
   const api = nodeFs.readFileSync('server/api.js', 'utf8'); assert.ok(api.includes("path.startsWith('/furas/')") && api.includes("furas_unavailable"), 'the endpoints answer 404 when the mode is off');
 });
 await test('Investment contracts · the contract pages always read the Databank-schema exports (no generated contract page, no data-mode switch); the contracts page carries no data-requests / diagnostics view; no generated engine is used', () => {
-  const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); for (const r of ["page('contracts', <FurasContracts />)", "page('contracts/:no', <FurasContract />)", "page('decisions', <DecisionRoom />)", "page('products/:key', <ProductRoute"]) assert.ok(app.includes(r), r); // access control: every page route goes through the permission guard (src/App.jsx page())
+  const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); for (const r of ["page('contracts', <ContractWorkspace />)", "page('contracts/:no', <ContractWorkspace />)", "page('decisions', <Review decisionRoom />)", "page('review', <Review />)", "page('products/:key', <ProductRoute"]) assert.ok(app.includes(r), r); // access control: every page route goes through the permission guard (src/App.jsx page())
   assert.ok(/key === 'foras' \? <FurasProduct \/> : <ProductPage \/>/.test(app), 'the Furas product page is built on the exports, every other product on the generated invoices');
   for (const gone of ['src/pages/Contracts.jsx', 'src/pages/ContractPage.jsx', 'src/context/DataModeContext.jsx']) assert.ok(!nodeFs.existsSync(gone), `${gone} was removed`);
   const lay = nodeFs.readFileSync('src/components/Layout.jsx', 'utf8'); assert.ok(!lay.includes('useDataMode') && !lay.includes('data-mode') && !lay.includes('furasSupported'), 'no data-mode switch');
@@ -2202,8 +2202,8 @@ await test('Furas UI · stored statuses follow the language setting: English as 
   assert.ok(list.includes("storedOption('status'") && list.includes("storedOption('type'") && list.includes("storedOption('rental'") && one.includes("STORED_FIELD") && one.includes("'payStatus'"), 'list, filters, overview and details all use the stored-value wording');
 });
 await test('Wording · the proposed-rule summary no longer repeats «قاعدة مقترحة» in Arabic', () => {
-  const op = nodeFs.readFileSync('src/components/record/OriginParts.jsx', 'utf8'); assert.ok(!op.includes("'لماذا «مستحقة — لا فاتورة مرتبطة» قاعدة مقترحة'")); assert.ok(op.includes('«مستحقة — لا فاتورة مرتبطة»: ما القاعدة وما تحتاجه'));
-  const summaryAr = '«مستحقة — لا فاتورة مرتبطة»: ما القاعدة وما تحتاجه' + ' — ' + PR_A.ar; assert.equal((summaryAr.match(/قاعدة مقترحة/g) || []).length, 1);
+  const op = nodeFs.readFileSync('src/components/record/OriginParts.jsx', 'utf8'); assert.ok(!op.includes("'لماذا «مستحقة — لا توجد فاتورة مرتبطة» قاعدة مقترحة'")); assert.ok(op.includes('«مستحقة — لا توجد فاتورة مرتبطة»: ما القاعدة وما تحتاجه'));
+  const summaryAr = '«مستحقة — لا توجد فاتورة مرتبطة»: ما القاعدة وما تحتاجه' + ' — ' + PR_A.ar; assert.equal((summaryAr.match(/قاعدة مقترحة/g) || []).length, 1);
 });
 await test('Group A · the 20-row findings are marked superseded in the active documentation, with a link to the reassessment; the historical text is kept', () => {
   const doc = nodeFs.readFileSync('docs/contracts-lifecycle-phase1.md', 'utf8');

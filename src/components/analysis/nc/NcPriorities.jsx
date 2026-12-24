@@ -66,12 +66,12 @@ export default function NcPriorities() {
     <div className="nc-stack">
       <section aria-labelledby="nc-prio-h">
         <h2 id="nc-prio-h" className="nc-h">{L('Priorities — where to act first', 'الأولويات — أين نبدأ')}</h2>
-        <p className="nc-fine">{L('Each unpaid invoice is in exactly one group (the first that applies), so the groups add up to the net unpaid. They are ranked by the visible factors on each card — unpaid amount first, then the longest overdue — with no composite score. Owners and deadlines are suggestions only; nothing here starts enforcement, approves an exclusion or changes a source record.', 'كل فاتورة غير مسددة في مجموعة واحدة فقط (أولى ما ينطبق) فتجمع المجموعات إلى صافي غير المسدد. وتُرتَّب بالعوامل الظاهرة في كل بطاقة — المبلغ ثم أطول تأخر — دون درجة مركّبة. المالك والموعد مقترحان فقط؛ ولا شيء هنا يبدأ إنفاذاً أو يعتمد استبعاداً أو يغيّر سجلاً في المصدر.')}</p>
+        <p className="nc-fine">{L('Each unpaid invoice is in exactly one group (the first that applies), so the groups add up to the net unpaid. They are ranked by the visible factors on each card — unpaid amount first, then the longest overdue — with no composite score. Owners and deadlines are suggestions only; nothing here starts enforcement, approves an exclusion or changes a source record.', 'كل فاتورة غير مسددة في مجموعة واحدة فقط (أولى ما ينطبق) فتجمع المجموعات إلى صافي غير المسدد. وترتب بالعوامل الظاهرة في كل بطاقة — المبلغ ثم أطول تأخر — دون درجة مركبة. المالك والموعد مقترحان فقط؛ ولا شيء هنا يبدأ إجراء تنفيذ أو يعتمد استبعادا أو يغير سجلا في المصدر.')}</p>
         <div className="nc-gcards">{live.map((g) => <GroupCard key={g.key} g={g} rank={g.rank} />)}</div>
         {empty.length > 0 && <details className="nc-fold"><summary>{L(`${empty.length} groups with no invoices`, `${empty.length} مجموعات بلا فواتير`)}</summary><ul className="nc-emptylist">{empty.map((g) => <li key={g.key} dir="auto">{titleOf(g, ar)}</li>)}</ul></details>}
       </section>
       <Questions />
-      <LimitNote>{L('A proposed enforcement link is unverified and a confirmed order does not mean any payment; part-paid invoices keep their collected amount.', 'الربط المقترح بالإنفاذ غير مؤكَّد، والأمر المؤكَّد لا يعني حدوث سداد؛ والفواتير المسددة جزئياً تحتفظ بمبلغها المحصَّل.')}</LimitNote>
+      <LimitNote>{L('A proposed enforcement link is unverified and a confirmed order does not mean any payment; part-paid invoices keep their collected amount.', 'الربط المقترح بالتنفيذ غير مؤكد، والأمر المؤكد لا يعني حدوث سداد؛ والفواتير المسددة جزئيا تحتفظ بمبلغها المحصل.')}</LimitNote>
       <NcInvoices />
     </div>
   );

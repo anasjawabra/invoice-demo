@@ -32,7 +32,7 @@ export function furasItems(I) {
   const d = I.dateIssues;
   if (d.due + d.invoice + d.payment > 0) add({
     key: 'furas:dates', lane: 'action', role: 'data_owner', dueDays: 30, actionability: 0.6,
-    title: bi('تواريخ دفعات تحتاج تحققاً', 'Payment dates to validate'),
+    title: bi('تواريخ دفعات تحتاج إلى تحقق', 'Payment dates to validate'),
     problem: bi(`تواريخ الاستحقاق: ${n(d.due)}؛ تواريخ الفواتير: ${n(d.invoice)}؛ تواريخ السداد: ${n(d.payment)} — سنوات غير معقولة أو سنة تشبه الهجرية أو بعد تاريخ الاستخراج. تُعرض كما هي ولا يُحوَّل شيء. تواريخ الاستحقاق المستقبلية مشروعة ولا تُعدّ خطأ.`, `Due dates: ${n(d.due)}; invoice dates: ${n(d.invoice)}; payment dates: ${n(d.payment)} — implausible years, Hijri-like years or dates after the extract date. They are shown as stored and nothing is converted. Future due dates are legitimate and are not counted.`),
     figures: [{ label: bi('استحقاق', 'Due dates'), value: d.due, kind: 'count' }, { label: bi('فواتير', 'Invoice dates'), value: d.invoice, kind: 'count' }, { label: bi('سداد', 'Payment dates'), value: d.payment, kind: 'count' }],
     cause: { status: 'unknown', text: bi('السبب غير معروف؛ يلزم تأكيد بنك البيانات لكيفية تخزين التواريخ.', 'The cause is unknown; Data Bank must confirm how dates are stored.') },

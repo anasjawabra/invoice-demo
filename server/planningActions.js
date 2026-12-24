@@ -28,7 +28,7 @@ export const CLASS_INFO = {
   A: { ar: 'عائق قائم — حسم العائق', en: 'Blocked — resolve the blocker', actionable: false, order: 3 },
   B: { ar: 'متأخر ≤ 180 يوماً — قابل للمتابعة الآن', en: 'Overdue ≤ 180 days — actionable now', actionable: true, order: 1 },
   C: { ar: 'يستحق قبل نهاية السنة', en: 'Due by year-end', actionable: true, order: 2 },
-  D: { ar: 'رصيد قديم > 180 يوماً — يحتاج قراراً', en: 'Older than 180 days — needs a decision', actionable: false, order: 4 },
+  D: { ar: 'رصيد قديم > 180 يوما — يحتاج إلى قرار', en: 'Older than 180 days — needs a decision', actionable: false, order: 4 },
   E: { ar: 'يستحق بعد نهاية السنة', en: 'Due after year-end', actionable: false, order: 5 },
   U: { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable', actionable: false, order: 6 }
 };

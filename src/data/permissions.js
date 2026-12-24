@@ -9,7 +9,7 @@ import { describeGeoScope, normalizeGeoScope } from './geoScope';
 const M = (id, group, nameAr, nameEn, routes, descriptionAr, descriptionEn, scoped = true) => ({ id, group, nameAr, nameEn, ar: nameAr, en: nameEn, routes, descriptionAr, descriptionEn, scoped });
 
 export const MODULES = [
-  M('dashboard', 'revenue', 'إدارة الإيرادات', 'Revenue Management', ['/insights-2'],
+  M('dashboard', 'revenue', 'قمرة القيادة', 'Leadership cockpit', ['/insights-2'],
     'المؤشرات والرسوم والأرقام الإجمالية وتصدير تقرير اللوحة.', 'The indicators, charts and totals, and the dashboard report export.'),
   M('invoices_collected', 'revenue', 'الفواتير المحصّلة', 'Collected Invoices', ['/invoices', '/invoices/:id'],
     'سجل الفواتير المحصّلة وصفحة الفاتورة ومستنداتها وتصدير القوائم.', 'The collected-invoice register, the invoice page and its documents, and the list export.'),
@@ -23,9 +23,9 @@ export const MODULES = [
     'بطاقات العقود وبيانات المستثمر والأقساط والفواتير المرتبطة.', 'Contract cards, investor details, instalments and the linked invoices.'),
   M('planning', 'revenue', 'تخطيط التحصيل', 'Collection Planning', ['/planning'],
     'المستهدفات السنوية والتوقعات وتعديلها.', 'The annual targets and the forecasts, and editing them.'),
-  M('smart_reports', 'revenue', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant', ['/assistant', '/smart-reports'],
+  M('smart_reports', 'revenue', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant', ['/assistant', '/smart-reports', '/reports'],
     'إنشاء التقارير وسجلها ونسخها المحفوظة وتصديرها.', 'Create reports, their history and saved versions, and export them.'),
-  M('decisions', 'revenue', 'غرفة القرارات', 'Decision Room', ['/decisions'],
+  M('decisions', 'revenue', 'غرفة القرارات', 'Decision Room', ['/decisions', '/review'],
     'القرارات المنتظرة وبنودها، مع علامات المتابعة والملاحظات (بلا إسناد مهام).', 'The decisions awaiting action and their items, with follow-up flags and notes (no task assignment).'),
   M('data_sources', 'reference', 'مصادر البيانات', 'Data Sources', ['/products*'],
     'بطاقات المصادر وتقريرها، ورفع سجلات الفواتير.', 'The source cards and their report, and the invoice-records upload.'),

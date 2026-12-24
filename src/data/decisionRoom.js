@@ -26,14 +26,14 @@ export const CATEGORIES = {
   plan_deviation: bi('أداء التحصيل دون المخطط', 'Collection below plan'),
   overdue_aging: bi('المتأخرات وأعمارها', 'Overdue balances and aging'),
   source_deterioration: bi('تراجع مصدر إيراد', 'Revenue-source deterioration'),
-  installments_unlinked: bi('أقساط استثمارية بلا فاتورة مرتبطة', 'Investment installments without a verified invoice link'),
+  installments_unlinked: bi('أقساط استثمارية بلا توجد فاتورة مرتبطة', 'Investment installments without a verified invoice link'),
   enforcement_links: bi('علاقات التنفيذ والفواتير', 'Enforcement and invoice relationships'),
   data_conflicts: bi('تعارضات بيانات مؤثرة', 'Material data conflicts')
 };
 export const CATEGORY_ORDER = Object.keys(CATEGORIES);
 export const KINDS = { decision: bi('قرار إداري', 'Management decision'), review: bi('مراجعة تشغيلية', 'Operational review'), clarification: bi('توضيح بيانات', 'Data clarification') };
 export const PRIORITY_LABELS = { high: bi('أولوية مرتفعة', 'High priority'), medium: bi('أولوية متوسطة', 'Medium priority'), low: bi('أولوية منخفضة', 'Low priority') };
-export const VERIFICATION_LABELS = { verified: bi('الدليل من سجلات المصدر', 'Evidence from source records'), needs_verification: bi('يحتاج تحققاً من الدليل', 'Evidence needs verification') };
+export const VERIFICATION_LABELS = { verified: bi('الدليل من سجلات المصدر', 'Evidence from source records'), needs_verification: bi('يحتاج إلى التحقق من الدليل', 'Evidence needs verification') };
 export const MEASURE_KINDS = { exposure: bi('تعرّض', 'Exposure'), gap: bi('فجوة', 'Gap'), overdue: bi('متأخر', 'Overdue'), amount: bi('مبلغ', 'Amount'), count: bi('عدد', 'Count') };
 // kept for the Furas «data requests» page, which still groups its read-only items by lane
 export const LANES = { decision: bi('يتطلب قراراً', 'Needs a decision'), action: bi('يتطلب إجراءً', 'Needs action'), watch: bi('للمتابعة', 'To follow') };
@@ -59,7 +59,7 @@ export const THRESHOLDS = {
   }
 };
 export const PRIORITY_RULE = bi(
-  'لكل بند عاملان أو ثلاثة ظاهرة عتباتها. مرتفعة: كل العوامل (حتى اثنين) في المستوى المرتفع. متوسطة: عامل واحد مرتفع أو عاملان متوسطان. منخفضة: غير ذلك. البند الذي ما زال دليله يحتاج تحققاً لا يتجاوز المتوسطة. لا درجة مركّبة.',
+  'لكل بند عاملان أو ثلاثة ظاهرة عتباتها. مرتفعة: كل العوامل (حتى اثنين) في المستوى المرتفع. متوسطة: عامل واحد مرتفع أو عاملان متوسطان. منخفضة: غير ذلك. البند الذي لا يزال دليله بحاجة إلى تحقق لا يتجاوز المتوسطة. لا درجة مركبة.',
   'Each item has two or three visible factors with stated thresholds. High: every factor (up to two) is High. Medium: one factor High or two factors Medium. Low: otherwise. An item whose evidence still needs verification is held at Medium. No composite score.'
 );
 const LEVEL_RANK = { high: 0, medium: 1, low: 2 };
@@ -77,7 +77,7 @@ export function priorityOf(factors, { needsVerification = false } = {}) {
   let level = H > 0 && H >= Math.min(2, factors.length) ? 'high' : H >= 1 || M >= 2 ? 'medium' : 'low';
   const capped = needsVerification && level === 'high'; if (capped) level = 'medium';
   const G = { high: bi('مرتفع', 'High'), medium: bi('متوسط', 'Medium'), low: bi('منخفض', 'Low') };
-  const why = T((a) => `${PRIORITY_LABELS[level][a ? 'ar' : 'en']}: ${factors.map((f) => `${f.label[a ? 'ar' : 'en']} ${f.text[a ? 'ar' : 'en']} (${G[f.grade][a ? 'ar' : 'en']})`).join(a ? '؛ ' : '; ')}${capped ? (a ? ' — خُفّضت إلى متوسطة لأن الدليل ما زال يحتاج تحققاً' : ' — held at Medium because the evidence still needs verification') : ''}.`);
+  const why = T((a) => `${PRIORITY_LABELS[level][a ? 'ar' : 'en']}: ${factors.map((f) => `${f.label[a ? 'ar' : 'en']} ${f.text[a ? 'ar' : 'en']} (${G[f.grade][a ? 'ar' : 'en']})`).join(a ? '؛ ' : '; ')}${capped ? (a ? ' — خفضت إلى متوسطة لأن الدليل ما زال يحتاج إلى تحقق' : ' — held at Medium because the evidence still needs verification') : ''}.`);
   return { level, why, factors: factors.map((f) => ({ label: f.label, value: f.value, unit: f.unit, text: f.text, grade: f.grade, threshold: f.threshold })), capped };
 }
 
@@ -149,7 +149,7 @@ export function buildDecisionItems(inp) {
   // a municipality scope (one Amanah + one reference municipality / explicit group) is part of every item built from the snapshot: label, `affected.municipality` and the evidence links' `muni` param
   const muniKey = oneAmanah && S.scope?.muni && S.scope.muni !== 'all' && amanahOfMuniKey(S.scope.muni) === oneAmanah ? S.scope.muni : null;
   const withMuni = (L0) => (muniKey ? T((ar) => `${L0[ar ? 'ar' : 'en']} — ${muniLabel(muniKey, ar ? 'ar' : 'en')}`) : L0);
-  const scopeLabel = oneAmanah ? withMuni(labels.amanah(oneAmanah)) : bi('كل الجهات في النطاق', 'All entities in scope');
+  const scopeLabel = oneAmanah ? withMuni(labels.amanah(oneAmanah)) : bi('جميع الجهات في النطاق', 'All entities in scope');
   const net = S.totals?.net || 0;
   const pops = new Map(); const items = [];
   const seen = new Set();
@@ -195,19 +195,19 @@ export function buildDecisionItems(inp) {
       question: decision ? bi(`ما مسار معالجة الأرصدة الأعمر من 180 يوماً لدى ${A.ar}، وأي الفواتير تُراجَع أولاً؟`, `Which route fits the balances older than 180 days at ${A.en}, and which invoices are reviewed first?`)
         : bi(`أي الفواتير المتأخرة لدى ${A.ar} تُراجَع أولاً؟`, `Which overdue invoices at ${A.en} are reviewed first?`),
       what: T((ar) => (periodMaterial
-        ? (ar ? `على ${A.ar} مبلغ ${$(x.od, true)} غير مسدّد وقد حلّ موعد استحقاقه، من فواتير ${period.from} إلى ${period.to}؛ وهو ${pc(share)} من متأخرات النطاق.${x.ag > 0 ? ` ويضمّ رصيدها القائم ${$(x.ag, true)} مرّ على استحقاقه أكثر من 180 يوماً (كل الفترات).` : ''}`
+        ? (ar ? `على ${A.ar} مبلغ ${$(x.od, true)} غير مسدد وقد حل موعد استحقاقه، من فواتير ${period.from} إلى ${period.to}؛ وهو ${pc(share)} من متأخرات النطاق.${x.ag > 0 ? ` ويضم رصيدها القائم ${$(x.ag, true)} مر على استحقاقه أكثر من 180 يوما (جميع الفترات).` : ''}`
           : `${A.en} holds ${$(x.od, false)} unpaid and past its due date, on invoices of ${period.from} to ${period.to} — ${pc(share)} of the scope’s overdue.${x.ag > 0 ? ` Its standing balance also includes ${$(x.ag, false)} more than 180 days past due (all periods).` : ''}`)
-        : (ar ? `لدى ${A.ar} رصيد قائم ${$(x.ag, true)} مرّ على استحقاقه أكثر من 180 يوماً (كل الفترات)${agedShare != null ? `، أي ${pc(agedShare)} من رصيدها القائم` : ''}.` : `${A.en} has a standing balance of ${$(x.ag, false)} more than 180 days past due (all periods)${agedShare != null ? `, ${pc(agedShare)} of its standing balance` : ''}.`))),
+        : (ar ? `لدى ${A.ar} رصيد قائم ${$(x.ag, true)} مر على استحقاقه أكثر من 180 يوما (جميع الفترات)${agedShare != null ? `، أي ${pc(agedShare)} من رصيدها القائم` : ''}.` : `${A.en} has a standing balance of ${$(x.ag, false)} more than 180 days past due (all periods)${agedShare != null ? `, ${pc(agedShare)} of its standing balance` : ''}.`))),
       affected: af(x.k),
       measure: periodMaterial
-        ? { kind: 'overdue', label: bi('المتأخر غير المسدّد', 'Unpaid overdue'), amount: x.od, basis: bi('فواتير الفترة المختارة، المتأخر عن الاستحقاق حتى تاريخ القطع (دون ما لم يحن)', 'Invoices of the selected period, past due at the cutoff (not-yet-due excluded)') }
-        : { kind: 'overdue', label: bi('رصيد أعمر من 180 يوماً', 'Balance older than 180 days'), amount: x.ag, basis: bi('الرصيد القائم حتى تاريخ القطع (كل الفترات)', 'Standing balance to the cutoff (all periods)') },
+        ? { kind: 'overdue', label: bi('المتأخر غير المسدد', 'Unpaid overdue'), amount: x.od, basis: bi('فواتير الفترة المختارة، المتأخر عن الاستحقاق حتى تاريخ القطع (باستثناء المبالغ التي لم يحن استحقاقها)', 'Invoices of the selected period, past due at the cutoff (not-yet-due excluded)') }
+        : { kind: 'overdue', label: bi('رصيد أعمر من 180 يوما', 'Balance older than 180 days'), amount: x.ag, basis: bi('الرصيد القائم حتى تاريخ القطع (جميع الفترات)', 'Standing balance to the cutoff (all periods)') },
       comparison: { basis: bi('متأخر هذه الجهة مقابل إجمالي متأخرات النطاق (الفترة نفسها)', 'This entity’s overdue against the scope’s total overdue (same period)'), values: [{ label: bi('هذه الجهة', 'This entity'), value: x.od, unit: 'SAR' }, { label: bi('إجمالي النطاق', 'Scope total'), value: totalOverdue, unit: 'SAR' }] },
       facts: [
         ...(g.net > 0 ? [{ ...T((ar) => (ar ? `صافي المفوتر للفترة ${$(g.net, true)}، والمحصّل ${$(g.collected, true)}.` : `Net invoiced in the period ${$(g.net, false)}; collected ${$(g.collected, false)}.`)), evidence: 'source_record' }] : []),
         ...(g.overdue > 0 ? [{ ...T((ar) => (ar ? `المتأخر عن الاستحقاق ${$(g.overdue, true)}؛ وما لم يحن موعده ${$(g.notDue, true)} لا يُحسب متأخراً.${g.maxDays > 0 ? ` أطول تأخر ${g.maxDays} يوماً.` : ''}` : `Past due ${$(g.overdue, false)}; ${$(g.notDue, false)} not yet due is not counted as overdue.${g.maxDays > 0 ? ` Longest delay ${g.maxDays} days.` : ''}`)), evidence: 'source_record' }] : []),
         ...(topSources.length ? [{ ...T((ar) => (ar ? `أكبر المصادر في المتأخر: ${topSources.map(([s, v]) => `${labels.source(s).ar} (${$(v, true)})`).join('، ')}.` : `Largest sources of the overdue: ${topSources.map(([s, v]) => `${labels.source(s).en} (${$(v, false)})`).join(', ')}.`)), evidence: 'calculated' }] : []),
-        ...(a ? [{ ...T((ar) => (ar ? `${num(a.count)} فاتورة مرّ على استحقاقها أكثر من 180 يوماً، قيمتها ${$(a.amount, true)} (كل الفترات).` : `${num(a.count)} invoices more than 180 days past due, worth ${$(a.amount, false)} (all periods).`)), evidence: 'source_record' }] : [])
+        ...(a ? [{ ...T((ar) => (ar ? `${num(a.count)} فاتورة مر على استحقاقها أكثر من 180 يوما، قيمتها ${$(a.amount, true)} (جميع الفترات).` : `${num(a.count)} invoices more than 180 days past due, worth ${$(a.amount, false)} (all periods).`)), evidence: 'source_record' }] : [])
       ],
       calculated: [
         ...(g.net > 0 ? [{ label: bi('نسبة التحصيل', 'Collection rate'), value: div(g.collected, g.net), unit: 'pct', formula: bi('المحصّل ÷ صافي المفوتر', 'Collected ÷ net invoiced') }] : []),
@@ -218,11 +218,11 @@ export function buildDecisionItems(inp) {
       proposed: [
         bi('ابدأ بمراجعة الفواتير الأعلى قيمة في قائمة المتأخرات لهذه الجهة (القائمة مفتوحة بالنطاق نفسه).', 'Start with the highest-value invoices in this entity’s overdue list (the list opens with the same scope).'),
         ...(S.stock?.objectionOutstanding > 0 ? [bi('تحقق من حالة الاعتراضات المسجَّلة قبل الاستمرار في المتابعة.', 'Check the status of the recorded objections before continuing the follow-up.')] : []),
-        ...(x.ag > 0 ? [bi('حدّد ما يؤهَّل منها للإحالة إلى مساحة الإنفاذ وفق القواعد القائمة هناك؛ لا شيء يُحال من هذه الصفحة.', 'Identify which of them qualify for referral under the rules of the enforcement workspace; nothing is referred from this page.')] : [])
+        ...(x.ag > 0 ? [bi('حدد ما يؤهل منها للإحالة إلى مساحة أوامر التنفيذ وفق القواعد القائمة هناك؛ لا شيء يحال من هذه الصفحة.', 'Identify which of them qualify for referral under the rules of the enforcement workspace; nothing is referred from this page.')] : [])
       ],
       options: decision ? [
         { title: bi('متابعة مكثفة للفواتير الأعلى قيمة', 'Intensive follow-up of the highest-value invoices'), implication: bi('يبقى الرصيد مفتوحاً ويُقاس بتغيّر المتأخر في الفترات التالية؛ لا يغيّر أي سجل مالي.', 'The balance stays open and is measured by the change in overdue in later periods; no financial record changes.') },
-        { title: bi('مراجعة أهلية الإحالة إلى التنفيذ', 'Review eligibility for referral to enforcement'), implication: bi('تُجرى المراجعة في مساحة الإنفاذ بقواعدها ومستنداتها؛ الإحالة نفسها قرار منفصل هناك.', 'The review happens in the enforcement workspace with its rules and documents; the referral itself is a separate decision there.') },
+        { title: bi('مراجعة أهلية الإحالة إلى التنفيذ', 'Review eligibility for referral to enforcement'), implication: bi('تجرى المراجعة في مساحة أوامر التنفيذ بقواعدها ومستنداتها؛ الإحالة نفسها قرار منفصل هناك.', 'The review happens in the enforcement workspace with its rules and documents; the referral itself is a separate decision there.') },
         { title: bi('تدوين عدم اتخاذ إجراء مع السبب في ملاحظة المتابعة', 'Record that no action is taken, with the reason, in the follow-up note'), implication: bi('يبقى الرصيد ظاهراً كمفتوح ولا يُعدّل أو يُستبعد.', 'The balance stays visible as open; nothing is adjusted or excluded.') }
       ] : [],
       evidence: [
@@ -248,7 +248,7 @@ export function buildDecisionItems(inp) {
         question: bi(`أي الأمانات والفواتير في ${Sx.ar} تُراجَع أولاً؟`, `Which entities and invoices in ${Sx.en} are reviewed first?`),
         what: T((ar) => (ar ? `في ${Sx.ar} مبلغ ${$(g.overdue, true)} غير مسدّد وقد حلّ موعد استحقاقه، من فواتير ${period.from} إلى ${period.to}؛ وهو ${pc(share)} من متأخرات النطاق.` : `${Sx.en} holds ${$(g.overdue, false)} unpaid and past its due date on invoices of ${period.from} to ${period.to} — ${pc(share)} of the scope’s overdue.`)),
         affected: af(null, s),
-        measure: { kind: 'overdue', label: bi('المتأخر غير المسدّد', 'Unpaid overdue'), amount: g.overdue, basis: bi('فواتير الفترة المختارة، المتأخر عن الاستحقاق حتى تاريخ القطع (دون ما لم يحن)', 'Invoices of the selected period, past due at the cutoff (not-yet-due excluded)') },
+        measure: { kind: 'overdue', label: bi('المتأخر غير المسدد', 'Unpaid overdue'), amount: g.overdue, basis: bi('فواتير الفترة المختارة، المتأخر عن الاستحقاق حتى تاريخ القطع (باستثناء المبالغ التي لم يحن استحقاقها)', 'Invoices of the selected period, past due at the cutoff (not-yet-due excluded)') },
         comparison: { basis: bi('متأخر هذا المصدر مقابل إجمالي متأخرات النطاق (الفترة نفسها)', 'This source’s overdue against the scope’s total overdue (same period)'), values: [{ label: bi('هذا المصدر', 'This source'), value: g.overdue, unit: 'SAR' }, { label: bi('إجمالي النطاق', 'Scope total'), value: totalOverdue, unit: 'SAR' }] },
         facts: [
           { ...T((ar) => (ar ? `صافي المفوتر للمصدر ${$(g.net, true)}، والمحصّل ${$(g.collected, true)}؛ وما لم يحن موعده ${$(g.notDue, true)} لا يُحسب متأخراً.` : `Net invoiced for the source ${$(g.net, false)}; collected ${$(g.collected, false)}; ${$(g.notDue, false)} not yet due is not counted as overdue.`)), evidence: 'source_record' },
@@ -277,7 +277,7 @@ export function buildDecisionItems(inp) {
         add({
           key: `source:${s}`, kind: 'review', category: 'source_deterioration',
           title: bi(`${Sx.ar}: انخفاض نسبة التحصيل عن الفترة المماثلة السابقة`, `${Sx.en}: collection rate below the previous equivalent period`),
-          question: bi(`هل الانخفاض في ${Sx.ar} واسع أم يعود إلى فواتير محدودة، وما الذي يحتاج تحققاً؟`, `Is the fall in ${Sx.en} broad or driven by a few invoices, and what needs checking?`),
+          question: bi(`هل الانخفاض في ${Sx.ar} واسع أم يعود إلى فواتير محدودة، وما الذي يحتاج إلى تحقق؟`, `Is the fall in ${Sx.en} broad or driven by a few invoices, and what needs checking?`),
           what: T((ar) => (ar ? `نسبة التحصيل في ${Sx.ar} ${pc(r.now)} للفترة الحالية مقابل ${pc(r.was)} للفترة المماثلة السابقة (${prevRange})، بانخفاض ${drop.toFixed(1)} نقطة.` : `The collection rate in ${Sx.en} is ${pc(r.now)} for the current period against ${pc(r.was)} for the previous equivalent period (${prevRange}), ${drop.toFixed(1)} points lower.`)),
           affected: { ...(oneAmanah ? { amanah: oneAmanah } : {}), ...(muniKey ? { municipality: muniKey } : {}), source: s, label: oneAmanah ? T((ar) => `${amL(oneAmanah)[ar ? 'ar' : 'en']} — ${Sx[ar ? 'ar' : 'en']}`) : Sx },
           measure: { kind: 'overdue', label: bi('المتأخر غير المسدّد في المصدر', 'Unpaid overdue in the source'), amount: od, basis: bi('فواتير الفترة الحالية، المتأخر عن الاستحقاق حتى تاريخ القطع', 'Invoices of the current period, past due at the cutoff') },
@@ -303,7 +303,7 @@ export function buildDecisionItems(inp) {
   if (planOk) {
     const periodPlan = { from: PL.period?.start || `${PL.year}-01-01`, to: PL.reportingDate };
     const planSrc = PL.source || null; const srcAr = planSrc ? planSrc.label.ar : null; const srcEn = planSrc ? planSrc.label.en : null;
-    const basisPlan = bi('المحصّل (حسب تاريخ الدفع) مقابل المخطط حتى تاريخ التقرير؛ مستهدف الخطة يُذكر منفصلاً وليس أساس المقارنة', 'Collected (payment-date basis) against the amount planned to the reporting date; the plan target is shown separately and is not the comparison basis');
+    const basisPlan = bi('المحصل (حسب تاريخ السداد) مقابل المخطط حتى تاريخ التقرير؛ مستهدف الخطة يذكر منفصلا وليس أساس المقارنة', 'Collected (payment-date basis) against the amount planned to the reporting date; the plan target is shown separately and is not the comparison basis');
     const mkPlan = (key, A, e, extra = {}) => {
       const gap = e.plannedToDate - e.collected; const ach = div(e.collected, e.plannedToDate); const shortfall = div(gap, e.plannedToDate); const ofAnnual = div(gap, e.target);
       return {
@@ -313,7 +313,7 @@ export function buildDecisionItems(inp) {
         what: T((ar) => (ar ? `المحصّل ${$(e.collected, true)} حتى ${PL.reportingDate} مقابل ${$(e.plannedToDate, true)} مخططاً حتى التاريخ نفسه، أي أقل بمبلغ ${$(gap, true)} (${pc(shortfall)} من المخطط حتى تاريخه).` : `Collected ${$(e.collected, false)} to ${PL.reportingDate} against ${$(e.plannedToDate, false)} planned to the same date — ${$(gap, false)} below (${pc(shortfall)} of the plan to date).`)),
         measure: { kind: 'gap', label: bi('الفجوة عن المخطط حتى تاريخه', 'Gap to the plan to date'), amount: gap, basis: bi('المخطط حتى تاريخ التقرير − المحصّل حتى التاريخ نفسه', 'Planned to the reporting date − collected to the same date') },
         comparison: { basis: basisPlan, values: [{ label: bi('المخطط حتى تاريخه', 'Planned to date'), value: e.plannedToDate, unit: 'SAR' }, { label: bi('المحصّل حتى تاريخه', 'Collected to date'), value: e.collected, unit: 'SAR' }, { label: bi('مستهدف الخطة (منفصل)', 'Plan target (shown separately)'), value: e.target, unit: 'SAR' }] },
-        facts: [{ ...T((ar) => (ar ? `مستهدف الخطة ${$(e.target, true)}؛ المخطط حتى تاريخ التقرير ${$(e.plannedToDate, true)}؛ المحصّل ${$(e.collected, true)} (حسب تاريخ الدفع، من ${periodPlan.from}).${srcAr ? ` المصدر: ${srcAr}.` : ''}${e.municipalTotal || PL.restricted ? ' النطاق: إجمالي الجهات المتاحة لك.' : ''}` : `Plan target ${$(e.target, false)}; planned to the reporting date ${$(e.plannedToDate, false)}; collected ${$(e.collected, false)} (payment-date basis, from ${periodPlan.from}).${srcEn ? ` Source: ${srcEn}.` : ''}${e.municipalTotal || PL.restricted ? ' Scope: total of the entities available to you.' : ''}`)), evidence: 'source_record' }],
+        facts: [{ ...T((ar) => (ar ? `مستهدف الخطة ${$(e.target, true)}؛ المخطط حتى تاريخ التقرير ${$(e.plannedToDate, true)}؛ المحصل ${$(e.collected, true)} (حسب تاريخ السداد، من ${periodPlan.from}).${srcAr ? ` المصدر: ${srcAr}.` : ''}${e.municipalTotal || PL.restricted ? ' النطاق: إجمالي الجهات المتاحة لك.' : ''}` : `Plan target ${$(e.target, false)}; planned to the reporting date ${$(e.plannedToDate, false)}; collected ${$(e.collected, false)} (payment-date basis, from ${periodPlan.from}).${srcEn ? ` Source: ${srcEn}.` : ''}${e.municipalTotal || PL.restricted ? ' Scope: total of the entities available to you.' : ''}`)), evidence: 'source_record' }],
         calculated: [
           { label: bi('الفجوة عن المخطط حتى تاريخه', 'Gap to the plan to date'), value: gap, unit: 'SAR', formula: bi('المخطط حتى تاريخه − المحصّل', 'Planned to date − collected') },
           { label: bi('نسبة المحقَّق من المخطط حتى تاريخه', 'Achievement of the plan to date'), value: ach, unit: 'pct', formula: bi('المحصّل ÷ المخطط حتى تاريخه', 'Collected ÷ planned to date') },
@@ -338,7 +338,7 @@ export function buildDecisionItems(inp) {
     const scopeAll = !sl; // the Ministry-level comparison describes all entities in view, so only when no Amanah filter narrows the scope
     if (M && scopeAll && M.plannedToDate > 0 && gapAll > 0 && gapAll / M.plannedToDate >= th.planShortfallMin) {
       const need = M.requiredMonthly; // day-based (the plan basis): the remaining target ÷ the months still ahead by days — none once the period has ended
-      add(mkPlan('plan:ministry', bi('الوزارة (كل الجهات المعروضة)', 'The Ministry (all entities in view)'), { target: M.target, collected: M.collected, plannedToDate: M.plannedToDate }, {
+      add(mkPlan('plan:ministry', bi('الوزارة (جميع الجهات المعروضة)', 'The Ministry (all entities in view)'), { target: M.target, collected: M.collected, plannedToDate: M.plannedToDate }, {
         calculated: [
           ...(need != null ? [{ label: bi('المعدل الشهري المطلوب لبلوغ مستهدف الخطة', 'Monthly pace needed to reach the plan target'), value: need, unit: 'SAR', formula: bi('(مستهدف الخطة − المحصّل) ÷ الأشهر المتبقية محسوبة بالأيام', '(Plan target − collected) ÷ the months left, counted by days') }, ...(M.avg != null ? [{ label: bi('المعدل الشهري الحالي (متوسط آخر 3 أشهر مكتملة)', 'Current monthly pace (last-3-complete-month average)'), value: M.avg, unit: 'SAR', formula: bi('متوسط التحصيل الشهري لآخر 3 أشهر مكتملة', 'Average monthly collection of the last 3 complete months') }] : [])] : []),
           ...(M.forecast != null ? [{ label: bi('تقدير نهاية الفترة (توضيحي، متوسط آخر 3 أشهر مكتملة + المتبقي من الشهر)', 'End-of-period estimate (illustrative, last-3-complete-month average + the rest of the month)'), value: M.forecast, unit: 'SAR', formula: bi('تقدير تجريبي للعرض وليس نموذجاً معتمداً؛ يختلف عن المحصّل الفعلي', 'A demonstration estimate, not an approved model; distinct from what was actually collected') }] : [])
@@ -350,7 +350,7 @@ export function buildDecisionItems(inp) {
         add(mkPlan(`plan:${e.key}`, labels.amanah(e.key), e, { evidence: [{ label: bi('متأخرات الجهة', 'The entity’s overdue'), to: link('/collection', { amanah: e.key, category: 'overdue' }), status: 'source_record' }] }), { fam: 'plan', am: [e.key] });
         const it = items.find((x) => x.key === `plan:${e.key}`); if (it) it.affected = { amanah: e.key, label: labels.amanah(e.key) }; // the plan (annual target) exists per entity, not per municipality
       });
-    const minI = items.find((x) => x.key === 'plan:ministry'); if (minI) minI.affected = { label: bi('الوزارة (كل الجهات المعروضة)', 'The Ministry (all entities in view)') };
+    const minI = items.find((x) => x.key === 'plan:ministry'); if (minI) minI.affected = { label: bi('الوزارة (جميع الجهات المعروضة)', 'The Ministry (all entities in view)') };
   }
 
   /* ---- 4. investment installments due without a verified invoice link (a PROPOSED rule over a GENERATED schedule — never a finding from the Furas extract) */
@@ -359,18 +359,18 @@ export function buildDecisionItems(inp) {
     const amt = C.unlinkedAmount > 0 ? C.unlinkedAmount : null;
     add({
       key: 'contracts:unlinked', kind: 'review', category: 'installments_unlinked', periodBasis: 'standing', period: { from: null, to: cutoff },
-      title: bi(`أقساط استحق موعدها بلا فاتورة مرتبطة موثَّقة (${PROPOSED_RULE.ar})`, `Installments due without a verified invoice link (${PROPOSED_RULE.en})`),
+      title: bi(`أقساط استحق موعدها بلا توجد فاتورة مرتبطة موثقة (${PROPOSED_RULE.ar})`, `Installments due without a verified invoice link (${PROPOSED_RULE.en})`),
       question: bi('هل تتطابق هذه الأقساط مع سجلات العقود المؤكدة في «فرص» وهل أُصدرت لها فواتير؟', 'Do these installments match confirmed Furas contract records, and were invoices issued for them?'),
       what: bi(UNLINKED_RULE.statement.ar, UNLINKED_RULE.statement.en),
       affected: scopeAf(),
-      measure: amt != null ? { kind: 'amount', label: bi('قيمة الأقساط المستحقة بلا فاتورة مرتبطة (جدول مُولَّد)', 'Value of installments due with no linked invoice (generated schedule)'), amount: amt, basis: bi('جدول عقود مُولَّد، قاعدة مقترحة غير معتمدة', 'Generated contract schedule, proposed unapproved rule') }
-        : { kind: 'count', label: bi('أقساط مستحقة بلا فاتورة مرتبطة (جدول مُولَّد)', 'Installments due with no linked invoice (generated schedule)'), count: C.unlinkedInstallments, basis: bi('جدول عقود مُولَّد، قاعدة مقترحة غير معتمدة', 'Generated contract schedule, proposed unapproved rule') },
-      comparison: { basis: bi('أقساط الجدول المُولَّد المستحقة مقابل الفواتير المرتبطة بعقودها في السجل المُولَّد', 'Due installments of the generated schedule against the invoices linked to their contracts in the generated ledger'), values: [{ label: bi('أقساط بلا فاتورة مرتبطة', 'Installments with no linked invoice'), value: C.unlinkedInstallments, unit: 'count' }, { label: bi('العقود المشمولة', 'Contracts covered'), value: C.count ?? null, unit: 'count' }] },
+      measure: amt != null ? { kind: 'amount', label: bi('قيمة الأقساط المستحقة بلا توجد فاتورة مرتبطة (جدول مولد)', 'Value of installments due with no linked invoice (generated schedule)'), amount: amt, basis: bi('جدول عقود مولد، قاعدة مقترحة غير معتمدة', 'Generated contract schedule, proposed unapproved rule') }
+        : { kind: 'count', label: bi('أقساط مستحقة بلا توجد فاتورة مرتبطة (جدول مولد)', 'Installments due with no linked invoice (generated schedule)'), count: C.unlinkedInstallments, basis: bi('جدول عقود مولد، قاعدة مقترحة غير معتمدة', 'Generated contract schedule, proposed unapproved rule') },
+      comparison: { basis: bi('أقساط الجدول المولد المستحقة مقابل الفواتير المرتبطة بعقودها في السجل المولد', 'Due installments of the generated schedule against the invoices linked to their contracts in the generated ledger'), values: [{ label: bi('أقساط بلا توجد فاتورة مرتبطة', 'Installments with no linked invoice'), value: C.unlinkedInstallments, unit: 'count' }, { label: bi('العقود المشمولة', 'Contracts covered'), value: C.count ?? null, unit: 'count' }] },
       facts: [
         { ...T((ar) => (ar ? `الجدول والسجل المستخدمان مُولَّدان للعرض؛ لا يُعدّ ما يظهر هنا نتيجة من مستخرج «فرص».` : `The schedule and ledger used here are generated for the demonstration; nothing here is a finding from the Furas extract.`)), evidence: 'unverified' },
         ...(C.overdueInstallments > 0 ? [{ ...T((ar) => (ar ? `للسياق فقط: في الجدول نفسه ${num(C.overdueInstallments)} قسطاً فُوتر وفات موعد سداده ولم يُسدَّد${C.arrears > 0 ? ` (${$(C.arrears, true)})`: ''}؛ وهو غير محتسب في مبلغ هذا البند.` : `For context only: the same schedule has ${num(C.overdueInstallments)} installments invoiced, past their due date and unpaid${C.arrears > 0 ? ` (${$(C.arrears, false)})` : ''}; it is not part of this item’s amount.`)), evidence: 'unverified' }] : [])
       ],
-      calculated: [{ label: bi('أقساط مستحقة بلا فاتورة مرتبطة', 'Installments due with no linked invoice'), value: C.unlinkedInstallments, unit: 'count', formula: bi(PROPOSED_RULES.due_no_invoice_linked.statement.ar, PROPOSED_RULES.due_no_invoice_linked.statement.en) }, ...(amt != null ? [{ label: bi('قيمتها', 'Their value'), value: amt, unit: 'SAR', formula: bi('مجموع مبالغ هذه الأقساط في الجدول المُولَّد', 'Sum of these installments’ amounts in the generated schedule') }] : [])],
+      calculated: [{ label: bi('أقساط مستحقة بلا توجد فاتورة مرتبطة', 'Installments due with no linked invoice'), value: C.unlinkedInstallments, unit: 'count', formula: bi(PROPOSED_RULES.due_no_invoice_linked.statement.ar, PROPOSED_RULES.due_no_invoice_linked.statement.en) }, ...(amt != null ? [{ label: bi('قيمتها', 'Their value'), value: amt, unit: 'SAR', formula: bi('مجموع مبالغ هذه الأقساط في الجدول المولد', 'Sum of these installments’ amounts in the generated schedule') }] : [])],
       unknown: [bi(`سبب غياب الفاتورة المرتبطة غير مسجَّل: قد لا تكون أُصدرت، أو أُصدرت برقم عقد غير مطابق، أو أن الجدول المُولَّد لا يطابق الواقع. ${NOT_AVAILABLE.ar}.`, `The reason no invoice is linked is not recorded: it may not have been issued, may carry a different contract number, or the generated schedule may differ from reality. ${NOT_AVAILABLE.en}.`)],
       proposed: [
         bi('راجع هذه الأقساط مقابل سجلات العقود المؤكدة في «فرص» قبل اعتبار أي منها نتيجة.', 'Review these installments against confirmed Furas contract records before treating any of them as a finding.'),
@@ -409,16 +409,16 @@ export function buildDecisionItems(inp) {
       key: 'orders:suspended', kind: 'review', category: 'enforcement_links', periodBasis: 'standing', period: { from: null, to: cutoff },
       title: bi('أوامر تنفيذ موقوفة', 'Suspended enforcement orders'),
       question: bi('ما سبب إيقاف هذه الأوامر، وهل ما زالت الفواتير المرتبطة بها مفتوحة؟', 'Why are these orders suspended, and are the invoices linked to them still open?'),
-      what: T((ar) => (ar ? `${num(O.suspendedCount)} أمر تنفيذ حالته «موقوف»${amt ? ` بقيمة ${$(amt, true)}` : ''}؛ سبب الإيقاف غير متوفر في بيانات الأمر.` : `${num(O.suspendedCount)} enforcement orders are in the «suspended» state${amt ? `, worth ${$(amt, false)}` : ''}; the reason for the suspension is not in the order data.`)),
+      what: T((ar) => (ar ? `${num(O.suspendedCount)} أمر تنفيذ حالته «موقوف»${amt ? ` بقيمة ${$(amt, true)}` : ''}؛ سبب الإيقاف غير متاح في بيانات الأمر.` : `${num(O.suspendedCount)} enforcement orders are in the «suspended» state${amt ? `, worth ${$(amt, false)}` : ''}; the reason for the suspension is not in the order data.`)),
       affected: scopeAf(),
       measure: amt != null ? { kind: 'exposure', label: bi('قيمة الأوامر الموقوفة', 'Value of suspended orders'), amount: amt, basis: bi('قيمة الأمر كما في بيانات أوامر التنفيذ', 'Order value as in the enforcement-order data') } : { kind: 'count', label: bi('أوامر موقوفة', 'Suspended orders'), count: O.suspendedCount, basis: bi('حالة الأمر في بيانات التنفيذ', 'Order state in the enforcement data') },
       comparison: { basis: bi('الأوامر الموقوفة ضمن نطاق الجهات المعروضة', 'Suspended orders within the entities in view'), values: [{ label: bi('أوامر موقوفة', 'Suspended orders'), value: O.suspendedCount, unit: 'count' }] },
       facts: [{ ...T((ar) => (ar ? `حالة ${num(O.suspendedCount)} أمراً في بيانات التنفيذ «موقوف»؛ لا يوجد تاريخ آخر تحديث، فلا يعني «موقوف» هنا أكثر من الحالة نفسها.` : `${num(O.suspendedCount)} orders are «suspended» in the enforcement data; there is no last-update date, so «suspended» here means the state only.`)), evidence: 'source_record' }],
       calculated: [],
-      unknown: [bi('سبب الإيقاف غير متوفر في بيانات الأمر.', 'The reason for the suspension is not in the order data.'), bi('لا يُعرف من هذه البيانات هل الفواتير المرتبطة ما زالت مفتوحة.', 'These data do not show whether the linked invoices are still open.')],
-      proposed: [bi('راجع كل أمر موقوف في مساحة الإنفاذ وتحقق من سبب الإيقاف المذكور في مستنداته.', 'Review each suspended order in the enforcement workspace and check the reason for the suspension stated in its documents.'), bi('تحقق من حالة الفواتير المرتبطة بكل أمر قبل أي خطوة.', 'Check the state of the invoices linked to each order before any step.')],
-      evidence: [{ label: bi('الأوامر في مساحة الإنفاذ', 'Orders in the enforcement workspace'), to: ordersListPath, count: O.suspendedCount, status: 'source_record' }, ...(O.suspendedNums || []).slice(0, 3).map((n) => ({ label: bi(`الأمر ${n}`, `Order ${n}`), to: orderPath(n), status: 'source_record' }))],
-      missing: [bi('سبب الإيقاف وتاريخ آخر تحديث (غير متوفرين)', 'The reason for the suspension and the last-update date (not available)')],
+      unknown: [bi('سبب الإيقاف غير متاح في بيانات الأمر.', 'The reason for the suspension is not in the order data.'), bi('لا يعرف من هذه البيانات هل الفواتير المرتبطة ما زالت مفتوحة.', 'These data do not show whether the linked invoices are still open.')],
+      proposed: [bi('راجع كل أمر موقوف في مساحة أوامر التنفيذ وتحقق من سبب الإيقاف المذكور في مستنداته.', 'Review each suspended order in the enforcement workspace and check the reason for the suspension stated in its documents.'), bi('تحقق من حالة الفواتير المرتبطة بكل أمر قبل أي خطوة.', 'Check the state of the invoices linked to each order before any step.')],
+      evidence: [{ label: bi('الأوامر في مساحة أوامر التنفيذ', 'Orders in the enforcement workspace'), to: ordersListPath, count: O.suspendedCount, status: 'source_record' }, ...(O.suspendedNums || []).slice(0, 3).map((n) => ({ label: bi(`الأمر ${n}`, `Order ${n}`), to: orderPath(n), status: 'source_record' }))],
+      missing: [bi('سبب الإيقاف وتاريخ آخر تحديث غير متاحان', 'The reason for the suspension and the last-update date (not available)')],
       priority: priorityOf([factor('value', bi('قيمة الأوامر من صافي المفوتر', 'Order value as a share of net invoiced'), amt != null ? div(amt, net) : null, 'pct', bi(amt != null ? pc(div(amt, net)) : 'غير متاح', amt != null ? pc(div(amt, net)) : 'not available'), G.valueOfNet), factor('count', bi('عدد الأوامر', 'Orders'), O.suspendedCount, 'count', bi(num(O.suspendedCount), num(O.suspendedCount)), G.orderCount)]), verification: 'verified'
     }, { fam: 'ord', am: O.amanahs || null });
   }
@@ -427,7 +427,7 @@ export function buildDecisionItems(inp) {
     add({
       key: 'orders:links', kind: 'review', category: 'enforcement_links', periodBasis: 'standing', period: { from: null, to: cutoff },
       title: bi('علاقات أوامر التنفيذ بالفواتير غير المحسومة', 'Unresolved relationships between enforcement orders and invoices'),
-      question: bi('أي الروابط المقترحة والمراجع غير المحسومة تحتاج تحققاً من المستندات؟', 'Which proposed links and unresolved references need checking against the documents?'),
+      question: bi('أي الروابط المقترحة والمراجع غير المحسومة تحتاج إلى تحقق من المستندات؟', 'Which proposed links and unresolved references need checking against the documents?'),
       what: T((ar) => (ar ? `${num(pl)} رابطاً مقترحاً بين أمر وفاتورة بانتظار المراجعة${ur ? `، و${num(ur)} مرجعاً لفاتورة في الأوامر لم يُحسم` : ''}. الرابط المقترح ليس مؤكداً ولا يغيّر أي مبلغ.` : `${num(pl)} proposed order-to-invoice links await review${ur ? `, and ${num(ur)} invoice references in orders are unresolved` : ''}. A proposed link is not confirmed and changes no amount.`)),
       affected: scopeAf(),
       measure: { kind: 'count', label: bi('روابط ومراجع غير محسومة', 'Unresolved links and references'), count: n, basis: bi('أوامر التنفيذ في النطاق المعروض', 'Enforcement orders in the entities in view') },
@@ -435,8 +435,8 @@ export function buildDecisionItems(inp) {
       facts: [{ ...T((ar) => (ar ? `${num(O.proposedLinkOrders || 0)} أمراً لديها روابط مقترحة${ur ? `، و${num(O.unresolvedRefOrders || 0)} أمراً لديها مراجع غير محسومة` : ''}.` : `${num(O.proposedLinkOrders || 0)} orders have proposed links${ur ? `, and ${num(O.unresolvedRefOrders || 0)} orders have unresolved references` : ''}.`)), evidence: 'source_record' }],
       calculated: [],
       unknown: [bi('لا يُعرف قبل المراجعة هل الروابط المقترحة صحيحة؛ الاقتراح يعتمد على مراجع في الأمر أو مستنداته وحدها.', 'It is not known before review whether the proposed links are right; a proposal rests only on references in the order or its documents.')],
-      proposed: [bi('تحقق من كل رابط مقترح مقابل مستند الأمر ومفتاح الفاتورة المركّب (الرقم + رمز الحساب + الأمانة) قبل تأكيده.', 'Verify each proposed link against the order document and the invoice composite key (number + GFS + Amanah) before confirming it.'), bi('أدرج قراراً موثَّقاً لكل مرجع غير محسوم (ربط أو استبعاد) في مساحة الإنفاذ.', 'Record a documented decision (link or dismiss) for each unresolved reference in the enforcement workspace.')],
-      evidence: [{ label: bi('الأوامر في مساحة الإنفاذ', 'Orders in the enforcement workspace'), to: ordersListPath, count: O.proposedLinkOrders || undefined, status: 'unverified' }, ...(O.linkNums || []).slice(0, 3).map((x) => ({ label: bi(`الأمر ${x}`, `Order ${x}`), to: orderPath(x), status: 'unverified' }))],
+      proposed: [bi('تحقق من كل رابط مقترح مقابل مستند الأمر ومفتاح الفاتورة المركب (الرقم + رمز الحساب + الأمانة) قبل تأكيده.', 'Verify each proposed link against the order document and the invoice composite key (number + GFS + Amanah) before confirming it.'), bi('أدرج قرارا موثقا لكل مرجع غير محسوم (ربط أو استبعاد) في مساحة أوامر التنفيذ.', 'Record a documented decision (link or dismiss) for each unresolved reference in the enforcement workspace.')],
+      evidence: [{ label: bi('الأوامر في مساحة أوامر التنفيذ', 'Orders in the enforcement workspace'), to: ordersListPath, count: O.proposedLinkOrders || undefined, status: 'unverified' }, ...(O.linkNums || []).slice(0, 3).map((x) => ({ label: bi(`الأمر ${x}`, `Order ${x}`), to: orderPath(x), status: 'unverified' }))],
       missing: [bi('تأكيد الروابط المقترحة بمستند أو مفتاح فاتورة مركّب', 'Confirmation of the proposed links by a document or a composite invoice key')],
       priority: priorityOf([factor('count', bi('روابط ومراجع غير محسومة', 'Unresolved links and references'), n, 'count', bi(num(n), num(n)), G.recordCount)], { needsVerification: true }), verification: 'needs_verification'
     }, { fam: 'ord', am: O.amanahs || null });
@@ -499,7 +499,7 @@ function overlapNote(A, B) {
     return bi('يعدّ الفواتير غير المسدّدة نفسها في الفترة نفسها؛ لا تُجمع المبالغ.', 'Counts the same unpaid invoices of the same period; the amounts must not be added.');
   }
   const [p, q] = A.fam === 'plan' ? [A, B] : B.fam === 'plan' ? [B, A] : [null, null];
-  if (p && q.fam === 'inv') return meet(p.am, q.am) ? bi('يخصّ الجهة نفسها لكن بأساس مختلف (مبالغ محصّلة حسب تاريخ الدفع مقابل فواتير غير مسدّدة)؛ لا تُجمع المبالغ.', 'Concerns the same entity on a different basis (payments received by payment date versus unpaid invoices); the amounts must not be added.') : null;
+  if (p && q.fam === 'inv') return meet(p.am, q.am) ? bi('يخص الجهة نفسها لكن بأساس مختلف (مبالغ محصلة حسب تاريخ السداد مقابل فواتير غير مسددة)؛ لا تجمع المبالغ.', 'Concerns the same entity on a different basis (payments received by payment date versus unpaid invoices); the amounts must not be added.') : null;
   const [o, r] = A.fam === 'ord' ? [A, B] : B.fam === 'ord' ? [B, A] : [null, null];
   if (o && r.fam === 'inv') return r.part === 'data' ? null : meet(o.am, r.am) ? bi('قد تشمل الأوامر فواتير هي نفسها ضمن المتأخر؛ لا تُجمع المبالغ.', 'The orders may cover invoices that are also in the overdue balance; the amounts must not be added.') : null;
   return null;

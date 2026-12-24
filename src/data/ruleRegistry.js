@@ -21,7 +21,7 @@ export const RULE_DETAILS = {
   'SND-1': {
     definition: BI('«مرتبطة بأمر تنفيذ مؤكد»: أي فاتورة غير محصّلة لها رقم تنفيذ في سند، أو ربط أمر تنفيذ أكّده مراجع، تُستبعد مهما كانت حالة الأمر. الاستخراج والربط المقترح لا يطبّقان الاستبعاد. تنطبق على غير المحصّلة فقط، وأساس المبلغ هو المتبقي غير المحصّل.', '«Linked to a confirmed enforcement order»: any uncollected invoice with an execution number in Sanad, or a link to an order that a reviewer confirmed, is excluded whatever the order status. Extraction and a proposed link never apply it. Uncollected invoices only; the amount basis is the uncollected remainder.'),
     sources: [BI('سند — أوامر التنفيذ', 'Sanad — enforcement orders')], fields: ['رقم التنفيذ', 'رقم الفاتورة'],
-    scope: BI('كل المصادر', 'All sources'), evidence: BI('رابط تنفيذ مؤكد', 'Confirmed enforcement link')
+    scope: BI('جميع المصادر', 'All sources'), evidence: BI('رابط تنفيذ مؤكد', 'Confirmed enforcement link')
   },
   'EXE-1': {
     definition: BI('كل مخالفة في تقرير «المنفذ ضده» (رقم التنفيذ ورقم المخالفة) تُربط بفاتورتها وتُستبعد. الاكتمال لا يؤخذ من هذا التقرير.', 'Every violation in the «executed-against» report (execution and violation numbers) is linked to its invoice and excluded. Completeness is not taken from this report.'),
@@ -46,7 +46,7 @@ export const RULE_DETAILS = {
   'STY-1': {
     definition: BI('العميل ضمن قائمة قابلة للضبط (شركة المياه الوطنية والشركات الخدمية) تحت أمر عالٍ بإيقاف التنفيذ بانتظار لجنة. تسبق قاعدة «فواتير لا تستند على عقود». التسمية مؤقتة.', 'The customer is on a configurable list (the National Water Company and service companies) under a high-order stay of execution pending a committee. Takes precedence over «invoices not based on contracts». Working label.'),
     sources: [BI('قائمة الوزارة', 'Ministry list')], fields: ['العميل'],
-    scope: BI('كل المصادر', 'All sources'), evidence: BI('القائمة المعتمدة', 'The approved list')
+    scope: BI('جميع المصادر', 'All sources'), evidence: BI('القائمة المعتمدة', 'The approved list')
   },
   'NOC-1': {
     definition: BI('أي فاتورة، من أي أمانة أو جهة (مركزية أو داخلية)، بحساب إيراد استثماري ولا عقد لها في فرص. «عقد غير مطابق» ليس «بدون عقد».', 'Any invoice, from any Amanah or entity (central or internal), with an investment revenue account and no contract in Furas. An UNMATCHED contract is not «no contract».'),
@@ -66,17 +66,17 @@ export const RULE_DETAILS = {
   'ATT-1': {
     definition: BI('إفادة الأمانة بأن الفاتورة غير قابلة للتحصيل. القناة والقالب نفسهما للتعديات.', 'The Amanah states that the invoice is not collectible. Same channel and template as encroachments.'),
     sources: [BI('ملف الأمانة (رفع يدوي)', 'Amanah file (manual upload)')], fields: ['رقم الفاتورة', 'الأمانة', 'سبب الاستبعاد'],
-    scope: BI('كل المصادر', 'All sources'), evidence: BI('الملف المرفوع', 'The uploaded file')
+    scope: BI('جميع المصادر', 'All sources'), evidence: BI('الملف المرفوع', 'The uploaded file')
   },
   'DUP-1': {
     definition: BI('نفس العميل والمبلغ والمنتج وحساب الإيراد وتاريخ الإصدار برقم فاتورة مختلف؛ تبقى الأقدم رقمًا. تكرار السنة التالية ليس تكرارًا.', 'Same customer, amount, product, revenue account and issue date with a different invoice number; the earliest-numbered stays. A repeat in another year is not a duplicate.'),
     sources: [BI('الكشف بالذكاء الاصطناعي', 'AI duplicate detection')], fields: ['العميل', 'المبلغ', 'المنتج', 'حساب الإيراد', 'تاريخ الإصدار'],
-    scope: BI('كل مصادر الإيراد', 'All revenue sources'), evidence: BI('الفاتورتان المتطابقتان', 'The two matching invoices')
+    scope: BI('جميع مصادر الإيراد', 'All revenue sources'), evidence: BI('الفاتورتان المتطابقتان', 'The two matching invoices')
   },
   'ENF-1': {
     definition: BI('محال للتنفيذ: بُعد منفصل وليس استبعاداً. القاعدة التي تعدّ الفاتورة الملغاة في المصدر والمحالة غير محصّلة غير مطبّقة: شروطها وجهة اعتمادها غير مؤكدة، وتبقى الفاتورة ملغاة مع تعليم التعارض.', 'Referred to enforcement: a separate dimension, not an exclusion. The rule that would count a source-cancelled, referred invoice as uncollected is NOT applied: its conditions and approver are unconfirmed; the invoice stays cancelled and the disagreement is flagged.'),
     sources: [BI('سند', 'Sanad')], fields: ['رقم العقد/الفاتورة', 'رقم طلب التنفيذ'],
-    scope: BI('كل المصادر', 'All sources'), evidence: BI('رابط تنفيذ مؤكد', 'Confirmed enforcement link')
+    scope: BI('جميع المصادر', 'All sources'), evidence: BI('رابط تنفيذ مؤكد', 'Confirmed enforcement link')
   }
 };
 

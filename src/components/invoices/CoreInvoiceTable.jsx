@@ -13,7 +13,7 @@ import { PayStatusChip } from '../revenue/EnforcementUI';
 import { PriorityBadge, ExclusionBadge } from './Badges';
 
 const TAG_LABEL = {
-  partial: { ar: 'مدفوعة جزئياً', en: 'partly paid' }, overdue: { ar: 'متأخرة', en: 'overdue' }, amount_conflict: { ar: 'تعارض مبلغ', en: 'amount conflict' },
+  partial: { ar: 'مسددة جزئيا', en: 'partly paid' }, overdue: { ar: 'متأخرة', en: 'overdue' }, amount_conflict: { ar: 'تعارض مبلغ', en: 'amount conflict' },
   contract_unmatched: { ar: 'عقد غير مطابق', en: 'contract not matched' }, contract_unlinked: { ar: 'عقد غير مرتبط', en: 'contract not linked' }, missing_fields: { ar: 'بيانات ناقصة', en: 'missing fields' },
   exclusion_pending: { ar: 'استبعاد قيد المراجعة', en: 'exclusion pending' }, enforcement_candidate: { ar: 'مرشّحة لأمر تنفيذ', en: 'enforcement candidate' }, multi_reason: { ar: 'أكثر من سبب استبعاد', en: 'several exclusion reasons' },
   also_excluded_reason: { ar: 'سبب استبعاد إضافي', en: 'also meets another exclusion reason' }, efaa_status: { ar: 'حالة إيفاء', en: 'Efaa status' }
@@ -89,9 +89,12 @@ export default function CoreInvoiceTable({ rows, loading, sort, onSort, onOpen, 
             const open = openId === r.id; const did = `il-d-${String(r.id).replace(/[^\w-]/g, '_')}`;
             return (
               <React.Fragment key={r.id}>
-                <tr className={`row-clickable il-row${open ? ' is-open' : ''}`} onClick={() => onOpen(r)} style={highlightId === r.id ? { background: 'rgba(21, 112, 239, 0.08)' } : undefined}>
+                <tr className={`row-clickable il-row${open ? ' is-open' : ''}`} onClick={e => {
+                  e.currentTarget.querySelector('.il-id').focus({ preventScroll: true });
+                  onOpen(r);
+                }} style={highlightId === r.id ? { background: 'rgba(21, 112, 239, 0.08)' } : undefined}>
                   <td className="il-c-id" data-label={L('Invoice', 'الفاتورة')}>
-                    <button type="button" className="rv-link il-id" dir="ltr" onClick={(e) => { e.stopPropagation(); onOpen(r); }} aria-label={`${viewLabel}: ${r.id}`}>{r.id}</button>
+                    <button type="button" className="rv-link il-id" dir="ltr" aria-haspopup="dialog" onClick={(e) => { e.stopPropagation(); onOpen(r); }} aria-label={`${viewLabel}: ${r.id}`}>{r.id}</button>
                     <div className="muted il-sub" dir="auto">{L('Biller', 'المفوتر')} {r.billerId} · {ar ? r.billerAr : r.billerEn}</div>
                   </td>
                   <td data-label={L('Amanah · municipality', 'الأمانة · البلدية')}>{amanah(r)}{r.municipalityEn && <div className="muted il-sub">{ar ? r.municipalityAr : r.municipalityEn}</div>}</td>{/* the municipality line only when the source names one (mapped); not specified / issued directly → the Amanah alone, nothing repeated */}
@@ -104,9 +107,15 @@ export default function CoreInvoiceTable({ rows, loading, sort, onSort, onOpen, 
                   {unpaid && <td className="il-num" dir="ltr" data-label={L('Days overdue', 'أيام التأخر')}>{r.daysOverdue > 0 ? r.daysOverdue : '—'}</td>}
                   {unpaid && <td data-label={L('Priority', 'الأولوية')}><PriorityBadge priority={r.priority} /></td>}
                   <td className="row-view il-c-act" data-no-label>
-                    <button type="button" className="il-more" aria-expanded={open} aria-controls={did} onClick={(e) => { e.stopPropagation(); setOpenId(open ? null : r.id); }}>
-                      {open ? L('Hide details', 'إخفاء التفاصيل') : viewLabel}<span aria-hidden="true" className="il-more__chev">{open ? <GlyphIcon glyph="▴" /> : <GlyphIcon glyph="▾" />}</span>
-                    </button>
+                    <div className="il-row-actions">
+                      <button type="button" className="il-more" aria-haspopup="dialog" onClick={e => { e.stopPropagation(); onOpen(r); }}>{viewLabel}</button>
+                      <button type="button" className="il-more il-summary-toggle" aria-expanded={open} aria-controls={open ? did : undefined}
+                        aria-label={`${open ? L('Hide summary', 'إخفاء الملخص') : L('Show summary', 'عرض الملخص')}: ${r.id}`}
+                        title={open ? L('Hide summary', 'إخفاء الملخص') : L('Show summary', 'عرض الملخص')}
+                        onClick={(e) => { e.stopPropagation(); setOpenId(open ? null : r.id); }}>
+                        <span aria-hidden="true" className="il-more__chev">{open ? <GlyphIcon glyph="▴" /> : <GlyphIcon glyph="▾" />}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
                 {open && <DetailRow r={r} mode={mode} colSpan={colCount} id={did} />}

@@ -95,7 +95,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
       if (r.ok) ok.push(candidate); else { fails += 1; lastErr = r.error; }
     }
     setOv({}); setDone(ok); setAck({ acknowledged: false, reason: '' });
-    onMessage(fails ? { ok: false, text: lastErr === 'amount_ack_required' ? L('A difference needs your acknowledgment and a reason before confirming.', 'الفرق يحتاج إقرارك وسبباً قبل التأكيد.') : L(`${fails} link(s) could not be recorded.`, `تعذّر تسجيل ${fails} رابط.`) } : null);
+    onMessage(fails ? { ok: false, text: lastErr === 'amount_ack_required' ? L('A difference needs your acknowledgment and a reason before confirming.', 'الفرق يتطلب إقرارك وتوضيح السبب قبل التأكيد.') : L(`${fails} link(s) could not be recorded.`, `تعذر تسجيل ${fails} رابط.`) } : null);
   };
   const toggle = (id, on) => setOv((m) => ({ ...m, [id]: on }));
   const noLinkNote = L('Confirming links the invoice to the enforcement order, and the exclusion rules then apply to it (linked to a confirmed enforcement order). It does not approve legal action or mark the invoice paid.', 'التأكيد يربط الفاتورة بأمر التنفيذ، وتُطبَّق عليها بعد ذلك قواعد الاستبعاد (مرتبطة بأمر تنفيذ مؤكد). ولا يعتمد إجراءً قانونياً ولا يجعل الفاتورة مسدّدة.');
@@ -114,7 +114,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
 
   const resultChip = (st, row) => {
     const n = row.candidates.length;
-    if (st.kind === 'confirmed') return <Chip def={{ en: 'Linked', ar: 'مربوط', cls: 'rv-cat--enforcement' }} />;
+    if (st.kind === 'confirmed') return <Chip def={{ en: 'Linked', ar: 'مرتبط', cls: 'rv-cat--enforcement' }} />;
     if (st.kind === 'ready') return row.partialMatch ? <Chip def={{ en: PARTIAL_MATCH.en, ar: PARTIAL_MATCH.ar, cls: 'rv-cat--partial' }} /> : <Chip def={{ en: 'Full match', ar: 'مطابقة تامة', cls: 'rv-cat--collected' }} />;
     if (st.kind === 'weak') return <Chip def={{ en: 'Match on an incomplete number', ar: 'مطابقة برقم ناقص', cls: 'rv-cat--partial' }} />;
     if (st.kind === 'rejected') return <Chip def={{ en: 'Rejected before', ar: 'رُفض سابقاً', cls: 'rv-cat--excluded' }} />;
@@ -155,7 +155,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
         </div>
         {/* D19: the target flow is automatic retrieval from Sanad; until that integration exists the manual upload above stays, and this step is shown only to illustrate the future flow */}
         <div className="oj-row" style={{ alignItems: 'center' }}>
-          <button type="button" className="btn oj-primary" disabled title={L('Not available yet — needs the Sanad database link', 'غير متاح بعد — يحتاج الربط مع قاعدة بيانات سند')}>{L('Retrieve the document from Sanad automatically (future)', 'استرجاع المستند من سند تلقائيًا (مستقبلًا)')}</button>
+          <button type="button" className="btn oj-primary" disabled title={L('Not available yet — needs the Sanad database link', 'غير متاح بعد — يتطلب الربط مع قاعدة بيانات سند')}>{L('Retrieve the document from Sanad automatically (future)', 'استرجاع المستند من سند تلقائيا (مستقبلا)')}</button>
           {SHOW_INTERNAL_NOTES && <span className="muted" style={{ fontSize: 13 }}>{L('Future flow: the system fetches the order’s document from Sanad, reads it (OCR) and matches the invoice number + Amanah + amount.', 'المسار المستقبلي: تجلب المنظومة مستند الأمر من سند، وتقرؤه (OCR)، وتطابق رقم الفاتورة + الأمانة + المبلغ.')}</span>}
         </div>
         <div>
@@ -314,11 +314,11 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
             </table></div>
             <div className="oj-total" role="group" aria-label={L('Selected total', 'إجمالي المحدد')}>
               <span>{L('Selected now', 'المحدد الآن')}: <b>{selected.length}</b> {L('invoice(s)', 'فاتورة')} · <b dir="ltr">{sar(totals.selectedTotal)}</b></span>
-              <span>{L('Already linked', 'المربوط سابقاً')}: <b>{totals.confirmedCount}</b> · <b dir="ltr">{totals.confirmedTotal == null ? '—' : sar(totals.confirmedTotal)}</b></span>
+              <span>{L('Already linked', 'المرتبط سابقا')}: <b>{totals.confirmedCount}</b> · <b dir="ltr">{totals.confirmedTotal == null ? '—' : sar(totals.confirmedTotal)}</b></span>
               <span>{L('Order amount', 'مبلغ الأمر')}: <b dir="ltr">{sar(totals.orderAmount)}</b></span>
               <span className={totals.difference != null && Math.abs(totals.difference) > 1 ? 'rp-warn' : 'rp-ok'}>{L('Difference', 'الفرق')}: <b dir="ltr">{totals.difference == null ? '—' : sar(totals.difference)}</b></span>
             </div>
-            {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Amount basis: the invoice gross (before exclusions and payments), each invoice counted once. A difference does not prevent confirming valid links, and equal amounts would not prove every invoice was identified.', 'أساس المبلغ: إجمالي الفاتورة (قبل الاستبعاد والمدفوعات)، وكل فاتورة تُحتسب مرة. والفرق لا يمنع تأكيد الروابط الصحيحة، وتساوي المبلغ لا يثبت أن كل الفواتير حُددت.')} {noLinkNote}</div>}
+            {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Amount basis: the invoice gross (before exclusions and payments), each invoice counted once. A difference does not prevent confirming valid links, and equal amounts would not prove every invoice was identified.', 'أساس المبلغ: إجمالي الفاتورة (قبل الاستبعاد والمدفوعات)، وكل فاتورة تحتسب مرة. والفرق لا يمنع تأكيد الروابط الصحيحة، وتساوي المبلغ لا يثبت أن جميع الفواتير حددت.')} {noLinkNote}</div>}
             </>
         )}
       </div>
@@ -326,7 +326,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
         <div className="ed-step__head"><span className="ed-step__n" aria-hidden="true">{digit(4)}</span><h3>{L('Confirmation', 'التأكيد')}</h3>
           {confirmedN > 0 && pendingRows.length > 0 && <span className="rv-tag rv-tag--warn">{L('Partial confirmation', 'تأكيد جزئي')}</span>}
           {confirmedN > 0 && pendingRows.length === 0 && !(totals.difference != null && Math.abs(totals.difference) > 1) && <span className="rv-tag rv-tag--ok">{L('All references decided', 'كل المراجع محسومة')}</span>}
-          {confirmedN > 0 && pendingRows.length === 0 && totals.difference != null && Math.abs(totals.difference) > 1 && <span className="rv-tag rv-tag--warn">{L(`Confirmed total differs from the order amount by ${sar(Math.abs(totals.difference))}`, `المؤكد يختلف عن مبلغ الأمر بمقدار ${sar(Math.abs(totals.difference))}`)}</span>}</div>
+          {confirmedN > 0 && pendingRows.length === 0 && totals.difference != null && Math.abs(totals.difference) > 1 && <span className="rv-tag rv-tag--warn">{L(`Confirmed total differs from the order amount by ${sar(Math.abs(totals.difference))}`, `يختلف المبلغ المؤكد عن مبلغ الأمر بمقدار ${sar(Math.abs(totals.difference))}`)}</span>}</div>
         {visible.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{L('Nothing to confirm yet: the matches appear above once references are read.', 'لا شيء للتأكيد بعد: تظهر المطابقات أعلاه عند قراءة المراجع.')}</div>}
         {visible.length > 0 && (
           <>

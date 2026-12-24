@@ -187,7 +187,7 @@ export function OutcomePanel({ links }) {
           {!o ? <span className="muted">…</span> : o.state === 'excluded'
             ? <><span className="rv-tag rv-tag--ok">{L('Excluded', 'مستبعدة')}</span> <span>{L('excluded value', 'القيمة المستبعدة')}: <b dir="ltr">{sar(o.value)}</b></span>{o.byLink ? <span className="muted"> · {L('reason: linked to a confirmed enforcement order', 'السبب: مرتبطة بأمر تنفيذ مؤكد')}</span> : <span className="muted"> · {L('other reasons apply too', 'وتنطبق أسباب أخرى')}</span>}</>
             : <><span className="rv-tag rv-tag--warn">{L('Not excluded', 'لم تُستبعد')}</span> <span>{B(OUTCOME_REASON[o.reason] || OUTCOME_REASON.no_rule)}</span></>}
-          {o && o.sourceConflict && <div><span className="rv-tag rv-tag--bad">{L('Source / enforcement conflict — review required', 'تعارض بين المصدر والتنفيذ — يحتاج مراجعة')}</span></div>}
+          {o && o.sourceConflict && <div><span className="rv-tag rv-tag--bad">{L('Source / enforcement conflict — review required', 'تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة')}</span></div>}
           {o && <div className="muted" style={{ fontSize: 12 }}>{o.state === 'excluded' && o.received > 0 ? `${L('The collected part', 'الجزء المحصَّل')} (${sar(o.received)}) ${L('stays collected — only the uncollected remainder is excluded. ', 'يبقى محصَّلاً — يُستبعد المتبقي غير المحصَّل فقط. ')}` : ''}{L('Payments and the source status are untouched.', 'لا تتغير المدفوعات ولا حالة المصدر.')}</div>}
         </li>); })}</ul>
     </div>

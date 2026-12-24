@@ -163,7 +163,7 @@ export function meOf(auth) { const u = getDb().users.find((x) => x.id === auth.u
 const COMMON = new Set(['12345678', '123456789', 'password', 'password1', 'qwertyui', '11111111', 'abcd1234']);
 export function checkPassword(password, username) {
   const errs = [];
-  if (typeof password !== 'string' || password.length < 8) errs.push(VERR('password', 'password_short', 'كلمة المرور يجب ألا تقل عن 8 أحرف.', 'The password must be at least 8 characters.'));
+  if (typeof password !== 'string' || password.length < 8) errs.push(VERR('password', 'password_short', 'يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password must be at least 8 characters.'));
   else if (password.length > 128) errs.push(VERR('password', 'password_long', 'كلمة المرور طويلة جدًا.', 'The password is too long.'));
   else if (String(password).toLowerCase() === String(username).toLowerCase() || COMMON.has(String(password).toLowerCase())) errs.push(VERR('password', 'password_weak', 'كلمة المرور سهلة التخمين.', 'The password is too easy to guess.'));
   if (errs.length) throw validationError(errs);
@@ -219,7 +219,7 @@ function readRoleAndScope(input, roles, fields) {
   else {
     const v = validateGeoScope(input.scope);
     if (!v.ok) for (const e of v.errors) fields.push(VERR(e.path || 'scope', e.code, e.ar, e.en));
-    else if (isEmptyGeoScope(input.scope)) fields.push(VERR('scope', 'scope_empty', 'اختر أمانة أو بلدية واحدة على الأقل، أو «كل الجهات».', 'Choose at least one Amanah or municipality, or "all entities".'));
+    else if (isEmptyGeoScope(input.scope)) fields.push(VERR('scope', 'scope_empty', 'اختر أمانة أو بلدية واحدة على الأقل، أو «جميع الجهات».', 'Choose at least one Amanah or municipality, or "all entities".'));
     else scope = normalizeGeoScope(input.scope);
   }
   return { roleId, scope };
@@ -251,7 +251,7 @@ export function createUser(auth, input = {}) {
   if (!nameAr && !nameEn) fields.push(VERR('nameAr', 'name_required', 'الاسم مطلوب.', 'The name is required.')); else { nameAr = nameAr || nameEn; nameEn = nameEn || nameAr; }
   if (nameAr.length > 80 || nameEn.length > 80) fields.push(VERR('nameAr', 'name_long', 'الاسم طويل جدًا.', 'The name is too long.'));
   const email = str(input.email) || null; if (email && !EMAIL_RE.test(email)) fields.push(VERR('email', 'email_invalid', 'البريد الإلكتروني غير صالح.', 'The email address is not valid.'));
-  else if (email && db.users.some((u) => (u.email || '').toLowerCase() === email.toLowerCase())) fields.push(VERR('email', 'email_taken', 'البريد الإلكتروني مستخدم من قبل.', 'This email is already used.'));
+  else if (email && db.users.some((u) => (u.email || '').toLowerCase() === email.toLowerCase())) fields.push(VERR('email', 'email_taken', 'عنوان البريد الإلكتروني مستخدم بالفعل.', 'This email is already used.'));
   const { roleId, scope } = readRoleAndScope(input, db.roles, fields);
   if (fields.length) throw validationError(fields);
   if (!isFullAdminAuth(auth)) { const v = accessViolation(computeAccess({ roleId, scope }, db.roles), auth.access); if (v) throw delegationError(auth, 'POST /admin/users', v); }
@@ -277,7 +277,7 @@ export function updateUser(auth, id, patch = {}) {
   if (patch.email !== undefined) {
     const email = str(patch.email) || null;
     if (email && !EMAIL_RE.test(email)) fields.push(VERR('email', 'email_invalid', 'البريد الإلكتروني غير صالح.', 'The email address is not valid.'));
-    else if (email && db.users.some((u) => u.id !== user.id && (u.email || '').toLowerCase() === email.toLowerCase())) fields.push(VERR('email', 'email_taken', 'البريد الإلكتروني مستخدم من قبل.', 'This email is already used.'));
+    else if (email && db.users.some((u) => u.id !== user.id && (u.email || '').toLowerCase() === email.toLowerCase())) fields.push(VERR('email', 'email_taken', 'عنوان البريد الإلكتروني مستخدم بالفعل.', 'This email is already used.'));
     else { next.email = email; if ((email || '').toLowerCase() !== (user.email || '').toLowerCase()) next.verificationVersion = (user.verificationVersion || 0) + 1; }
   }
   if (patch.avatar !== undefined) next.avatar = str(patch.avatar).slice(0, 3) || user.avatar;

@@ -120,7 +120,7 @@ ok('the breakdown dimension: held dimensions are selectable, the others are show
   const alt = (lab) => ({ labels: lab, series: [{ label: 'Net billed', values: lab.map((_, i) => (i + 1) * B) }, { label: 'Collected', values: lab.map((_, i) => (i + 1) * 0.5 * B) }] });
   const b = byAmanah({ bySource: alt(['SADAD', 'Fines', 'Other']) }); const d = customizeModel(b, {}, 'en').controls.find((x) => x.key === 'dimension'); assert.ok(d, 'the control appears for a described dimension');
   const o = Object.fromEntries(d.options.map((x) => [x.value, x])); assert.ok(o.amanah.current && o.source.enabled, 'source is held'); assert.equal(o.municipality.enabled, false); assert.equal(o.product.enabled, false);
-  assert.equal(o.municipality.why.en, DIMENSION_NEEDS_TEXT.en); assert.equal(DIMENSION_NEEDS_TEXT.ar, 'يحتاج إصداراً جديداً من التقرير'); assert.ok(d.notes.length === 2 && d.notes.every((x) => x.text.en === 'needs a new report version'));
+  assert.equal(o.municipality.why.en, DIMENSION_NEEDS_TEXT.en); assert.equal(DIMENSION_NEEDS_TEXT.ar, 'يتطلب إصدارا جديدا من التقرير'); assert.ok(d.notes.length === 2 && d.notes.every((x) => x.text.en === 'needs a new report version'));
   assert.equal(customizeModel(monthly(), {}, 'en').controls.some((x) => x.key === 'dimension'), false, 'a time axis has no Amanah / source breakdown');
   const sw = evaluateChart(b, 'hbar', withKey({}, 'dimension', 'source'), { lang: 'en' }); assert.ok(sw.ok && sw.block.labels.length === 3 && sw.changes.some((x) => x.key === 'dimension'));
 });

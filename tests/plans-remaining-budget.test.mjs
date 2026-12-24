@@ -183,21 +183,21 @@ await ok('year of the SELECTED plan, never today\'s date: full-year 2026 and rem
     assert.equal(notifiedBudgetFor({ view: U.viewOf(annualP, annualC), year: 2027 }).state, 'unavailable'); assert.equal(budgetYearOf({ start: '2026-11-07', end: '2026-12-31' }), 2026); assert.equal(budgetYearOf({ start: '2026-12-01', end: '2027-01-31' }), null);
   } finally { delete globalThis.__DEMO_TODAY__; }
 });
-await ok('labels: «الميزانية المبلّغة لعام 2026» / "Notified budget 2026"; the remaining plan says it is the FULL-YEAR 2026 budget, not a Nov–Dec budget, never prorated nor replaced by the remaining requirement; 2027 → «الميزانية المبلّغة غير متوفرة»', () => {
+await ok('labels: «الميزانية المبلغة لعام 2026» / "Notified budget 2026"; the remaining plan says it is the FULL-YEAR 2026 budget, not a Nov–Dec budget, never prorated nor replaced by the remaining requirement; 2027 → «الميزانية المبلغة غير متاحة»', () => {
   const a = notifiedBudgetFor({ view: U.viewOf(annualP, annualC) }); const r = notifiedBudgetFor({ view: U.viewOf(remP, remP.content) }); const y = notifiedBudgetFor({ view: U.viewOf(p27, c27) });
   assert.deepEqual([a.label.ar, a.label.en], ['الميزانية المبلّغة لعام 2026', 'Notified budget 2026']); assert.equal(r.label.ar, 'الميزانية المبلّغة لعام 2026'); assert.ok(r.annualOfPartYear === true && a.annualOfPartYear === false);
   assert.ok(/ميزانية سنة 2026 الكاملة، وليست ميزانية فترة الخطة؛ لا تُجزَّأ ولا تُستبدل بالمتبقي من المستهدف/.test(r.subLabel.ar) && /full-year 2026 budget, not a budget of the plan period; it is never prorated or replaced by the remaining requirement/.test(r.subLabel.en));
-  assert.equal(y.label.ar, 'الميزانية المبلّغة غير متوفرة'); assert.equal(y.label.en, 'Notified budget not available');
+  assert.equal(y.label.ar, 'الميزانية المبلغة غير متاحة'); assert.equal(y.label.en, 'Notified budget not available');
   for (const lang of ['ar', 'en']) {
     const ta = text(render(E(NotifiedBudget, { budget: r }), lang)); assert.ok(ta.includes(lang === 'ar' ? 'الميزانية المبلّغة لعام 2026' : 'Notified budget 2026') && ta.includes('2026') && /32[.,]7/.test(ta), `${lang}: ${ta}`);
-    const hy = render(E(NotifiedBudget, { budget: y }), lang); assert.ok(text(hy).includes(lang === 'ar' ? 'الميزانية المبلّغة غير متوفرة' : 'Notified budget not available') && !hy.includes('plan-notified-budget-value'), `${lang}: no value element for an unavailable budget`);
+    const hy = render(E(NotifiedBudget, { budget: y }), lang); assert.ok(text(hy).includes(lang === 'ar' ? 'الميزانية المبلغة غير متاحة' : 'Notified budget not available') && !hy.includes('plan-notified-budget-value'), `${lang}: no value element for an unavailable budget`);
     const inSummary = text(render(E(PlanSummary, { measures: R.measures, view: R.view, plan: remP, basis: R.basis, budget: r }), lang)); assert.equal((inSummary.match(lang === 'ar' ? /الميزانية المبلّغة لعام 2026/g : /Notified budget 2026/g) || []).length, 1, `${lang}: ONE compact figure inside the summary — no duplicate section`);
   }
 });
 await ok('entity scope + permissions: Amanah view = that Amanah; municipality → unavailable; a restricted viewer = Σ of their visible entities («إجمالي الجهات المتاحة لك», no headquarters); distinct entity keys (no double count); a missing entity budget → unavailable, never 0; the headquarters only in the all-entities Ministry total', () => {
   const v = U.viewOf(annualP, annualC);
   const ry = notifiedBudgetFor({ view: v, viewScope: { amanah: RY, muni: 'all' } }); assert.deepEqual([ry.state, ry.amount, ry.entityKeys], ['ok', appropriationOf(RY, 2026).expAdjusted, [RY]]); assert.equal(ry.includesHeadquarters, false);
-  const mu = notifiedBudgetFor({ view: v, viewScope: { amanah: JD, muni: 'MREF-002-001' } }); assert.deepEqual([mu.state, mu.reason, mu.amount], ['unavailable', 'municipality', null]); assert.equal(mu.label.ar, 'الميزانية المبلّغة غير متوفرة على مستوى البلدية');
+  const mu = notifiedBudgetFor({ view: v, viewScope: { amanah: JD, muni: 'MREF-002-001' } }); assert.deepEqual([mu.state, mu.reason, mu.amount], ['unavailable', 'municipality', null]); assert.equal(mu.label.ar, 'الميزانية المبلغة غير متاحة على مستوى البلدية');
   const rs = notifiedBudgetFor({ view: v, entityKeys: [RY, JD] }); assert.equal(rs.amount, appropriationOf(RY, 2026).expAdjusted + appropriationOf(JD, 2026).expAdjusted); assert.equal(rs.restricted, true); assert.equal(rs.scopeLabel.ar, 'إجمالي الجهات المتاحة لك'); assert.ok(!rs.entityKeys.includes(HQ_KEY));
   const dup = notifiedBudgetFor({ view: { period: annualC.period, scope: { kind: 'entities', entityKeys: [RY, RY, JD] } } }); assert.equal(dup.amount, rs.amount, 'duplicated keys count once'); assert.equal(dup.includesHeadquarters, false);
   const noHq = notifiedBudgetFor({ view: { period: annualC.period, scope: { kind: 'entities', entityKeys: appropriationKeys().filter((k) => k !== HQ_KEY) } } }); assert.equal(noHq.amount, totalExp - appropriationOf(HQ_KEY, 2026).expAdjusted, 'an all-entities ENTITY plan has no headquarters budget');
@@ -210,10 +210,10 @@ await ok('entity scope + permissions: Amanah view = that Amanah; municipality �
   // switching plans: each plan reads its own year and scope
   assert.deepEqual([annualP, remP, p27].map((p) => notifiedBudgetFor({ view: U.viewOf(p, p.content) }).year), [2026, 2026, 2027]);
 });
-await ok('summary of the 2027 plan shows «الميزانية المبلّغة غير متوفرة» inside the same summary (no duplicate section, no zero), and the full-year summary shows the 2026 amount with the year', () => {
+await ok('summary of the 2027 plan shows «الميزانية المبلغة غير متاحة» inside the same summary (no duplicate section, no zero), and the full-year summary shows the 2026 amount with the year', () => {
   for (const lang of ['ar', 'en']) {
     const b27 = notifiedBudgetFor({ view: R27.view }); const t27 = text(render(E(PlanSummary, { measures: R27.measures, view: R27.view, plan: p27, basis: R27.basis, budget: b27 }), lang));
-    assert.ok(t27.includes(lang === 'ar' ? 'الميزانية المبلّغة غير متوفرة' : 'Notified budget not available') && t27.includes('2027')); assert.ok(!/الميزانية المبلّغة لعام|Notified budget 2027/.test(t27));
+    assert.ok(t27.includes(lang === 'ar' ? 'الميزانية المبلغة غير متاحة' : 'Notified budget not available') && t27.includes('2027')); assert.ok(!/الميزانية المبلغة لعام|Notified budget 2027/.test(t27));
     const bA = notifiedBudgetFor({ view: RA.view }); const tA = text(render(E(PlanSummary, { measures: RA.measures, view: RA.view, plan: annualP, basis: RA.basis, budget: bA }), lang)); assert.ok(tA.includes(lang === 'ar' ? 'الميزانية المبلّغة لعام 2026' : 'Notified budget 2026') && /32[.,]7/.test(tA), `${lang}: ${tA.slice(-300)}`);
   }
 });
@@ -222,9 +222,9 @@ await ok('exports: the report model\'s plan context carries «الميزانية
   const a = notifiedBudgetChip(tgt(annualC.period), { lang: 'ar' }); assert.equal(a.label, 'الميزانية المبلّغة لعام 2026'); assert.ok(/32[.,]7/.test(a.value), a.value);
   const aEn = notifiedBudgetChip(tgt(annualC.period), { lang: 'en' }); assert.equal(aEn.label, 'Notified budget 2026');
   const r = notifiedBudgetChip(tgt(remP.content.period), { lang: 'ar' }); assert.equal(r.label, 'الميزانية المبلّغة لعام 2026'); assert.ok(r.value.includes('ميزانية سنة 2026 الكاملة'), 'a part-year plan says it is the annual budget');
-  const u = notifiedBudgetChip(tgt(c27.period), { lang: 'ar' }); assert.equal(u.label, 'الميزانية المبلّغة غير متوفرة'); assert.ok(u.value.includes('2027') && !/\d{2}[.,]\d.*مليار/.test(u.value));
+  const u = notifiedBudgetChip(tgt(c27.period), { lang: 'ar' }); assert.equal(u.label, 'الميزانية المبلغة غير متاحة'); assert.ok(u.value.includes('2027') && !/\d{2}[.,]\d.*مليار/.test(u.value));
   const rs = notifiedBudgetChip(tgt(annualC.period, { scopeEntityKeys: [RY, JD] }), { lang: 'ar' }); assert.ok(rs.value.includes('إجمالي الجهات المتاحة لك'));
-  const mu = notifiedBudgetChip(tgt(annualC.period, { viewScope: { amanah: JD, muni: 'MREF-002-001' } }), { lang: 'ar' }); assert.equal(mu.label, 'الميزانية المبلّغة غير متوفرة على مستوى البلدية');
+  const mu = notifiedBudgetChip(tgt(annualC.period, { viewScope: { amanah: JD, muni: 'MREF-002-001' } }), { lang: 'ar' }); assert.equal(mu.label, 'الميزانية المبلغة غير متاحة على مستوى البلدية');
   assert.equal(notifiedBudgetChip({ reference: { state: 'none' } }), null);
   const base = { lang: 'ar', snapshot: { cutoff: TODAY }, snapshotMeta: null, labelOfAmanah: (k) => k, labelOfMuni: (k) => k, prevScope: null, compare: 'none', access: null };
   const spec = { scope: { from: '2026-01-01', to: TODAY, amanah: 'all', muni: 'all', source: 'all', status: 'all' } };

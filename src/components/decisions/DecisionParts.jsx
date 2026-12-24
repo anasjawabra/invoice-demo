@@ -20,7 +20,7 @@ export function ItemRow({ it, D, open, onToggle, titleOf }) {
           <div className="dr-row__meta">
             <span>{categoryLabel(it, lang)}</span><span aria-hidden="true">·</span><span>{B(it.affected?.label)}</span>
             <KindBadge kind={it.kind} />
-            {it.verification === 'needs_verification' && <span className="dr-verify" title={B(VERIFICATION_LABELS.needs_verification)}>{L('يحتاج تحقق الدليل', 'Evidence to verify')}</span>}
+            {it.verification === 'needs_verification' && <span className="dr-verify" title={B(VERIFICATION_LABELS.needs_verification)}>{L('يتطلب التحقق من الدليل', 'Evidence to verify')}</span>}
           </div>
         </div>
         <div className="dr-row__prio">

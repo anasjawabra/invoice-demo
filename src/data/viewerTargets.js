@@ -11,13 +11,22 @@ import { APPROPRIATION_YEAR } from './appropriations';
 import { referenceTargets, targetsForScope, AVAILABLE_LABEL } from './referenceTarget';
 
 export { AVAILABLE_LABEL, targetsForScope };
-export const MINISTRY_LABEL = { ar: 'الوزارة (كل الجهات)', en: 'The Ministry (all entities)' };
+export const MINISTRY_LABEL = { ar: 'الوزارة (جميع الجهات)', en: 'The Ministry (all entities)' };
 
 /** @param entityKeys the viewer's entity (Amanah) keys, or null/undefined for no narrowing  @returns a `targets` object (revenueMetrics shape) + { scopeKind, scopeLabel, scopeEntityKeys, reference } */
 export function viewerTargets(entityKeys = null, { year = APPROPRIATION_YEAR, fresh = false } = {}) {
   // `fresh` = a NEW object even without narrowing (React contexts: a new object is what makes dependants recompute when the plan store changes); otherwise DEFAULT_TARGETS itself
-  if (!entityKeys || !entityKeys.length) return year === APPROPRIATION_YEAR && !fresh ? DEFAULT_TARGETS : referenceTargets(null, { year, base: { fiscalYear: DEFAULT_TARGETS.fiscalYear, collectionRate: DEFAULT_TARGETS.collectionRate } });
-  return referenceTargets(entityKeys, { year, base: { fiscalYear: DEFAULT_TARGETS.fiscalYear, collectionRate: DEFAULT_TARGETS.collectionRate } });
+  if (!entityKeys || !entityKeys.length) return year === APPROPRIATION_YEAR && !fresh ? DEFAULT_TARGETS : referenceTargets(null, { year, base: { fiscalYear: year, collectionRate: DEFAULT_TARGETS.collectionRate } });
+  return referenceTargets(entityKeys, { year, base: { fiscalYear: year, collectionRate: DEFAULT_TARGETS.collectionRate } });
+}
+
+// A report or an assistant request can select a different year from the open screen.
+// Rebuild from the same authorised entities, never from the global unscoped default.
+export function targetsForPeriod(targets, scope) {
+  const year = Number(scope?.to?.slice(0, 4));
+  const binding = targets?.__rebuild;
+  if (!binding || !year || year === binding.year) return targets;
+  return viewerTargets(binding.entityKeys, { year, fresh: true });
 }
 
 /** the label a surface prints next to a target: null for the Ministry total (the default wording), the «available entities» label for a restricted viewer */

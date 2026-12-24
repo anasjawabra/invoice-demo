@@ -6,7 +6,7 @@
 //   · module off ⇒ no navigation entry, the direct URL is «غير مصرّح», its requests and its exports are refused by the service (403).
 // The server is the authority (401 / 403 + scope injection); everything here only decides what the UI SHOWS, enables or requests. It never widens: the page filters can only NARROW the account's own scope.
 // Identity, role and authorised entities come ONLY from the authenticated account (`me`); there is no organisation / persona switcher.
-import { MODULES, describeUserSummary } from './permissions';
+import { MODULES, MODULE_IDS, describeUserSummary } from './permissions';
 import { displayName, initialsFor } from '../utils/identity';
 import { exportPermissions } from '../../server/endpointAccess.js';
 import { ALL_SCOPE, EMPTY_SCOPE, normalizeGeoScope, unionGeoScopes, describeGeoScope, geoScopeKey, isAllGeoScope } from './geoScope';
@@ -29,10 +29,15 @@ export const ROUTE_PERMISSIONS = [
   { pattern: '', kind: 'landing' },
   { pattern: 'insights', kind: 'redirect' },
   { pattern: 'insights-2', kind: 'page', any: ['dashboard'] },
+  // The directory has no data of its own. Each destination retains its own guard.
+  { pattern: 'workspaces', kind: 'page', any: ['decisions', 'invoices_uncollected', 'invoices_collected', 'exclusions', 'contracts', 'enforcement', 'planning'] },
   { pattern: 'planning', kind: 'page', any: ['planning'] },
+  { pattern: 'revenue-settings', kind: 'page', any: ['planning'] },
   { pattern: 'planning/:planId', kind: 'page', any: ['planning'] },
   { pattern: 'smart-reports', kind: 'redirect', any: ['smart_reports'] },
   { pattern: 'assistant', kind: 'page', any: ['smart_reports'] },
+  { pattern: 'reports', kind: 'page', any: ['smart_reports'] },
+  { pattern: 'review', kind: 'page', any: ['decisions'] },
   { pattern: 'decisions', kind: 'page', any: ['decisions'] },
   { pattern: 'settings', kind: 'landing-settings' },
   { pattern: 'reference/metrics', kind: 'page', any: ['metrics'] },
@@ -54,7 +59,7 @@ export const ROUTE_PERMISSIONS = [
   { pattern: 'enforcement/violations/:key', kind: 'page', any: ['enforcement'] },
   { pattern: 'enforcement-orders/:enforceNum', kind: 'page', any: ['enforcement'] },
   // superseded addresses (the guard of the destination applies)
-  ...['executive', 'dashboard', 'reports', 'strategic', 'decision-room', 'what-if', 'noncollection', 'settings/metrics', 'settings/metrics/:id', 'settings/data-sources', 'settings/data-quality', 'data-sources', 'metrics', 'risk', 'enforcement-orders', 'sanad-orders', 'sanad-orders/:enforceNum', 'investment-invoices', 'investment-invoices/:id']
+  ...['executive', 'dashboard', 'strategic', 'decision-room', 'what-if', 'noncollection', 'settings/metrics', 'settings/metrics/:id', 'settings/data-sources', 'settings/data-quality', 'data-sources', 'metrics', 'risk', 'enforcement-orders', 'sanad-orders', 'sanad-orders/:enforceNum', 'investment-invoices', 'investment-invoices/:id']
     .map((pattern) => ({ pattern, kind: 'redirect' })),
   { pattern: 'not-authorised', kind: 'open' },
   { pattern: '*', kind: 'open' }
@@ -110,17 +115,17 @@ export function firstAllowedRoute(canOrSet, order = LANDING_ORDER) {
 /* ---------------------------------------------------------------- navigation ---------------------------------------------------------------- */
 /** the sidebar: groups → items; `filterNav` keeps only the items whose module the user holds and drops empty groups */
 export const NAV_GROUPS = [
-  { key: 'overview', ar: 'نظرة عامة', en: 'Overview', items: [{ to: '/insights-2', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room', onlyWithout: '/insights-2' }] },
+  { key: 'overview', ar: 'القيادة والقرارات', en: 'Leadership and decisions', items: [{ to: '/insights-2', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room' }] },
   { key: 'collection', ar: 'إدارة التحصيل', en: 'Collection management', items: [{ to: '/collection', icon: 'invoice-open' }, { to: '/invoices', icon: 'invoice-paid' }, { to: '/enforcement', icon: 'enforcement' }, { to: '/exclusions', icon: 'risk' }, { to: '/contracts', icon: 'contracts' }] },
-  { key: 'planning', ar: 'التخطيط والتقارير', en: 'Planning & reports', items: [{ to: '/planning', icon: 'decision-room' }, { to: '/reference/metrics', icon: 'data-sources' }] },
-  { key: 'data', ar: 'البيانات', en: 'Data', items: [{ to: '/products', icon: 'data-sources' }] }
+  { key: 'planning', ar: 'التخطيط', en: 'Planning', items: [{ to: '/planning', icon: 'decision-room' }] },
+  { key: 'data', ar: 'مركز البيانات', en: 'Data center', items: [{ to: '/reference/metrics', icon: 'data-sources' }, { to: '/products', icon: 'data-sources' }] }
 ];
 /** the «إعدادات النظام» pages (SettingsNav) */
 export const SETTINGS_ROUTES = ['/settings/security', '/settings/users', '/settings/roles'];
 export function filterNav(canOrSet, groups = NAV_GROUPS) {
   const can = toCan(canOrSet);
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((it) => canOpenRoute(it.to, can) && !(it.onlyWithout && canOpenRoute(it.onlyWithout, can))) }))
+    .map((g) => ({ ...g, items: g.items.filter((it) => canOpenRoute(it.to, can)) }))
     .filter((g) => g.items.length > 0);
 }
 export const settingsPagesFor = (canOrSet, pages = SETTINGS_ROUTES) => { const can = toCan(canOrSet); return pages.filter((p) => canOpenRoute(p, can)); };
@@ -262,14 +267,14 @@ export function authErrorText(code, lang = 'ar') {
     'captcha-failed': ['لم ينجح التحقق. أعد المحاولة.', 'Verification failed. Please retry.'],
     'reset-disabled': ['استعادة كلمة المرور غير مفعلة.', 'Password recovery is not enabled.'],
     'totp-not-enrolled': ['يجب ربط تطبيق المصادقة. تواصل مع مدير النظام.', 'An authenticator must be linked. Contact your administrator.'],
-    invalid_credentials: ['اسم المستخدم أو كلمة المرور غير صحيحة.', 'The username or password is incorrect.'],
-    account_inactive: ['هذا الحساب موقوف. تواصل مع مسؤول النظام.', 'This account is deactivated. Contact the system administrator.'],
-    account_not_activated: ['لم يُفعَّل هذا الحساب بعد. استخدم رمز التفعيل الذي أعطاك إياه مسؤول النظام.', 'This account is not activated yet. Use the activation code your administrator gave you.'],
+    invalid_credentials: ['تحقق من اسم المستخدم وكلمة المرور وحاول مرة أخرى.', 'The username or password is incorrect.'],
+    account_inactive: ['هذا الحساب موقوف. تواصل مع مدير النظام.', 'This account is deactivated. Contact the system administrator.'],
+    account_not_activated: ['لم يفعل هذا الحساب بعد. استخدم رمز التفعيل الذي أعطاك إياه مدير النظام.', 'This account is not activated yet. Use the activation code your administrator gave you.'],
     too_many_attempts: ['محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.', 'Too many attempts. Wait a minute and try again.'],
-    invalid_activation_code: ['رمز التفعيل غير صالح أو منتهٍ أو مستخدم من قبل. اطلب رمزًا جديدًا من مسؤول النظام.', 'The activation code is invalid, expired or already used. Ask the administrator for a new one.'],
-    activation_expired: ['انتهت صلاحية رمز التفعيل. اطلب رمزًا جديدًا من مسؤول النظام.', 'The activation code has expired. Ask the administrator for a new one.'],
-    validation_error: ['كلمة المرور لا تستوفي الشروط: ثمانية أحرف على الأقل.', 'The password does not meet the rules: at least eight characters.'],
-    weak_password: ['كلمة المرور قصيرة: ثمانية أحرف على الأقل.', 'The password is too short: at least eight characters.'],
+    invalid_activation_code: ['رمز التفعيل غير صالح أو منته أو مستخدم من قبل. اطلب رمزا جديدا من مدير النظام.', 'The activation code is invalid, expired or already used. Ask the administrator for a new one.'],
+    activation_expired: ['انتهت صلاحية رمز التفعيل. اطلب رمزا جديدا من مدير النظام.', 'The activation code has expired. Ask the administrator for a new one.'],
+    validation_error: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password does not meet the rules: at least eight characters.'],
+    weak_password: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password is too short: at least eight characters.'],
     password_mismatch: ['كلمتا المرور غير متطابقتين.', 'The two passwords do not match.'],
     unauthenticated: ['انتهت الجلسة. سجّل الدخول من جديد.', 'Your session ended. Please sign in again.'],
     network: ['تعذّر الوصول إلى الخدمة. حاول مرة أخرى.', 'The service could not be reached. Try again.']

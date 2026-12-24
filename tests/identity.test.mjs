@@ -145,11 +145,11 @@ ok('subset / intersect / union specifics: an organisation narrowing never expand
   const u = unionGeoScopes(scopeOf([grant(RIY, [riyRefs[0]])]), scopeOf([grant(RIY, [riyRefs[1]], true)]));
   assert.deepEqual(u.grants[0].municipalities, [riyRefs[0], riyRefs[1]].sort()); assert.ok(u.grants[0].direct && !u.grants[0].notSpecified);
 });
-ok('describeGeoScope: «أمانتان · 5 بلديات», «كل الأمانات والبلديات», suffixes, counts and EN', () => {
+ok('describeGeoScope: «أمانتان · 5 بلديات», «جميع الأمانات والبلديات», suffixes, counts and EN', () => {
   const two = scopeOf([grant(RIY, [riyRefs[0], riyRefs[1], riyRefs[2]]), grant(MAK, [makRefs[0], makRefs[1]])]);
   assert.equal(describeGeoScope(two, 'ar'), 'أمانتان · 5 بلديات'); assert.equal(describeGeoScope(two, 'en'), '2 Amanahs · 5 municipalities');
-  assert.equal(describeGeoScope(ALL_SCOPE, 'ar'), 'كل الأمانات والبلديات'); assert.equal(describeGeoScope(ALL_SCOPE, 'en'), 'All Amanahs and municipalities');
-  assert.equal(describeGeoScope(scopeOf([entireAmanahGrant(RIY)]), 'ar'), 'أمانة واحدة · كل البلديات + مباشر + غير محددة');
+  assert.equal(describeGeoScope(ALL_SCOPE, 'ar'), 'جميع الأمانات والبلديات'); assert.equal(describeGeoScope(ALL_SCOPE, 'en'), 'All Amanahs and municipalities');
+  assert.equal(describeGeoScope(scopeOf([entireAmanahGrant(RIY)]), 'ar'), 'أمانة واحدة · جميع البلديات + مباشر + غير محددة');
   assert.equal(describeGeoScope(scopeOf([entireAmanahGrant(RIY)]), 'en'), '1 Amanah · all municipalities + direct + not specified');
   assert.equal(describeGeoScope(scopeOf([grant(RIY, [riyRefs[0]], true)], true), 'ar'), 'أمانة واحدة · بلدية واحدة + مباشر + جهات غير بلدية');
   assert.equal(describeGeoScope(scopeOf([grant(RIY, [], true)]), 'en'), '1 Amanah + direct');
@@ -215,8 +215,8 @@ ok('login: seeded accounts with the demo passwords; wrong password / unknown use
   let r = await login('demo', 'demo123'); assert.equal(r.status, 200); demo = r.json.token;
   const me = r.json.me;
   assert.equal(me.username, 'demo'); assert.equal(me.nameAr, 'Li Fangjun'); assert.equal(me.avatar, 'LF'); assert.deepEqual(me.modules, MODULE_IDS); assert.deepEqual(me.permissions, me.modules); assert.deepEqual(me.role, { id: ADMIN_ROLE_ID, nameAr: 'مدير النظام', nameEn: 'Administrator', readOnly: false });
-  assert.deepEqual(me.scope, { all: true }); assert.deepEqual(me.scopes.invoices_collected, { all: true }); assert.deepEqual(Object.keys(me.scopes), MODULE_IDS); assert.equal(me.scopeSummary.ar, 'كل الأمانات والبلديات'); assert.equal(typeof me.accessVersion, 'number'); assert.equal(me.readOnly, false);
-  assert.equal(me.summary.en, 'Administrator · All Amanahs and municipalities'); assert.equal(me.summary.ar, 'مدير النظام · كل الأمانات والبلديات'); assert.ok(!('roles' in me) && !('assignments' in me));
+  assert.deepEqual(me.scope, { all: true }); assert.deepEqual(me.scopes.invoices_collected, { all: true }); assert.deepEqual(Object.keys(me.scopes), MODULE_IDS); assert.equal(me.scopeSummary.ar, 'جميع الأمانات والبلديات'); assert.equal(typeof me.accessVersion, 'number'); assert.equal(me.readOnly, false);
+  assert.equal(me.summary.en, 'Administrator · All Amanahs and municipalities'); assert.equal(me.summary.ar, 'مدير النظام · جميع الأمانات والبلديات'); assert.ok(!('roles' in me) && !('assignments' in me));
   assert.ok(!('orgOptions' in me), 'the account carries no organisation / persona options');
   r = await login('auditor', 'demo123'); assert.equal(r.status, 200); assert.equal(r.json.me.readOnly, true); assert.equal(r.json.me.role.readOnly, true); assert.equal(r.json.me.role.nameEn, 'Auditor'); assert.equal(r.json.me.modules.length, 14);
   r = await login('admin', 'admin'); assert.equal(r.status, 200);

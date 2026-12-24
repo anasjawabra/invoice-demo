@@ -14,7 +14,7 @@ function model(lang, extra = {}) {
   const T = { count: 389, gross: 14.7e9, exclusions: 3.27e9, cancelled: 1e8, net: 11.44e9, collected: 7.58e9, outstanding: 3.85e9, collectedOverNet: rate(0.663), exclusionRate: rate(0.222) };
   return {
     id: 'rpt-1', title: L('تقرير الإيرادات والتحصيل', 'Revenue and collection report'), subtitle: '2026-01-01 → 2026-10-09', generatedAt: '2026-11-05T10:00:00.000Z', cutoff: '2026-10-09', lang, synthetic: true,
-    context: [{ k: 'period', label: L('الفترة', 'Period'), value: '2026-01-01 → 2026-10-09' }, { k: 'amanah', label: L('الأمانة', 'Amanah'), value: L('كل الأمانات', 'All Amanahs') }],
+    context: [{ k: 'period', label: L('الفترة', 'Period'), value: '2026-01-01 → 2026-10-09' }, { k: 'amanah', label: L('الأمانة', 'Amanah'), value: L('جميع الأمانات', 'All Amanahs') }],
     totals: T, headline: [{ type: 'kpis', unit: { key: 'B' }, items: [{ label: L('إجمالي المفوتر', 'Gross billed'), value: L('14.70 مليار ريال', '14.70 bn SAR'), sub: L('قبل الاستبعادات', 'before exclusions') }, { label: L('نسبة التحصيل', 'Collection rate'), value: '66.3%', sub: '+9.8 pp' }, { label: L('الفواتير', 'Invoices'), value: '389', sub: '' }] }],
     sections: [
       { key: 'executive', title: L('الملخص التنفيذي', 'Executive summary'), purpose: L('أين الوضع الآن؟', 'Where do we stand?'), blocks: [
@@ -107,7 +107,7 @@ ok('Arabic and English documents differ in direction, alignment and margin-box s
   assert.ok(ar.includes('@top-right{content:"تقرير') && en.includes('@top-left{content:"Revenue')); assert.ok(ar.includes('padding-right:15pt') || ar.includes('padding-right'));
 });
 ok('Arabic text: identifiers and date ranges are isolated left-to-right, range arrows point the reading way; English text is only escaped', () => {
-  assert.equal(rich('الفاتورة 177-2200000123 مدفوعة', 'ar'), 'الفاتورة <bdi dir="ltr">177-2200000123</bdi> مدفوعة');
+  assert.equal(rich('الفاتورة 177-2200000123 مسددة', 'ar'), 'الفاتورة <bdi dir="ltr">177-2200000123</bdi> مسددة');
   assert.equal(rich('2026-01-01 → 2026-10-09', 'ar'), '<bdi dir="ltr">2026-01-01</bdi> ← <bdi dir="ltr">2026-10-09</bdi>');
   assert.equal(rich('a<b 177-22 → x', 'en'), 'a&lt;b 177-22 → x'); assert.equal(rich('قطاع-الإسكان', 'ar'), 'قطاع-الإسكان');
   assert.ok(buildPdfHtml(model('ar')).includes('<bdi dir="ltr">2026-01-01</bdi> ← '));

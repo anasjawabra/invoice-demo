@@ -52,7 +52,7 @@ export default function ExclusionUpload() {
   const acceptedAmount = acceptedRows.reduce((t, r) => t + (r.outstanding || 0), 0);
   const rejectedAmount = rejectedRows.reduce((t, r) => t + (Number.isFinite(r.amount) ? r.amount : 0), 0);
   async function downloadRejected() { const XLSX = await import('xlsx'); download(prev.file.replace(/\.(xlsx|csv)$/i, '') + '-rejected.xlsx', buildRejectedWorkbook(XLSX, rejectedRows.map((r) => ({ ...r, rejection: text(r.result.code) })))); }
-  function confirm() { const r = rev.applyFileExclusions({ file: prev.file, accepted: acceptedRows, rejected: rejectedRows.length }); if (r.ok) { setMsg({ tone: 'ok', text: L(`${count(r.applied)} invoice(s) were excluded and every figure was refreshed.`, `استُبعدت ${count(r.applied)} فاتورة وتحدّثت كل الأرقام.`) }); setPrev(null); } else fail('لا صلاحية لتطبيق الاستبعاد.', 'You are not allowed to apply exclusions.'); }
+  function confirm() { const r = rev.applyFileExclusions({ file: prev.file, accepted: acceptedRows, rejected: rejectedRows.length }); if (r.ok) { setMsg({ tone: 'ok', text: L(`${count(r.applied)} invoice(s) were excluded and every figure was refreshed.`, `استبعدت ${count(r.applied)} فاتورة، وتم تحديث جميع الأرقام.`) }); setPrev(null); } else fail('لا صلاحية لتطبيق الاستبعاد.', 'You are not allowed to apply exclusions.'); }
   const dateText = (iso) => fmtDateText(String(iso).slice(0, 10), lang);
 
   return (

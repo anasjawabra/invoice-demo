@@ -54,7 +54,7 @@ ok('the report built for that scope names the municipality everywhere: title, co
     assert.ok(all(m.sections).some((t) => t.includes(MNAME)), 'the municipality table or text names it');
   }
   assert.ok(describeScope(sc, 'ar').includes(MNAME) && !NO_ID.test(describeScope(sc, 'ar')));
-  const all0 = model(SC({ amanah: JD }), 'ar'); assert.equal(all0.context.find((c) => c.k === 'muni').value, 'كل البلديات'); assert.ok(!all0.title.includes(' — بلدية'), 'no municipality in the title when none is selected');
+  const all0 = model(SC({ amanah: JD }), 'ar'); assert.equal(all0.context.find((c) => c.k === 'muni').value, 'جميع البلديات'); assert.ok(!all0.title.includes(' — بلدية'), 'no municipality in the title when none is selected');
 });
 
 /* ---------------------------------------------------------------- 2. report tables and exports */

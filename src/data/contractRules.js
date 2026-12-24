@@ -53,7 +53,7 @@ export const UNLINKED_RULE = {
   key: 'due_no_invoice_linked',
   status: 'proposed',
   scope: 'generated_demo_ledger',
-  label: { ar: 'مستحقة — لا فاتورة مرتبطة', en: 'Due — no invoice linked' },
+  label: { ar: 'مستحقة — لا توجد فاتورة مرتبطة', en: 'Due — no invoice linked' },
   short: PROPOSED_RULE,
   statement: {
     ar: `${PROPOSED_RULE.ar}: قسط من الجدول المُولَّد حلّ موعده ولا توجد في السجل المُولَّد فاتورة مرتبطة بعقده. تُطبَّق على السجل التوضيحي المُولَّد فقط؛ وليست نتيجة من مستخرج فرص (المستخرج محدود ولا يتيح التحقق من الجداول)، وغير معتمدة.`,
@@ -73,7 +73,7 @@ export const PROPOSED_RULES = {
   due_no_invoice_linked: { label: UNLINKED_RULE.label, statement: UNLINKED_RULE.statement },
   term_ended: {
     label: { ar: 'انتهت المدة', en: 'Term ended' },
-    statement: { ar: 'تُعدّ المدة منتهية إذا كان تاريخ النهاية أسبق من التاريخ المرجعي. تاريخ النهاية نفسه غير متوفر لكثير من العقود في البيانات الحالية، ولا تُستنتج منه حالة العقد.', en: 'The term counts as ended when the end date is earlier than the reference date. The end date itself is missing for many contracts in the current data, and no contract status is inferred from it.' }
+    statement: { ar: 'تعد المدة منتهية إذا كان تاريخ النهاية أسبق من التاريخ المرجعي. تاريخ النهاية نفسه غير متاح لكثير من العقود في البيانات الحالية، ولا تستنتج منه حالة العقد.', en: 'The term counts as ended when the end date is earlier than the reference date. The end date itself is missing for many contracts in the current data, and no contract status is inferred from it.' }
   },
   overdue_no_grace: {
     label: { ar: 'متأخرة', en: 'Overdue' },

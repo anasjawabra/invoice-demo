@@ -18,6 +18,9 @@ await ok('vercel.json sends every /api/** path to the function before the SPA fa
   const iApi = rw.findIndex((r) => r.source === '/api/:path*' && r.destination === '/api'); const iSpa = rw.findIndex((r) => r.destination === '/index.html');
   assert.ok(iApi >= 0, 'the /api/:path* → /api rewrite exists'); assert.ok(iSpa > iApi, 'the SPA fallback comes after it');
   assert.ok(/\(\?!api\//.test(rw[iSpa].source), 'the SPA fallback never swallows /api/');
+  const fallback = new RegExp('^' + rw[iSpa].source + '$');
+  for (const url of ['/assets/app.js', '/branding/nhci-green.svg', '/icons/icon.svg', '/samples/demo.xlsx', '/templates/momah-ar.pptx']) assert.ok(!fallback.test(url), url);
+  for (const url of ['/workspaces', '/review', '/reports', '/planning/new', '/invoices/detail', '/reference/metrics/gross']) assert.ok(fallback.test(url), url);
   assert.ok(fs.existsSync('api/index.js') && fs.existsSync('api/_handler.mjs'), 'the function entry and the bundled handler exist');
   assert.ok(!fs.existsSync('api/[...path].js'), 'the single-segment catch-all file is gone');
   const entry = fs.readFileSync('api/index.js', 'utf8'); assert.ok(/from '\.\/_handler\.mjs'/.test(entry) && /handleApi\(req, res\)/.test(entry), 'the entry delegates to the bundled handler');

@@ -1,3 +1,4 @@
+import TahseelQuality from './TahseelQuality';
 import AppIcon from '../AppIcon';
 import GlyphIcon from '../GlyphIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -166,11 +167,11 @@ export function ToDateFigure({ snapshot }) {
 
 /* ---------- Data status: the figures on screen are being refreshed, or the refresh failed and they belong to the PREVIOUS selection ---------- */
 export function DataStatus() {
-  const { loading, loadError, retryLoad } = useRevenue();
-  const { L } = useL();
+  const { loading, loadError, retryLoad, snapshot } = useRevenue();
+  const { L, ar } = useL();
   if (loadError) return <div className="rv-callout rv-callout--bad" role="alert">{L('The figures could not be refreshed for this selection; what is shown belongs to the previous selection.', 'تعذّر تحديث الأرقام لهذا الاختيار؛ المعروض يخص الاختيار السابق.')} <button type="button" className="btn btn-sm" onClick={retryLoad}>{L('Retry', 'إعادة المحاولة')}</button></div>;
   if (loading) return <div className="rv-callout" role="status">{L('Updating the figures for this selection…', 'جارٍ تحديث الأرقام لهذا الاختيار…')}</div>;
-  return null;
+  return <TahseelQuality report={snapshot?.quality?.tahseelReconciliation} ar={ar} />;
 }
 
 /* ---------- Scope bar (shared by every revenue screen) ---------- */
@@ -179,7 +180,7 @@ export function ProductPicker({ value, onChange }) {
   const { L, lang } = useL();
   const keys = Object.keys(PRODUCTS);
   const toggle = (k) => onChange(value.includes(k) ? value.filter((x) => x !== k) : [...value, k]);
-  const text = value.length === 0 ? L('All products', 'كل المنتجات') : value.map((k) => (lang === 'ar' ? PRODUCTS[k].ar : PRODUCTS[k].en)).join('، ');
+  const text = value.length === 0 ? L('All products', 'جميع المنتجات') : value.map((k) => (lang === 'ar' ? PRODUCTS[k].ar : PRODUCTS[k].en)).join('، ');
   return (
     <details className="rv-multi">
       <summary className="select" aria-label={L('Product', 'اسم المنتج')}><span className="rv-scope__lbl" style={{ marginInlineEnd: 8 }}>{L('Product', 'اسم المنتج')}</span>{text}</summary>

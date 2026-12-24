@@ -46,16 +46,17 @@ const ERR = {
 // PAYMENT (what was paid) · ENFORCEMENT (current / historical, from confirmed order links) · REVIEW (this analysis) — reviewing or confirming never implies payment or legal approval.
 const CONTRACT_STATE = { linked: { en: 'Linked', ar: 'مرتبط' }, unmatched: { en: 'Not matched', ar: 'غير مطابق' }, confirmed_none: { en: 'No contract (confirmed)', ar: 'لا يوجد عقد (مؤكد)' }, unlinked: { en: 'Not linked', ar: 'غير مرتبط' }, unverified: { en: 'Not verified', ar: 'لم يُتحقق منه' } };
 
-export default function InvoicePage() {
-  const { id: rawId } = useParams(); const urlId = decodeURIComponent(rawId || ''); // the URL may carry the composite key, the internal id (old links) or a bare number
+export default function InvoicePage({ onClose }) {
+  const { id: urlId = '' } = useParams(); // the URL may carry the composite key, the internal id (old links) or a bare number
   const rev = useRevenue();
   const { L, B, ar, sar, short } = useL();
   const xg = useGate('export.invoice'); const { canDo } = rev; // exclusion decisions → the exclusions module; link decisions → the enforcement module (both blocked for a read-only role); the review report exports with any module that opens the invoice
   const [reload, setReload] = useState(0);
   const { data: det, loading, error } = useAsync(() => rev.data.invoice(urlId), [rev.data, urlId, reload]);
-  const rec = det?.rec && (det.rec.id === urlId || det.rec.iim?.compositeKey === urlId) ? det.rec : null; const der = rec ? det.derived : null;
+  const rec = det?.rec && (det.rec.id === urlId || det.rec.iim?.compositeKey === urlId || det.resolvedFrom === urlId) ? det.rec : null; const der = rec ? det.derived : null;
   const fromLists = der && (der.payStatus === 'collected' || der.outstanding <= 0) ? { path: '/invoices', label: L('Collected invoices list', 'قائمة الفواتير المحصّلة') } : { path: '/collection', label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة') };
-  const ret = useReturnTarget(fromLists); // the list the person came from; without one, the list this invoice belongs to by its payment status
+  const back = useReturnTarget(fromLists);
+  const ret = onClose ? { ...back, close: onClose } : back;
   const id = rec ? rec.id : urlId; // everything stored about the invoice (notes, decisions, links) keeps using its internal id, which maps to exactly one invoice
   const contractNo = rec?.co || null;
   const { data: card } = useAsync(() => (contractNo ? rev.data.contract(contractNo).catch(() => null) : Promise.resolve(null)), [rev.data, contractNo]);
@@ -65,7 +66,7 @@ export default function InvoicePage() {
   const [msg, setMsg] = useState(null); const [text, setText] = useState(''); const [ev, setEv] = useState(0);
   const notes = rev.notes?.[id] || [];
 
-  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: ret.label, to: ret.path }, { label: id, ltr: true }];
+  const crumbs = [{ label: L('Leadership cockpit', 'قمرة القيادة'), to: '/insights-2' }, { label: ret.label, to: ret.path }, { label: id, ltr: true }];
   if (!rec && error?.status === 409 && error.body?.error === 'invoice_ambiguous') {
     // several invoices carry this number (it can repeat across Amanahs / GFS codes): the person chooses — nothing is opened silently
     const cs = error.body.candidates || [];
@@ -107,12 +108,12 @@ export default function InvoicePage() {
   if (im.investment?.outcome === 'internal_note') findings.push({ k: 'inv-internal', tone: 'info', title: L('Investment invoice from an internal system', 'فاتورة استثمار صادرة من نظام داخلي'), why: L('An investment invoice issued from an internal system — it is not expected to be linked to the Furas platform. This is not a deviation.', 'فاتورة استثمار صادرة من نظام داخلي – لا يُتوقع ربطها بمنصة فرص. وهذه ليست انحرافًا.'), evidence: null, action: null });
   if (rec.contract?.status === 'unmatched' && im.investment?.outcome !== 'not_linked') findings.push({ k: 'contract', tone: 'info', title: L('Contract not matched', 'العقد غير مطابق'), why: L('This investment invoice carries no matched contract. It is NOT treated as “no contract”.', 'لا عقد مطابق لهذه الفاتورة الاستثمارية، ولا تُعامل على أنها «بلا عقد».'), evidence: L('No contract is inferred from an amount or a payer name.', 'لا يُستنتج عقد من مبلغ أو اسم دافع.'), action: null });
   if (rec.missingFields?.length) findings.push({ k: 'missing', tone: 'warn', title: L('Mandatory fields are missing', 'حقول إلزامية ناقصة'), why: L('The invoice cannot be referred as-is.', 'لا يمكن إحالة الفاتورة كما هي.'), evidence: rec.missingFields.join(', '), action: null });
-  if (der.overpayment > 0) findings.push({ k: 'over', tone: 'info', title: L('Paid more than billed', 'مدفوع أكثر من المفوتر'), why: L('Cash received exceeds the invoice value.', 'المبلغ المحصل يتجاوز قيمة الفاتورة.'), evidence: L(`Overpayment ${sar(der.overpayment)} (kept outside «collected», which is capped at the invoice value).`, `زيادة ${sar(der.overpayment)} (خارج «المحصّل» المحدود بقيمة الفاتورة).`), action: null });
+  if (der.overpayment > 0) findings.push({ k: 'over', tone: 'info', title: L('Paid more than billed', 'المبلغ المدفوع أكبر من المبلغ المفوتر'), why: L('Cash received exceeds the invoice value.', 'المبلغ المحصل يتجاوز قيمة الفاتورة.'), evidence: L(`Overpayment ${sar(der.overpayment)} (kept outside «collected», which is capped at the invoice value).`, `زيادة ${sar(der.overpayment)} (خارج «المحصل» المحدود بقيمة الفاتورة).`), action: null });
   if (rec.objection) findings.push({ k: 'obj', tone: 'info', title: L('Open objection', 'اعتراض مفتوح'), why: L('An objection is registered against this invoice.', 'يوجد اعتراض مسجّل على هذه الفاتورة.'), evidence: rec.objection.ref, action: null });
-  if (enf.confirmed.length > 1) findings.push({ k: 'multi', tone: 'info', title: L(`Named by ${enf.confirmed.length} orders`, `مذكورة في ${enf.confirmed.length} أوامر`), why: L('One invoice can carry several orders (for example a closed one and a newer one). Enforcement status follows all of them.', 'قد تحمل الفاتورة الواحدة عدة أوامر (مثلاً أمر مغلق وأحدث منه). وتتبع حالة الإنفاذ كلها.'), evidence: enf.confirmed.map((o) => `${o.enforceNum} (${o.orderStatus})`).join(' · '), action: null });
+  if (enf.confirmed.length > 1) findings.push({ k: 'multi', tone: 'info', title: L(`Named by ${enf.confirmed.length} orders`, `مذكورة في ${enf.confirmed.length} أوامر`), why: L('One invoice can carry several orders (for example a closed one and a newer one). Enforcement status follows all of them.', 'قد تحمل الفاتورة الواحدة عدة أوامر (مثلا أمر مغلق وأحدث منه). وتتبع حالة التنفيذ كلها.'), evidence: enf.confirmed.map((o) => `${o.enforceNum} (${o.orderStatus})`).join(' · '), action: null });
 
   const enf1Dec = rev.enf1Decisions?.[id] || null; const orderList = [...enf.confirmed.map((o) => `${o.enforceNum} (${o.orderStatus})`), ...enf.withdrawn.map((o) => `${o.enforceNum} (link withdrawn)`)].join(', ') || '—';
-  if (der.enfConflict) findings.push({ k: 'srcconf', tone: 'bad', title: L('Source/enforcement conflict — review required', 'تعارض بين المصدر والتنفيذ — يحتاج مراجعة'),
+  if (der.enfConflict) findings.push({ k: 'srcconf', tone: 'bad', title: L('Source/enforcement conflict — review required', 'تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة'),
     why: L('The source system shows this invoice as cancelled, and a confirmed enforcement order is (or was) linked to it. Neither fact overrides the other: the source status is kept, no payment record is touched, and the invoice is excluded as «linked to a confirmed enforcement order» (the uncollected remainder, counted once). A reviewer decides which fact is right.', 'يُظهر النظام المصدر هذه الفاتورة ملغاة، وهناك أمر تنفيذ مؤكد مرتبط بها (أو كان). لا تلغي إحدى الحقيقتين الأخرى: تبقى حالة المصدر كما هي، ولا يُمسّ أي سجل سداد، وتُستبعد الفاتورة كـ«مرتبطة بأمر تنفيذ مؤكد» (المتبقي غير المحصّل، مرة واحدة). ويقرّر المراجع أي الحقيقتين الصحيحة.'),
     evidence: L(`Cancelled in the source${rec.cancelled?.date ? ` on ${rec.cancelled.date}` : ''} · orders: ${orderList}. Enforcement is not payment and not cancellation; closing an order does not remove the exclusion by itself.${enf1Dec ? ' A decision recorded earlier is kept in the history only.' : ''}`, `أُلغيت في المصدر${rec.cancelled?.date ? ` بتاريخ ${rec.cancelled.date}` : ''} · الأوامر: ${orderList}. والتنفيذ ليس سداداً ولا إلغاءً؛ وإغلاق الأمر لا يزيل الاستبعاد من تلقاء نفسه.${enf1Dec ? ' وقرار سُجّل سابقاً محفوظ في السجل فقط.' : ''}`), action: null });
 
@@ -123,16 +124,16 @@ export default function InvoicePage() {
   const activeEv = evidence[Math.min(ev, Math.max(0, evidence.length - 1))];
   const activeDoc = activeEv ? rev.cases.find((c) => c.enforceNum === activeEv.enforceNum)?.docs?.find((d) => d.id === activeEv.docId) : null;
   // the party type comes from the data only: an investment invoice is issued to an investor (Furas), a commercial-registration holder is a company / establishment, a national-ID holder is an individual
-  const idT = im.beneficiary?.idType?.en; const partyType = rec.revenueSource === 'investment' ? L('Investor', 'مستثمر') : idT === 'Commercial registration' ? L('Company / establishment', 'شركة / منشأة') : idT === 'National ID' ? L('Individual', 'فرد') : <span className="muted">{L('Not available', 'غير متوفر')}</span>;
+  const idT = im.beneficiary?.idType?.en; const partyType = rec.revenueSource === 'investment' ? L('Investor', 'مستثمر') : idT === 'Commercial registration' ? L('Company / establishment', 'شركة / منشأة') : idT === 'National ID' ? L('Individual', 'فرد') : <span className="muted">{L('Not available', 'غير متاح')}</span>;
   const sourceKey = rec.revenueSource; const typeLabel = B(SOURCE_LABEL[sourceKey] || (REVENUE_SOURCES[sourceKey] ? REVENUE_SOURCES[sourceKey] : { en: sourceKey, ar: sourceKey }));
 
   return (
     <div className="rp">
       <RecordHeader
-        crumbs={crumbs} ret={ret} kind={`${L('Invoice', 'فاتورة')} · ${typeLabel} · ${ar ? im.mainClass : (MAIN_EN[im.mainClass] || im.mainClass)}`} title={id} id={null}
+        crumbs={crumbs} ret={ret} kind={`${L('Invoice', 'فاتورة')} · ${typeLabel} · ${ar ? im.mainClass : (MAIN_EN[im.mainClass] || im.mainClass)}`} title={rec.tahseel ? im.invoiceNo : id} id={null}
         statuses={<>
           <StatusGroup label={L('Payment status', 'حالة السداد')}><PayStatusChip status={der.payStatus} />{der.daysOverdue > 0 && der.outstanding > 0 && <span className="rv-tag rv-tag--warn">{der.daysOverdue} {L('days overdue', 'يوماً متأخرة')}</span>}</StatusGroup>
-          <StatusGroup label={L('Enforcement status', 'حالة الإنفاذ')}><EnforcementChips enf={enf} /></StatusGroup>
+          <StatusGroup label={L('Enforcement status', 'حالة التنفيذ')}><EnforcementChips enf={enf} /></StatusGroup>
           <StatusGroup label={L('Review (this analysis)', 'المراجعة (هذا التحليل)')}>{findings.filter((f) => f.action).length ? <span className="rv-tag rv-tag--warn">{L(`${findings.filter((f) => f.action).length} awaiting your decision`, `${findings.filter((f) => f.action).length} بانتظار قرارك`)}</span> : <span className="rv-tag rv-tag--ok">{L('No decision pending', 'لا قرار معلّق')}</span>}</StatusGroup>
         </>}
         actions={<><button type="button" className="btn btn-sm" disabled={!xg.allowed} title={xg.reason || undefined} onClick={() => exportReview(rec, der, enf, notes, evidence)}>{L('Export review report (CSV)', 'تصدير تقرير المراجعة (CSV)')}</button></>}
@@ -144,14 +145,22 @@ export default function InvoicePage() {
       <InfoGroups groups={[
         { title: L('Invoice information and dates', 'معلومات الفاتورة والتواريخ'), items: [
           { k: L('Invoice number', 'رقم الفاتورة'), v: im.invoiceNo, ltr: true },
-          { k: L('SADAD no.', 'رقم السداد'), v: im.sadadNo, ltr: true },
+          rec.tahseel && { k: L('Account ID', 'رقم الحساب'), v: rec.tahseel.accountId || '—', ltr:true },
+          { k: L('SADAD no.', 'رقم السداد'), v: im.sadadNo || '—', ltr: true },
+          rec.tahseel && { k:L('Financial source', 'المصدر المالي'), v:'NCGR Tahseel' },
+          rec.tahseel?.service && { k:L('Service', 'الخدمة'), v:rec.tahseel.service },
+          im.paymentChannel && { k:L('Payment channel', 'قناة السداد'), v:im.paymentChannel },
+          im.paymentMethod && { k:L('Payment method', 'طريقة السداد'), v:im.paymentMethod },
+          der.paidPending > 0 && { k:L('Paid, awaiting settlement', 'مدفوع بانتظار التسوية'), v:sar(der.paidPending), ltr:true },
+          der.cancellationReview && { k:L('Cancellation under review','الإلغاء قيد المراجعة'), v:L('Cancellation date missing','تاريخ الإلغاء غير متاح') },
+          der.paymentReview > 0 && { k:L('Amount under review', 'مبلغ قيد المراجعة'), v:sar(der.paymentReview), ltr:true },
           { k: L('Description', 'الوصف'), v: <span>{B(rec.revenueItem)} · {ar ? im.productAr : im.productEn}</span> },
           im.gfsCode && { k: L('Revenue account no.', 'رقم حساب الإيراد'), v: im.gfsCode, ltr: true },
           im.gfsSub && { k: L('Revenue sub-class', 'تصنيف الإيراد الفرعي'), v: im.gfsSub },
           im.referenceNo && { k: L('Reference no.', 'الرقم المرجعي'), v: im.referenceNo, ltr: true },
           im.requestNo && { k: L('Request no.', 'رقم الطلب'), v: im.requestNo, ltr: true },
           { k: L('Issue date', 'تاريخ الإصدار'), v: fmtDateText(rec.issueDate, ar ? 'ar' : 'en') },
-          { k: L('Due date', 'تاريخ الاستحقاق'), v: fmtDateText(rec.dueDate, ar ? 'ar' : 'en') },
+          { k: L('Due date', 'تاريخ الاستحقاق'), v: rec.dueDate ? fmtDateText(rec.dueDate, ar ? 'ar' : 'en') : der.dueUnknown ? L('Due date unknown','تاريخ الاستحقاق غير متاح') : '—' },
           im.paidDate && { k: L('Payment date', 'تاريخ السداد'), v: fmtDateText(im.paidDate, ar ? 'ar' : 'en') },
           im.settlementDate && { k: L('Settlement date', 'تاريخ التسوية'), v: fmtDateText(im.settlementDate, ar ? 'ar' : 'en') },
           im.cancelDate && { k: L('Cancellation date', 'تاريخ الإلغاء'), v: fmtDateText(im.cancelDate, ar ? 'ar' : 'en') },
@@ -172,7 +181,7 @@ export default function InvoicePage() {
         // the party the invoice is issued TO and who is responsible for paying it (not a «beneficiary»)
         { title: L('Billed party', 'بيانات المُصدَر له الفاتورة'), items: [
           { k: L('Party type', 'نوع الجهة'), v: partyType },
-          { k: L('Name', 'الاسم'), v: (ar ? im.beneficiary?.name?.ar : im.beneficiary?.name?.en) || <span className="muted">{L('Not available', 'غير متوفر')}</span> },
+          { k: L('Name', 'الاسم'), v: (ar ? im.beneficiary?.name?.ar : im.beneficiary?.name?.en) || <span className="muted">{L('Not available', 'غير متاح')}</span> },
           im.beneficiary?.id && { k: L('ID type', 'نوع الهوية'), v: ar ? im.beneficiary.idType.ar : im.beneficiary.idType.en },
           im.beneficiary?.id && { k: L('ID number (masked)', 'رقم الهوية (مقنّع)'), v: String(im.beneficiary.id).length > 4 ? '•'.repeat(String(im.beneficiary.id).length - 4) + String(im.beneficiary.id).slice(-4) : '••••', ltr: true },
           rec.crNo && { k: L('Commercial registration', 'السجل التجاري'), v: <span dir="ltr">{rec.crNo}</span> },
@@ -181,10 +190,30 @@ export default function InvoicePage() {
         ] }
       ]} />
 
+      {rec.tahseel && <Section id="tahseel" title={L('Tahseel revenue lines', 'بنود إيراد تحصيل')} count={rec.lineItems.length}>
+        <div className="rp-tablewrap" tabIndex={0}><table>
+          <thead><tr><th>GFS</th><th>{L('Charge','البند')}</th><th>{L('Beneficiary entity','الجهة المستفيدة')}</th><th>{L('Amount (SAR)','القيمة بالريال')}</th></tr></thead>
+          <tbody>{rec.lineItems.map(line => <tr key={line.no}>
+            <td dir="ltr">{line.gfs || '—'}</td><td>{line.name}</td><td dir="ltr">{line.owner}</td><td dir="ltr">{sar(line.amount)}</td>
+          </tr>)}</tbody>
+        </table></div>
+        {rec.tahseel.evidence.length > 0 && <details>
+          <summary>{L('Related source records','السجلات المرتبطة')} ({rec.tahseel.evidence.length})</summary>
+          <div className="rp-tablewrap" tabIndex={0}><table>
+            <thead><tr><th>{L('Source','المصدر')}</th><th>{L('Matched on','حقل الربط')}</th><th>{L('Details','التفاصيل')}</th></tr></thead>
+            <tbody>{rec.tahseel.evidence.map(({source,matchedBy,conflict,...values},index) =>
+              <tr key={index}><td>{source}</td><td>{matchedBy.join(' / ')}</td><td>
+                {conflict && <strong className="rp-bad">{L('Amount differs','اختلاف في المبلغ')} </strong>}
+                {Object.entries(values).map(([key,value]) => <div dir="auto" key={key}>{key.replaceAll('_',' ')} · {value}</div>)}
+              </td></tr>)}</tbody>
+          </table></div>
+        </details>}
+      </Section>}
+
       <SectionNav label={L('On this page', 'في هذه الصفحة')} items={[
-        findings.length > 0 && { id: 'findings', label: L('Findings', 'ما يحتاج مراجعة'), count: findings.length },
+        findings.length > 0 && { id: 'findings', label: L('Findings', 'ما يحتاج إلى مراجعة'), count: findings.length },
         { id: 'payments', label: L('Payments', 'المدفوعات'), count: rec.payments.length },
-        (rec.revenueSource === 'investment' || im.mainClass === MAIN.investment) && { id: 'contract', label: L('Contract', 'العقد') },
+        (rec.co || rec.revenueSource === 'investment' || im.mainClass === MAIN.investment) && { id: 'contract', label: L('Contract', 'العقد') },
         { id: 'orders', label: L('Enforcement orders', 'أوامر التنفيذ'), count: orderLinks.length },
         { id: 'eefaa', label: L('Efaa violations', 'مخالفات إيفاء') },
         im.disclosure && { id: 'disclosure', label: L('Disclosure', 'الإفصاح') }
@@ -193,22 +222,22 @@ export default function InvoicePage() {
       {msg && <div className={`rv-callout ${msg.ok ? '' : 'rv-callout--bad'}`} role="status" aria-live="polite">{msg.t}</div>}
 
       {der.cancelled && (
-        <Section id="separate" title={L('Cancellation, exclusion, balance and enforcement — kept separate', 'الإلغاء والاستبعاد والرصيد والإنفاذ — منفصلة')}>
-          <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Cancellation, exclusion, balance and enforcement', 'الإلغاء والاستبعاد والرصيد والإنفاذ')}><tbody>{[
+        <Section id="separate" title={L('Cancellation, exclusion, balance and enforcement — kept separate', 'الإلغاء والاستبعاد والرصيد والتنفيذ — منفصلة')}>
+          <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Cancellation, exclusion, balance and enforcement', 'الإلغاء والاستبعاد والرصيد والتنفيذ')}><tbody>{[
             { k: L('Source cancellation', 'الإلغاء في المصدر'), v: der.sourceCancelled ? L(`Cancelled in the source${rec.cancelled?.date ? ` (${rec.cancelled.date})` : ''}`, `ملغاة في المصدر${rec.cancelled?.date ? ` (${rec.cancelled.date})` : ''}`) : L('Not cancelled at the reference date', 'غير ملغاة في التاريخ المرجعي') },
             { k: L('Effective treatment (exclusion / review)', 'المعالجة الفعلية (استبعاد / مراجعة)'), v: der.enfConflict ? L('Cancelled in the source and linked to a confirmed enforcement order: the source status is kept; excluded as linked to a confirmed order (uncollected remainder, once); flagged for review.', 'ملغاة في المصدر ومرتبطة بأمر تنفيذ مؤكد: تُحفظ حالة المصدر؛ وتُستبعد كمرتبطة بأمر تنفيذ مؤكد (المتبقي غير المحصّل، مرة)؛ ومعلَّمة للمراجعة.') : der.cancelled ? L('Excluded as cancelled (counted once)', 'مستبعدة كملغاة (تُحتسب مرة)') : L('No cancellation exclusion', 'لا استبعاد للإلغاء') },
             { k: L('Remaining collectible balance', 'الرصيد القابل للتحصيل المتبقي'), v: sar(der.outstanding), ltr: true },
             { k: L('Payment status', 'حالة السداد'), v: <PayStatusChip status={der.payStatus} /> },
-            { k: L('Active enforcement', 'الإنفاذ الحالي'), v: <EnforcementChips enf={enf} /> },
+            { k: L('Active enforcement', 'حالة التنفيذ الحالية'), v: <EnforcementChips enf={enf} /> },
             { k: L('Historical referral', 'الإحالة التاريخية'), v: enf.referredEver ? L('Referred before', 'سبقت إحالتها') : L('Never referred', 'لم تُحَل') }
           ].map((x) => <tr key={x.k}><th scope="row" style={{ width: '32%', textAlign: 'start' }}>{x.k}</th><td dir={x.ltr ? 'ltr' : 'auto'}>{x.v}</td></tr>)}</tbody></table></div>
-          <div className="rp-limit">{L('A source cancellation, the exclusion/review decision, the remaining balance, the payment status and enforcement are different facts. An order never reinstates or removes an amount by itself; closing or withdrawing an order never implies payment and never erases the referral from the history.', 'الإلغاء في المصدر وقرار الاستبعاد/المراجعة والرصيد المتبقي وحالة السداد والإنفاذ خمس حقائق مختلفة. لا يعيد الأمر مبلغاً ولا يزيله بذاته؛ وإغلاق الأمر أو سحبه لا يعني السداد ولا يمحو الإحالة من السجل.')}</div>
+          <div className="rp-limit">{L('A source cancellation, the exclusion/review decision, the remaining balance, the payment status and enforcement are different facts. An order never reinstates or removes an amount by itself; closing or withdrawing an order never implies payment and never erases the referral from the history.', 'الإلغاء في المصدر وقرار الاستبعاد/المراجعة والرصيد المتبقي وحالة السداد والتنفيذ خمس حقائق مختلفة. لا يعيد الأمر مبلغا ولا يزيله بذاته؛ وإغلاق الأمر أو سحبه لا يعني السداد ولا يمحو الإحالة من السجل.')}</div>
           <Enf1Explainer />
         </Section>
       )}
 
       {findings.length > 0 && (
-        <Section id="findings" title={L('Findings to review', 'ما يحتاج مراجعة')} count={findings.length}>
+        <Section id="findings" title={L('Findings to review', 'ما يحتاج إلى مراجعة')} count={findings.length}>
           <div className="rp-findings">
             {findings.map((f) => (
               <Finding key={f.k} tone={f.tone} title={f.title} why={f.why} evidence={f.evidence}
@@ -220,15 +249,15 @@ export default function InvoicePage() {
         </Section>
       )}
 
-      <Section id="payments" title={L('Payments', 'المدفوعات')} count={pf.count} note={<InlineAlert>{L('Payments up to the reference date, in date order. «Against the due date» compares each payment date with the due date; the balance is the invoice value minus what had been paid up to that payment.', 'المدفوعات حتى تاريخ المرجع بترتيب التاريخ. «مقابل الاستحقاق» يقارن تاريخ كل دفعة بتاريخ الاستحقاق، والرصيد هو قيمة الفاتورة ناقص المدفوع حتى تلك الدفعة.')}</InlineAlert>}>
+      <Section id="payments" title={L('Payments', 'المدفوعات')} count={pf.count} note={<InlineAlert>{L('Payments up to the reference date, in date order. «Against the due date» compares each payment date with the due date; the balance is the invoice value minus what had been paid up to that payment.', 'تعرض الدفعات بترتيب تواريخها حتى التاريخ المرجعي. يقارن عمود «مقابل الاستحقاق» تاريخ كل دفعة بتاريخ الاستحقاق. الرصيد هو قيمة الفاتورة بعد خصم مجموع الدفعات حتى تلك الدفعة.')}</InlineAlert>}>
         <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Payments', 'المدفوعات')}>
-          <thead><tr><th>{L('Payment date', 'تاريخ الدفع')}</th><th>{L('Channel', 'القناة')}</th><th className="num">{L('Amount', 'المبلغ')}</th><th>{L('Against the due date', 'مقابل الاستحقاق')}</th><th className="num">{L('Balance after', 'الرصيد بعدها')}</th></tr></thead>
-          <tbody>{pf.rows.length ? pf.rows.map((p, i) => <tr key={i}><td dir="ltr">{p.date}{pf.settled === p.date && <> <span className="rv-tag rv-tag--ok">{L('settled', 'سداد كامل')}</span></>}</td><td>{B(CHANNEL[p.channel] || { en: p.channel, ar: p.channel })}</td><td className="num" dir="ltr">{sar(p.amount)}</td><td>{p.offset == null ? '—' : p.offset > 0 ? <span className="rp-bad">{L(`${p.offset} d after`, `بعد ${p.offset} يوماً`)}</span> : p.offset < 0 ? L(`${-p.offset} d before`, `قبل ${-p.offset} يوماً`) : L('on the due date', 'في يوم الاستحقاق')}</td><td className="num" dir="ltr">{sar(p.balance)}</td></tr>) : <tr><td colSpan={5} className="muted">{L('No payment recorded up to the reference date.', 'لا دفعات مسجلة حتى التاريخ المرجعي.')}</td></tr>}</tbody>
+          <thead><tr><th>{L('Payment date', 'تاريخ السداد')}</th><th>{L('Channel', 'القناة')}</th><th className="num">{L('Amount', 'المبلغ')}</th><th>{L('Against the due date', 'مقابل الاستحقاق')}</th><th className="num">{L('Balance after', 'الرصيد بعدها')}</th></tr></thead>
+          <tbody>{pf.rows.length ? pf.rows.map((p, i) => <tr key={i}><td dir="ltr">{p.date}{pf.settled === p.date && <> <span className="rv-tag rv-tag--ok">{L('paid in full', 'سداد كامل')}</span></>}</td><td>{B(CHANNEL[p.channel] || { en: p.channel, ar: p.channel })}</td><td className="num" dir="ltr">{sar(p.amount)}</td><td>{p.offset == null ? '—' : p.offset > 0 ? <span className="rp-bad">{L(`${p.offset} d after`, `بعد ${p.offset} يوما`)}</span> : p.offset < 0 ? L(`${-p.offset} d before`, `قبل ${-p.offset} يوما`) : L('on the due date', 'في يوم الاستحقاق')}</td><td className="num" dir="ltr">{sar(p.balance)}</td></tr>) : <tr><td colSpan={5} className="muted">{rec.tahseel?.payment && !rec.tahseel.payment.date ? L('Payer date unavailable.', 'تاريخ دفع المستفيد غير متاح.') : L('No payment recorded up to the reference date.', 'لا توجد دفعات مسجلة حتى التاريخ المرجعي.')}</td></tr>}</tbody>
           {pf.rows.length > 1 && <tfoot><tr><th colSpan={2}>{L('Total paid', 'إجمالي المدفوع')}</th><td className="num" dir="ltr"><b>{sar(pf.paid)}</b></td><td /><td className="num" dir="ltr">{sar(pf.remaining)}</td></tr></tfoot>}
         </table></div>
       </Section>
 
-      {(rec.revenueSource === 'investment' || im.mainClass === MAIN.investment) && (
+      {(rec.co || rec.revenueSource === 'investment' || im.mainClass === MAIN.investment) && (
         <Section id="contract" title={L('Related investment contract', 'العقد الاستثماري المرتبط')}>
           {rec.co ? (<>
             <Facts items={[
@@ -307,7 +336,7 @@ export default function InvoicePage() {
             <thead><tr><th>{L('Violation', 'المخالفة')}</th><th>{L('Type', 'النوع')}</th><th>{L('Issuing authority', 'الجهة المصدرة')}</th><th>{L('Date', 'التاريخ')}</th><th className="num">{L('Amount', 'المبلغ')}</th><th>{L('Efaa status', 'حالة إيفاء')}</th><th>{L('Payment status', 'حالة السداد')}</th></tr></thead>
             <tbody><tr>
               <td dir="ltr">{rec.violationNumber || '—'}</td><td>{B(rec.revenueItem)}</td><td>{ar ? im.billerAr : im.billerEn}</td><td dir="ltr">{rec.issueDate}</td><td className="num" dir="ltr">{sar(rec.grossAmount)}</td>
-              <td>{rec.statusRawEfaa ? (rec.statusRawEfaa === 'غير مكتملة' ? L('Incomplete', 'غير مكتملة') : rec.statusRawEfaa === 'منفذ ضده' ? L('Executed against', 'منفذ ضده') : L('Complete', 'مكتملة')) : <span className="muted">{L('Not available', 'غير متوفر')}</span>}</td>
+              <td>{rec.statusRawEfaa ? (rec.statusRawEfaa === 'غير مكتملة' ? L('Incomplete', 'غير مكتملة') : rec.statusRawEfaa === 'منفذ ضده' ? L('Executed against', 'منفذ ضده') : L('Complete', 'مكتملة')) : <span className="muted">{L('Not available', 'غير متاح')}</span>}</td>
               <td><PayStatusChip status={der.payStatus} /></td>
             </tr></tbody>
           </table></div>

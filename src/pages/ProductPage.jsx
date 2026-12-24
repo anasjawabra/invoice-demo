@@ -3,6 +3,8 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { RecordLink as Link } from '../utils/returnContext';
 import { invoicePath } from '../utils/paths';
 import { useAsync } from '../utils/useAsync';
+import { useAccess } from '../context/AuthContext';
+import { DATA_MODULES, canOpenRoute } from '../data/accessModel';
 import { useRevenue } from '../context/RevenueContext';
 import { useL } from '../utils/bi';
 import { MetricTile } from '../components/revenue/RevenueUI';
@@ -16,18 +18,21 @@ import { catalogById } from '../data/productCatalog';
 // صفحة المنتج: its KPIs, its challenges (التحديات — a SECTION of the product, not a page of its own), its invoices. The Furas product adds contracts, receivables, expected
 // collection, contracting growth and the link to asset values — the last one a placeholder: no asset valuation exists in the demo and none is invented.
 export default function ProductPage() {
+  const { can } = useAccess();
+  const hasData = DATA_MODULES.some(can);
+  const canList = can('invoices_uncollected');
   const { key } = useParams(); const item = catalogById(key); const keys = useMemo(() => (item ? (item.filter?.product || []) : groupByKey(key)), [key]);
   const srcFilter = item?.filter?.source || null; const valid = item ? !!item.filter : !!keys;
   const rev = useRevenue(); const nav = useNavigate();
   const { L, ar, lang, short, count, sar } = useL();
   const e = rev.scopeEff; const targetRate = rev.targets?.collectionRate?.value ?? 0.6;
   const scope = useMemo(() => ({ from: e.from, to: e.to, amanah: e.amanah, source: e.source, scopeType: e.scopeType, muni: e.muni, status: e.status, mainClass: e.mainClass, product: keys || [], ...(srcFilter ? { source: srcFilter } : {}) }), [e, keys, srcFilter]);
-  const { data: snap } = useAsync(() => (valid ? rev.data.snapshot(scope) : Promise.resolve(null)), [rev.data, scope, valid]);
-  const { data: lst } = useAsync(() => (valid ? rev.data.list(scope, { filters: { state: 'noncollected' }, page: 0, pageSize: 12, sort: { key: 'outstanding', dir: 'desc' } }) : Promise.resolve(null)), [rev.data, scope, valid]);
+  const { data: snap, error: snapshotError } = useAsync(() => (valid && hasData ? rev.data.snapshot(scope) : Promise.resolve(null)), [rev.data, scope, valid, hasData]);
+  const { data: lst } = useAsync(() => (valid && canList ? rev.data.list(scope, { filters: { state: 'noncollected' }, page: 0, pageSize: 12, sort: { key: 'outstanding', dir: 'desc' } }) : Promise.resolve(null)), [rev.data, scope, valid, canList]);
   const { data: noContract } = useAsync(() => (keys && keys.includes('foras') ? rev.data.anomalies(scope, 1, { codes: ['investment_no_contract'] }) : Promise.resolve(null)), [rev.data, scope, valid]);
   const isFuras = !!keys && keys.includes('foras');
   const { data: cd } = useAsync(() => (isFuras ? rev.data.contracts({ amanah: e.amanah, source: 'investment', from: '2000-01-01', to: rev.cfg.cutoff }) : Promise.resolve(null)), [rev.data, isFuras, e.amanah, rev.cfg.cutoff]);
-  if (!valid) return <Navigate to="/products" replace />;
+  if (!valid || !hasData) return <Navigate to="/products" replace />;
 
   const T = snap ? (item ? catalogTotals(snap, item) : groupTotals(snap.byProduct, keys)) : null; const name = item ? (ar ? item.name.ar : item.name.en) : groupName(keys, lang);
   // challenges: each one is computed from the product's own figures
@@ -53,11 +58,11 @@ export default function ProductPage() {
           <h1 className="page-title">{name}</h1>
           <div className="page-sub"><Link to="/products">{L('Data Sources', 'مصادر البيانات')}</Link> · {L('KPIs, challenges and invoices of this product', 'مؤشرات هذا المنتج وتحدياته وفواتيره')}</div>
         </div>
-        <button type="button" className="btn btn-sm" onClick={() => { if (srcFilter) { rev.setSource(srcFilter); rev.setProduct([]); } else rev.setProduct(keys); nav('/invoices'); }}>{L('Open the invoices list for this product', 'فتح قائمة الفواتير لهذا المنتج')}</button>
+        {can('invoices_collected') && <button type="button" className="btn btn-sm" onClick={() => { if (srcFilter) { rev.setSource(srcFilter); rev.setProduct([]); } else rev.setProduct(keys); nav('/invoices'); }}>{L('Open the invoices list for this product', 'فتح قائمة الفواتير لهذا المنتج')}</button>}
       </div>
       {/* the product (and, for a catalogue entry that fixes it, the revenue source) IS this page: no control and no «hidden filter» chip for them */}
       <ScopeFilters {...FILTER_PAGES.product} ignoreKeys={srcFilter ? ['product', 'source'] : ['product']} />
-      {!T ? <div className="muted" role="status">{L('Calculating…', 'جارٍ الحساب…')}</div> : (
+      {snapshotError ? <p role="alert">{L('Product figures are unavailable.', 'تعذر تحميل مؤشرات المنتج.')}</p> : !T ? <div className="muted" role="status">{L('Calculating…', 'جار الحساب…')}</div> : (
         <>
           <div className="rv-tiles">
             <MetricTile label={L('Billed', 'إجمالي المفوتر')} value={short(T.gross)} sub={L(`${count(T.count)} invoices`, `${count(T.count)} فاتورة`)} />
@@ -68,7 +73,7 @@ export default function ProductPage() {
 
           <section className="card card-pad" aria-label={L('Challenges', 'التحديات')}>
             <h2 className="h3" style={{ marginTop: 0 }}>{L('Challenges', 'التحديات')}</h2>
-            <ul className="prod-challenges">{challenges.map((c) => <li key={c.k}>{c.text}{c.to && <> <Link to={c.to}>{L('Open', 'عرض')}</Link></>}</li>)}</ul>
+            <ul className="prod-challenges">{challenges.map((c) => <li key={c.k}>{c.text}{c.to && canOpenRoute(c.to, can) && <> <Link to={c.to}>{L('Open', 'عرض')}</Link></>}</li>)}</ul>
           </section>
 
           {isFuras && (
@@ -76,7 +81,7 @@ export default function ProductPage() {
               <h2 className="h3" style={{ marginTop: 0 }}>{L('Contracts and receivables (central invoices only)', 'العقود والمستحقات (الفواتير المركزية فقط)')}</h2>
               <div className="rv-tiles">
                 <MetricTile label={L('Contract values', 'قيم العقود')} value={short(sum((t) => t.contractValue))} sub={L(`${count(cards.length)} contracts · sum of the generated schedules`, `${count(cards.length)} عقود · مجموع الجداول المُولَّدة`)} />
-                <MetricTile label={L('Net invoiced and due to date (before collections)', 'صافي المفوتر المستحق حتى تاريخه (قبل التحصيل)')} value={short(sum((t) => t.netDueToDate))} sub={L('net invoiced (gross − exclusions, cancellation included) on installments whose due date has come, before the collections matched to them; installments with no linked invoice (collection unknown) and future installments are not included', 'صافي المفوتر (الإجمالي − الاستبعادات، والإلغاء ضمنها) على دفعات حلّ موعدها، قبل التحصيل المطابق لها؛ لا تشمل الدفعات بلا فاتورة مرتبطة (تحصيلها غير معروف) ولا الدفعات المستقبلية')} />
+                <MetricTile label={L('Net invoiced and due to date (before collections)', 'صافي المفوتر المستحق حتى تاريخه (قبل التحصيل)')} value={short(sum((t) => t.netDueToDate))} sub={L('net invoiced (gross − exclusions, cancellation included) on installments whose due date has come, before the collections matched to them; installments with no linked invoice (collection unknown) and future installments are not included', 'صافي المفوتر (الإجمالي − الاستبعادات، والإلغاء ضمنها) على دفعات حل موعدها، قبل التحصيل المطابق لها؛ لا تشمل الدفعات بلا توجد فاتورة مرتبطة (تحصيلها غير معروف) ولا الدفعات المستقبلية')} />
                 <MetricTile label={L('Collected', 'المحصّل')} value={short(sum((t) => t.collected))} sub={L('on the contract payments', 'من دفعات العقود')} />
                 <MetricTile label={L('Expected collection', 'المتوقع تحصيله')} value={short(sum((t) => t.netUncollected))} sub={L('invoiced and not yet collected (overdue + not yet due)', 'مفوتر ولم يُحصَّل (متأخر + لم يحن)')} />
               </div>
@@ -84,11 +89,11 @@ export default function ProductPage() {
                 <MetricTile label={L('Contracting growth', 'نمو التعاقد')} value={vPrev > 0 ? `${(((vThis - vPrev) / vPrev) * 100).toFixed(1)}%` : '—'} sub={L(`New contracts ${yr}: ${count(nThis.length)} (${short(vThis)}) · ${yr - 1}: ${count(nPrev.length)} (${short(vPrev)})`, `عقود جديدة ${yr}: ${count(nThis.length)} (${short(vThis)}) · ${yr - 1}: ${count(nPrev.length)} (${short(vPrev)})`)} />
                 <MetricTile label={L('Link of Furas to assets', 'ربط الفرص بالأصول')} value="—" sub={L('Awaiting asset valuation data', 'بانتظار بيانات تقييم الأصول')} />
               </div>
-              <div className="muted" style={{ fontSize: 12 }}>{L('The asset link is a placeholder: no asset valuation exists in the demo and none is assumed. Contract figures come from the contract schedules of the demo data (generated).', 'ربط الأصول خانة مؤقتة: لا توجد في الديمو بيانات تقييم للأصول ولا يُفترض أي تقييم. أرقام العقود من جداول عقود البيانات التجريبية.')} <Link to="/contracts">{L('Investment contracts', 'العقود الاستثمارية')}</Link></div>
+              <div className="muted" style={{ fontSize: 12 }}>{L('The asset link is a placeholder: no asset valuation exists in the demo and none is assumed. Contract figures come from the contract schedules of the demo data (generated).', 'ربط الأصول غير متاح حاليا. لا يتضمن العرض التجريبي بيانات عن قيم الأصول، ولا يفترض النظام قيما لها. أرقام العقود مأخوذة من جداول العقود التجريبية.')} <Link to="/contracts">{L('Investment contracts', 'العقود الاستثمارية')}</Link></div>
             </section>
           )}
 
-          <section className="card card-pad" aria-label={L('Invoices', 'الفواتير')}>
+          {canList && <section className="card card-pad" aria-label={L('Invoices', 'الفواتير')}>
             <h2 className="h3" style={{ marginTop: 0 }}>{L('Largest uncollected invoices', 'أكبر الفواتير غير المحصّلة')}</h2>
             <div className="rv-table-wrap" tabIndex={0}>
               <table className="rv-table">
@@ -101,7 +106,7 @@ export default function ProductPage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </section>}
         </>
       )}
     </div>

@@ -413,7 +413,7 @@ const GFS_BY_SOURCE = {
   Mumathil: { code: '1438001', name: 'Penalties & Fines', nameEn: 'Penalties & Fines', nameAr: 'جزاءات وغرامات مفروضة بموجب أنظمة الجهة' },
   Baladi: { code: '142113', name: 'Municipal Fees', nameEn: 'Municipal Fees', nameAr: 'رسوم بلدية متنوعة' }
 };
-const GFS_INTERNAL = { code: '142162', name: 'Commercial License Fees', nameEn: 'Commercial License Fees', nameAr: 'اصدار رخص الانشطة التجارية' };
+const GFS_INTERNAL = { code: '142162', name: 'Commercial License Fees', nameEn: 'Commercial License Fees', nameAr: 'إصدار رخص الأنشطة التجارية' };
 
 export function gfsForInvoice(inv) {
   if (!inv) return null;

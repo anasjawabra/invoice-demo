@@ -11,6 +11,14 @@ export const DEFAULT_PAGE_SIZE = 25;
 const num = (v) => (Number.isFinite(v) ? v : 0);
 const pick = (o, ar) => (o == null ? '' : typeof o === 'string' ? o : (ar ? o.ar : o.en) || o.en || '');
 
+// Standalone Arabic count for invoice summaries and chart labels.
+export function invoiceCountAr(n, format = String) {
+  if (n === 1) return 'فاتورة واحدة';
+  if (n === 2) return 'فاتورتان';
+  const lastTwo = n % 100;
+  return `${format(n)} ${lastTwo >= 3 && lastTwo <= 10 ? 'فواتير' : 'فاتورة'}`;
+}
+
 /* ---------- share ---------- */
 /** the share of `v` in `total` as a percentage with one decimal; null when the total is zero (never «0%» of nothing) */
 export function sharePct(v, total) { return total > 0 ? Math.round((num(v) / total) * 1000) / 10 : null; }
@@ -45,9 +53,9 @@ export function rankItems(items, measure, { top = TOP_N, expanded = false, selec
 
 /** hover text of one bar: its share of the facet total and its invoice count (the exact amount is added by the chart itself) */
 export function barTip(item, measure, total, ar, nf = (n) => String(n)) {
-  const sh = shareText(item[measure], total); const c = nf(num(item.count));
-  if (measure === 'outstanding') return ar ? `${sh} من الإجمالي · ${c} فاتورة في القائمة (يشمل المستبعد)` : `${sh} of the total · ${c} invoices in the list (excluded included)`; // the amount is NET unpaid, the count is the list's (the excluded invoices are in the list)
-  return ar ? `${sh} من الإجمالي · ${c} فاتورة` : `${sh} of the total · ${c} invoices`;
+  const sh = shareText(item[measure], total); const c = ar ? invoiceCountAr(num(item.count), nf) : nf(num(item.count));
+  if (measure === 'outstanding') return ar ? `${sh} من الإجمالي · ${c} في القائمة (بما فيها الفواتير المستبعدة)` : `${sh} of the total · ${c} invoices in the list (excluded included)`; // the amount is NET unpaid, the count is the list's (the excluded invoices are in the list)
+  return ar ? `${sh} من الإجمالي · ${c}` : `${sh} of the total · ${c} invoices`;
 }
 
 /**
@@ -76,7 +84,7 @@ export const selectionCount = (sel = {}) => (sel.dueState ? 1 : 0);
 /* ---------- labels ---------- */
 export const DUE_LABEL = {
   overdue: { ar: 'متأخرة', en: 'Overdue' },
-  not_due: { ar: 'غير مستحقة بعد', en: 'Not yet due' },
+  not_due: { ar: 'لم يحن استحقاقها', en: 'Not yet due' },
   unknown: { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' }
 };
 export const DUE_KEYS = ['overdue', 'not_due', 'unknown'];
@@ -131,19 +139,19 @@ export function dueSegments(due) {
 }
 
 /* ---------- export ---------- */
-export const exportLabel = (total, ar, nf = (n) => String(n)) => (ar ? `تصدير كل النتائج المصفّاة (${nf(total)})` : `Export all filtered results (${nf(total)})`);
-export const exportHint = (ar) => (ar ? 'ملف CSV يضم كل الفواتير المطابقة للتصفية الحالية — وليس الصفحة المعروضة فقط.' : 'A CSV of every invoice matching the current filters — not just the page on screen.');
+export const exportLabel = (total, ar, nf = (n) => String(n)) => (ar ? `تصدير جميع النتائج المطابقة (${nf(total)})` : `Export all filtered results (${nf(total)})`);
+export const exportHint = (ar) => (ar ? 'ملف CSV يضم جميع الفواتير المطابقة للتصفية الحالية — وليس الصفحة المعروضة فقط.' : 'A CSV of every invoice matching the current filters — not just the page on screen.');
 
 /* ---------- wording of the populations (one place, so the page and the tests agree) ---------- */
 export const COLLECTED_WORDS = {
-  registerNote: { ar: 'يشمل السجل الفواتير المسدّدة بالكامل والمسدّدة جزئياً. «المحصّل» هو المبلغ المحصّل على هذه الفواتير نفسها.', en: 'The register includes fully paid and partly paid invoices. “Collected” is the amount collected on these same invoices.' },
-  periodBasis: { ar: 'الفترة بتاريخ إصدار الفاتورة. لا يوجد مرشّح بتاريخ السداد، فلا تعني الفترة أن المبلغ حُصّل خلالها.', en: 'The period is the invoice ISSUE date. There is no payment-date filter, so the period does not mean the money was received within it.' }
+  registerNote: { ar: 'يشمل السجل الفواتير المسددة بالكامل والمسددة جزئيا. «المحصل» هو المبلغ إجمالي ما تم تحصيله من هذه الفواتير نفسها.', en: 'The register includes fully paid and partly paid invoices. “Collected” is the amount collected on these same invoices.' },
+  periodBasis: { ar: 'تعتمد الفترة على تاريخ إصدار الفاتورة. وقد يكون السداد خارج هذه الفترة، إذ لا تتوفر تصفية حسب تاريخ السداد.', en: 'The period is the invoice ISSUE date. There is no payment-date filter, so the period does not mean the money was received within it.' }
 };
 export const UNCOLLECTED_WORDS = {
   total: { ar: 'إجمالي غير المحصّل — يشمل المستبعد', en: 'Total unpaid — excluded included' },
   excluded: { ar: 'غير المحصّل المستبعد', en: 'Excluded unpaid' },
   net: { ar: 'صافي غير المحصّل بعد الاستبعاد المعتمد', en: 'Net unpaid after approved exclusions' },
-  totalDef: { ar: 'كل المبالغ غير المسدّدة لكل الفواتير المعروضة', en: 'Every unpaid amount of every listed invoice' },
+  totalDef: { ar: 'كل المبالغ غير المسددة لجميع الفواتير المعروضة', en: 'Every unpaid amount of every listed invoice' },
   excludedDef: { ar: 'الجزء غير المسدّد من الفواتير التي انطبقت عليها قاعدة استبعاد معتمدة', en: 'The unpaid part of invoices an approved exclusion rule applies to' },
   netDef: { ar: 'إجمالي غير المحصّل − المستبعد', en: 'Total unpaid − excluded' }
 };

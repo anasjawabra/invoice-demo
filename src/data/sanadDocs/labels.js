@@ -6,13 +6,13 @@ export const SIM_EXPLAIN = {
 };
 export const DOC_MARK = 'مستند تجريبي — غير رسمي';
 export const DOC_MARK_EN = 'Synthetic document — unofficial';
-export const MISSING_DOC_FLAG = { ar: 'مستند سند غير متوفر', en: 'Sanad document not available' };
+export const MISSING_DOC_FLAG = { ar: 'مستند سند غير متاح', en: 'Sanad document not available' };
 export const MISSING_IN_DOC = { ar: 'غير موجود في المستند', en: 'Not found in the document' };
 export const SECTION_TITLE = { ar: 'مستند سند', en: 'Sanad document' };
 export const EXTRACT_ACTION = { ar: 'استخراج البيانات', en: 'Extract data' };
 
 export const STATE_LABEL = {
-  missing: { ar: 'مستند سند غير متوفر', en: 'Sanad document not available', cls: 'rv-tag--bad' },
+  missing: { ar: 'مستند سند غير متاح', en: 'Sanad document not available', cls: 'rv-tag--bad' },
   attached: { ar: 'مستند مرفق — لم تُستخرج بياناته', en: 'Document attached — not extracted yet', cls: '' },
   extracted: { ar: 'تم الاستخراج — بانتظار المراجعة', en: 'Extracted — awaiting review', cls: 'rv-tag--warn' },
   under_review: { ar: 'قيد المراجعة', en: 'Under review', cls: 'rv-tag--warn' },
@@ -35,7 +35,7 @@ export const ORIGIN_LABEL = {
 };
 export const ERROR_LABEL = {
   not_a_scenario_document: {
-    ar: 'الاستخراج المحاكى يحتاج مستنداً تجريبياً من السيناريوهات المقدَّمة. هذا الملف ليس أحدها، فلم تُنتج أي قيمة: لم يقرأ النظام الملف. أرفق مستنداً تجريبياً من القائمة.',
+    ar: 'الاستخراج المحاكى يتطلب مستندا تجريبيا من السيناريوهات المقدمة. هذا الملف ليس أحدها، فلم تنتج أي قيمة: لم يقرأ النظام الملف. أرفق مستندا تجريبيا من القائمة.',
     en: 'Simulated extraction needs a synthetic scenario document that this demo provides. This file is not one of them, so NO value was produced: the system did not read the file. Attach a synthetic document from the list instead.'
   },
   unknown_provider: { ar: 'مزوّد الاستخراج غير مسجّل.', en: 'The extraction provider is not registered.' },

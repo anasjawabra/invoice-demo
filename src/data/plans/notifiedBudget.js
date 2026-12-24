@@ -22,10 +22,10 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export const NOTIFIED_BUDGET_LABEL = (year) => bi(`الميزانية المبلّغة لعام ${year}`, `Notified budget ${year}`);
-export const NOTIFIED_BUDGET_UNAVAILABLE = bi('الميزانية المبلّغة غير متوفرة', 'Notified budget not available');
-export const NOTIFIED_BUDGET_MUNICIPALITY = bi('الميزانية المبلّغة غير متوفرة على مستوى البلدية', 'Notified budget is not available at municipality level');
+export const NOTIFIED_BUDGET_UNAVAILABLE = bi('الميزانية المبلغة غير متاحة', 'Notified budget not available');
+export const NOTIFIED_BUDGET_MUNICIPALITY = bi('الميزانية المبلغة غير متاحة على مستوى البلدية', 'Notified budget is not available at municipality level');
 const RESTRICTED = bi('إجمالي الجهات المتاحة لك', 'Total of the entities available to you');
-const MINISTRY = bi('الوزارة (كل الجهات)', 'The Ministry (all entities)');
+const MINISTRY = bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)');
 const nameOf = (k) => { if (k === HQ_KEY) return bi('ديوان عام الوزارة (المقر)', 'Ministry headquarters'); const e = ENTITIES.find((x) => x.en === k); return e ? bi(e.ar, e.en) : bi(String(k), String(k)); };
 
 /** the single calendar year of a period (start and end in the same year) or null */
@@ -70,7 +70,7 @@ export function notifiedBudgetFor({ view = null, viewScope = null, entityKeys = 
     const none = missing.length === keys.length;
     return unavailable(none ? 'no_budget_for_year' : 'missing_entity_budget', { year: y, restricted, scopeLabel, missing,
       subLabel: none ? bi(`لم تصل ميزانية ${y} المبلّغة بعد؛ لا تُستبدل بميزانية عام آخر ولا بمستهدف التحصيل.`, `The ${y} notified budget has not arrived yet; it is never replaced by another year's budget or by the collection target.`)
-        : bi(`ميزانية بعض الجهات (${missing.length}) غير متوفرة لعام ${y}؛ لا يُعرض مجموع ناقص.`, `The budget of ${missing.length} ${missing.length === 1 ? 'entity is' : 'entities are'} not available for ${y}; no partial total is shown.`) });
+        : bi(`ميزانية بعض الجهات (${missing.length}) غير متاحة لعام ${y}؛ لا يعرض مجموع ناقص.`, `The budget of ${missing.length} ${missing.length === 1 ? 'entity is' : 'entities are'} not available for ${y}; no partial total is shown.`) });
   }
   const amount = rows.reduce((t, r) => t + r.a.expAdjusted, 0);
   const includesHeadquarters = keys.includes(HQ_KEY);

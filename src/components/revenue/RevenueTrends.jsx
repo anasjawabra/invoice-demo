@@ -5,6 +5,7 @@ import {revenueTrendRows,revenueTrendScale} from '../../data/revenueTrend';
 import {MonthlyTargetSummary} from './RevenueExecutive';
 import Select from '../ui/Select';
 import AppIcon from '../AppIcon';
+import {relChange} from '../../data/revenueMetrics';
 
 function TrendPlot({rows,series,scale,active,onSelect,label,lang,overview=false}) {
   const host=useRef(null),[width,setWidth]=useState(640),gradientId=useId().replace(/:/g,'');
@@ -14,6 +15,8 @@ function TrendPlot({rows,series,scale,active,onSelect,label,lang,overview=false}
   const x=i=>dashboardChartX(i,rows.length,lang==='ar',left,right),y=v=>top+(H-top-bottom)*(1-v/max);
   const path=key=>{let connected=false;return rows.map((r,i)=>{if(!Number.isFinite(r[key])){connected=false;return '';}const p=`${connected?'L':'M'}${x(i)},${y(r[key])}`;connected=true;return p;}).join(' ')};
   const bars=series.filter(s=>s.bar),barWidth=overview?Math.min(26,400/rows.length):Math.min(32,(right-left)/Math.max(1,rows.length)*.55);
+  const peak=rows.reduce((best,r,i)=>Number.isFinite(r.net)&&(best<0||r.net>rows[best].net)?i:best,-1);
+  const showLabel=i=>i===active||(i===peak&&Math.abs(x(i)-x(active))>80);
   return <div ref={host} className="rm-trend-scroll" role="region" aria-label={label} tabIndex="0"><svg className="rm-trend-plot" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
     <defs>{bars.map(s=><linearGradient key={s.key} id={`${gradientId}-${s.key}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={s.color}/><stop offset="100%" stopColor={s.color} stopOpacity=".6"/></linearGradient>)}</defs>
     {active>=0&&<rect x={x(active)-Math.min(23,(right-left)/rows.length/2)} y={top} width={Math.min(46,(right-left)/rows.length)} height={H-bottom-top} rx="5" fill="var(--rm-chart-focus)"/>}
@@ -23,6 +26,7 @@ function TrendPlot({rows,series,scale,active,onSelect,label,lang,overview=false}
     {series.filter(s=>!s.bar&&!s.marker).map(s=><path key={s.key} d={path(s.key)} fill="none" stroke={s.color} strokeWidth="2.5" strokeDasharray={s.dashed?'5 4':undefined}/>)}
     {rows.map((r,i)=><g key={r.month}>
       {active===i&&<line x1={x(i)} x2={x(i)} y1={top} y2={y(0)} stroke="var(--line-strong)" strokeDasharray="3 4"/>}
+      {showLabel(i)&&r.net>0&&<text className="rm-bar-label" aria-hidden="true" x={Math.max(left+28,Math.min(W-32,x(i)))} y={Math.max(13,y(r.net)-8)} textAnchor="middle">{millionNumber(r.net)}</text>}
       {series.filter(s=>!s.bar&&!s.marker&&!s.dashed&&Number.isFinite(r[s.key])).map(s=><circle key={s.key} cx={x(i)} cy={y(r[s.key])} r={active===i?4:2.5} fill="var(--panel)" stroke={s.color} strokeWidth="2"/>)}
       {(overview&&width<620?(i%2===0&&i<rows.length-2)||i===rows.length-1:i%Math.ceil(rows.length/12)===0)&&<text x={x(i)} y={H-8-(stagger&&i%2===0?19:0)} textAnchor="middle">{new Intl.DateTimeFormat(lang==='ar'?'ar-SA':'en-GB',{month:'short',calendar:'gregory',timeZone:'UTC'}).format(new Date(`${r.month}-15T12:00:00Z`))}{rows.length>12?` ${r.month.slice(2,4)}`:''}</text>}
       <rect x={x(i)-(right-left)/rows.length/2} y={top} width={(right-left)/rows.length} height={H-bottom-top} fill="transparent" role="button" tabIndex="0" aria-pressed={active===i} aria-label={`${r.month}: ${series.map(s=>`${s.label} ${millionNumber(r[s.key])}`).join('، ')}`} onFocus={()=>onSelect(i)} onClick={()=>onSelect(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(i);return;}const step=e.key==='ArrowRight'?(lang==='ar'?-1:1):e.key==='ArrowLeft'?(lang==='ar'?1:-1):0;if(step){e.preventDefault();const next=Math.max(0,Math.min(rows.length-1,i+step));onSelect(next);e.currentTarget.parentElement.parentElement.querySelectorAll('[role=button]')[next]?.focus();}}}><title>{`${r.month}: ${series.map(s=>`${s.label} ${millionNumber(r[s.key])}`).join('، ')}`}</title></rect>
@@ -38,7 +42,7 @@ function MonthlyTargetBullets({rows,active,onSelect,lang,L}) {
     {rows.map((row,i)=>{
       const rate=ratioValue(row.actual,row.target);
       const month=new Intl.DateTimeFormat(lang==='ar'?'ar-SA':'en-GB',{month:'short',calendar:'gregory',timeZone:'UTC'}).format(new Date(`${row.month}-15T12:00:00Z`));
-      return <button type="button" className={`rm-target-month${i===active?' is-active':''}`} key={row.month} aria-pressed={i===active} onClick={()=>onSelect(i)} aria-label={`${row.month}: ${L('التحصيل النقدي','Cash receipts')} ${millionNumber(row.actual)}، ${L('المستهدف','Target')} ${millionNumber(row.target)}`}>
+      return <button type="button" className={`rm-target-month${i===active?' is-active':''}`} key={row.month} data-signal={rate==null?undefined:rate>=1?'good':'bad'} aria-pressed={i===active} onClick={()=>onSelect(i)} aria-label={`${row.month}: ${L('التحصيل النقدي','Cash receipts')} ${millionNumber(row.actual)}، ${L('المستهدف','Target')} ${millionNumber(row.target)}`}>
         <span className="rm-target-month-name">{month}{rows.length>12&&<small>{row.month.slice(0,4)}</small>}</span>
         <span className="rm-target-month-amounts"><bdi title={L('التحصيل النقدي','Cash receipts')}>{millionNumber(row.actual)}</bdi><span>/</span><bdi title={L('المستهدف','Target')}>{millionNumber(row.target)}</bdi></span>
         <bdi className={`rm-target-month-rate${rate!=null&&rate>=1?' is-met':''}`}>{rate==null?'—':`${(rate*100).toFixed(1)}%`}</bdi>
@@ -50,14 +54,21 @@ function MonthlyTargetBullets({rows,active,onSelect,lang,L}) {
 
 // A compact first-screen reading reuses the same invoice series and chart as
 // the full-width analysis below. No independent forecast or totals are created.
-export function RevenueTrendOverview({rows,previousLabel,Panel,Money}) {
+export function RevenueTrendOverview({rows,previousLabel,Panel,Money,comparisonYear,annualComparison}) {
   const {L,lang}=useAr();const [selected,setSelected]=useState(null);
   const active=selected==null?rows.length-1:Math.min(selected,rows.length-1),row=rows[active];
   const series=[{key:'net',label:L('صافي المفوتر','Net billed'),color:'var(--d2-billed-active)',bar:true},{key:'collected',label:L('المحصّل','Collected'),color:'var(--rm-invoice)'},...(rows.some(r=>r.previous!=null)?[{key:'previous',label:previousLabel,color:'var(--d2-reference)',dashed:true}]:[])];
   const scale=revenueTrendScale(rows.flatMap(r=>series.map(s=>r[s.key])));
+  const change=annualComparison?relChange(row?.collected,row?.previous).value:null;
   return <Panel className="rm-trend-overview" title={L('المفوتر والمحصّل شهريًا','Monthly billing and collections')} icon="chart" actions={<a className="d2-text-button" href="#rm-performance">{L('التفاصيل','Details')} ↙</a>}>
     <div className="rm-legend">{series.map(s=><span key={s.key}><i style={{'--series-color':s.color}} className={s.bar?'is-bar':s.dashed?'is-dashed':'is-line'}/>{s.label}</span>)}</div>
     <TrendPlot rows={rows} series={series} scale={scale} active={active} onSelect={setSelected} label={L('ملخص الفوترة والتحصيل الشهري','Monthly billing and collections overview')} lang={lang} overview/>
+    {Number.isFinite(change)&&<div className="rm-month-comparison" data-signal={change>0?'good':change<0?'bad':'watch'} aria-live="polite">
+      <span>{change>0?L('زاد المحصل','Collections rose'):change<0?L('انخفض المحصل','Collections fell'):L('استقر المحصل','Collections unchanged')}
+        {change!==0&&<> <bdi>{Math.abs(change).toFixed(1)}%</bdi></>}
+        {' '}{L('عن نفس الفترة','vs the same period')}</span>
+      <span>{L('المحصل في','Collected in')} <bdi>{comparisonYear||Number(row.month.slice(0,4))-1}</bdi> · <bdi>{millionNumber(row.previous)}</bdi></span>
+    </div>}
     {row&&<div className="rm-overview-reading"><div className="rm-overview-month"><button type="button" aria-label={L('الشهر السابق في الملخص','Previous overview month')} disabled={active<=0} onClick={()=>setSelected(active-1)}><AppIcon name={lang==='ar'?'right':'left'} size={14}/></button><strong>{new Intl.DateTimeFormat(lang==='ar'?'ar-SA':'en-GB',{month:'long',calendar:'gregory',timeZone:'UTC'}).format(new Date(`${row.month}-15T12:00:00Z`))}<small><bdi>{row.month.slice(0,4)}</bdi></small></strong><button type="button" aria-label={L('الشهر التالي في الملخص','Next overview month')} disabled={active>=rows.length-1} onClick={()=>setSelected(active+1)}><AppIcon name={lang==='ar'?'left':'right'} size={14}/></button></div><span>{L('صافي المفوتر','Net billed')}<Money value={row.net}/></span><span>{L('المحصّل','Collected')}<Money value={row.collected}/></span><span>{L('نسبة التحصيل','Collection rate')}<bdi>{ratioValue(row.collected,row.net)==null?'—':`${(row.collected/row.net*100).toFixed(1)}%`}</bdi></span></div>}
   </Panel>;
 }

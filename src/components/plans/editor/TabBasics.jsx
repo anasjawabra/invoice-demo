@@ -3,7 +3,7 @@ import React from 'react';
 import { Field, Notice } from './editorBits';
 import { entityName, scopeChoices, setName, setPeriodPreset, setPeriodRange, setScopeKind, toggleScopeEntity } from './editorLogic';
 
-const YEARS = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+import { revenueYears } from '../../../data/plans/revenuePeriods';
 
 /** «بيانات الخطة»: name, scope (Ministry | selected entities — only what the actor may cover), period (the calendar-year preset states its assumption, or a date range), and the read-only record data. */
 export default function TabBasics({ ctx }) {
@@ -11,7 +11,7 @@ export default function TabBasics({ ctx }) {
   const ch = scopeChoices(access.geoScope);
   const isMin = content.scope?.kind === 'ministry'; const keys = content.scope?.kind === 'entities' ? content.scope.entityKeys : [];
   const preset = content.period?.preset === 'fiscal-year'; const year = Number((content.period?.start || '').slice(0, 4)) || 2026;
-  const years = YEARS.includes(year) ? YEARS : [...YEARS, year].sort();
+  const years = revenueYears(year);
   const dis = !canEdit; const why = dis ? reason : undefined;
   return (
     <div className="pe-tab">

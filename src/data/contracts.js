@@ -35,7 +35,7 @@ export const INSTALLMENT_STATE_HELP = {
   paid: { ar: 'سُدّدت الفاتورة كاملة.', en: 'The invoice is fully paid.' },
   partial: { ar: 'سُدّد جزء من الفاتورة وتجاوزت موعد الاستحقاق.', en: 'Part of the invoice is paid and it is past its due date.' },
   overdue: { ar: 'فاتورة تجاوزت موعد الاستحقاق ولم يُسدَّد منها شيء.', en: 'An invoice past its due date with nothing paid.' },
-  not_due: { ar: 'فاتورة صادرة لم يحن موعد استحقاقها.', en: 'An invoice issued whose due date has not come.' },
+  not_due: { ar: 'فاتورة صادرة لم يحن استحقاقها.', en: 'An invoice issued whose due date has not come.' },
   future: { ar: 'موعد استحقاقها بعد التاريخ المرجعي ولا فاتورة بعد — ليست متأخرات.', en: 'Due after the reference date and not invoiced yet — never arrears.' },
   unlinked: { ar: `${UNLINKED_RULE.statement.ar} المتطلبات المسبقة: ${unlinkedPrerequisitesText('ar')}.`, en: `${UNLINKED_RULE.statement.en} Prerequisites: ${unlinkedPrerequisitesText('en')}.` },
   history: { ar: 'استحقاقها قبل بداية البيانات المسجلة: لا تتوفر فاتورة ولا تحصيل (غير معروف، وليس صفراً).', en: 'Due before the recorded data starts: no invoice or collection is available (unknown, not zero).' },

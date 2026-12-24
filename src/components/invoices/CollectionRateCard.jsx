@@ -17,7 +17,7 @@ export default function CollectionRateCard({ totals, loading = false }) {
         <InfoTip label={L('How the rate is calculated', 'كيف تُحسب النسبة')}>
           <b>{L('Collection rate = Collected ÷ Net invoiced × 100', 'نسبة التحصيل = المحصّل ÷ صافي المفوتر × 100')}</b>
           <span>{L('Net invoiced = gross invoiced − approved exclusions (cancellation included). Every invoice of the scope is counted — the invoice count also includes excluded and cancelled invoices.', 'صافي المفوتر = إجمالي المفوتر − الاستبعادات المعتمدة (ويشمل الإلغاء). تُحتسب كل فواتير النطاق، ويشمل عدد الفواتير المستبعدة والملغاة.')}</span>
-          <span>{L('It follows the period, Amanah, municipality, revenue source and product. The register’s collection-state, invoice-type and search filters affect the register only, not this card.', 'تتبع الفترة والأمانة والبلدية ومصدر الإيراد والمنتج. أما مرشّحات حالة التحصيل ونوع الفاتورة والبحث فتخص السجل فقط ولا تؤثر في هذه البطاقة.')}</span>
+          <span>{L('It follows the period, Amanah, municipality, revenue source and product. The register’s collection-state, invoice-type and search filters affect the register only, not this card.', 'تتبع الفترة والأمانة والبلدية ومصدر الإيراد والمنتج. أما خيارات تصفية حالة التحصيل ونوع الفاتورة والبحث فتخص السجل فقط ولا تؤثر في هذه البطاقة.')}</span>
           <span>{L('The collected amount here covers every invoice of the scope, so it can differ slightly from the register’s collected total.', 'المحصّل هنا يغطي كل فواتير النطاق، فقد يختلف قليلاً عن إجمالي المحصّل في السجل.')}</span>
         </InfoTip>
       </header>

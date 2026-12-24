@@ -1,3 +1,4 @@
+import ProductLinks from '../components/ProductLinks';
 import AppIcon from '../components/AppIcon';
 import React, { useRef, useState, useEffect } from 'react';
 import { useL } from '../utils/bi';
@@ -22,6 +23,7 @@ export default function Products() {
         </div>
       </div>
 
+      <ProductLinks />
       {SOURCE_GROUPS.map((group) => (
         <section key={group.kind} className={`ds-section ds-section--${group.kind}`} aria-labelledby={`ds-${group.kind}`}>
           <div className="ds-section__head">

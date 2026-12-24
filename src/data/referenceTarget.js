@@ -85,7 +85,7 @@ export function targetSourceText(targets, lang = 'ar') {
 export function targetUnavailableText(targets, lang = 'ar') {
   const ref = targets?.reference; if (!ref) return null;
   if (ref.state !== 'ok') return referenceNotice(ref, lang);
-  if (targets.collectionAmountAnnual?.value == null || ref.targetState === 'no_target') return `${referenceLine(ref, lang)} — ${referenceNotice(ref, lang) || (lang === 'ar' ? 'لا مستهدف لهذا النطاق' : 'no target for this scope')}`;
+  if (targets.collectionAmountAnnual?.value == null || ref.targetState === 'no_target') return `${referenceLine(ref, lang)} — ${referenceNotice(ref, lang) || (lang === 'ar' ? 'لا يوجد مستهدف لهذا النطاق' : 'no target for this scope')}`;
   return null;
 }
 /** what an item / report / export carries about its source plan */

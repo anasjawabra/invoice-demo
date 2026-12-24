@@ -20,7 +20,7 @@ import { looseKey } from './textNorm';
 
 export { MUNICIPALITY_NOT_SPECIFIED };
 export const MUNICIPALITY_DIRECT = { ar: 'مباشر على الأمانة', en: 'Issued directly by the Amanah' };
-export const MUNICIPALITY_UNRESOLVED = { ar: 'تحتاج مراجعة (غير مطابقة أو متعارضة)', en: 'Needs review (unmatched or conflicting)' };
+export const MUNICIPALITY_UNRESOLVED = { ar: 'تحتاج إلى مراجعة (غير مطابقة أو متعارضة)', en: 'Needs review (unmatched or conflicting)' };
 export const MUNICIPALITY_OPTION_NONE = { ar: 'بلا بلدية (غير محددة في المصدر)', en: 'No municipality (not specified in source)' };
 export const STATUSES = ['mapped', 'not_specified', 'direct_amanah', 'unmapped_source_value', 'conflict'];
 export const STATUS_LABEL = {
@@ -87,7 +87,7 @@ export const amanahOfMuniKey = (key) => { const p = parseMuniKey(key); return p 
 
 /** the display label of a filter key / token */
 export function muniLabel(key, lang = 'ar') {
-  const p = parseMuniKey(key); if (p === null) return lang === 'ar' ? 'كل البلديات' : 'All municipalities';
+  const p = parseMuniKey(key); if (p === null) return lang === 'ar' ? 'جميع البلديات' : 'All municipalities';
   if (p.invalid) return String(key);
   if (p.kind === 'mapped') { const m = municipalityByRef(p.refId); return lang === 'ar' ? m.ar : m.en; }
   const L = p.kind === 'not_specified' ? MUNICIPALITY_OPTION_NONE : p.kind === 'direct_amanah' ? MUNICIPALITY_DIRECT : MUNICIPALITY_UNRESOLVED;

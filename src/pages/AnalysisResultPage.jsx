@@ -7,6 +7,7 @@ import { RecordHeader } from '../components/record/RecordPage';
 import AnalysisResultView from '../components/analysis/AnalysisResultView';
 import { useReturnTarget } from '../utils/returnContext';
 import { analysisPath } from '../utils/paths';
+import { TABS } from '../components/analysis/nc/ncModel';
 import NcResult from '../components/analysis/nc/NcResult';
 import { useNcStore, saveNcTask, isNcTask, REFRESH_PREFIX } from '../components/analysis/nc/useNcStore';
 import { isTerminal } from '../components/analysis/AnalysisProgress';
@@ -53,7 +54,7 @@ function SavedAnalysis({ id, record, crumbs, ret }) {
   const exportGate = useGate('export.collection'); // the non-collection analysis exports with collection.export
   const [exportOpen, setExportOpen] = useState(false); const [exportData, setExportData] = useState(null); const [busy, setBusy] = useState(false);
 
-  const select = (n) => setSp((p) => { const x = new URLSearchParams(p); x.set('v', String(n)); ['d', 'p', 'q', 'sk', 'sd'].forEach((k) => x.delete(k)); return x; }, { replace: true }); // a filter's figures belong to one version
+  const select = (n) => setSp((p) => { const x = new URLSearchParams(p); x.set('v', String(n)); ['d', 'p', 'q', 'sk', 'sd'].forEach((k) => x.delete(k)); return x; }, { replace: true, state: loc.state }); // a filter's figures belong to one version
   const refresh = () => {
     const scope = version.taskScope || { ...record.scope };
     const r = rev.startAnalysis('noncollection', {}, { scope, origin: REFRESH_PREFIX + id });
@@ -92,7 +93,8 @@ function TaskToStored({ task, crumbs, ret }) {
     if (!r.ok) { setFail(r.error); return; }
     let from = loc.state?.from;
     if (typeof task.origin === 'string' && task.origin.startsWith(REFRESH_PREFIX)) { try { from = JSON.parse(sessionStorage.getItem(FROM_KEY(task.id)) || 'null') || undefined; } catch { from = undefined; } }
-    nav(`${analysisPath(r.id)}?v=${r.n}`, { replace: true, state: from ? { from } : undefined });
+    const tab = task.origin?.startsWith('workspace-analysis:') ? task.origin.split(':')[1] : null;
+    nav(`${analysisPath(r.id)}?v=${r.n}${TABS.includes(tab) ? '&tab=' + tab : ''}`, { replace: true, state: from ? { from } : undefined });
   }, [task.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!fail) return <div className="rp"><RecordHeader crumbs={crumbs} ret={ret} kind={L('Analysis result', 'نتيجة التحليل')} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} /><p className="muted" role="status">{L('Opening the saved result…', 'جارٍ فتح النتيجة المحفوظة…')}</p></div>;
   const reason = SAVE_REASON[fail] || null;
@@ -106,15 +108,15 @@ function TaskToStored({ task, crumbs, ret }) {
 }
 
 export default function AnalysisResultPage() {
-  const { taskId: raw } = useParams(); const id = decodeURIComponent(raw || '');
+  const { taskId: id = '' } = useParams();
   const rev = useRevenue(); const nc = useNcStore();
   const { L, B } = useL();
-  const ret0 = useReturnTarget({ path: '/insights-2', label: L('Revenue Management', 'إدارة الإيرادات') });
+  const ret0 = useReturnTarget({ path: '/insights-2', label: L('Leadership cockpit', 'قمرة القيادة') });
   const retNc = useReturnTarget({ path: '/collection', label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة') });
   const task = rev.tasks.find((t) => t.id === id);
   const stored = useMemo(() => nc.store.load(nc.uk, id, nc.viewer), [nc.store, nc.uk, nc.viewer, id, nc.ver]); // eslint-disable-line react-hooks/exhaustive-deps
   const ncCrumbs = [{ label: L('Uncollected invoices list', 'قائمة الفواتير غير المحصّلة'), to: '/collection' }, { label: L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل') }];
-  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: L('Analysis result', 'نتيجة التحليل') }];
+  const crumbs = [{ label: L('Leadership cockpit', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Analysis result', 'نتيجة التحليل') }];
 
   if (stored.ok) return <SavedAnalysis key={id} id={id} record={stored.record} crumbs={ncCrumbs} ret={retNc} />;
   if (stored.error === 'forbidden') return <Missing crumbs={ncCrumbs} ret={retNc} title={L('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل')} heading={L('This analysis is outside your access scope', 'هذا التحليل خارج نطاق صلاحيتك')} body={L('It covers Amanahs that your organisation is not allowed to see.', 'يغطي أمانات لا يُسمح لجهتك برؤيتها.')} />;

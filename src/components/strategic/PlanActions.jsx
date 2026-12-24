@@ -25,10 +25,10 @@ export default function PlanActions({ view, status, error, canDrill, drillReason
   return (
     <section id="plan-actions" className="card pl-section" aria-labelledby="plan-actions-h">
       <h2 id="plan-actions-h" className="pl-h2">{L('أين نركز', 'Where to focus')}<small>{L('مرتبة حسب المساهمة في الفجوة ثم المبلغ القابل للمتابعة', 'ranked by contribution to the gap, then the actionable amount')}</small></h2>
-      {notCurrentYear && <div className="rv-callout" role="status">{L('خطوط الإجراءات تخص رصيد اليوم الفعلي؛ اختر العام الحالي لعرضها.', 'The action lines describe today’s actual balance; choose the current year to see them.')}</div>}
+      {notCurrentYear && <div className="rv-callout" role="status">{L('مسارات العمل تخص رصيد اليوم الفعلي؛ اختر العام الحالي لعرضها.', 'The action lines describe today’s actual balance; choose the current year to see them.')}</div>}
       {!notCurrentYear && status === 'loading' && <div className="st-skel" style={{ height: 200 }} aria-busy="true" />}
-      {!notCurrentYear && status === 'denied' && <div className="rv-callout rv-callout--warn" role="status">{L('لا صلاحية لوحدة التخطيط لعرض خطوط الإجراءات.', 'No access to the planning action lines.')}</div>}
-      {!notCurrentYear && status === 'error' && <div className="rv-callout rv-callout--bad" role="alert"><b>{L('تعذّر تحميل خطوط الإجراءات', 'The action lines could not be loaded')}</b><div>{String(error?.message || '')}</div>{onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>{L('إعادة المحاولة', 'Retry')}</button>}</div>}
+      {!notCurrentYear && status === 'denied' && <div className="rv-callout rv-callout--warn" role="status">{L('يتطلب عرض مسارات العمل صلاحية الوصول إلى وحدة التخطيط.', 'No access to the planning action lines.')}</div>}
+      {!notCurrentYear && status === 'error' && <div className="rv-callout rv-callout--bad" role="alert"><b>{L('تعذر تحميل مسارات العمل', 'The action lines could not be loaded')}</b><div>{String(error?.message || '')}</div>{onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>{L('إعادة المحاولة', 'Retry')}</button>}</div>}
 
       {!notCurrentYear && view?.available && (
         <>
@@ -84,7 +84,7 @@ export default function PlanActions({ view, status, error, canDrill, drillReason
           )}
           {view.groups.aged.length > 0 && (
             <details className="pl-group" id="plan-aged">
-              <summary>{L('رصيد أقدم من 180 يوماً — يحتاج قراراً لا متابعة', 'Balance older than 180 days — needs a decision, not follow-up')} <span className="pl-num" dir="ltr">{short(sumOf(view.groups.aged, 'remaining'))}</span> <span className="pl-sub2">{count(sumOf(view.groups.aged, 'count'))} {ar ? 'فاتورة' : 'invoices'}</span></summary>
+              <summary>{L('رصيد أقدم من 180 يوما — يحتاج إلى قرار، لا إلى متابعة', 'Balance older than 180 days — needs a decision, not follow-up')} <span className="pl-num" dir="ltr">{short(sumOf(view.groups.aged, 'remaining'))}</span> <span className="pl-sub2">{count(sumOf(view.groups.aged, 'count'))} {ar ? 'فاتورة' : 'invoices'}</span></summary>
               <GroupTable lines={view.groups.aged} municipal={municipal} T={T} short={short} count={count} L={L} ar={ar} canDrill={canDrill} drillReason={drillReason} />
             </details>
           )}

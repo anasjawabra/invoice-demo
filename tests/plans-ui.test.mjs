@@ -232,11 +232,11 @@ await ok('states: a period that has not started, a municipality without a target
 
 /* ------------------------------------------------------------------ the municipality view scope */
 const only = (muni) => normalizeGeoScope({ grants: [{ amanah: JD, municipalities: muni, direct: false, notSpecified: false }] });
-await ok('view scope: the municipality options are ONLY the authorised ones, the default is «كل البلديات التابعة للأمانة», an Amanah change clears the municipality, and the field is hidden for an entity without municipalities', () => {
+await ok('view scope: the municipality options are ONLY the authorised ones, the default is «جميع البلديات التابعة للأمانة», an Amanah change clears the municipality, and the field is hidden for an entity without municipalities', () => {
   const full = viewScopeOf({ amanah: JD, muni: 'all' }, { geoScope: ALL_SCOPE }); assert.equal(full.municipalityOptions.length, jm.length); assert.ok(full.showMunicipality);
   const part = viewScopeOf({ amanah: JD, muni: 'all' }, { geoScope: only([jm[0], jm[3]]) }); assert.deepEqual(part.municipalityOptions.map((o) => o.muniId), [jm[0], jm[3]]);
   const f = viewScopeFields({ vsc: part }); const muni = f.find((x) => x.key === 'muni');
-  assert.equal(muni.options[0].value, 'all'); assert.equal(muni.options[0].label.ar, 'كل البلديات التابعة للأمانة'); assert.deepEqual(muni.options.slice(1).map((o) => o.value), [jm[0], jm[3]]); assert.equal(muni.dependsOn, 'amanah'); assert.ok(muni.searchable);
+  assert.equal(muni.options[0].value, 'all'); assert.equal(muni.options[0].label.ar, 'جميع البلديات التابعة للأمانة'); assert.deepEqual(muni.options.slice(1).map((o) => o.value), [jm[0], jm[3]]); assert.equal(muni.dependsOn, 'amanah'); assert.ok(muni.searchable);
   assert.equal(f.find((x) => x.key === 'amanah').options[0].value, 'all');
   const forbidden = viewScopeOf({ amanah: JD, muni: jm[1] }, { geoScope: only([jm[0]]) }); assert.equal(forbidden.muni, 'all'); assert.equal(forbidden.invalidReason, 'municipality_not_authorised');
   assert.deepEqual(resetMuniOnAmanahChange({ amanah: JD, muni: jm[0] }, { amanah: RY, muni: jm[0] }), { amanah: RY, muni: 'all' }, 'changing the Amanah clears the municipality');
@@ -545,8 +545,8 @@ await ok('revenue-source bars: the actionable balance (classes B + C) by source 
 });
 await ok('source-bars states: loading skeleton · error with Retry · denied · idle (period not running) omits the card; the bullets and the entity bars are unaffected; a failing visual never blanks the page', async () => {
   const ld = section(R, { sources: null, sourceStatus: 'loading' }); assert.ok(ld.includes('id="plan-source-bars"') && ld.includes('st-skel'));
-  const er = text(section(R, { sources: null, sourceStatus: 'error', onRetrySources: noop })); assert.ok(er.includes('تعذّر تحميل خطوط الإجراءات') && er.includes('إعادة المحاولة'));
-  const dn = text(section(R, { sources: null, sourceStatus: 'denied' }), 'ar'); assert.ok(dn.includes('لا صلاحية لوحدة التخطيط'));
+  const er = text(section(R, { sources: null, sourceStatus: 'error', onRetrySources: noop })); assert.ok(er.includes('تعذر تحميل مسارات العمل') && er.includes('إعادة المحاولة'));
+  const dn = text(section(R, { sources: null, sourceStatus: 'denied' }), 'ar'); assert.ok(dn.includes('يتطلب عرض مسارات العمل صلاحية الوصول إلى وحدة التخطيط'));
   const en = text(section(R, { sources: null, sourceStatus: 'error', onRetrySources: noop }, 'en'), 'en'); assert.ok(en.includes('could not be loaded') && en.includes('Retry'));
   const idle = section(R, { sourceStatus: 'idle' }); assert.ok(!idle.includes('id="plan-source-bars"') && idle.includes('id="plan-bullets"') && idle.includes('id="plan-entity-bars"'));
   const src = fs.readFileSync('src/components/plans/PlanSections.jsx', 'utf8'); assert.ok(/class VisualBoundary extends React\.Component/.test(src) && /getDerivedStateFromError/.test(src) && (src.match(/<VisualBoundary /g) || []).length >= 2, 'each new visual sits in an error boundary');

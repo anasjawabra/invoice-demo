@@ -17,7 +17,7 @@ export const FLAG = {
   invoice_excluded: F('invoice_excluded', 'info', 'فاتورة مستبعدة أصلاً', 'Invoice already excluded'),
   invoice_collected: F('invoice_collected', 'info', 'فاتورة محصّلة بالكامل', 'Invoice already collected in full'),
   linked_to_other_order: F('linked_to_other_order', 'warn', 'مرتبطة أيضاً بأمر آخر', 'Also linked to another order'),
-  amount_difference: F('amount_difference', 'warn', 'فرق: مبلغ الفواتير المطابقة لا يساوي مبلغ الأمر', 'Difference: the matched invoices do not add up to the order amount'),
+  amount_difference: F('amount_difference', 'warn', 'فرق بين مجموع مبالغ الفواتير المطابقة ومبلغ الأمر', 'Difference: the matched invoices do not add up to the order amount'),
   document_other_order: F('document_other_order', 'bad', 'ورد في مستند يذكر أمراً آخر', 'Found only in a document that names another order'),
   weak_reference: F('weak_reference', 'warn', 'مرجع ضعيف', 'Weak reference')
 };

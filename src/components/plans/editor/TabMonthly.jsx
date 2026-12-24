@@ -11,20 +11,21 @@ export const monthLabel = (ym, lang) => new Date(Date.UTC(Number(ym.slice(0, 4))
  * «التوزيع الشهري»: the profile is chosen EXPLICITLY (equal | manual); an equal split carries its assumption label wherever it is shown; manual months are typed as percentages (0.01 % steps) with المجموع + المتبقي + excess and are NEVER
  * normalised. «توزيع بالتساوي» / «توزيع المتبقي» open a before/after preview. An entity may have its own distribution (override); municipal amounts follow their Amanah's months.
  */
-export default function TabMonthly({ ctx }) {
+export default function TabMonthly({ ctx, fixedEntity, rowEditor = false }) {
   const { tx, lang, content, update, canEdit, reason, openPreview } = ctx;
   const entities = (content.allocations || []).map((a) => a.entityKey);
   const [sel, setSel] = useState('');
-  const entityKey = sel && entities.includes(sel) ? sel : null;
+  const entityKey = fixedEntity !== undefined ? fixedEntity : sel && entities.includes(sel) ? sel : null;
+  const prefix = rowEditor ? 'pe-row-' + entityKey.replace(/\W+/g, '-') : 'pe';
   const m = monthlyModel(content, entityKey);
   const dis = !canEdit; const why = dis ? reason : undefined;
   const manual = m.profile === 'manual'; const equal = m.profile === 'equal';
   const editable = !dis && !m.inherited;
   const amountLabel = entityKey ? tx('monthly.basisEntity', { entity: entityName(entityKey, lang), value: milText(m.amount) }) : tx('monthly.basisPlan', { value: milText(m.amount) });
   return (
-    <div className="pe-tab">
+    <div className="pe-tab tc-months">
       <p className="pe-note">{tx('monthly.intro')}</p>
-      {entities.length > 0 && (
+      {fixedEntity === undefined && entities.length > 0 && (
         <Field label={tx('monthly.scopeLabel')} htmlFor="pe-mon-scope">
           <Select id="pe-mon-scope" className="select" value={entityKey || ''} onChange={(e) => setSel(e.target.value)}>
             <option value="">{tx('monthly.scopePlan')}</option>
@@ -42,8 +43,8 @@ export default function TabMonthly({ ctx }) {
         <p><button type="button" className="pe-linkbtn" disabled={dis} title={why} onClick={() => update((c) => setEntityOverride(c, entityKey, false))}><Icon name="undo" size={13} /> {tx('monthly.dropOverride')}</button></p>
       )}
 
-      <Field label={tx('monthly.profile')} htmlFor="pe-profile">
-        <Select id="pe-profile" className="select" value={m.profile || ''} disabled={dis || (entityKey && m.inherited)} title={why}
+      <Field label={tx('monthly.profile')} htmlFor={prefix + '-profile'}>
+        <Select id={prefix + '-profile'} className="select" value={m.profile || ''} disabled={dis || (entityKey && m.inherited)} title={why}
           onChange={(e) => update((c) => setProfile(c, entityKey, e.target.value || null))}>
           <option value="">{tx('monthly.profileNone')}</option>
           <option value="equal">{EQUAL_PROFILE_LABEL[lang]}</option>
@@ -56,7 +57,7 @@ export default function TabMonthly({ ctx }) {
 
       {m.profile && (
         <>
-          <div className="pe-tablewrap">
+          <div className="pe-tablewrap tc-month-table">
             <table className="pe-table pe-table--stack">
               <caption className="pe-caption">{amountLabel}</caption>
               <thead><tr><th scope="col">{tx('monthly.colMonth')}</th><th scope="col">{tx('monthly.colPct')}</th><th scope="col">{tx('monthly.colAmount')} ({tx('unit.million')})</th></tr></thead>
@@ -65,7 +66,7 @@ export default function TabMonthly({ ctx }) {
                   <tr key={row.ym}>
                     <th scope="row" data-label={tx('monthly.colMonth')}>{monthLabel(row.ym, lang)}{row.partial && <Chip kind="muted">{tx('monthly.partial')}</Chip>}</th>
                     <td data-label={tx('monthly.colPct')}>
-                      {manual ? <PctInput id={`pe-bp-${row.ym}`} bp={row.bp} disabled={!editable} label={`${monthLabel(row.ym, lang)} — %`} onCommit={(bp) => update((c) => setMonthBp(c, entityKey, row.ym, bp))} />
+                      {manual ? <PctInput id={`${prefix}-bp-${row.ym}`} bp={row.bp} disabled={!editable} label={`${monthLabel(row.ym, lang)} — %`} onCommit={(bp) => update((c) => setMonthBp(c, entityKey, row.ym, bp))} />
                         : <span dir="ltr">{row.pct.toFixed(2)}%</span>}
                     </td>
                     <td data-label={`${tx('monthly.colAmount')} (${tx('unit.million')})`} dir="ltr" title={riyalText(row.amount, lang)}>{milText(row.amount)}</td>

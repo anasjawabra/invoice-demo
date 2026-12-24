@@ -1,0 +1,59 @@
+/* Workspace directory. The shell supplies typography and theme colours. */
+.iim-workspace-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--line); padding-bottom:11px; margin-bottom:12px; }
+.iim-workspace-title { margin-inline-end:auto; }
+.portal-main[data-density] .iim-workspace-title h1 { margin:0; font-size:22px; color:var(--text); font-weight:700; line-height:1.45; }
+.portal-main[data-density] .iim-workspace-title p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+.iim-workspace-bar > a, .iim-workspace-bar > select, .iim-workspace-search {
+  display:flex; justify-content:center; align-items:center; gap:8px; min-height:44px; padding:0 12px;
+  color:var(--text); background:var(--panel); border:1px solid var(--line2); border-radius:4px;
+  font-family:inherit; font-size:14px; font-weight:500; cursor:pointer; text-decoration:none;
+}
+.iim-workspace-bar select { field-sizing:content; max-width:100%; }
+.iim-workspace-bar .iim-workspace-assistant { background:var(--brand); color:var(--onbrand,#fff); border-color:var(--brand); font-weight:600; }
+.iim-workspace-search { width:min(280px,100%); margin-inline-end:12px; border-color:var(--muted); cursor:text; }
+.portal-main .iim-workspace-search input[type=search] { flex:1; width:0; min-width:0; padding:0; margin:0; border:0!important; outline:0!important; box-shadow:none!important; background:none!important; color:var(--text); font:inherit; font-size:16px; }
+.iim-workspace-search input::placeholder { color:var(--muted); }
+.iim-workspace-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.portal-main .iim-workspace { display:flex; flex-direction:column; gap:12px; min-width:0; padding:16px; border:1px solid var(--line2); border-radius:16px; background:var(--panel); }
+.iim-workspace-info { display:flex; align-items:flex-start; gap:10px; }
+.iim-workspace-icon { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:50%; background:var(--dga-icon-background); color:var(--mintT); }
+.portal-main[data-density] .iim-workspace h2 { color:var(--text); font-size:16px; line-height:1.5; margin:0 0 6px; }
+.portal-main[data-density] .iim-workspace p { margin:0; color:var(--muted); font-size:14px; line-height:1.6; }
+.iim-workspace-actions { display:grid; gap:0; margin-top:auto; }
+.portal-main a.iim-workspace-link { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 6px; min-height:40px; border:0; border-block-start:1px solid var(--line); border-radius:0; color:var(--text); background:var(--panel); text-decoration:none; font-size:14px; font-weight:500; line-height:1.45; }
+.iim-workspace--single .iim-workspace-actions a { background:var(--brand-subtle); border-radius:8px; border:0; padding-inline:12px; color:var(--mintT); font-weight:600; }
+.portal-main .iim-workspace:focus-within, .portal-main .iim-workspace:hover { border-color:var(--brand); }
+.portal-main .iim-workspace-actions a:hover { text-decoration:underline; border-color:var(--line); }
+.portal-main .iim-workspace-grid:has(> :only-child) { grid-template-columns:minmax(0,480px); }
+.iim-workspace-link .system-icon { flex:none; color:var(--mintT); }
+.iim-workspace-empty { padding:32px; text-align:center; }
+.iim-analysis-picker a { margin-top:10px; }
+.iim-workspaces a:hover, .iim-analysis-picker a:hover { border-color:var(--brand); background:var(--brand-subtle); color:var(--mintT); }
+.iim-workspaces :is(a, select):focus-visible, .iim-workspace-search:focus-within, .iim-product-links a:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+
+@media (max-width:1100px) {
+  .iim-workspace-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .iim-workspace-title { width:100%; }
+  .iim-workspace-search { flex:1 1 200px; margin:0; }
+}
+@media (max-width:700px) {
+  .iim-workspace-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .iim-workspace-search { flex-basis:100%; }
+  .iim-workspace-bar > :is(a,select) { flex:auto; padding:0 8px; font-size:13px; }
+}
+.iim-product-links { padding-block:12px; border-top:1px solid var(--line); }
+.iim-product-links strong { display:block; font-size:15px; color:var(--text); margin-bottom:6px; }
+.iim-product-links div { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.iim-product-links div span { color:var(--muted); font-size:13px; padding-inline:4px; }
+.iim-product-links div a { display:inline-flex; align-items:center; min-height:34px; padding:4px 10px; border:1px solid var(--line2); border-radius:8px; color:var(--mintT); font-size:14px; text-decoration:none; }
+.iim-product-links div a:hover { background:var(--surface-subtle); text-decoration:underline; }
+
+.iim-report-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.iim-report-group, .iim-report-options { display:grid; align-content:start; gap:10px; min-width:0; }
+.portal-main .iim-report-options .sr-fixed { display:flex; align-items:center; gap:12px; width:100%; min-height:108px; padding:16px; border-radius:14px; background:var(--panel); border:1px solid var(--line2); text-align:start; color:var(--text); }
+.iim-report-options .sr-fixed b { font-size:16px; line-height:1.5; }
+.iim-report-options .sr-fixed small { display:block; font-size:13px; line-height:1.65; margin-top:4px; color:var(--muted); }
+.iim-report-options .sr-fixed > .system-icon { flex:none; color:var(--mintT); margin-inline-start:auto; }
+.portal-main .iim-report-options .sr-fixed:is(:hover,:focus-visible) { border-color:var(--brand); background:var(--brand-subtle); }
+.portal-main .iim-report-options .sr-fixed:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+@media(max-width:980px) { .iim-report-groups { grid-template-columns:1fr; } }

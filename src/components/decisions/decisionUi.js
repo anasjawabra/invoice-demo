@@ -45,7 +45,7 @@ export function stripOf(summary) {
     tiles: [
       { key: 'openFinancial', count: summary.openFinancialIssues, label: bi('قضايا مالية مفتوحة', 'Open financial issues') },
       { key: 'flagged', count: summary.flagged, label: bi('موسومة للمتابعة', 'Flagged for follow-up') },
-      { key: 'verify', count: summary.needsVerification, label: bi('تحتاج تحقق الدليل', 'Need evidence verification') }
+      { key: 'verify', count: summary.needsVerification, label: bi('تتطلب التحقق من الدليل', 'Need evidence verification') }
     ],
     total: T ? { amount: T.amount, label: T.label, basis: T.basis, share, scopeTotal: T.scopeTotal } : null,
     overlapNote: summary.overlapNote || null
@@ -77,7 +77,7 @@ export const FOLLOW_ERRORS = {
 export const FLAG_BUTTONS = { flag: bi('وضع علامة للمتابعة', 'Flag for follow-up'), complete: bi('تمت المتابعة', 'Follow-up completed'), unflag: bi('إزالة علامة المتابعة', 'Remove the follow-up flag') };
 export const CONDITION_LABELS = { open: bi('مفتوحة ماليًا', 'Financially open'), closed: bi('لم تعد قائمة في البيانات', 'No longer present in the data') };
 export const EVIDENCE_STATUS = {
-  source_record: bi('سجل المصدر', 'Source record'), calculated: bi('محسوب', 'Calculated'), unverified: bi('غير متحقق منه', 'Unverified'), missing: bi('غير متوفر', 'Missing')
+  source_record: bi('سجل المصدر', 'Source record'), calculated: bi('محسوب', 'Calculated'), unverified: bi('غير متحقق منه', 'Unverified'), missing: bi('غير متاح', 'Missing')
 };
 export const PERIOD_BASIS = {
   selected: bi('الفترة المختارة (فواتير بتاريخ الإصدار)', 'Selected period (invoices by issue date)'),

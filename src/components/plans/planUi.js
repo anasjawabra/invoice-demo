@@ -40,7 +40,7 @@ export function userText(u) {
 
 /* ------------------------------------------------------------------------------------------------ scope / period text */
 export function scopeText(scope, nameOf, { max = 3 } = {}) {
-  if (!scope || scope.kind === 'ministry') return bi('الوزارة (كل الجهات)', 'The Ministry (all entities)');
+  if (!scope || scope.kind === 'ministry') return bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)');
   const keys = scope.entityKeys || []; const ar = keys.slice(0, max).map((k) => pickL(nameOf(k), 'ar')); const en = keys.slice(0, max).map((k) => pickL(nameOf(k), 'en'));
   const more = keys.length - max;
   return bi(`${keys.length} جهة: ${ar.join('، ')}${more > 0 ? ` و${more} أخرى` : ''}`, `${keys.length} ${keys.length === 1 ? 'entity' : 'entities'}: ${en.join(', ')}${more > 0 ? ` and ${more} more` : ''}`);

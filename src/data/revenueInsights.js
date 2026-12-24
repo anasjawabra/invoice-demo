@@ -43,9 +43,9 @@ const ACTIONABILITY = {
 const RECOMMENDED_STEP = {
   overdue: bi('Follow up with the payer through the Amanah revenue unit', 'المتابعة مع الدافع عبر وحدة الإيرادات في الأمانة'),
   partial: bi('Confirm the remaining balance and agree a payment date', 'تأكيد الرصيد المتبقي والاتفاق على موعد السداد'),
-  linkage_unresolved: bi('Resolve the linkage/status first (contract or enforcement link), then follow up', 'حسم الربط/الحالة أولاً (العقد أو رابط الإنفاذ) ثم المتابعة'),
+  linkage_unresolved: bi('Resolve the linkage/status first (contract or enforcement link), then follow up', 'حسم الربط/الحالة أولا (العقد أو رابط التنفيذ) ثم المتابعة'),
   ineligible_referral: bi('Complete the missing mandatory fields so the invoice becomes eligible for referral', 'استكمال الحقول الإلزامية الناقصة لتصبح الفاتورة مؤهلة للإحالة'),
-  enforcement: bi('Track the confirmed enforcement case; no new collection action from this platform', 'متابعة قضية الإنفاذ المؤكدة؛ دون إجراء تحصيل جديد من هذه المنصة'),
+  enforcement: bi('Track the confirmed enforcement case; no new collection action from this platform', 'متابعة قضية التنفيذ المؤكدة؛ دون إجراء تحصيل جديد من هذه المنصة'),
   objection: bi('Request status of the objection from the owning unit before any follow-up', 'الاستفسار عن حالة الاعتراض من الجهة المالكة قبل أي متابعة'),
   not_due: bi('No action yet — monitor until the due date', 'لا إجراء حالياً — مراقبة حتى تاريخ الاستحقاق'),
   excluded: bi('Excluded from the collectible base — no collection action; see the exclusion reason', 'مستبعدة من القابل للتحصيل — لا إجراء تحصيل؛ راجع سبب الاستبعاد')
@@ -63,7 +63,7 @@ const ANOMALY_TEXT = {
   missing_fields: { severity: 2, text: bi('Mandatory field(s) missing.', 'حقول إلزامية ناقصة.') },
   contract_unlinked: { severity: 2, text: bi('Investment invoice has no linked contract. Not excluded automatically — a human decision is required.', 'فاتورة استثمارية بلا عقد مرتبط. لا تُستبعد تلقائياً — يلزم قرار بشري.') },
   contract_unmatched: { severity: 2, text: bi('Contract not matched (this is not "no contract"). Kept in the base and flagged.', 'لم تتم مطابقة العقد (وليس «بدون عقد»). تبقى في الأساس وتُعلَّم.') },
-  enforcement_candidate: { severity: 2, text: bi('Enforcement link proposed but not confirmed.', 'رابط إنفاذ مقترح وغير مؤكد.') },
+  enforcement_candidate: { severity: 2, text: bi('Enforcement link proposed but not confirmed.', 'رابط مقترح بأمر تنفيذ وغير مؤكد.') },
   investment_no_contract: { severity: 2, text: bi('Investment invoice not linked to a contract. Possible causes: an electronic-screen invoice issued manually · use of the site after the contract ended · a possible classification error · a contract that expired without renewal.', 'فاتورة استثمار غير مرتبطة بعقد. الأسباب المحتملة: فاتورة شاشة إلكترونية صادرة يدويًا · استغلال الموقع بعد انتهاء العقد · احتمال خطأ في التصنيف · عقد منتهٍ دون تجديد.') },
   receipts_on_excluded: { severity: 3, text: bi('Payments recorded on an excluded invoice.', 'مدفوعات مسجلة على فاتورة مستبعدة.') }
 };
@@ -161,11 +161,11 @@ export function buildDecisionCards(snapshot, { enforcementCases = [], limit = 5 
       id: 'linkage', kind: 'data_gap', amount, count: nc.linkage_unresolved.count + nc.ineligible_referral.count, invoiceIds: ids, maxDaysOverdue: Math.max(nc.linkage_unresolved.maxDaysOverdue || 0, nc.ineligible_referral.maxDaysOverdue || 0),
       actionability: 0.5, evidenceQuality: 0.55,
       title: bi('Invoices blocked by missing links or mandatory data', 'فواتير معطّلة بسبب ربط أو بيانات إلزامية ناقصة'),
-      gap: bi(`${money(amount)} on ${(nc.linkage_unresolved.count + nc.ineligible_referral.count).toLocaleString('en-US')} invoice(s) cannot be actioned until a contract/enforcement link or mandatory field is resolved.`, `${mAr(amount)} على ${(nc.linkage_unresolved.count + nc.ineligible_referral.count).toLocaleString('en-US')} فاتورة لا يمكن اتخاذ إجراء بشأنها حتى يُحسم ربط العقد/الإنفاذ أو حقل إلزامي.`),
+      gap: bi(`${money(amount)} on ${(nc.linkage_unresolved.count + nc.ineligible_referral.count).toLocaleString('en-US')} invoice(s) cannot be actioned until a contract/enforcement link or mandatory field is resolved.`, `${mAr(amount)} على ${(nc.linkage_unresolved.count + nc.ineligible_referral.count).toLocaleString('en-US')} فاتورة لا يمكن اتخاذ إجراء بشأنها حتى يحسم ربط العقد/التنفيذ أو حقل إلزامي.`),
       evidence: bi('Source facts: unlinked investment contract, pending enforcement candidate, or missing debtor identifier.', 'حقائق المصدر: عقد استثماري غير مرتبط أو مرشح إنفاذ معلّق أو معرّف مدين ناقص.'),
       cause: { status: 'confirmed', text: bi('Confirmed data gap. An unlinked contract is NOT a reason to exclude the invoice.', 'فجوة بيانات مؤكدة. عدم ربط العقد ليس سبباً لاستبعاد الفاتورة.') },
-      action: bi('Ask the data owner (Furas for contracts, Sanad/Efaa for enforcement, source Amanah for debtor data) to resolve the listed items; review matches in the enforcement workspace.', 'مطالبة مالك البيانات (فرص للعقود، سند/إفاء للإنفاذ، الأمانة لبيانات المدين) بحسم البنود المدرجة؛ ومراجعة التطابقات في مساحة الإنفاذ.'),
-      responsible: bi('Furas / Sanad / Efaa data owners and the Amanah (proposed)', 'مالكو بيانات فرص وسند وإفاء والأمانة (مقترح)'),
+      action: bi('Ask the data owner (Furas for contracts, Sanad/Efaa for enforcement, source Amanah for debtor data) to resolve the listed items; review matches in the enforcement workspace.', 'مطالبة مالك البيانات (فرص للعقود، سند/إيفاء للتنفيذ، الأمانة لبيانات المدين) بحسم البنود المدرجة؛ ومراجعة التطابقات في مساحة أوامر التنفيذ.'),
+      responsible: bi('Furas / Sanad / Efaa data owners and the Amanah (proposed)', 'مالكو بيانات فرص وسند وإيفاء والأمانة (مقترح)'),
       timeframe: bi('Within 21 days (proposed)', 'خلال 21 يوماً (مقترح)'),
       impact: upperBoundImpact(snapshot, amount),
       followUp: bi('Count of invoices with unresolved links should fall to zero.', 'يجب أن ينخفض عدد الفواتير ذات الروابط غير المحسومة إلى الصفر.'),
@@ -240,9 +240,9 @@ export function buildDecisionCards(snapshot, { enforcementCases = [], limit = 5 
     mk({
       id: 'enforcement_matching', kind: 'matching', amount, count: pendingCases.length, invoiceIds: [], maxDaysOverdue: 0,
       actionability: 0.6, evidenceQuality: 0.45,
-      title: bi('Enforcement orders not fully matched to invoices', 'أوامر إنفاذ غير مطابقة بالكامل مع الفواتير'),
-      gap: bi(`${pendingCases.length} enforcement order(s) worth ${money(amount)} are not fully matched to invoices (no confirmed link, or only some of the order's invoices / amount), so their recoveries cannot yet be tied to receivables.`, `${pendingCases.length} أمر إنفاذ بقيمة ${mAr(amount)} غير مطابق بالكامل مع الفواتير (لا رابط مؤكد، أو فواتير/مبلغ جزئي فقط)، لذا لا يمكن بعد ربط متحصلاتها بالمستحقات.`),
-      evidence: bi('Source facts: case numbers and amounts (illustrative). Candidate matches need human confirmation.', 'حقائق المصدر: أرقام القضايا ومبالغها (توضيحية). المطابقات المقترحة تحتاج تأكيداً بشرياً.'),
+      title: bi('Enforcement orders not fully matched to invoices', 'أوامر تنفيذ غير مطابقة بالكامل مع الفواتير'),
+      gap: bi(`${pendingCases.length} enforcement order(s) worth ${money(amount)} are not fully matched to invoices (no confirmed link, or only some of the order's invoices / amount), so their recoveries cannot yet be tied to receivables.`, `${pendingCases.length} أمر تنفيذ بقيمة ${mAr(amount)} غير مطابق بالكامل مع الفواتير (لا رابط مؤكد، أو فواتير/مبلغ جزئي فقط)، لذا لا يمكن بعد ربط متحصلاتها بالمستحقات.`),
+      evidence: bi('Source facts: case numbers and amounts (illustrative). Candidate matches need human confirmation.', 'حقائق المصدر: أرقام القضايا ومبالغها (توضيحية). المطابقات المقترحة تحتاج إلى تأكيد بشري.'),
       cause: { status: 'confirmed', text: bi('Confirmed gap: no reviewed link. Not evidence of non-payment by itself.', 'فجوة مؤكدة: لا يوجد ربط مراجَع. وهي ليست دليلاً على عدم السداد بحد ذاتها.') },
       action: bi('Review candidate matches case by case; keep ambiguous cases unresolved until evidence is added.', 'مراجعة المطابقات المقترحة حالة بحالة؛ وإبقاء الحالات الملتبسة غير محسومة حتى إضافة دليل.'),
       responsible: bi('Revenue analyst with Sanad data owner (proposed)', 'محلل الإيرادات مع مالك بيانات سند (مقترح)'),
@@ -349,7 +349,7 @@ export function buildAnalysisResult(kind, { snapshot, bridge = null, references 
 
   out.assumptions.push(
     bi(`Exclusion rule set: ${snapshot.ruleSetVersion}. Only approved exclusions under enabled rules reduce net billed.`, `مجموعة قواعد الاستبعاد: ${snapshot.ruleSetVersion}. فقط الاستبعادات المعتمدة وفق قواعد مفعّلة تخفض صافي المفوتر.`),
-    bi('Collected counts payments up to the data cutoff on invoices issued in the period; receipts on earlier invoices appear only in "Received in period".', 'يحتسب المحصّل المدفوعات حتى قطع البيانات على فواتير صادرة في الفترة؛ أما الإيرادات المحصلة على فواتير أقدم فتظهر فقط في "الإيرادات المحصلة بتاريخ الدفع خلال الفترة".')
+    bi('Collected counts payments up to the data cutoff on invoices issued in the period; receipts on earlier invoices appear only in "Received in period".', 'يحتسب المحصل المدفوعات حتى قطع البيانات على فواتير صادرة في الفترة؛ أما الإيرادات المحصلة على فواتير أقدم فتظهر فقط في "الإيرادات المحصلة بتاريخ السداد خلال الفترة".')
   );
   out.limitations.push(bi('Demo data (generated, labelled "تجريبية"); patterns are illustrative, not findings about real Amanahs.', 'بيانات تجريبية (مولّدة وموسومة "تجريبية")؛ الأنماط توضيحية وليست نتائج عن أمانات حقيقية.'));
 

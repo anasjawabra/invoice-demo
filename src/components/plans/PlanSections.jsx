@@ -342,7 +342,7 @@ function PlanSourceBars({ sources, status, view, onViewChange, srcSel, onPickSou
   const pickSource = (t) => { const k = sources?.block?.keys?.[t.i]; if (k && onPickSource) onPickSource(k); };
   return (
     <div className="pl-block" id="plan-source-bars" data-status={status}>
-      <p className="pl-sub" role="note" id="plan-source-note">{L('لا مستهدف لمصدر الإيراد، فلا انحراف على مستوى المصدر ولا تُوزَّع الخطة على المصادر؛ المعروض هو الرصيد القابل للمتابعة (أرصدة قائمة) من خطوط الإجراءات.', 'There is no revenue-source target, so there is no source-level deviation and the plan is never allocated to sources; what is shown is the actionable balance (standing balances) from the action lines.')}</p>
+      <p className="pl-sub" role="note" id="plan-source-note">{L('لا مستهدف لمصدر الإيراد، فلا انحراف على مستوى المصدر ولا توزع الخطة على المصادر؛ المعروض هو الرصيد القابل للمتابعة (أرصدة قائمة) من مسارات العمل.', 'There is no revenue-source target, so there is no source-level deviation and the plan is never allocated to sources; what is shown is the actionable balance (standing balances) from the action lines.')}</p>
       {status === 'loading' ? <div className="st-skel" style={{ height: 160 }} aria-busy="true" role="status" aria-label={L('جارٍ التحميل', 'Loading')} />
         : sources ? (
           <>
@@ -350,8 +350,8 @@ function PlanSourceBars({ sources, status, view, onViewChange, srcSel, onPickSou
             {onPickSource && <p className="pl-note" role="note">{L('اضغط شريطاً لتصفية جدول «أين نركز» على ذلك المصدر.', 'Click a bar to filter the “Where to focus” table to that source.')}</p>}
             {srcSel && <div className="pl-sel" id="plan-source-sel"><span>{L('مصدر مختار لجدول الإجراءات:', 'Source chosen for the action table:')} <b>{sources.items.find((x) => x.key === srcSel)?.name || srcSel}</b></span><button type="button" className="btn btn-sm btn-ghost" onClick={onResetSource}>{L('إلغاء', 'Clear')}</button></div>}
           </>
-        ) : status === 'error' ? <p className="pl-sub" role="alert">{L('تعذّر تحميل خطوط الإجراءات.', 'The action lines could not be loaded.')} {onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>{L('إعادة المحاولة', 'Retry')}</button>}</p>
-          : status === 'denied' ? <p className="pl-sub" role="status">{L('لا صلاحية لوحدة التخطيط لعرض خطوط الإجراءات.', 'No access to the planning action lines.')}</p>
+        ) : status === 'error' ? <p className="pl-sub" role="alert">{L('تعذر تحميل مسارات العمل.', 'The action lines could not be loaded.')} {onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>{L('إعادة المحاولة', 'Retry')}</button>}</p>
+          : status === 'denied' ? <p className="pl-sub" role="status">{L('يتطلب عرض مسارات العمل صلاحية الوصول إلى وحدة التخطيط.', 'No access to the planning action lines.')}</p>
             : <p className="pl-sub" role="status">{L('لا رصيد قابل للمتابعة في هذا الاختيار.', 'No actionable balance in this selection.')}</p>}
     </div>
   );

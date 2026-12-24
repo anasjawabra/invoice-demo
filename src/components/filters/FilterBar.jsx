@@ -47,7 +47,7 @@ export default function FilterBar({ defs, primary = [], values, onChange, onClea
       info={periodIdx >= 0 && !mobile ? null : info} actions={actions} showClear={nActive > 0} onClear={clearAll} chips={chipRow} resultCount={resultCount}
       activeCount={nActive} footer={footer} drawerOpen={drawer} onDrawerOpen={openDrawer} onDrawerClose={() => setDrawer(false)}
       drawerBody={<><FieldsForm defs={defs} values={draft} onChange={draftChange} lang={lang} ctx={ctx} notice={dnote} idPrefix="ft-m" />{extraNodes}</>}
-      drawerFooter={<><button type="button" className="btn btn-primary ft-btn" onClick={applyDraft}>{ar ? 'تطبيق' : 'Apply'}</button><button type="button" className="btn btn-ghost ft-btn" onClick={() => { setDrawer(false); clearAll(); }} disabled={nActive === 0}>{ar ? 'مسح الفلاتر' : 'Clear filters'}</button></>} />
+      drawerFooter={<><button type="button" className="btn btn-primary ft-btn" onClick={applyDraft}>{ar ? 'تطبيق' : 'Apply'}</button><button type="button" className="btn btn-ghost ft-btn" onClick={() => { setDrawer(false); clearAll(); }} disabled={nActive === 0}>{ar ? 'مسح التصفية' : 'Clear filters'}</button></>} />
   );
 }
 

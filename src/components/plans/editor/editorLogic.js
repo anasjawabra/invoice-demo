@@ -119,7 +119,7 @@ export function setTargetAmount(content, riyals) {
   const c = clone(content); c.target = { ...(c.target || {}), amount: riyals === null || riyals === undefined ? null : Math.round(riyals) }; return c;
 }
 export function applyBudgetAid(content, aid) {
-  const c = clone(content); c.target = { amount: aid.suggestion, basis: { ...aid.basis, at: aid.basis?.at || new Date().toISOString() } }; return c;
+  const c = clone(content); c.target = { ...c.target, amount: aid.suggestion, basis: { ...aid.basis, at: aid.basis?.at || new Date().toISOString() } }; return c;
 }
 export function clearTargetBasis(content) { const c = clone(content); if (c.target) delete c.target.basis; return c; }
 /** set / clear ONE entity's allocation (blank = remove the row; an edited row becomes manual); unchanged → the same content */

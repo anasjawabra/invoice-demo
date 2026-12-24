@@ -31,9 +31,9 @@ export default function InsightsHub() {
     <div className="st-page iim-dashboard">
       <header className="st-head">
         <div>
-          <h1 className="page-title" style={{ margin: 0 }}>{L('لوحة المعلومات والتقارير', 'Dashboards and reports')}</h1>
+          <h1 className="page-title" style={{ margin: 0 }}>{L('قمرة القيادة والتقارير', 'Dashboards and reports')}</h1>
         </div>
-        <button type="button" className="btn btn-sm no-print iim-dashboard__export" disabled={!rev.ready || rev.snapshot?.totals?.count === 0 || exp.busy || !xg.allowed} onClick={openExport} title={xg.allowed ? L('تصدير لوحة المعلومات بالتصفية الحالية: الفترة وأساس الحساب وتاريخ البيانات في الملف', 'Export the dashboard with the current filters: period, calculation basis and data cutoff are in the file') : xg.reason}>{exp.busy ? L('جارٍ التجهيز…', 'Preparing…') : L('تصدير التقرير', 'Export report')}</button>
+        <button type="button" className="btn btn-sm no-print iim-dashboard__export" disabled={!rev.ready || rev.snapshot?.totals?.count === 0 || exp.busy || !xg.allowed} onClick={openExport} title={xg.allowed ? L('تصدير قمرة القيادة بالتصفية الحالية: الفترة وأساس الحساب وتاريخ البيانات في الملف', 'Export the dashboard with the current filters: period, calculation basis and data cutoff are in the file') : xg.reason}>{exp.busy ? L('جار التجهيز…', 'Preparing…') : L('تصدير التقرير', 'Export report')}</button>
       </header>
       {exp.err && <div className="rv-callout rv-callout--bad" role="alert">{L('تعذّر تجهيز ملف التصدير.', 'The export could not be prepared.')}</div>}
       {exp.model && <ExportDialog open={exp.open} onClose={() => setExp((x) => ({ ...x, open: false }))} versions={exp.versions || [{ id: 'dashboard', model: exp.model }]} activeId="dashboard" L={L} ar={ar} />}

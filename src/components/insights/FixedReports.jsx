@@ -1,3 +1,5 @@
+import useGate from '../access/useGate';
+import SystemIcon from '../../finance/components/SystemIcon';
 import Select from '../ui/Select';
 import GlyphIcon from '../GlyphIcon';
 // «التقارير الثابتة» — predefined reports that open directly (no prompt) under the shared filters and export exactly what is shown.
@@ -19,6 +21,7 @@ function ReportBody({ def }) {
   const { snapshot, prevSnapshot, comparison, data, cfg, targets } = rev; const s = rev.scopeEff; const today = cfg.cutoff;
   const [exporting, setExporting] = useState(''); const [rt, setRt] = useState(0); const [exportErr, setExportErr] = useState(''); const [exportDone, setExportDone] = useState('');
   const needs = def.sections;
+  const exportGate = useGate('export.reports');
   const scopeBase = useMemo(() => ({ amanah: s.amanah, source: s.source, scopeType: s.scopeType, muni: s.muni, status: s.status, product: s.product, mainClass: s.mainClass }), [s.amanah, s.source, s.scopeType, s.muni, s.status, s.product, s.mainClass]);
   const X = useAsync(async () => {
     const sc = { from: s.from, to: s.to, ...scopeBase };
@@ -36,19 +39,19 @@ function ReportBody({ def }) {
     const spec = { title: B({ ar: def.ar, en: def.en }), preset: rev.scope.preset, scope: { from: s.from, to: s.to, ...scopeBase }, compare, depth: 'summary', sections: def.sections };
     const forecast = X.data.forecast || { ready: false, reasonNotReady: { ar: 'غير مطلوب في هذا التقرير', en: 'not needed in this report' } };
     return buildReportModel({ spec, lang, out: { snapshot, forecast, targetPos: null, achievement: null, cards: needs.includes('executive') ? buildDecisionCards(snapshot, { enforcementCases: rev.cases }) : [], anomalies: [] }, prev: compare === 'prev_year' ? prevSnapshot : null, compare, prevScope: prevSnapshot?.scope, cash: X.data.cash, bridge: X.data.bridge, targets, cases: rev.cases, meta: rev.meta });
-  }, [X.data, snapshot, prevSnapshot, compare, lang, def.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const doExport = async (kind) => { if (!model || exporting) return; setExporting(kind); setExportErr(''); setExportDone(''); try { if (kind === 'docx') await exportModelToDocx(model); if (kind === 'xlsx') exportModelToXlsx(model); if (kind === 'pptx') await exportModelToPptx(model); setExportDone({ docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint' }[kind]); } catch (e) { setExportErr(String(e.message || e)); } finally { setExporting(''); } };
+  }, [X.data, snapshot, prevSnapshot, compare, lang, def.key, targets, rev.cases, rev.meta]); // eslint-disable-line react-hooks/exhaustive-deps
+  const doExport = async (kind) => { if (!model || exporting || !exportGate.allowed || X.loading || X.error || !snapshot.totals.count) return; setExporting(kind); setExportErr(''); setExportDone(''); try { if (kind === 'docx') await exportModelToDocx(model); if (kind === 'xlsx') exportModelToXlsx(model); if (kind === 'pptx') await exportModelToPptx(model); setExportDone({ docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint' }[kind]); } catch (e) { setExportErr(String(e.message || e)); } finally { setExporting(''); } };
   return (
     <div className="card st-card">
       <div className="sr-card__bar">
         <div className="muted" style={{ fontSize: 13 }}>{B(def.purpose)}</div>
-        <div className="sr-card__actions">{[['docx', 'Word'], ['xlsx', 'Excel'], ['pptx', 'PowerPoint']].map(([k, n]) => <button key={k} type="button" className="btn btn-sm" disabled={!model || snapshot.totals.count === 0} aria-disabled={!!exporting || undefined} onClick={() => doExport(k)}>{exporting === k ? L('جارٍ التصدير…', 'Exporting…') : `${L('تصدير', 'Export')} ${n}`}</button>)}</div>
+        <div className="sr-card__actions">{[['docx', 'Word'], ['xlsx', 'Excel'], ['pptx', 'PowerPoint']].map(([k, n]) => <button key={k} type="button" className="btn btn-sm" disabled={!model || !exportGate.allowed || !!exporting || X.loading || !!X.error || snapshot.totals.count === 0} title={exportGate.reason || undefined} onClick={() => doExport(k)}>{exporting === k ? L('جار التصدير…', 'Exporting…') : `${L('تصدير', 'Export')} ${n}`}</button>)}</div>
       </div>
       <ToDateFigure snapshot={snapshot} />
       <div className="muted" role="status" style={{ fontSize: 13, marginBlock: exportDone ? 0 : -6 }}>{exportDone ? L(`تم إنشاء ملف ${exportDone} وتنزيله من المتصفح.`, `The ${exportDone} file was created and handed to the browser's download.`) : ''}</div>
       {exportErr && <div className="rv-callout rv-callout--bad" role="alert">{L('تعذّر التصدير: ', 'Export failed: ')}{exportErr}</div>}
       {snapshot.totals.count > 0 && def.compare !== 'none' && !yoy && <div className="rv-callout">{L('لا توجد مقارنة مكافئة لهذه الفترة (العام السابق خارج نطاق البيانات)؛ تُعرض الأرقام دون مقارنة.', 'No equivalent comparison for this period (last year is outside the data); figures are shown without comparison.')}</div>}
-      {snapshot.totals.count === 0 ? <div className="rv-empty">{L('لا فواتير في هذا الاختيار؛ البيانات غير متاحة وليست صفراً.', 'No invoices in this selection; the data is unavailable, not zero.')}</div>
+      {snapshot.totals.count === 0 ? <div className="rv-empty">{L('لا توجد فواتير ضمن هذا النطاق؛ البيانات غير متاحة وليست صفرا.', 'No invoices in this selection; the data is unavailable, not zero.')}</div>
         : <AsyncBlock state={X} onRetry={() => setRt((n) => n + 1)} height={260}>{model && <ReportView model={model} />}</AsyncBlock>}
     </div>
   );
@@ -64,24 +67,24 @@ export default function FixedReports({ reportKey, setReport }) {
     return (
       <div style={{ display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setReport(null)}>{ar ? <GlyphIcon glyph="→" /> : <GlyphIcon glyph="←" />} {L('كل التقارير الثابتة', 'All fixed reports')}</button>
-          <h2 ref={head} tabIndex={-1} style={{ margin: 0, fontSize: 18 }}>{B({ ar: def.ar, en: def.en })}</h2>
-          <Select aria-label={L('تقرير آخر', 'Another report')} className="select" value={def.key} onChange={(e) => setReport(e.target.value)}>{FIXED_REPORTS.map((r) => <option key={r.key} value={r.key}>{B({ ar: r.ar, en: r.en })}</option>)}</Select>
+          <button ref={head} type="button" className="btn btn-sm btn-ghost" onClick={() => setReport(null)}>{ar ? <GlyphIcon glyph="→" /> : <GlyphIcon glyph="←" />} {L('كل التقارير', 'All reports')}</button>
+          <Select aria-label={L('تقرير آخر', 'Another report')} className="select" value="" onChange={(e) => setReport(e.target.value)}><option value="" disabled>{L('الانتقال إلى تقرير آخر', 'Switch report')}</option>{FIXED_REPORTS.map((r) => <option key={r.key} value={r.key}>{B({ ar: r.ar, en: r.en })}</option>)}</Select>
         </div>
         <ReportBody def={def} key={def.key} />
       </div>
     );
   }
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div className="iim-report-groups">
       {FIXED_GROUPS.map((g) => (
-        <section key={g.ar} style={{ display: 'grid', gap: 8 }} aria-label={B(g)}>
+        <section key={g.ar} className="iim-report-group" aria-label={B(g)}>
           <h2 ref={g === FIXED_GROUPS[0] ? head : undefined} tabIndex={g === FIXED_GROUPS[0] ? -1 : undefined} className="rv-sec-title" style={{ margin: 0 }}>{B(g)}</h2>
-          <div className="st-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+          <div className="iim-report-options">
             {g.keys.map((k) => FIXED_REPORTS.find((r) => r.key === k)).map((r) => (
               <button key={r.key} type="button" className="card st-card sr-fixed" onClick={() => setReport(r.key)}>
-                <b>{B({ ar: r.ar, en: r.en })}</b>
-                <span className="muted" style={{ fontSize: 13, lineHeight: 1.7 }}>{B(r.purpose)}</span>
+                <span className="iim-workspace-icon"><SystemIcon name="report" size={21} /></span>
+                <span><b>{B(r)}</b><small>{B(r.purpose)}</small></span>
+                <SystemIcon name={ar ? 'arrow' : 'next'} size={16} />
               </button>
             ))}
           </div>

@@ -14,6 +14,7 @@ import { RecordState } from '../../components/record/RecordPage';
 import { Chip, Icon, NaCell } from '../../components/furas/FurasUI';
 import { ContractDemoNotice } from '../../components/furas/FurasParts';
 import { stored, storedText } from '../../data/furasLabels';
+import MatchedInvoices from '../../components/TahseelInvoices';
 import { useReturnTarget } from '../../utils/returnContext';
 
 const FLAG = { out_of_range: ['to validate (out of range)', 'للتحقق (خارج النطاق)'], epoch: ['to validate (1970)', 'للتحقق (1970)'], hijri_like: ['to validate (Hijri-like year, not converted)', 'للتحقق (سنة تشبه الهجرية، دون تحويل)'], after_extract: ['to validate (after the extract date)', 'للتحقق (بعد تاريخ الاستخراج)'], unreadable: ['unreadable', 'غير مقروء'] };
@@ -32,16 +33,23 @@ const STORED_FIELD = { contractType: 'type', status: 'status', rentalStatus: 're
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 // One contract NUMBER: its information, investor, the actual installments (Payment rows) and the contract-level invoice references. Nothing is generated; an unavailable value says so.
-export default function FurasContract() {
+export default function FurasContract({ onClose }) {
   const { no = '' } = useParams(); // React Router already decodes the contract number.
   const { L, B, ar, count, lang } = useL();
   const returnTo = useReturnTarget({ path: '/contracts', label: L('Investment contracts', 'العقود الاستثمارية') });
+  const returnLink = (
+    <Link to={returnTo.path} state={{ restore: true }} onClick={event => {
+      if (!onClose || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      onClose();
+    }}>{returnTo.label}</Link>
+  );
   const sar = (value) => contractSar(value, ar);
   const xg = useGate('export.contracts'); // the CSV needs contracts.export
   const [reload, setReload] = useState(0);
   const { data: c, loading, error } = useAsync((signal) => furas.contract(no, { signal, language: lang }), [no, lang, reload]);
   if (furasUnavailable(error)) return <FurasUnavailable />;
-  if (!c || c.contractNumber !== no || error) return <div className="fu-page"><nav className="fu-crumb" aria-label="breadcrumb"><Link to={returnTo.path} state={{ restore: true }}>{returnTo.label}</Link> <GlyphIcon glyph="›" /> <span dir="ltr">{no}</span></nav><RecordState loading={loading && !error} error={error && error.status !== 404 ? error : null} notFound={!loading && error?.status === 404} onRetry={() => setReload((v) => v + 1)} backTo={returnTo} kind={L('Contract', 'العقد')} /></div>;
+  if (!c || c.contractNumber !== no || error) return <div className="fu-page"><nav className="fu-crumb" aria-label="breadcrumb">{returnLink} <GlyphIcon glyph="›" /> <span dir="ltr">{no}</span></nav><RecordState loading={loading && !error} error={error && error.status !== 404 ? error : null} notFound={!loading && error?.status === 404} onRetry={() => setReload((v) => v + 1)} backTo={returnTo} kind={L('Contract', 'العقد')} /></div>;
 
   const recs = c.records; const multi = recs.length > 1; const today = todayIso();
   const date = (v, flag) => (empty(v) ? <NaCell /> : <><span dir="ltr">{v}</span>{flag && <> <Chip tone="warn" icon="alert">{B({ en: FLAG[flag][0], ar: FLAG[flag][1] })}</Chip></>}</>);
@@ -76,7 +84,7 @@ export default function FurasContract() {
 
   return (
     <div className="fu-page">
-      <nav className="fu-crumb" aria-label="breadcrumb"><Link to={returnTo.path} state={{ restore: true }}>{returnTo.label}</Link> <span aria-hidden="true"><GlyphIcon glyph="›" /></span> <span dir="ltr">{c.contractNumber}</span></nav>
+      <nav className="fu-crumb" aria-label="breadcrumb">{returnLink} <span aria-hidden="true"><GlyphIcon glyph="›" /></span> <span dir="ltr">{c.contractNumber}</span></nav>
       <ContractDemoNotice dataset={c.dataset} />
       <header className="fu-hero">
         <div className="fu-hero__top">
@@ -88,12 +96,12 @@ export default function FurasContract() {
           <div><dt>{L('Amanah (source)', 'الأمانة (المصدر)')}</dt><dd>{amanahs.length ? amanahs.map((m) => <div key={m.code}>{m.sourceName}</div>) : <NaCell full />}</dd></div>
           <div><dt>{L('Investor (masked)', 'المستثمر (مقنّع)')}</dt><dd>{c.investor.ids.length ? c.investor.ids.map((i, index) => <div key={index} dir="ltr">{i.masked}</div>) : <NaCell full />}</dd></div>
         </dl>
-        {c.scope && c.scope.hiddenRecords > 0 && <div className="fu-callout fu-callout--info" role="note"><Icon name="info" /><span>{L(`Approved contracts only: ${c.scope.hiddenRecords} other record${c.scope.hiddenRecords > 1 ? 's' : ''} with this number ${c.scope.hiddenRecords > 1 ? 'have' : 'has'} another status and ${c.scope.hiddenRecords > 1 ? 'are' : 'is'} not shown.`, `العقود المعتمدة فقط: ${c.scope.hiddenRecords} سجل آخر بهذا الرقم بحالة مختلفة وغير معروض.`)}</span></div>}
+        {c.scope && c.scope.hiddenRecords > 0 && <div className="fu-callout fu-callout--info" role="note"><Icon name="info" /><span>{L(`Approved contracts only: ${c.scope.hiddenRecords} other record${c.scope.hiddenRecords > 1 ? 's' : ''} with this number ${c.scope.hiddenRecords > 1 ? 'have' : 'has'} another status and ${c.scope.hiddenRecords > 1 ? 'are' : 'is'} not shown.`, `العقود المعتمدة فقط: ${c.scope.hiddenRecords} سجل آخر بهذا الرقم له حالة مختلفة ولا يظهر هنا.`)}</span></div>}
       </header>
 
       <section className="fu-sec" aria-labelledby="h-info">
         <div className="fu-sec__head"><h2 id="h-info">{L('Contract information', 'بيانات العقد')}</h2></div>
-        {multi && <p className="fu-sub" style={{ margin: 0 }}>{L(`${c.recordCount} records carry this number; fields that differ are marked and no record is chosen as current.`, `${c.recordCount} سجلات تحمل هذا الرقم؛ تُعلَّم الحقول المختلفة ولا يُختار سجل حالي.`)}</p>}
+        {multi && <p className="fu-sub" style={{ margin: 0 }}>{L(`${c.recordCount} records carry this number; fields that differ are marked and no record is chosen as current.`, `${c.recordCount} سجلات تحمل هذا الرقم. تظهر الحقول المختلفة مميزة، ولا يعتمد النظام أي سجل منها بوصفه السجل الحالي.`)}</p>}
         {multi ? (
           <div className="fu-matrix-wrap" tabIndex={0} role="region" aria-label={L('Records side by side', 'السجلات جنباً إلى جنب')}>
             <table className="fu-matrix">
@@ -143,19 +151,20 @@ export default function FurasContract() {
               </React.Fragment>))}</tbody>
           </table>
           <div className="fu-legend"><NaCell /> {L('= Not available in the current data. Payable is the amount payable for the batch, not a collected amount; paid and outstanding are shown only where the batch fields are filled, and an empty value is never read as unpaid. VAT is a separate stored field and is not added to the payable amount.', '= غير متاح في البيانات الحالية. المستحق هو المبلغ المستحق للدفعة وليس مبلغاً محصَّلاً؛ ويُعرض المسدد والمتبقي فقط حيث تُملأ حقول الدفعة، ولا تُعدّ القيمة الفارغة غير مسددة. الضريبة حقل مخزَّن منفصل ولا تُضاف إلى المستحق.')}</div></div>
-        ) : <div className="fu-callout" role="note"><Icon name="info" /><span>{L('No installment rows for this contract in the available data. That is not evidence that none exist.', 'لا صفوف دفعات لهذا العقد في البيانات المتاحة. وهذا ليس دليلاً على عدم وجودها.')}</span></div>}
+        ) : <div className="fu-callout" role="note"><Icon name="info" /><span>{L('No installment rows for this contract in the available data. That is not evidence that none exist.', 'لا تظهر دفعات لهذا العقد في البيانات المتاحة. وقد تكون هناك دفعات لم ترد في هذه البيانات.')}</span></div>}
       </section>
 
       <section className="fu-sec" aria-labelledby="h-bills">
         <div className="fu-sec__head"><h2 id="h-bills">{L('Invoices', 'الفواتير')}</h2></div>
+        {!multi && <MatchedInvoices key={no} number={no} />}
         {bills.refs.length > 0 ? (
           <ul className="fu-bills">{bills.refs.map((b) => <li key={b.number}><span dir="ltr">{b.number}</span><span className="muted">{b.views.join(' · ')}</span></li>)}</ul>
         ) : bills.numbersNotRetained > 0 ? (
           <p className="fu-sub" style={{ margin: 0 }}>{L(`${bills.numbersNotRetained} bill reference${bills.numbersNotRetained > 1 ? 's' : ''} exist on this contract's workflow cases, but bill numbers are not kept in this subset.`, `يوجد ${bills.numbersNotRetained} مرجع فاتورة في حالات سير عمل هذا العقد، لكن أرقام الفواتير غير محفوظة في هذه العيّنة.`)}</p>
         ) : (
-          <p className="fu-sub" style={{ margin: 0 }}>{L('No linked invoice found in the available data.', 'لا توجد فاتورة مرتبطة في البيانات المتاحة.')}</p>
+          <p className="fu-sub" style={{ margin: 0 }}>{L('No linked invoice found in the available data for the contract workflow preview.', 'لا يوجد مرجع فاتورة في معاينة إجراءات العقد.')}</p>
         )}
-        <p className="fu-note">{L('Contract-level references, listed once. Installment link unavailable: the installment rows carry no invoice number.', 'مراجع على مستوى العقد، تُعرض مرة واحدة. ربط الدفعة بالفاتورة غير متاح: صفوف الدفعات لا تحمل رقم فاتورة.')}</p>
+        <p className="fu-note">{L('Installment link unavailable in this contract preview. Only confirmed Tahseel invoices contribute to revenue.', 'ربط الدفعة بالفاتورة غير متاح في معاينة العقد. تحتسب الإيرادات من فواتير تحصيل المؤكدة فقط.')}</p>
       </section>
     </div>
   );

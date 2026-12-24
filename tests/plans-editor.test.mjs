@@ -16,6 +16,7 @@ import { EQUAL_PROFILE_LABEL, NO_MUNICIPAL_TARGET_LABEL, UNALLOCATED_TO_MUNICIPA
 import { ALL_SCOPE } from '../src/data/geoScope.js';
 import { municipalitiesOf } from '../src/data/amanahHierarchy.js';
 import { fiscalYearPeriod } from '../src/data/plans/planMath.js';
+import { changeCoverage, coverageFigures } from '../src/data/plans/targetCoverage.js';
 
 let n = 0; const ok = (name, fn) => { try { fn(); n += 1; } catch (e) { console.error(`FAIL: ${name}\n  ${e.stack || e}`); process.exitCode = 1; } };
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -122,7 +123,7 @@ ok('markup: Ministry view → entity title; Amanah view → «تخصيص الم�
   assert.ok(a.includes('تخصيص المستهدف حسب الجهة')); assert.ok(!a.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(a.includes('توزيع المتبقي')); assert.ok(a.includes('إعادة توزيع المستهدف كاملاً')); assert.ok(!a.includes('توزيع المتبقي على البلديات'));
   const b = render({ plan: PLAN, content: c, viewScope: { amanah: JED, muni: jedMunis[0].refId }, initialTab: 'allocation' });
   assert.ok(b.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(b.includes(UNALLOCATED_TO_MUNICIPALITIES_LABEL.ar)); assert.ok(b.includes(NO_MUNICIPAL_TARGET_LABEL.ar)); assert.ok(b.includes('توزيع المتبقي على البلديات'));
-  assert.ok(b.includes('للقراءة هنا'), 'the Amanah target is read-only here'); assert.ok(b.includes('البلدية المختارة'), 'the filter municipality is highlighted'); assert.ok(b.includes('التخصيص حسب البلدية</button>'), 'the tab label follows the scope');
+  assert.ok(b.includes('للقراءة هنا'), 'the Amanah target is read-only here'); assert.ok(b.includes('البلدية المختارة'), 'the filter municipality is highlighted'); assert.ok(b.includes('المستهدف والتوزيع الشهري</button>'), 'one target tab includes the scoped municipal editor');
   assert.ok(b.includes(jedMunis[0].ar) && b.includes(jedMunis[2].ar)); assert.ok(!b.includes(riyMunis[0].ar), 'only the chosen Amanah\'s municipalities');
   assert.ok(b.includes('40 مليون ريال') || b.includes('40 مليون'), 'the Amanah\'s target is shown');
   const e = render({ plan: PLAN, content: c, viewScope: { amanah: JED, muni: 'all' }, initialTab: 'allocation' }, 'en');
@@ -190,7 +191,9 @@ ok('markup: the monthly tab carries the explicit equal-assumption label (never s
 ok('target tab: million-riyal input, exact riyals, the budget × coverage aid stores only a note and never edits rows', () => {
   const c = ministryContent();
   const html = render({ plan: PLAN, content: c, initialTab: 'target' });
-  assert.ok(html.includes('100 مليون ريال') === false || true); assert.ok(html.includes('value="100"')); assert.ok(html.includes('المبلغ بالريال: 100,000,000 ريال')); assert.ok(html.includes('استخدم هذا المبلغ')); assert.ok(html.includes('تغيير المستهدف لا يعدّل صفوف التخصيص'));
+  assert.ok(html.includes('id="pe-expenses"') && html.includes('id="pe-aid-budget"') && html.includes('id="pe-view-month"'));
+  assert.ok(!html.includes('id="pe-tab-allocation"') && !html.includes('id="pe-tab-monthly"'));
+  assert.ok(html.includes('value="100"')); assert.ok(html.includes('المبلغ بالريال: 100,000,000 ريال')); assert.ok(html.includes('استخدم هذا المبلغ')); assert.ok(html.includes('تغيير المستهدف لا يعدل صفوف التخصيص'));
   const aid = { suggestion: 66_000_000, basis: { method: 'budget_x_coverage', coverage: 0.66, budget: 100_000_000, at: null } };
   const next = L.applyBudgetAid(c, aid); assert.equal(next.target.amount, 66_000_000); assert.equal(next.target.basis.method, 'budget_x_coverage'); assert.deepEqual(next.allocations, c.allocations, 'rows untouched');
   assert.deepEqual(L.setTargetAmount(c, 5).allocations, c.allocations); assert.equal(L.clearTargetBasis(next).target.basis, undefined);
@@ -251,8 +254,8 @@ ok('changed-from-saved rows are marked when a saved base is given', () => {
   const saved = ministryContent(); const work = L.setEntityAmount(saved, JED, 41_000_000);
   const m = L.allocationTableModel({ content: work, baseContent: saved, viewScope: { amanah: 'all', muni: 'all' }, geoScope: ALL_SCOPE });
   assert.deepEqual(m.rows.filter((r) => r.changed).map((r) => r.key), [JED]); assert.equal(m.rows.find((r) => r.key === JED).baseAmount, 40_000_000);
-  assert.ok(render({ plan: PLAN, content: work, baseContent: saved, initialTab: 'allocation' }).includes('معدَّل'));
-  assert.ok(!render({ plan: PLAN, content: saved, baseContent: saved, initialTab: 'allocation' }).includes('معدَّل'));
+  assert.ok(render({ plan: PLAN, content: work, baseContent: saved, initialTab: 'allocation' }).includes('>معدل</span>'));
+  assert.ok(!render({ plan: PLAN, content: saved, baseContent: saved, initialTab: 'allocation' }).includes('>معدل</span>'));
 });
 ok('edits are immutable, origin-aware and blank-safe', () => {
   const c = deepFreeze(ministryContent());
@@ -301,6 +304,44 @@ ok('source hygiene: the editor never calls the plans API, has no activation / ve
   }
   assert.ok(!fs.existsSync(path.join(dir, 'TabVersions.jsx')) && !fs.existsSync(path.join(dir, 'ActivationDialog.jsx')));
   const pkg = JSON.parse(read('package.json')); const chain = pkg.scripts.test; assert.ok(chain.includes('npm run test:plansedit'), 'chained into npm test');
+});
+
+ok('coverage is revision-bound, scoped by entity, year and month, and hidden for a partial viewer', () => {
+  const feb = { start: '2026-02-01', end: '2026-02-28' };
+  const read = (content, entityKey, period, finance) => coverageFigures({ content, entityKey, period, finance });
+  const start = deepFreeze(ministryContent());
+  let c = changeCoverage(start, null, 'bp', 7000);
+  c = changeCoverage(c, RIY, 'budget', 1_200_000_000);
+  c = changeCoverage(c, RIY, 'expenses', 600_000_000, '2026-02-01/2026-02-28');
+  assert.equal(read(c, RIY, feb).budgetTarget, 840_000_000);
+  c = normalizeContent(changeCoverage(c, RIY, 'bp', 7500));
+  const r = read(c, RIY, feb);
+  assert.equal(r.applicable, 900_000_000);
+  assert.equal(r.expenseTarget, 450_000_000);
+  assert.equal(read(c, RIY, c.period).expenses, null);
+  assert.equal(read(c, JED, feb).budget, null);
+  assert.equal(read(c, JED, feb).bp, 7000);
+  assert.equal(read(c, JED, feb).expenseTarget, null);
+  assert.equal(read(c, RIY, feb, { status: 'ready', metrics: { budgetCoverage: { budget: 2000, valuePercent: 33.2 } } }).applicable, 1500);
+  assert.equal(read(c, RIY, feb).budget, r.budget, 'a finance refresh cannot mutate planning inputs');
+  assert.equal(normalizeContent({ ...c, period: fiscalYearPeriod(2027) }).target.coverageInputs, undefined);
+  const limited = normalizeContent({ ...c, scope: { kind: 'entities', entityKeys: [JED] } });
+  assert.equal(limited.target.coverageInputs, undefined);
+  assert.equal(maskPlanForViewer({ content: c }, [JED]).content.target.coverageInputs, undefined);
+  assert.equal(start.target.coverageInputs, undefined);
+});
+
+ok('a custom period uses only its own spending, without prorating annual budgets or counting missing months as zero', () => {
+  const period = { start: '2026-01-01', end: '2026-02-28' };
+  let c = changeCoverage({ ...ministryContent(), period }, null, 'bp', 6500);
+  const read = (p = period, finance) => coverageFigures({ content: c, entityKey: null, period: p, finance, exampleBudget: 5000 });
+  c = changeCoverage(c, null, 'expenses', 200, '2026-01-01/2026-01-31');
+  assert.equal(read().applicable, null);
+  c = changeCoverage(c, null, 'expenses', 100, '2026-02-01/2026-02-28');
+  assert.equal(read().applicable, 195);
+  assert.equal(read({start:'2026-01-01', end:'2026-01-31'}).applicable, null);
+  assert.equal(read(period, { status:'ready', metrics:{expenseCoverage:{ expenses:900, denominatorPeriod:{from:period.start, to:'2026-02-25'} }} }).applicable, null);
+  assert.equal(read().expenseSource, 'sum');
 });
 
 console.log(`plans-editor: ${n} tests passed`);

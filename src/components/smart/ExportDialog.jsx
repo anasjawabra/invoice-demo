@@ -40,7 +40,7 @@ export function ChartsDisclosure({ model, format, L, ar }) {
       : T(`${sum.native} أصلي قابل للتحرير · ${sum.picture} صورة · ${sum.table} جدول`, `${sum.native} native editable · ${sum.picture} picture · ${sum.table} table`);
   return (
     <div className="sr-exp__f" data-testid="export-charts">
-      {format === 'pptx' && sum.fallbacks.length > 0 && <p className="sr-exp__warnline" role="status"><GlyphIcon glyph="⚠" /> {T(`${sum.fallbacks.length} من ${sum.total} رسوم ستظهر في PowerPoint كصورة أو جدول (غير قابلة للتحرير كرسم) — البيانات في الجدول.`, `${sum.fallbacks.length} of ${sum.total} charts will appear in PowerPoint as a picture or table (not editable as a chart) — the data is in the table.`)}</p>}
+      {format === 'pptx' && sum.fallbacks.length > 0 && <p className="sr-exp__warnline" role="status"><GlyphIcon glyph="⚠" /> {T(`${sum.fallbacks.length} من ${sum.total} رسوم ستظهر في PowerPoint كصور أو جداول، ولن تكون قابلة للتحرير كرسوم بيانية. تتوفر البيانات في الجدول.`, `${sum.fallbacks.length} of ${sum.total} charts will appear in PowerPoint as a picture or table (not editable as a chart) — the data is in the table.`)}</p>}
       <details className="sr-exp__charts">
         <summary>{T('كيف ستظهر الرسوم في الملف', 'How charts appear in the file')} <small className="muted">— {head}</small></summary>
         {!tableOnly && <ul>{plan.map((e, i) => (
@@ -70,7 +70,7 @@ export default function ExportDialog({ open, onClose, versions, activeId, L: La,
       <div className="ds-dialog__body">
         <h2 id="sr-exp-title" className="ds-dialog__title">{L('Export report', 'تصدير التقرير')}</h2>
         {versions.length > 1 && <label className="sr-exp__f">{L('Report version', 'نسخة التقرير')}<Select className="input" value={ver?.id} onChange={(e) => pickVersion(e.target.value)}>{versions.map((v, i) => <option key={v.id} value={v.id}>{i === 0 ? L('Latest — ', 'الأحدث — ') : ''}{titleOf(v)}</option>)}</Select></label>}
-        {ver?.meta && <div className="sr-exp__ver muted" dir="auto">{ver.meta.version ? <b>{L(`Version ${ver.meta.version}`, `الإصدار ${ver.meta.version}`)}</b> : null}{ver.meta.version ? ' · ' : ''}{L('generated ', 'أُنشئ ')}<bdi dir="ltr">{fmtRiyadh(ver.meta.generatedAt)}</bdi> {L('(Riyadh time)', '(توقيت الرياض)')} · {L('data to ', 'بيانات حتى ')}<bdi dir="ltr">{ver.meta.cutoff}</bdi><br />{L('The file holds exactly this version.', 'سيحتوي الملف هذا الإصدار بعينه.')}</div>}
+        {ver?.meta && <div className="sr-exp__ver muted" dir="auto">{ver.meta.version ? <b>{L(`Version ${ver.meta.version}`, `الإصدار ${ver.meta.version}`)}</b> : null}{ver.meta.version ? ' · ' : ''}{L('generated ', 'أنشئ ')}<bdi dir="ltr">{fmtRiyadh(ver.meta.generatedAt)}</bdi> {L('(Riyadh time)', '(توقيت الرياض)')} · {L('data to ', 'بيانات حتى ')}<bdi dir="ltr">{ver.meta.cutoff}</bdi><br />{L('The file holds exactly this version.', 'سيحتوي الملف على هذا الإصدار تحديدا.')}</div>}
         {ver?.scopeNote && <div className="sr-exp__ver muted" dir="auto" data-testid="export-scope">{ver.scopeNote}</div>}
         {ver?.exportable === false && <div className="sr-warn" role="alert">{ver.blocked}</div>}
         <fieldset className="sr-exp__f"><legend>{L('Format', 'الصيغة')}</legend>

@@ -77,7 +77,7 @@ ok('the exclusion shows in the invoice list (still listed, with its exclusion am
   assert.equal(stats.primaryCount - b.primaryCount, 2); assert.equal(stats.primaryAmount - b.primaryAmount, 9478590 + 9524400);
   const rows = list(st, { scope: sc, cfg, filters: { search: A, allPeriods: true }, links, page: 0, pageSize: 5 }).rows; const r = rows.find((x) => x.id === A); assert.ok(r, 'the excluded invoice stays visible in the list'); assert.equal(r.exclusionAmount, 9478590); assert.ok(r.enforcement >= 2, 'with its enforcement status');
 });
-ok('a source-CANCELLED invoice with a confirmed order is flagged «تعارض بين المصدر والتنفيذ — يحتاج مراجعة»; no amount, payment record or source status changes by the flag', () => {
+ok('a source-CANCELLED invoice with a confirmed order is flagged «تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة»; no amount, payment record or source status changes by the flag', () => {
   const b = det(H).derived; assert.equal(b.sourceCancelled, true); assert.equal(b.enfConflict, false, 'no order → no conflict');
   const d = det(H, { [H]: 'open' }).derived; assert.equal(d.sourceCancelled, true, 'the source status is kept'); assert.equal(d.enfConflict, true); assert.equal(d.received, b.received); assert.ok(snap({ [H]: 'open' }).equation.ok);
   assert.equal(det(H, { [H]: 'candidate' }).derived.enfConflict, false, 'a proposal raises no conflict'); assert.equal(det(H, { [H]: 'closed' }).derived.enfConflict, true, 'closing does not clear it');

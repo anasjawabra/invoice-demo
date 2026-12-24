@@ -53,7 +53,7 @@ export function planDeviationBlock(basis, { lang = 'ar', nameOf = (k) => k, topN
   const scopeDev = basis?.deviation?.amount; const kind = basis?.rowsKind === 'municipality' ? 'municipality' : 'entity';
   const out = { available: false, reason: null, block: null, shown: [], folded: [], other: null, sum: null, scopeDeviation: fin(scopeDev) ? scopeDev : null, reconciles: false, kind };
   if (!basis || !fin(scopeDev)) { out.reason = bi('لا انحراف قابل للحساب لهذا الاختيار (لا مستهدف أو لا بيانات أو لم يُحدد مستهدف للبلدية).', 'No deviation can be computed for this selection (no target, no data, or no municipal target).'); return out; }
-  if (basis.viewScope?.muni && basis.viewScope.muni !== 'all') { out.reason = bi('الاختيار الحالي بلدية واحدة؛ اختر «كل البلديات التابعة للأمانة» لمقارنة البلديات.', 'The current selection is one municipality; choose “All the Amanah’s municipalities” to compare the municipalities.'); return out; }
+  if (basis.viewScope?.muni && basis.viewScope.muni !== 'all') { out.reason = bi('الاختيار الحالي بلدية واحدة؛ اختر «جميع البلديات التابعة للأمانة» لمقارنة البلديات.', 'The current selection is one municipality; choose “All the Amanah’s municipalities” to compare the municipalities.'); return out; }
   if (basis.viewScope?.amanah && basis.viewScope.amanah !== 'all' && kind === 'entity') { out.reason = bi('الأمانة المختارة غير موزعة على البلديات في هذه الخطة؛ لا مقارنة أدنى مستوى متاحة.', 'The selected Amanah is not distributed to municipalities in this plan; there is no lower-level comparison.'); return out; }
   const rows = (basis.entities || []).filter((e) => e.hasTarget && fin(e.deviation));
   if (rows.length < 2) { out.reason = bi('لا تكفي جهات بمستهدف للمقارنة.', 'Not enough rows with a target to compare.'); return out; }
@@ -125,7 +125,7 @@ export function planBulletRows(basis, { lang = 'ar', nameOf = (k) => k, top = 5,
   if (!basis) return out;
   if (basis.state === 'future_period') { out.reason = bi('لا فعلي ولا مخطط حتى تاريخه قبل بدء الفترة.', 'No actual and no planned-to-date figures before the period starts.'); return out; }
   const T = basis.target?.value || 0;
-  const scopeLabel = basis.viewLabel || basis.scopeLabel || (basis.scope && basis.scope.kind === 'entities' ? bi('إجمالي الخطة', 'Plan total') : bi('الوزارة (كل الجهات)', 'The Ministry (all entities)'));
+  const scopeLabel = basis.viewLabel || basis.scopeLabel || (basis.scope && basis.scope.kind === 'entities' ? bi('إجمالي الخطة', 'Plan total') : bi('الوزارة (جميع الجهات)', 'The Ministry (all entities)'));
   const scopeName = pick(scopeLabel, lang); const rows = [];
   if (T > 0 && fin(basis.actualToDate) && fin(basis.plannedToDate)) rows.push({ key: '__scope__', label: scopeName, scope: true, actual: basis.actualToDate, planned: basis.plannedToDate, target: T });
   else out.missing.push(scopeName);
@@ -137,7 +137,7 @@ export function planBulletRows(basis, { lang = 'ar', nameOf = (k) => k, top = 5,
   keep.forEach((e) => rows.push({ key: e.key, label: rowLabel(e, nameOf, lang), scope: false, actual: e.actual, planned: e.plannedToDate, target: e.target }));
   rows.forEach((r) => { r.achievementPct = r.actual / r.target; r.plannedPct = r.planned / r.target; r.positionVsPlan = r.planned > 0 ? r.actual / r.planned : null; });
   out.rows = rows; out.axisMax = Math.max(1, ...rows.flatMap((r) => [r.achievementPct, r.plannedPct])); out.available = rows.length > 0;
-  if (!rows.length) out.reason = bi('لا مستهدف قابل للمقارنة في هذا الاختيار.', 'There is no target to compare in this selection.');
+  if (!rows.length) out.reason = bi('لا يتوفر مستهدف للمقارنة ضمن هذا النطاق.', 'There is no target to compare in this selection.');
   return out;
 }
 /** the shared `bullet` block of those rows: the axis is the % of the plan-period target (valueKind rate, not capped), the bar = collected, the bands = up to the planned-to-date / up to the target, the tick = the target; the amounts sit in each row's caption and the table view. */

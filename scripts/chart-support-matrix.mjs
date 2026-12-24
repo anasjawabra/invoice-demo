@@ -50,7 +50,7 @@ const revOf = (w) => ({ snapshot: w.snap, prevSnapshot: null, comparison: null, 
 export function surfaces(w, lang) {
   const ar = lang === 'ar'; const res = [];
   const sr = chartBlocks(w.model(lang)); res.push({ page: 'smart_reports', label: { ar: 'التقارير الذكية', en: 'Smart Reports' }, picker: 'full', blocks: sr });
-  const dash = Object.values(buildDashboardChartBlocks(revOf(w), w.dist, lang).blocks); res.push({ page: 'dashboard', label: { ar: 'لوحة المعلومات', en: 'Dashboard' }, picker: 'full', blocks: dash });
+  const dash = Object.values(buildDashboardChartBlocks(revOf(w), w.dist, lang).blocks); res.push({ page: 'dashboard', label: { ar: 'قمرة القيادة', en: 'Dashboard' }, picker: 'full', blocks: dash });
   const ncCh = buildCharts(w.nc, ar); const enr = ncChartEnrichment({ ...w.nc, distributions: w.dist }, lang);
   res.push({ page: 'nc_analysis', label: { ar: 'تحليل أسباب عدم التحصيل', en: 'Non-collection analysis' }, picker: 'full', blocks: Object.keys(enr).map((n) => ({ ...ncCh[n].block, ...enr[n] })) });
   const rows = EXCLUSION_REASONS.map((r) => ({ ...r, count: w.snap.ruleStats?.[r.ruleId]?.primaryCount || 0, amount: w.snap.ruleStats?.[r.ruleId]?.primaryAmount || 0 }));

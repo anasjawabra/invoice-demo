@@ -35,8 +35,13 @@ export default function Plans() {
   const id = defaultPlanId(snap, { year: sp.get('year') });
   if (id) {
     const q = new URLSearchParams(); const am = sp.get('amanah'); if (am && am !== 'all') q.set('amanah', am);
+    const tab = hash ? 'target' : sp.get('editorTab');
+    if (['basics', 'target', 'allocation', 'monthly', 'advanced'].includes(tab)) {
+      q.set('edit', '1');
+      q.set('editorTab', tab);
+    }
     const qs = q.toString();
-    return <Navigate replace to={`/planning/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}${hash ? '#plan-targets' : ''}`} />;
+    return <Navigate replace to={`/planning/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`} />;
   }
   return (
     <div className="pl-page st-page pln-page" dir={ar ? 'rtl' : 'ltr'}>

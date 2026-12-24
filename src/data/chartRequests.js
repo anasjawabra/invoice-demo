@@ -79,7 +79,7 @@ const SEP = ['الي', 'to', 'into', 'as', 'using', 'على شكل', 'بشكل',
 
 const MODE_SHARE = ['كنسبه', 'كنسب', 'بنسبه', 'بنسب', 'بالنسبه', 'نسبه مئويه', 'نسب مئويه', 'بالنسبه المئويه', 'كنسبه مئويه', 'نسبي', 'كحصه', 'كحصص', 'بحصص', 'حصه من الاجمالي', 'حصص', 'بالمئه', 'نسبه من', 'percent', 'percentage', 'percentages', 'as percent', 'as a percentage', 'share', 'shares', 'as share', 'as a share', 'proportion', 'proportions', 'as %', 'in %', 'in percent', '% share'];
 const MODE_AMOUNT = ['بالمبلغ', 'بالمبالغ', 'كمبلغ', 'كمبالغ', 'بالقيم المطلقه', 'as amount', 'as amounts', 'in amounts', 'actual amounts', 'absolute', 'in sar', 'in riyals', 'not percent', 'not percentage', 'instead of percent', 'بدل النسبه', 'بدلا من النسبه', 'وليس نسبه'];
-const NOT_MODE = ['نسبه التحصيل', 'نسبه المحصل', 'معدل التحصيل', 'collection rate', 'collection ratio', 'rate of collection'];
+const NOT_MODE = ['نسبه التحصيل', 'نسبه المحصل', 'نسبة التحصيل', 'collection rate', 'collection ratio', 'rate of collection'];
 const CUM_TRUE = ['تراكمي', 'تراكميا', 'تراكميه', 'cumulative', 'cumulatively', 'running total', 'running totals'];
 const CUM_FALSE = ['غير تراكمي', 'ليس تراكمي', 'وليس تراكمي', 'بدل التراكمي', 'بدلا من التراكمي', 'بدل تراكمي', 'not cumulative', 'non cumulative', 'noncumulative', 'instead of cumulative', 'rather than cumulative', 'شهريا', 'بشكل شهري', 'monthly values', 'القيم الشهريه', 'month by month', 'per month'];
 const SORT_DESC = ['تنازلي', 'تنازليا', 'الاكبر اولا', 'الاعلي اولا', 'من الاكبر', 'من الاعلي', 'descending', 'desc', 'largest first', 'biggest first', 'highest first', 'high to low', 'largest to smallest', 'from largest', 'from the largest', 'from highest', 'highest to lowest'];
@@ -122,7 +122,7 @@ const TOPIC_EXTRA = [ // topics that are not a breakdown dimension
 const MEASURES = [ // request words → the measure keys of dim.measures they name (the unpaid part is written first so «غير المحصل» is not read as «المحصل»)
   ['uncollected', ['غير المحصل', 'غير محصل', 'غير المسدد', 'غير مسدد', 'غير المدفوع', 'غير المحصله', 'المتبقي', 'uncollected', 'unpaid', 'outstanding', 'not collected', 'remaining balance'], ['uncollected', 'overdue', 'notDue', 'dueUnknown']],
   ['overdue', ['المتاخر', 'المتاخرات', 'متاخر', 'متاخرات', 'overdue', 'past due', 'late'], ['overdue', 'uncollected']],
-  ['rate', ['نسبه التحصيل', 'معدل التحصيل', 'collection rate', 'collection ratio'], ['rate']],
+  ['rate', ['نسبه التحصيل', 'نسبة التحصيل', 'collection rate', 'collection ratio'], ['rate']],
   ['excluded', ['المستبعد', 'الاستبعادات', 'exclusions', 'excluded amount'], ['excluded']],
   ['net', ['صافي المفوتر', 'صافي', 'المفوتر', 'net billed', 'net', 'billed'], ['net']],
   ['collected', ['المحصل', 'محصل', 'collected', 'received'], ['collected', 'received']]

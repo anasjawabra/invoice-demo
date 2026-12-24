@@ -10,9 +10,9 @@ const DEFS = [
   [['Gross unpaid', 'إجمالي غير المسدد'], ['The unpaid remainder (billed − received) of the period’s invoices that are not cancelled, excluded ones included.', 'المتبقي غير المسدد (المفوتر − المستلم) من فواتير الفترة غير الملغاة، شاملاً المستبعد.']],
   [['Excluded unpaid', 'المستبعد غير المسدد'], ['The part of the unpaid remainder that an approved exclusion rule covers. A part-payment stays collected.', 'الجزء من المتبقي غير المسدد الذي تشمله قاعدة استبعاد معتمدة. والسداد الجزئي يبقى محصّلاً.']],
   [['Net unpaid', 'صافي غير المسدد'], ['Gross unpaid − excluded unpaid. It is “uncollected” in the financial snapshot of the same scope. No recoverability is assessed.', 'إجمالي غير المسدد − المستبعد غير المسدد، وهو «غير المحصّل» في اللقطة المالية للنطاق نفسه. ولا يُقيَّم ما يمكن استرداده.']],
-  [['Overdue / not yet due / due date unavailable', 'متأخر / لم يحن استحقاقه / تاريخ الاستحقاق غير متاح'], ['Position against the reference date, after the grace days. An invoice with no due date is counted apart and is never called overdue.', 'الموقف من تاريخ المرجع بعد أيام السماح. والفاتورة بلا تاريخ استحقاق تُعدّ منفصلة ولا تُسمّى متأخرة.']],
-  [['Non-collection reason: documented', 'سبب عدم التحصيل: موثَّق'], ['Only where the source records a cause (an objection by the payer, with its recorded status). Everything else is “Non-collection reason not documented”. Lateness, part-payment, enforcement and missing data are states, not reasons.', 'فقط حين يسجّل المصدر سبباً (اعتراض الدافع وحالته المسجَّلة). وما عداه «سبب عدم التحصيل غير موثق». والتأخر والسداد الجزئي والإنفاذ ونقص البيانات حالات وليست أسباباً.']],
-  [['Standing balance', 'الرصيد القائم'], ['Every invoice issued up to the reference date that is still unpaid. A different population from the period’s invoices; it has its own bridge and is never added to them.', 'كل فاتورة صدرت حتى تاريخ المرجع وما زالت غير مسددة. مجتمع مختلف عن فواتير الفترة وله جسره الخاص ولا يُجمع معها.']],
+  [['Overdue / not yet due / due date unavailable', 'متأخر / لم يحن استحقاقه / تاريخ الاستحقاق غير متاح'], ['Position against the reference date, after the grace days. An invoice with no due date is counted apart and is never called overdue.', 'تحدد حالة الاستحقاق في التاريخ المرجعي بعد احتساب أيام السماح. تصنف الفواتير التي لا يتوفر لها تاريخ استحقاق في فئة مستقلة، ولا تعد متأخرة.']],
+  [['Non-collection reason: documented', 'سبب عدم التحصيل: موثق'], ['Only where the source records a cause (an objection by the payer, with its recorded status). Everything else is “Non-collection reason not documented”. Lateness, part-payment, enforcement and missing data are states, not reasons.', 'فقط حين يسجل المصدر سببا (اعتراض الدافع وحالته المسجلة). وما عداه «سبب عدم التحصيل غير موثق». والتأخر والسداد الجزئي والتنفيذ ونقص البيانات حالات وليست أسبابا.']],
+  [['Standing balance', 'الرصيد القائم'], ['Every invoice issued up to the reference date that is still unpaid. A different population from the period’s invoices; it has its own bridge and is never added to them.', 'يشمل الرصيد جميع الفواتير الصادرة حتى التاريخ المرجعي التي لم تسدد بالكامل. تعرض حركة هذا الرصيد بشكل مستقل، ولا يجمع مع مبالغ فواتير الفترة.']],
   [['Report-only records', 'سجلات التقرير فقط'], ['Records of the unpaid report with no match in the invoice-details report. Listed apart; in no total.', 'سجلات في تقرير غير المسدد بلا مقابل في بيان التفاصيل. تُعرض منفصلة وليست في أي إجمالي.']]
 ];
 const FORMULAS = [
@@ -26,7 +26,7 @@ const SOURCES = [
   ['Tahseel — billed and received amounts, payment status', 'تحصيل — مبالغ الفواتير والمستلم وحالة السداد'],
   ['Approved exclusion rules — the excluded part', 'قواعد الاستبعاد المعتمدة — الجزء المستبعد'],
   ['Mumtathil — objections and their status (the only documented reason)', 'ممتثل — الاعتراضات وحالتها (السبب الوحيد الموثَّق)'],
-  ['Enforcement links confirmed by a reviewer — the enforcement process', 'روابط الإنفاذ المؤكَّدة من مراجع — مسار الإنفاذ'],
+  ['Enforcement links confirmed by a reviewer — the enforcement process', 'روابط التنفيذ المؤكدة من مراجع — مسار التنفيذ'],
   ['Furas contract register — contract status of investment invoices', 'سجل عقود فرص — حالة عقد فواتير الاستثمار'],
   ['The data is synthetic demonstration data, not the Ministry’s actual figures.', 'البيانات تجريبية مُصطنعة وليست أرقام الوزارة الفعلية.']
 ];

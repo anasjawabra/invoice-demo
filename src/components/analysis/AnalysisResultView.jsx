@@ -8,7 +8,7 @@ import NcResult from './nc/NcResult';
 const KIND = {
   fact: { en: 'Source fact', ar: 'حقيقة من المصدر', cls: 'rtag--fact' },
   calculated: { en: 'Calculated', ar: 'نتيجة محسوبة', cls: 'rtag--calc' },
-  hypothesis: { en: 'Hypothesis — verify', ar: 'فرضية — تحتاج تحققاً', cls: 'rtag--hyp' },
+  hypothesis: { en: 'Hypothesis — verify', ar: 'فرضية — تحتاج إلى تحقق', cls: 'rtag--hyp' },
   recommendation: { en: 'Recommendation', ar: 'توصية', cls: 'rtag--rec' }
 };
 

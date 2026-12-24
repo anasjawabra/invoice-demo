@@ -63,14 +63,14 @@ export function buildScopeDefs(keys, ctx = {}) {
       const placeholder = (vals) => (['Housing Sector', HQ_KEY].includes(vals.amanah) ? { ar: 'لا بلديات لهذه الجهة', en: 'No municipalities for this entity' } : { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' });
       defs.push(field(key, 'select', {
         dependsOn: 'amanah', searchable: true, className: 'ft-field--muni', // searchable: an Amanah has up to 47 reference municipalities
-        options: (vals) => (none(vals) ? [{ value: 'all', label: placeholder(vals) }] : [{ value: 'all', label: access && !access.all ? { ar: 'كل البلديات ضمن صلاحيتك', en: 'All municipalities within your access' } : { ar: 'كل البلديات', en: 'All municipalities' } }, ...municipalityOptions(vals.amanah, access)]),
+        options: (vals) => (none(vals) ? [{ value: 'all', label: placeholder(vals) }] : [{ value: 'all', label: access && !access.all ? { ar: 'جميع البلديات ضمن صلاحيتك', en: 'All municipalities within your access' } : { ar: 'جميع البلديات', en: 'All municipalities' } }, ...municipalityOptions(vals.amanah, access)]),
         disabled: none,
         placeholder: { ar: 'اختر أمانة أولاً', en: 'Select an Amanah first' },
         clearedNotice: { ar: 'أُزيلت البلدية لأن الأمانة تغيّرت', en: 'The municipality was cleared because the Amanah changed' }
       }));
     } else if (key === 'source') defs.push(field(key, 'select', { options: [{ value: 'all', label: { ar: 'جميع مصادر الإيراد', en: 'All revenue sources' } }, ...sourceOptions()] }));
-    else if (key === 'status') defs.push(field(key, 'select', { options: [{ value: 'all', label: { ar: 'كل الحالات', en: 'All statuses' } }, ...STATUS_KEYS.filter((k) => !hideStatuses.includes(k)).map((k) => ({ value: k, label: STATUS_LABELS[k] }))] }));
-    else if (key === 'duePosition') defs.push(field(key, 'select', { scopeKey: 'status', options: [{ value: 'all', label: { ar: 'كل المواقف', en: 'All positions' } }, ...DUE_POSITION_KEYS.filter((k) => !hideStatuses.includes(k)).map((k) => ({ value: k, label: STATUS_LABELS[k] }))] }));
+    else if (key === 'status') defs.push(field(key, 'select', { options: [{ value: 'all', label: { ar: 'جميع الحالات', en: 'All statuses' } }, ...STATUS_KEYS.filter((k) => !hideStatuses.includes(k)).map((k) => ({ value: k, label: STATUS_LABELS[k] }))] }));
+    else if (key === 'duePosition') defs.push(field(key, 'select', { scopeKey: 'status', options: [{ value: 'all', label: { ar: 'جميع حالات الاستحقاق', en: 'All positions' } }, ...DUE_POSITION_KEYS.filter((k) => !hideStatuses.includes(k)).map((k) => ({ value: k, label: STATUS_LABELS[k] }))] }));
     else if (key === 'invoiceOrigin') defs.push(field(key, 'select', { options: [{ value: 'all', label: ALL }, { value: 'central', label: ORIGIN_LABELS.central }, { value: 'internal', label: ORIGIN_LABELS.internal }] }));
     else if (key === 'product') defs.push(field(key, 'multi', { options: Object.keys(PRODUCTS).map((k) => ({ value: k, label: { ar: PRODUCTS[k].ar, en: PRODUCTS[k].en } })) }));
     else if (key === 'mainClass') defs.push(field(key, 'select', { options: [{ value: 'all', label: { ar: 'كل التصنيفات', en: 'All classes' } }, ...MAIN_LIST.filter((m) => m !== OTHER_CLASS && m !== UNCLASSIFIED).map((m) => ({ value: m, label: { ar: mainClassLabel(m, 'ar'), en: mainClassLabel(m, 'en') } })), { value: UNCLASSIFIED, label: { ar: mainClassLabel(UNCLASSIFIED, 'ar'), en: mainClassLabel(UNCLASSIFIED, 'en') } }] }));

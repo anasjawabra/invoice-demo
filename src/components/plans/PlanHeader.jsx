@@ -94,7 +94,7 @@ function MoreMenu({ items }) {
  * concise reason in an accessible help control (InfoTip) beside it.
  * props: name · plan (saved record | null) · isNew · saveGate { mode, reason } · editGate { allowed, reason } · dirty · busy · canReference · canSystemDefault (the ⋯ menu offers «تعيين كخطة افتراضية للنظام» — shown ONLY to the reference-plan authority) · isGlobalDefault · isPersonalDefault · onSave · onSaveAsNew · onEdit · onSetDefault · onSetReference · onSetSystemDefault
  */
-export function PlanHeader({ name, plan, isNew, saveGate, editGate, dirty, busy, canReference, canSystemDefault = false, isGlobalDefault = false, isPersonalDefault, onSave, onSaveAsNew, onEdit, onSetDefault, onSetReference, onSetSystemDefault }) {
+export function PlanHeader({ name, plan, isNew, saveGate, editGate, dirty, busy, canReference, canSystemDefault = false, isGlobalDefault = false, isPersonalDefault, onSave, onSaveAsNew, onEdit, onSettings, onSetDefault, onSetReference, onSetSystemDefault }) {
   const { L, lang } = useAr();
   const items = [
     { id: 'saveas', label: L('حفظ كخطة جديدة', 'Save as a new plan'), run: onSaveAsNew, disabled: saveGate.mode === 'none', reason: saveGate.mode === 'none' ? pickL(saveGate.reason, lang) : null },
@@ -120,6 +120,7 @@ export function PlanHeader({ name, plan, isNew, saveGate, editGate, dirty, busy,
             <button type="button" className="btn" id="plan-edit" onClick={onEdit} disabled={!editGate.allowed}>{isNew ? L('بيانات الخطة', 'Plan details') : L('تعديل الخطة', 'Edit plan')}</button>
             {editReason && <InfoTip label={editReason}>{editReason}</InfoTip>}
           </span>
+          {onSettings && <button type="button" className="btn" id="plan-settings" onClick={onSettings} disabled={busy}>{L('إعدادات الإيرادات', 'Revenue settings')}</button>}
           <MoreMenu items={items} />
         </div>
       </div>

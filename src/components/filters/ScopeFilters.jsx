@@ -84,9 +84,9 @@ export default function ScopeFilters({ primary = ['period', 'amanah', 'source'],
       { label: ar ? 'مصدر الأرقام' : 'Source of the figures', value: B(meta?.label) || (ar ? 'بيانات تجريبية' : 'Demo data') },
       { label: ar ? 'أساس التاريخ' : 'Date basis', value: dateBasisLabel(dateBasis, lang) },
       ...(dateBasis === 'issue' && snapshot?.basis ? [{ label: ar ? 'أساس التحصيل' : 'Collection basis', value: ar ? 'تُختار الفواتير بتاريخ الإصدار؛ ويُحتسب المحصّل بالمدفوعات حتى التاريخ المذكور' : 'Invoices are selected by issue date; collections count payments up to the stated date' }] : []),
-      { label: ar ? 'فحوص المطابقة' : 'Reconciliation checks', value: recon ? (recon.ok ? (ar ? 'سليمة' : 'Passed') : (ar ? 'تعذّر التحقق لهذا الاختيار' : 'Failed for this selection')) : '', tone: recon && !recon.ok ? 'bad' : '' },
+      { label: ar ? 'فحوص المطابقة' : 'Reconciliation checks', value: recon ? (recon.ok ? (ar ? 'سليمة' : 'Passed') : (ar ? 'تعذر التحقق من هذا الاختيار' : 'Failed for this selection')) : '', tone: recon && !recon.ok ? 'bad' : '' },
       { label: ar ? 'قواعد الاستبعاد' : 'Exclusion rules', value: snapshot?.ruleSetVersion },
-      { label: ar ? 'نطاق التصفية' : 'Filter scope', value: ar ? 'تُحفظ التصفية لهذه الجلسة وتُشارك بين لوحة المعلومات والصفحات التشغيلية؛ للتخطيط نطاقه الخاص ولكل محادثة في التقارير الذكية نطاقها.' : 'Filters are kept for this session and shared by the dashboard and the operational pages; planning has its own scope and each Smart-report conversation its own.' },
+      { label: ar ? 'نطاق التصفية' : 'Filter scope', value: ar ? 'تحفظ التصفية لهذه الجلسة وتشارك بين قمرة القيادة والصفحات التشغيلية؛ للتخطيط نطاقه الخاص ولكل محادثة في التقارير الذكية نطاقها.' : 'Filters are kept for this session and shared by the dashboard and the operational pages; planning has its own scope and each Smart-report conversation its own.' },
       { label: ar ? 'فترة السماح' : 'Grace period', value: ar ? 'لا تُطبَّق حالياً (السياسة غير محسومة)' : 'None applied (the policy is not yet decided)' },
       ...(snapshot?.exclusionsApproval?.unapprovedAmount > 0 ? [{ label: ar ? 'استبعادات بقواعد غير معتمدة' : 'Exclusions under unapproved rules', value: String(Math.round(snapshot.exclusionsApproval.unapprovedAmount)) }] : [])
     ]} />

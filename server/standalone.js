@@ -27,7 +27,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { console.error(e); res.writeHead(500, { 'Content-Type': 'text/plain' }); return res.end('Server error'); }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, process.env.IIM_BIND_HOST || '0.0.0.0', () => {
   const t = Date.now(); currentStore(); // build the demo world for today (Asia/Riyadh) before the first request
   console.log(`INTELLIBILL listening on port ${PORT} · demo world ready in ${Date.now() - t} ms`);
 });

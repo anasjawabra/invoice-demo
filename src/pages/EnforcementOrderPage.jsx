@@ -39,10 +39,10 @@ const ERR = {
   not_accessible: { en: 'This order is outside your organisation’s access.', ar: 'هذا الأمر خارج صلاحيات جهتك.' },
   contract_not_found: { en: 'That contract number does not exist in the system, so the mention cannot be confirmed.', ar: 'رقم العقد غير موجود في النظام فلا يمكن تأكيد الذكر.' },
   contract_ambiguous: { en: 'That contract number matches more than one contract record, so it does not identify a contract and the mention cannot be confirmed.', ar: 'رقم العقد يطابق أكثر من سجل عقد، فلا يحدد عقداً بعينه ولا يمكن تأكيد الذكر.' },
-  evidence_required: { en: 'Confirming needs supporting evidence: a document that names the contract.', ar: 'التأكيد يحتاج دليلاً داعماً: مستنداً يذكر العقد.' },
-  explicit_statement_required: { en: 'Confirming needs a document that EXPLICITLY states the contract itself is referred, with the statement recorded.', ar: 'التأكيد يحتاج مستنداً ينص صراحة على إحالة العقد نفسه مع تسجيل النص.' },
+  evidence_required: { en: 'Confirming needs supporting evidence: a document that names the contract.', ar: 'التأكيد يتطلب دليلا داعما: مستندا يذكر العقد.' },
+  explicit_statement_required: { en: 'Confirming needs a document that EXPLICITLY states the contract itself is referred, with the statement recorded.', ar: 'التأكيد يتطلب مستندا ينص صراحة على إحالة العقد نفسه مع تسجيل النص.' },
   use_remove: { en: 'A confirmed link is withdrawn (with a reason), not rejected.', ar: 'الرابط المؤكد يُسحب (مع سبب) ولا يُرفض.' },
-  amount_ack_required: { en: 'A difference between the invoices and the order amount needs your acknowledgment and a reason.', ar: 'الفرق بين الفواتير ومبلغ الأمر يحتاج إقرارك وسبباً.' },
+  amount_ack_required: { en: 'A difference between the invoices and the order amount needs your acknowledgment and a reason.', ar: 'أقر بالفرق بين مجموع مبالغ الفواتير ومبلغ الأمر، ووضح سببه.' },
   reason_required: { en: 'A recorded explanation is required.', ar: 'يلزم تسجيل شرح.' },
   unresolved_conflict: { en: 'This link has a conflict that no evidence resolves. A reason does not resolve it — keep it unresolved or reject it.', ar: 'في هذا الرابط تعارض لا يحسمه دليل. والسبب لا يحسمه — أبقِه غير محسوم أو ارفضه.' }
 };
@@ -76,7 +76,7 @@ const TONE = { ok: 'rv-tag--ok', warn: 'rv-tag--warn', muted: '', bad: 'rv-tag--
 const originOf = (row) => (row.origins.find((o) => o.type === 'sanad_structured') || row.origins[0])?.type || 'manual_selection';
 
 export default function EnforcementOrderPage() {
-  const { enforceNum: raw } = useParams(); const enforceNum = decodeURIComponent(raw || '');
+  const { enforceNum = '' } = useParams();
   const rev = useRevenue();
   const { L, B, ar, sar } = useL();
   const ret = useReturnTarget({ path: ordersListPath, label: L('Enforcement orders management', 'إدارة أوامر التنفيذ') });
@@ -100,7 +100,7 @@ export default function EnforcementOrderPage() {
   const byInvoice = useMemo(() => { const m = new Map(); for (const r of resolved?.results || []) for (const k of r.candidates) if (!m.has(k.invoiceId)) m.set(k.invoiceId, k); return m; }, [resolved]);
   const files = useDocFiles(docs.map((d) => d.id), tick);
 
-  const crumbs = [{ label: L('Revenue Management', 'إدارة الإيرادات'), to: '/insights-2' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement' }, { label: c?.source?.requestNo || enforceNum, ltr: true }];
+  const crumbs = [{ label: L('Leadership cockpit', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement' }, { label: c?.source?.requestNo || enforceNum, ltr: true }];
   if (!c) return <div className="rp ed"><RecordHeader crumbs={crumbs} title={enforceNum} ret={ret} /><RecordState notFound kind={L('Enforcement order', 'أمر التنفيذ')} backTo={{ path: ordersListPath, label: L('Back to enforcement management', 'العودة إلى إدارة أوامر التنفيذ') }} /></div>;
 
   const status = orderStatusOf(c); const comp = orderCompleteness(c); const rec = comp.reconciliation;
@@ -132,7 +132,7 @@ export default function EnforcementOrderPage() {
   const clauses = rows.filter(clean).length;
   const contracts = [...new Set([c.contractNo, ...[...byInvoice.values()].filter((k) => links.some((l) => l.invoiceId === k.invoiceId && l.status === 'confirmed')).map((k) => k.contractNo)].filter(Boolean))];
   const otherRefs = [...docs.flatMap((d) => (d.extraction?.others || []).map((o) => ({ ...o, docName: d.name }))), ...refs.filter((r) => !isInvoiceKind(r.kind)).map((r) => ({ kind: r.kind, value: r.value, pages: [], docName: null }))];
-  const stateWord = (s) => B({ complete: { en: 'Complete', ar: 'مكتملة' }, incomplete: { en: 'Incomplete', ar: 'غير مكتملة' }, none: { en: 'Not identified — review required', ar: 'لم يتم تحديد أرقام الفواتير — تحتاج مراجعة' }, no_document: { en: 'No document', ar: 'لا مستند' }, reconciled: { en: 'Reconciled', ar: 'متطابقة' }, short: { en: 'Difference', ar: 'فرق' }, over: { en: 'Difference', ar: 'فرق' }, no_links: { en: 'Not checkable', ar: 'غير قابلة للفحص' }, no_confirmed: { en: 'Not checkable', ar: 'غير قابلة للفحص' }, not_checkable: { en: 'Not checkable', ar: 'غير قابلة للفحص' } }[s]);
+  const stateWord = (s) => B({ complete: { en: 'Complete', ar: 'مكتملة' }, incomplete: { en: 'Incomplete', ar: 'غير مكتملة' }, none: { en: 'Not identified — review required', ar: 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة' }, no_document: { en: 'No document', ar: 'لا مستند' }, reconciled: { en: 'Reconciled', ar: 'متطابقة' }, short: { en: 'Difference', ar: 'فرق' }, over: { en: 'Difference', ar: 'فرق' }, no_links: { en: 'Not checkable', ar: 'غير قابلة للفحص' }, no_confirmed: { en: 'Not checkable', ar: 'غير قابلة للفحص' }, not_checkable: { en: 'Not checkable', ar: 'غير قابلة للفحص' } }[s]);
   const tone = (ok) => (ok ? 'rp-ok' : 'rp-warn');
   const srcs = comp.references.sources;
   const contractExists = (no) => (resolved?.results || []).some((r) => r.ref.kind === 'contract_no' && String(r.ref.value).toUpperCase() === no && r.status === 'contract_found');
@@ -163,7 +163,7 @@ export default function EnforcementOrderPage() {
   const navItems = [
     { id: 'summary', label: L('Summary', 'الملخص') },
     { id: 'request', label: L('Request data', 'بيانات الطلب') },
-    { id: 'invoices', label: L('Linked invoices', 'الفواتير المربوطة'), count: links.filter((l) => l.status === 'confirmed' || l.status === 'candidate').length },
+    { id: 'invoices', label: L('Linked invoices', 'الفواتير المرتبطة'), count: links.filter((l) => l.status === 'confirmed' || l.status === 'candidate').length },
     { id: 'flow', label: L('From document to link', 'من المستند إلى الربط') },
     cmentions.length > 0 && { id: 'contract-refs', label: L('Contract references', 'مراجع العقود'), count: cmentions.length },
     docs.length > 0 && { id: 'documents', label: L('Documents', 'المستندات'), count: docs.length }
@@ -192,9 +192,9 @@ export default function EnforcementOrderPage() {
         <div className="ed-desc"><div className="rp-status__k" style={{ fontWeight: 700, marginBlockEnd: 4 }}>{SOURCE_FIELDS.find((f) => f.key === 'description').col}</div>{c.description || c.notes ? <div className="oj-desc" dir="auto">{highlight([c.description, c.notes].filter(Boolean).join('\n'), descRaws)}</div> : <span className="muted">{L('Empty in the source', 'فارغ في المصدر')}</span>}</div>
       </Section>
 
-      <Section id="invoices" title={L('Linked invoices', 'الفواتير المربوطة')} count={links.filter((l) => l.status === 'confirmed' || l.status === 'candidate').length}>
+      <Section id="invoices" title={L('Linked invoices', 'الفواتير المرتبطة')} count={links.filter((l) => l.status === 'confirmed' || l.status === 'candidate').length}>
         {links.filter((l) => l.status !== 'rejected').length ? (
-          <div className="rp-tablewrap" tabIndex={0}><table className="ed-inv" aria-label={L('Linked invoices', 'الفواتير المربوطة')}>
+          <div className="rp-tablewrap" tabIndex={0}><table className="ed-inv" aria-label={L('Linked invoices', 'الفواتير المرتبطة')}>
             <thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Issuing entity · Amanah', 'الجهة المصدرة · الأمانة')}</th><th>{L('Invoice type · revenue source', 'نوع الفاتورة · مصدر الإيراد')}</th><th>{L('Dates', 'التواريخ')}</th><th className="num">{L('Amounts', 'المبالغ')}</th><th>{L('Status', 'الحالة')}</th><th>{L('Link', 'الرابط')}</th><th style={{ minWidth: 190 }}>{L('Action', 'إجراء')}</th></tr></thead>
             <tbody>{links.filter((l) => l.status !== 'rejected').map((l) => {
               const k = byInvoice.get(l.invoiceId); const snap = l.snapshot || {}; const am = k?.amanahEn || snap.amanahEn; const muni = ar ? k?.municipalityAr : k?.municipalityEn;
@@ -211,19 +211,19 @@ export default function EnforcementOrderPage() {
                     <div className="muted" style={{ fontSize: 12 }}>{k?.productAr ? `${L('Product', 'المنتج')}: ${ar ? k.productAr : k.productEn}` : ''}{k?.gfsCode ? ` · ${L('Revenue account', 'حساب الإيراد')} ${k.gfsCode}` : ''}{k?.platform ? ` · ${k.platform}` : ''}</div></td>
                   <td dir="ltr" style={{ fontSize: 12 }}>{k?.issueDate ? <div>{L('Issued', 'الإصدار')} {k.issueDate}</div> : null}{k?.dueDate ? <div>{L('Due', 'الاستحقاق')} {k.dueDate}</div> : null}{k?.daysOverdue > 0 && k?.outstanding > 0 ? <div className="muted">{k.daysOverdue} {L('days overdue', 'يوم تأخير')}</div> : null}</td>
                   <td className="num" dir="ltr">{sar(k?.grossAmount ?? l.gross ?? 0)}{k && <div className="muted" style={{ fontSize: 12 }}>{L('collected', 'محصّل')} {sar(k.collected || 0)}<br />{L('remaining', 'المتبقي')} {sar(k.outstanding || 0)}</div>}</td>
-                  <td>{k ? <><PayStatusChip status={k.paymentStatus} />{k.excluded && !k.cancelled && <div style={{ marginBlockStart: 4 }}><span className="rv-tag rv-tag--ok">{L('Excluded: linked to a confirmed enforcement order', 'مستبعدة: مرتبطة بأمر تنفيذ مؤكد')}</span></div>}{(k.sourceCancelled || k.cancelled) && <div style={{ marginBlockStart: 4 }}><span className="rv-tag rv-tag--bad">{L('cancelled in the source', 'ملغاة في المصدر')}</span></div>}{k.enfConflict && <div style={{ marginBlockStart: 4 }}><span className="rv-tag rv-tag--bad">{L('Source/enforcement conflict — review required', 'تعارض بين المصدر والتنفيذ — يحتاج مراجعة')}</span></div>}</> : <span className="muted">—</span>}</td>
+                  <td>{k ? <><PayStatusChip status={k.paymentStatus} />{k.excluded && !k.cancelled && <div style={{ marginBlockStart: 4 }}><span className="rv-tag rv-tag--ok">{L('Excluded: linked to a confirmed enforcement order', 'مستبعدة: مرتبطة بأمر تنفيذ مؤكد')}</span></div>}{(k.sourceCancelled || k.cancelled) && <div style={{ marginBlockStart: 4 }}><span className="rv-tag rv-tag--bad">{L('cancelled in the source', 'ملغاة في المصدر')}</span></div>}{k.enfConflict && <div style={{ marginBlockStart: 4 }}><span className="rv-tag rv-tag--bad">{L('Source/enforcement conflict — review required', 'تعارض بين المصدر والتنفيذ — يحتاج إلى مراجعة')}</span></div>}</> : <span className="muted">—</span>}</td>
                   <td>{confOf(l.invoiceId)}<div style={{ marginBlockStart: 4 }}><Chip def={LINK_STATUS_LABEL[l.status] || LINK_STATUS_LABEL.rejected} /></div><div className="muted" style={{ fontSize: 11 }}>{B(ORIGIN_LABEL[l.origin] || ORIGIN_LABEL.sanad_structured)}</div><LinkEvidence link={l} /></td>
                   <td>{l.status === 'confirmed' ? (<>{noteInput(`rm-${l.invoiceId}`, L('Reason to withdraw (required)', 'سبب السحب (مطلوب)'))}<button type="button" className="btn btn-sm" disabled={!rev.canDo.enforcementReview} onClick={() => withdraw(l.invoiceId)}>{L('Withdraw link…', 'سحب الرابط…')}</button></>) : <span className="muted">{L('awaiting confirmation', 'بانتظار التأكيد')}</span>}</td>
                 </tr>
               );
             })}</tbody>
           </table></div>
-        ) : <div className="muted">{L('No invoice is linked yet. Use the steps below.', 'لا فاتورة مربوطة بعد. استخدم الخطوات أدناه.')}</div>}
+        ) : <div className="muted">{L('No invoice is linked yet. Use the steps below.', 'لم تربط أي فاتورة بعد. استخدم الخطوات أدناه.')}</div>}
         {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Only confirmed links count. Payment status is separate; closing an order does not mean payment and does not remove a link.', 'تُحتسب الروابط المؤكدة فقط. حالة السداد منفصلة؛ وإغلاق الطلب لا يعني السداد ولا يزيل رابطاً.')}</div>}
               {(rec.state === 'short' || rec.state === 'over') && rec.confirmedCount > 0 && (
           <div className="rp-limit rp-limit--warn ed-gap" role="status">
-            <span><b>{L('Financial gap', 'فرق مالي')}: <span dir="ltr">{sar(Math.abs(rec.difference))}</span></b> {rec.state === 'short' ? L('of the request amount is not covered by the linked invoices.', 'من مبلغ الطلب غير مغطى بالفواتير المربوطة.') : L('more than the request amount is covered.', 'أكثر من مبلغ الطلب مغطى.')}</span>
-            <Info>{L('This calls for a search; it does not prove another invoice exists, and it does not prevent confirming valid links.', 'يستدعي ذلك بحثاً، ولا يثبت وجود فاتورة أخرى، ولا يمنع تأكيد الروابط الصحيحة.')}</Info>
+            <span><b>{L('Financial gap', 'فرق مالي')}: <span dir="ltr">{sar(Math.abs(rec.difference))}</span></b> {rec.state === 'short' ? L('of the request amount is not covered by the linked invoices.', 'من مبلغ الطلب غير مغطى بالفواتير المرتبطة.') : L('more than the request amount is covered.', 'أكثر من مبلغ الطلب مغطى.')}</span>
+            <Info>{L('This calls for a search; it does not prove another invoice exists, and it does not prevent confirming valid links.', 'راجع سبب الفرق. وجود فرق لا يثبت وجود فاتورة أخرى ولا يمنع تأكيد الروابط الصحيحة.')}</Info>
           </div>
         )}
         <div className={`oj-next${next.key === 'done' ? ' oj-next--done' : ''}`} role="group" aria-label={L('Next action', 'الإجراء التالي')}>
@@ -243,7 +243,7 @@ export default function EnforcementOrderPage() {
           <div>
             <h3>{L('1 · Reference matching', '1 · مطابقة المراجع')}</h3>
             <div className={`rp-compl__v ${tone(comp.references.state === 'complete')}`}>{comp.references.state === 'complete' ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />}{stateWord(comp.references.state)}</div>
-            <div className="rp-compl__d">{comp.references.state === 'none' ? L('Invoice numbers not identified — needs review. This is not “no related invoices”.', 'لم يتم تحديد أرقام الفواتير — تحتاج مراجعة. وهذا لا يعني «لا فواتير مرتبطة».') : L(`${comp.references.total} reference(s) found · ${comp.references.confirmedLinks} confirmed link(s)${comp.references.unresolved ? ` · ${comp.references.unresolved} unresolved` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} proposal(s) to confirm` : ''}.`, `${comp.references.total} مرجع · ${comp.references.confirmedLinks} رابط مؤكد${comp.references.unresolved ? ` · ${comp.references.unresolved} غير محسوم` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} اقتراح للتأكيد` : ''}.`)}</div>
+            <div className="rp-compl__d">{comp.references.state === 'none' ? L('Invoice numbers not identified — needs review. This is not “no related invoices”.', 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة. وهذا لا يعني «لا فواتير مرتبطة».') : L(`${comp.references.total} reference(s) found · ${comp.references.confirmedLinks} confirmed link(s)${comp.references.unresolved ? ` · ${comp.references.unresolved} unresolved` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} proposal(s) to confirm` : ''}.`, `${comp.references.total} مرجع · ${comp.references.confirmedLinks} رابط مؤكد${comp.references.unresolved ? ` · ${comp.references.unresolved} غير محسوم` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} اقتراح للتأكيد` : ''}.`)}</div>
             <div className="rp-compl__d">{L('“Complete” means every reference found is decided; it does not prove every covered invoice was found. Does not depend on the amount.', '«مكتملة» تعني أن كل مرجع وُجد قد حُسم؛ ولا تثبت أن كل فاتورة مشمولة وُجدت. ولا تعتمد على المبلغ.')}</div>
           </div>
           <div>
@@ -255,17 +255,17 @@ export default function EnforcementOrderPage() {
           <div>
             <h3>{L('3 · Financial reconciliation', '3 · التسوية المالية')}</h3>
             <div className={`rp-compl__v ${tone(comp.finance.state === 'reconciled')}`}>{comp.finance.state === 'reconciled' ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />}{stateWord(comp.finance.state)}</div>
-            <div className="rp-compl__d">{comp.finance.state === 'reconciled' ? L('Linked invoices add up to the order amount.', 'الفواتير المربوطة تساوي مبلغ الأمر.') : comp.finance.difference != null && (comp.finance.state === 'short' || comp.finance.state === 'over') ? L(`${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'of the order is not covered by a linked invoice' : 'more than the order is covered'} — reported, never forced to match.`, `${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'من الأمر غير مغطى بفاتورة مربوطة' : 'أكثر من الأمر مغطى'} — يُعرض ولا يُفرض تطابقه.`) : L('No linked invoice to compare yet.', 'لا فاتورة مربوطة للمقارنة بعد.')}</div>
+            <div className="rp-compl__d">{comp.finance.state === 'reconciled' ? L('Linked invoices add up to the order amount.', 'يتطابق مجموع مبالغ الفواتير المرتبطة مع مبلغ الأمر.') : comp.finance.difference != null && (comp.finance.state === 'short' || comp.finance.state === 'over') ? L(`${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'of the order is not covered by a linked invoice' : 'more than the order is covered'} — reported, never forced to match.`, `${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'من الأمر غير مغطى بفاتورة مرتبطة' : 'أكثر من الأمر مغطى'} — يعرض ولا يفرض تطابقه.`) : L('No linked invoice to compare yet.', 'لا توجد فواتير مرتبطة لإجراء المقارنة.')}</div>
             {rec.proposedCount > 0 && <div className="rp-compl__d">{L('Difference if every proposal were confirmed', 'الفرق لو أُكِّدت كل الاقتراحات')}: <span dir="ltr">{rec.differenceIfProposedConfirmed == null ? '—' : sar(rec.differenceIfProposedConfirmed)}</span></div>}
           </div>
         </div>
-        {(rec.state === 'short' || rec.state === 'over') && <div className="rp-limit rp-limit--warn">{rec.state === 'short' ? L('The linked invoices cover LESS than the order: look for further references in the documents or in Sanad — never force a match to make the totals agree.', 'الفواتير المربوطة تغطي أقل من الأمر: ابحث عن مراجع إضافية في المستندات أو في سند — ولا تفرض مطابقة لجعل المجاميع تتفق.') : L('The linked invoices cover MORE than the order: check for a wrong or duplicate link.', 'الفواتير المربوطة تغطي أكثر من الأمر: افحص رابطاً خاطئاً أو مكرراً.')}</div>}
+        {(rec.state === 'short' || rec.state === 'over') && <div className="rp-limit rp-limit--warn">{rec.state === 'short' ? L('The linked invoices cover LESS than the order: look for further references in the documents or in Sanad — never force a match to make the totals agree.', 'الفواتير المرتبطة تغطي أقل من الأمر: ابحث عن مراجع إضافية في المستندات أو في سند — ولا تفرض مطابقة لجعل المجاميع تتفق.') : L('The linked invoices cover MORE than the order: check for a wrong or duplicate link.', 'الفواتير المرتبطة تغطي أكثر من الأمر: افحص رابطا خاطئا أو مكررا.')}</div>}
         {rec.state === 'short' && c.debtorIdx != null && (
           <div><button type="button" className="btn btn-sm" onClick={loadDebtor}>{L('Show other open invoices of this debtor (investigation only)', 'عرض فواتير مفتوحة أخرى لهذا المدين (للتحقق فقط)')}</button>
             {debtor && (<div style={{ marginTop: 8, display: 'grid', gap: 8 }}>
               <div className="rp-limit">{L('These are NOT proposed matches. An amount alone never links an invoice.', 'هذه ليست مطابقات مقترحة. فالمبلغ وحده لا يربط فاتورة.')}</div>
               <div className="rp-tablewrap" tabIndex={0}><table><thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Type', 'النوع')}</th><th className="num">{L('Invoice amount', 'مبلغ الفاتورة')}</th><th className="num">{L('Remaining', 'المتبقي')}</th><th>{L('Payment status', 'حالة السداد')}</th></tr></thead>
-                <tbody>{debtor.map((d) => <tr key={d.invoiceId}><td dir="ltr"><RecordLink to={invoicePath(d.invoiceId)}>{d.invoiceId}</RecordLink></td><td>{B(SOURCE_LABEL[d.source] || { en: d.source, ar: d.source })}</td><td className="num" dir="ltr">{sar(d.grossAmount)}</td><td className="num" dir="ltr">{sar(d.outstanding)}</td><td><PayStatusChip status={d.paymentStatus} /></td></tr>)}{!debtor.length && <tr><td colSpan={5} className="muted">{L('No other open invoices.', 'لا فواتير مفتوحة أخرى.')}</td></tr>}</tbody></table></div>
+                <tbody>{debtor.map((d) => <tr key={d.invoiceId}><td dir="ltr"><RecordLink to={invoicePath(d.invoiceId)}>{d.invoiceId}</RecordLink></td><td>{B(SOURCE_LABEL[d.source] || { en: d.source, ar: d.source })}</td><td className="num" dir="ltr">{sar(d.grossAmount)}</td><td className="num" dir="ltr">{sar(d.outstanding)}</td><td><PayStatusChip status={d.paymentStatus} /></td></tr>)}{!debtor.length && <tr><td colSpan={5} className="muted">{L('No other open invoices.', 'لا توجد فواتير مفتوحة أخرى.')}</td></tr>}</tbody></table></div>
             </div>)}
           </div>
         )}

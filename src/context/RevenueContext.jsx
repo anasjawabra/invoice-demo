@@ -9,7 +9,7 @@ import { ANCHOR_ENFORCEMENT_SEED, DATA_CUTOFF, DATA_START } from '../data/revenu
 import { checkRange } from '../data/dateRange';
 import { PRESETS } from '../data/periodPresets';
 import { normalizeConfig, scopeKey, DEFAULT_CONFIG } from '../data/revenueMetrics';
-import { viewerTargets } from '../data/viewerTargets';
+import { viewerTargets, targetsForPeriod } from '../data/viewerTargets';
 import { usePlans } from '../data/plans/usePlans';
 import { buildEffectiveCases, invoiceStatusMap, orderStatusOf, recordFileRestored, recordDocument, recordSupplementalExtraction, proposeLink, confirmLink, rejectLink, removeLink, dismissReference, reviewContractReference, recordManualReferences, restoreLegacyRecord } from '../data/orderMatching';
 import { loadEnforcement, saveEnforcement } from '../data/enforcementStore';
@@ -72,16 +72,17 @@ export function RevenueProvider({ children }) {
   useEffect(() => {
     if (scopeRaw.muni && scopeRaw.muni !== 'all' && scope.muni === 'all') {
       setScope((s) => ({ ...s, muni: 'all' }));
-      setScopeNotice({ ar: 'أُعيد اختيار البلدية إلى «كل البلديات» لأن القيمة المحفوظة لا تطابق بلديات المرجع أو لا تتبع الأمانة المختارة', en: 'The municipality was reset to “All municipalities”: the stored value does not match the reference municipalities or does not belong to the selected Amanah' });
+      setScopeNotice({ ar: 'أعيد اختيار البلدية إلى «جميع البلديات» لأن القيمة المحفوظة لا تطابق بلديات المرجع أو لا تتبع الأمانة المختارة', en: 'The municipality was reset to “All municipalities”: the stored value does not match the reference municipalities or does not belong to the selected Amanah' });
     }
   }, [scopeRaw.muni, scope.muni]); // eslint-disable-line react-hooks/exhaustive-deps // scopeType = مصدر الفاتورة (all / central / internal): a real filter since the 18 Oct meeting // the central / internal filter no longer exists: a value stored earlier is ignored
   const [cfg, setCfg] = usePersistent('ib_rev_cfg4', { graceDays: DEFAULT_CONFIG.graceDays, collectionsAsOf: DEFAULT_CONFIG.collectionsAsOf, rules: DEFAULT_CONFIG.rules });
-  // The only editable target is the annual collection goal on the Strategic Dashboard (saved plans: «خطط الإيرادات», src/data/plans). Nothing edited the old per-session copy of these demo defaults, so it is no longer stored.
+  // Resolve the reference for the reporting year. Unsaved plan edits stay inside the editor.
   const plansSnap = usePlans(); // the revenue-plans cache (server-owned): a new in-force version / reference reaches every surface through a NEW targets object
   // the entities the signed-in ACCOUNT may see (its own geographic scope over the data modules; null = every entity) — the only source of the viewer's entity list
   const viewerKeysKey = geoScopeKey(access.geoScope);
   const viewerKeys = useMemo(() => allowedEntityKeys(access.geoScope), [viewerKeysKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const targets = useMemo(() => viewerTargets(viewerKeys, { fresh: true }), [viewerKeys, plansSnap.version]); // eslint-disable-line react-hooks/exhaustive-deps — the CONFIGURED REFERENCE PLAN's target of the viewer's own entities (the plan's own target for an unrestricted viewer) — src/data/viewerTargets.js · referenceTarget.js; `targets.reference` names the source plan + version or the unavailable state
+  const reportingYear = Number(scope.to.slice(0, 4));
+  const targets = useMemo(() => viewerTargets(viewerKeys, { year: reportingYear, fresh: true }), [viewerKeys, reportingYear, plansSnap.version]); // eslint-disable-line react-hooks/exhaustive-deps — the CONFIGURED REFERENCE PLAN's target of the viewer's own entities (the plan's own target for an unrestricted viewer) — src/data/viewerTargets.js · referenceTarget.js; `targets.reference` names the source plan + version or the unavailable state
   const [decisions, setDecisions] = usePersistent('ib_rev_decisions', {});
   // the older review state (sessionStorage) is only READ, shown as it was; the enforcement work of this version is kept in ib_enforcement_v1 and written only on a user action
   const casesSaved = useMemo(() => { try { const raw = sessionStorage.getItem('ib_rev_cases'); return raw ? JSON.parse(raw) : null; } catch { return null; } }, []);
@@ -335,7 +336,7 @@ export function RevenueProvider({ children }) {
       contracts: (sc) => api.contracts(L.requestFor(sc), { signal: ac.signal })
     };
     const promise = runTask(state, {
-      data, cases: L.cases, decisions: L.decisions, cfg: L.cfg, targets: L.targets,
+      data, cases: L.cases, decisions: L.decisions, cfg: L.cfg, targets: targetsForPeriod(L.targets, scopeForTask),
       dataVersion: L.dataVersion, signal: ac.signal, paceMs: opts.paceMs ?? PACE_MS,
       onUpdate: (u) => setTasks((prev) => prev.map((t) => (t.id === u.id ? { ...t, ...u, background: t.background, followsGlobal: t.followsGlobal, origin: t.origin, inline: t.inline, modal: t.modal } : t)))
     }).then((final) => {

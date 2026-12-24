@@ -109,7 +109,7 @@ await test('non-additive views are labelled (no total row); the unmatched record
   for (const m of [MAR, MEN]) {
     for (const id of ['nc_process', 'nc_flags']) { const t = tables(m).find((x) => x.id === id); assert.ok(/غير جمعي|not additive/.test(t.title), id); assert.equal(t.total, null, 'no total row for an overlapping view'); }
     const un = tables(m).find((t) => t.id === 'nc_unmatched'); assert.equal(un.rows[0][1], A.unmatched.count); near(un.rows[0][2], A.unmatched.amount); assert.ok(/outside every total|خارج كل الإجماليات/.test(un.title)); assert.ok(['لا', 'No'].includes(un.rows[0][3]));
-    const sb = tables(m).find((t) => t.id === 'nc_standing'); near(sb.rows[0][1], A.standingBalance.amount); assert.ok(/different population|مجتمع مختلف/.test(sb.title));
+    const sb = tables(m).find((t) => t.id === 'nc_standing'); near(sb.rows[0][1], A.standingBalance.amount); assert.match(sb.title, m === MAR ? /الرصيد القائم.*يختلف نطاقه عن نطاق فواتير الفترة/ : /different population from the period/);
     const ck = tables(m).find((t) => t.id === 'nc_checks'); assert.equal(ck.rows.length, A.reconciliation.length); assert.ok(ck.rows.every((r) => r.length === 5 && /✓/.test(r[4]))); assert.equal(ck.headers.length, 5);
     assert.equal(tables(m).filter((t) => /غير جمعي|not additive/.test(t.title)).length, 2);
   }
@@ -207,7 +207,7 @@ await test('edge cases: an empty scope, an analysis with a failed check, and a o
   const bad = JSON.parse(JSON.stringify(A)); bad.reconciliation[3].ok = false;
   for (const lang of ['ar', 'en']) { const m = buildNcReportModel(bad, { lang }); assert.equal(m.equationOk, false); const q = m.sections.find((s) => s.key === 'nc_quality'); assert.equal(q.blocks[0].tone, 'warn'); assert.ok(tables(m).find((t) => t.id === 'nc_checks').rows.some((r) => /✗/.test(r[4]))); }
   const one = withInvoices(analysisOf({ ...ALL, amanah: A.byAmanah[0].key }), { ...ALL, amanah: A.byAmanah[0].key }, 10);
-  for (const lang of ['ar', 'en']) { const m = buildNcReportModel(one, { lang }); assert.ok(m.context.find((c) => c.k === 'amanah').value !== (lang === 'ar' ? 'كل الأمانات والجهات' : 'All Amanahs')); assert.equal(tables(m).find((t) => t.id === 'nc_invoices').rows.length, Math.min(10, one.populations.netUnpaid.count)); near(tables(m).find((t) => t.id === 'nc_by_amanah').total[2], one.populations.netUnpaid.amount); }
+  for (const lang of ['ar', 'en']) { const m = buildNcReportModel(one, { lang }); assert.ok(m.context.find((c) => c.k === 'amanah').value !== (lang === 'ar' ? 'جميع الأمانات والجهات' : 'All Amanahs')); assert.equal(tables(m).find((t) => t.id === 'nc_invoices').rows.length, Math.min(10, one.populations.netUnpaid.count)); near(tables(m).find((t) => t.id === 'nc_by_amanah').total[2], one.populations.netUnpaid.amount); }
 });
 
 console.log(`\n${passed} passed`);

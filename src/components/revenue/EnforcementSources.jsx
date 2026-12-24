@@ -53,7 +53,7 @@ export const eefaaNeedsReview = (g, r) => !!((r && (r.status === 'ambiguous' || 
 function useDocsIndex() { const [idx, setIdx] = useState(null); useEffect(() => { let off = false; loadDocsIndex().then((m) => { if (!off) setIdx(m); }).catch(() => { if (!off) setIdx(new Map()); }); return () => { off = true; }; }, []); return idx; }
 // a missing Sanad document is «needs attention» (amber), not an error: the generated demo feed has none, so red would stop meaning «failure»
 export const DOC_STATE_LABEL = {
-  missing: { ar: 'مستند سند غير متوفر', en: 'Sanad document not available', tone: 'warn' }, attached: { ar: 'مستند مرفق — لم يُستخرج', en: 'Attached — not extracted', tone: 'warn' }, extracted: { ar: 'استُخرج — بانتظار المراجعة', en: 'Extracted — awaiting review', tone: 'warn' },
+  missing: { ar: 'مستند سند غير متاح', en: 'Sanad document not available', tone: 'warn' }, attached: { ar: 'مستند مرفق — لم يستخرج', en: 'Attached — not extracted', tone: 'warn' }, extracted: { ar: 'استخرج — بانتظار المراجعة', en: 'Extracted — awaiting review', tone: 'warn' },
   under_review: { ar: 'قيد المراجعة', en: 'Under review', tone: 'warn' }, reviewed: { ar: 'تمت المراجعة', en: 'Reviewed', tone: 'ok' }, failed: { ar: 'فشل الاستخراج', en: 'Extraction failed', tone: 'bad' }
 };
 export const DocChip = ({ state }) => { const { B } = useL(); const d = DOC_STATE_LABEL[state] || DOC_STATE_LABEL.missing; return <Chip tone={d.tone}>{B(d)}</Chip>; };
@@ -132,29 +132,29 @@ export function SourceKpis({ onGo }) {
     );
   };
   const group = (key, title, cards) => <div className="ef-kgroup" role="group" aria-labelledby={`ef_kg_${key}`} key={key}><h2 className="ef-kgroup__t" id={`ef_kg_${key}`}>{title}</h2><div className="ef-kgroup__cards">{cards}</div></div>;
-  const colCaption = col?.available ? L(`${col.count} payment(s) · ${col.invoices} invoice(s)`, `${col.count} دفعة · ${col.invoices} فاتورة`) : L('SAR · payments on linked invoices', 'ريال · دفعات على فواتير مربوطة');
+  const colCaption = col?.available ? L(`${col.count} payment(s) · ${col.invoices} invoice(s)`, `${col.count} دفعة · ${col.invoices} فاتورة`) : L('SAR · payments on linked invoices', 'ريال · دفعات على فواتير مرتبطة');
   return (
     <section className="ef-kpis" aria-label={L('Summary', 'الملخص')}>
       <div className="ef-kgroups">
         {group('sanad', L('Sanad', 'سند'), [
           card('s1', L('Sanad requests', 'طلبات سند'), L('requests', 'طلب تنفيذ'), L('Unit: Sanad enforcement requests.', 'الوحدة: طلبات تنفيذ في سند.'), { n: rev.cases.length, onClick: () => onGo('sanad') }),
-          card('s2', L('Needing action', 'تحتاج إجراء'), L('requests', 'طلب'), L('Unit: Sanad requests whose matching review is not complete.', 'الوحدة: طلبات سند لم تكتمل مراجعة مطابقتها.'), { n: needSanad, warn: true, onClick: () => onGo('sanad', { review: 'open' }) })
+          card('s2', L('Needing action', 'تحتاج إلى إجراء'), L('requests', 'طلب'), L('Unit: Sanad requests whose matching review is not complete.', 'الوحدة: طلبات سند لم تكتمل مراجعة مطابقتها.'), { n: needSanad, warn: true, onClick: () => onGo('sanad', { review: 'open' }) })
         ])}
         {group('eefaa', L('Eefaa', 'إيفاء'), [
           card('e1', L('Eefaa violations', 'مخالفات إيفاء'), L('violations', 'مخالفة'), L('Unit: Eefaa violations (Mumtathil records are not counted).', 'الوحدة: مخالفات إيفاء (سجلات ممتثل لا تُعدّ).'), { n: sr.groups.length, onClick: () => onGo('eefaa') }),
-          card('e2', L('Needing review', 'تحتاج مراجعة'), L('violations', 'مخالفة'), L('Unit: Eefaa violations with several Mumtathil records, conflicting or differing values, or a damaged identifier.', 'الوحدة: مخالفات إيفاء بعدة سجلات في ممتثل، أو قيم متعارضة أو مختلفة، أو معرّف تالف.'), { n: needEefaa, warn: true, onClick: () => onGo('eefaa', { review: 'open' }) })
+          card('e2', L('Needing review', 'تحتاج إلى مراجعة'), L('violations', 'مخالفة'), L('Unit: Eefaa violations with several Mumtathil records, conflicting or differing values, or a damaged identifier.', 'الوحدة: مخالفات إيفاء بعدة سجلات في ممتثل، أو قيم متعارضة أو مختلفة، أو معرف تالف.'), { n: needEefaa, warn: true, onClick: () => onGo('eefaa', { review: 'open' }) })
         ])}
         {group('collect', L('Collection', 'التحصيل'), [
           card('c1', L('Total collected through enforcement orders', 'إجمالي المحصل من أوامر التنفيذ'), colCaption,
             L('Unit: SAR · payments (Tahseel) on invoices with a confirmed order link, by payment date · synthetic demo records.', 'الوحدة: ريال · دفعات (تحصيل) على فواتير ذات ربط مؤكد بأمر، بتاريخ السداد · سجلات تجريبية.'),
-            { valueNode: !col ? '…' : col.available ? <>{p.num} <span className="ef-kcard__unit">{p.label}</span></> : L('Not available from the source', 'غير متوفر من المصدر'), text: !!col && !col.available, onClick: () => setOpenCol((v) => !v), expanded: openCol })
+            { valueNode: !col ? '…' : col.available ? <>{p.num} <span className="ef-kcard__unit">{p.label}</span></> : L('Not available from the source', 'غير متاح من المصدر'), text: !!col && !col.available, onClick: () => setOpenCol((v) => !v), expanded: openCol })
         ])}
       </div>
       {openCol && <CollectedPanel col={col} cases={rev.cases} idx={idx} pFrom={pFrom} pTo={pTo} setPFrom={setPFrom} setPTo={setPTo} />}
       <details className="ef-note">
         <summary>{L('Counts use different units and are not added.', 'الأعداد بوحدات مختلفة ولا تُجمع.')} <b>{L('Details', 'تفاصيل')}</b></summary>
         <div className="ef-note__body">
-          <p>{L('Sanad requests, Eefaa violations, linked invoices and the amounts shown are different units and are never added together. Whether a Sanad request and an Eefaa violation concern the same case is NOT established (the shared execution number is not confirmed), so no total is shown across the two sources.', 'طلبات سند ومخالفات إيفاء والفواتير المربوطة وحدات عدّ مختلفة ولا تُجمع. وتداخل طلب سند ومخالفة إيفاء في الحالة نفسها غير محدد (رقم التنفيذ المشترك لم يُعتمد)، فلا يُعرض إجمالي يجمع المصدرين.')}</p>
+          <p>{L('Sanad requests, Eefaa violations, linked invoices and the amounts shown are different units and are never added together. Whether a Sanad request and an Eefaa violation concern the same case is NOT established (the shared execution number is not confirmed), so no total is shown across the two sources.', 'طلبات سند ومخالفات إيفاء والفواتير المرتبطة وحدات عد مختلفة ولا تجمع. وتداخل طلب سند ومخالفة إيفاء في الحالة نفسها غير محدد (رقم التنفيذ المشترك لم يعتمد)، فلا يعرض إجمالي يجمع المصدرين.')}</p>
           <p>{L('Each source keeps its own identifiers, statuses and counts.', 'ولكل مصدر معرّفاته وحالاته وأعداده.')}</p>
         </div>
       </details>
@@ -178,7 +178,7 @@ function CollectedPanel({ col, cases, idx, pFrom, pTo, setPFrom, setPTo }) {
         {(pFrom || pTo) && <button type="button" className="rv-link" onClick={() => { setPFrom(''); setPTo(''); }}>{L('All payment dates', 'كل تواريخ السداد')}</button>}
       </div>
       {!col.available
-        ? <div className="rp-limit rp-limit--warn" role="status"><b>{L('Not available from the source', 'غير متوفر من المصدر')}</b> — {L('the linked invoices carry payments, but none of them has evidence that it was collected through enforcement, so no amount is assumed (and zero is not assumed either).', 'على الفواتير المربوطة دفعات، لكن لا دليل في أي منها على أنها حُصّلت عبر التنفيذ، فلا يُفترض مبلغ (ولا يُفترض صفر).')}</div>
+        ? <div className="rp-limit rp-limit--warn" role="status"><b>{L('Not available from the source', 'غير متاح من المصدر')}</b> — {L('the linked invoices carry payments, but none of them has evidence that it was collected through enforcement, so no amount is assumed (and zero is not assumed either).', 'على الفواتير المرتبطة دفعات، لكن لا دليل في أي منها على أنها حصلت عبر التنفيذ، فلا يفترض مبلغ (ولا يفترض صفر).')}</div>
         : <>
           <div className="oj-bar" role="status"><b dir="ltr">{sar(col.total)}</b> · {L(`${col.count} payment(s) · ${col.invoices} invoice(s) · ${new Set(col.rows.flatMap((r) => ordersOf(r.invoiceId))).size} order(s)`, `${col.count} دفعة · ${col.invoices} فاتورة · ${new Set(col.rows.flatMap((r) => ordersOf(r.invoiceId))).size} أمر`)}</div>
           <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Contributing payments', 'الدفعات المساهمة')}>
@@ -190,11 +190,11 @@ function CollectedPanel({ col, cases, idx, pFrom, pTo, setPFrom, setPTo }) {
                 <td>{ar ? r.amanahAr : r.amanahEn}</td><td dir="ltr">{r.date}</td><td className="num" dir="ltr">{sar(r.amount)}</td>
                 <td style={{ fontSize: 12 }}><span dir="ltr">{r.paymentId}</span> {r.source === 'synthetic' ? <span className="rv-tag rv-tag--warn">{L('synthetic', 'اصطناعية')}</span> : <span className="rv-tag">{L('demo ledger', 'السجل التجريبي')}</span>}</td>
               </tr>))}
-              {!col.rows.length && <tr><td colSpan={6} className="muted">{col.linkedInvoices ? L('No payment through enforcement is recorded for the linked invoices in this period.', 'لا دفعة عبر التنفيذ مسجلة للفواتير المربوطة في هذه الفترة.') : L('No invoice has a confirmed enforcement-order link yet.', 'لا فاتورة لها ربط مؤكد بأمر تنفيذ بعد.')}</td></tr>}
+              {!col.rows.length && <tr><td colSpan={6} className="muted">{col.linkedInvoices ? L('No payment through enforcement is recorded for the linked invoices in this period.', 'لا دفعة عبر التنفيذ مسجلة للفواتير المرتبطة في هذه الفترة.') : L('No invoice has a confirmed enforcement-order link yet.', 'لا فاتورة لها ربط مؤكد بأمر تنفيذ بعد.')}</td></tr>}
               {col.rows.length > 0 && <tr style={{ fontWeight: 700 }}><td colSpan={4}>{L('Total (each payment counted once, even when the invoice is linked to several orders)', 'الإجمالي (كل دفعة تُحتسب مرة واحدة ولو ربطت الفاتورة بعدة أوامر)')}</td><td className="num" dir="ltr">{sar(col.total)}</td><td /></tr>}</tbody>
           </table></div>
         </>}
-      {col.notCounted?.count > 0 && <p className="muted" style={{ fontSize: 12 }}>{L(`Not counted: ${col.notCounted.count} payment(s) on the linked invoices (${sar(col.notCounted.amount)}) whose record does not show collection through enforcement (another channel, or no channel).`, `غير محتسبة: ${col.notCounted.count} دفعة على الفواتير المربوطة (${sar(col.notCounted.amount)}) لا يُظهر سجلها أنها حُصّلت عبر التنفيذ (قناة أخرى، أو بلا قناة).`)}</p>}
+      {col.notCounted?.count > 0 && <p className="muted" style={{ fontSize: 12 }}>{L(`Not counted: ${col.notCounted.count} payment(s) on the linked invoices (${sar(col.notCounted.amount)}) whose record does not show collection through enforcement (another channel, or no channel).`, `غير محتسبة: ${col.notCounted.count} دفعة على الفواتير المرتبطة (${sar(col.notCounted.amount)}) لا يظهر سجلها أنها حصلت عبر التنفيذ (قناة أخرى، أو بلا قناة).`)}</p>}
       <p className="muted" style={{ fontSize: 12 }}>{L('Definition: payment records (collection platform) whose channel is «enforcement», on invoices with a CONFIRMED order link; period = payment date. Order closure, invoice exclusion and the order amount are never used to infer collection. Attribution evidence in the real Tahseel feed is To Be Confirmed.', 'التعريف: سجلات سداد (منصة تحصيل) قناتها «تنفيذ»، على فواتير ذات ربط مؤكد بأمر؛ والفترة بتاريخ السداد. ولا يُستدل على التحصيل من إغلاق الأمر ولا من استبعاد الفاتورة ولا من مبلغ الأمر. ودليل الإسناد في تغذية تحصيل الفعلية بانتظار التأكيد.')}</p>
     </section>
   );
@@ -238,7 +238,7 @@ export function AllView() {
             <td>{r.type === 'sanad' ? <ReviewChip review={r.review} /> : <div className="ef-chips"><RelationChip status={r.rel?.status || 'unmatched'} conflicting={r.rel?.conflicting} /></div>}</td>
             <OpenCell to={to} id={r.id} />
           </OpenRow>); })}
-          {!view.length && <EmptyRow cols={7}>{L('No record matches the filters.', 'لا سجل يطابق التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button></EmptyRow>}</tbody>
+          {!view.length && <EmptyRow cols={7}>{L('No record matches the filters.', 'لا توجد سجلات تطابق هذه التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح التصفية')}</button></EmptyRow>}</tbody>
       </table></div>
       <Pager page={page} total={all.length} size={PAGE} onPage={setPage} />
       </ListPanel>
@@ -300,7 +300,7 @@ export function EefaaView() {
             <td style={{ fontSize: 12 }}>{g.sadadNumbers.length ? g.sadadNumbers.map((sd) => { const hit = byValue.get(String(sd)); const c = hit?.candidates || []; return <div key={sd} dir="ltr">{c.length === 1 ? <RecordLink to={invoicePath(c[0].invoiceId)}>{c[0].invoiceId}</RecordLink> : c.length > 1 ? <span>{c.length} {L('candidates', 'مرشحة')}</span> : <span className="muted">{sd} · {L('no demo invoice', 'لا فاتورة')}</span>}</div>; }) : <span className="muted">{L('no Sadad number in the imported reports', 'لا رقم سداد في التقارير المستوردة')}</span>}</td>
             <OpenCell to={to} id={no} />
           </OpenRow>); })}
-          {!view.length && <EmptyRow cols={COLS}>{sr.groups.length ? <>{L('No violation matches the filters.', 'لا مخالفة تطابق التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح الفلاتر')}</button></> : L('No Eefaa records imported yet. Open «Data import» to load the synthetic demo data or import an Excel file.', 'لا سجلات إيفاء مستوردة بعد. افتح «استيراد البيانات» لتحميل البيانات التجريبية أو استيراد ملف إكسل.')}</EmptyRow>}</tbody>
+          {!view.length && <EmptyRow cols={COLS}>{sr.groups.length ? <>{L('No violation matches the filters.', 'لا توجد مخالفات تطابق هذه التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح التصفية')}</button></> : L('No Eefaa records imported yet. Open «Data import» to load the synthetic demo data or import an Excel file.', 'لم تستورد أي سجلات من إيفاء بعد. افتح «استيراد البيانات» لتحميل البيانات التجريبية أو استيراد ملف إكسل.')}</EmptyRow>}</tbody>
       </table></div>
       <Pager page={page} total={shown.length} size={PAGE} onPage={setPage} />
       </ListPanel>

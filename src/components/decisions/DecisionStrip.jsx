@@ -8,7 +8,7 @@ export default function DecisionStrip({ summary }) {
   const { L, B, count, short } = useAr();
   const S = stripOf(summary); if (!S) return null;
   return (
-    <section className="dr-strip" aria-label={L('ملخص موجز', 'Summary')}>
+    <section className="dr-strip" aria-label={L('ملخص', 'Summary')}>
       <dl className="dr-strip__tiles">
         {S.tiles.map((t) => <div key={t.key} className="dr-strip__tile"><dt>{B(t.label)}</dt><dd>{count(t.count)}</dd></div>)}
         {S.total && (
