@@ -370,7 +370,7 @@ export function snapshot(st, req) {
   const MX = 10; const mxA = new Float64Array(NE * NS * MX); // Amanah × source: count, gross, exclusions, net, collected, uncollected, then (Decision Room) overdue part, not-yet-due part, longest days overdue
   const aged = new Float64Array(NE * 2); // standing balance older than 180 days by Amanah: amount, count (Decision Room)
   const NCOL = NBITS + 1; const exMx = new Float64Array(NE * NCOL * 2); // Amanah × exclusion reason (primary reason, once) + cancelled: amount, count (the report's excluded-invoices appendix)
-  const buckets = st.tahseel ? [...AGING,{key:'unknown',label:{ar:'تاريخ الاستحقاق غير متاح',en:'Due date unknown'}}] : AGING;
+  const buckets = st.tahseel ? [...AGING,{key:'unknown',label:{ar:'تاريخ الاستحقاق غير متاح',en:'Due date unavailable'}}] : AGING;
   const aging = new Float64Array(buckets.length * 2); // amount, count
   const esm = new Map(); // entity × source × issue month: net, collected, gross (trend of every source inside every entity; same invoices and measure as the matrix above)
   const accMonth = new Map(); // issue-month cohort: 'YYYY-MM' -> Acc(1) measured at the reference date

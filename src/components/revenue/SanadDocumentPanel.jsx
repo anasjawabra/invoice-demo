@@ -156,7 +156,7 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
           )}
           {fed && (
             <div className={`sd-notice ${fed.ok ? '' : 'sd-notice--warn'}`} role="status">
-              {fed.ok ? <>{L(`${fed.refs} invoice number(s) were sent to the order's review table (step 3 below). Nothing is linked and no invoice changes until a reviewer confirms.`, `أرسل ${fed.refs} رقم فاتورة إلى جدول مراجعة الأمر (الخطوة ٣ أدناه). لا يربط شيء ولا تتغير أي فاتورة حتى يؤكد المراجع.`)} <a href="#review">{L('Go to the review', 'الانتقال إلى المراجعة')}</a></>
+              {fed.ok ? <>{L(`Invoice numbers sent to the order’s review table (step 3 below): ${fed.refs}. A reviewer must confirm the links before any invoice changes.`, `أرسل ${fed.refs} رقم فاتورة إلى جدول مراجعة الأمر (الخطوة ٣ أدناه). لا يربط شيء ولا تتغير أي فاتورة حتى يؤكد المراجع.`)} <a href="#review">{L('Go to the review', 'الانتقال إلى المراجعة')}</a></>
                 : L('The extraction was kept here but could not be sent to the order review (read-only role or storage error).', 'حفظ الاستخراج هنا لكن تعذر إرساله إلى مراجعة الأمر (دور للقراءة فقط أو خطأ تخزين).')}
             </div>
           )}
@@ -166,7 +166,7 @@ export default function SanadDocumentPanel({ order, onState = null, optional = f
               <span className="rv-tag rv-tag--ok">{L(`Extraction completed (attempt ${ex.attempts})`, `اكتمل الاستخراج (المحاولة ${ex.attempts})`)}</span>
               <span className="muted">{provider ? B(provider.label) : ex.providerId}</span>
               {ex.simulated && !inOrder && canReview && <button type="button" className="btn btn-sm" onClick={sendToReview}>{L('Send the invoice numbers to the order review', 'إرسال أرقام الفواتير إلى مراجعة الأمر')}</button>}
-              <span className="muted">{L(`${counts.pending} awaiting a decision · ${counts.decided} decided · ${counts.conflicts} conflict(s) · ${counts.missing} not found`, `${counts.pending} بانتظار قرار · ${counts.decided} تم البت فيها · ${counts.conflicts} تعارض · ${counts.missing} غير موجود`)}</span>
+              <span className="muted">{L(`${counts.pending} awaiting a decision · ${counts.decided} decided · Conflicts: ${counts.conflicts} · ${counts.missing} not found`, `${counts.pending} بانتظار قرار · ${counts.decided} تم البت فيها · ${counts.conflicts} تعارض · ${counts.missing} غير موجود`)}</span>
             </div>
           )}
         </div>

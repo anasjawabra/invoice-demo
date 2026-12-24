@@ -17,7 +17,7 @@ import { fmtMoney, fmtInt } from '../../utils/money';
 const bi = (ar, en) => ({ ar, en });
 export const MAX_REVIEW_CASES = 3;
 export const DECISIONS_LINK = '/decisions';
-export const DECISIONS_LINK_LABEL = bi('عرض جميع الحالات في غرفة القرارات', 'View all cases in the Decision Room');
+export const DECISIONS_LINK_LABEL = bi('عرض جميع الحالات في غرفة القرارات', 'View all cases in the Decision room');
 
 export const itemLevel = (it) => (it?.affected?.amanah ? 'entity' : it?.affected?.source ? 'source' : 'scope');
 /** a Decision Room item that belongs to the collection-plan category: never shown on /insights */

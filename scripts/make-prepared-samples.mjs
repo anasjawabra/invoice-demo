@@ -19,7 +19,7 @@ const st = loadStore(process.argv[2] || '2026-10-09', { size: 'compact' });
 const num = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const SRC_AR = { investment: 'استثمار', fines: 'مخالفات', municipal_fees: 'رسوم بلدية', licenses: 'رخص', accommodation: 'إيواء', tobacco: 'تبغ', white_lands: 'أراض بيضاء', furas: 'فرص' };
 // the source model has no «suspended» status: anything not stated as closed is shown as in execution
-const ST_EN = { 'قيد التنفيذ': 'In execution', 'مغلق': 'Closed' };
+const ST_EN = { 'قيد التنفيذ': 'Enforcement in progress', 'مغلق': 'Closed' };
 
 /* ---- page model: blocks → HTML (what is drawn) and transcript lines (what a clean OCR would read) ---- */
 const P = (text, o = {}) => ({ t: 'p', text, ...o }); const R = (...cells) => ({ t: 'row', cells }); const STAMP = { t: 'stamp' };
@@ -61,7 +61,7 @@ function scan(name, pages, ar) {
 const inv = (i) => invoiceIdFor(st.ent[i], st.scope[i], st.idKey[i]);
 const rowOf = (i, ar) => R(inv(i), ar ? (SRC_AR[SOURCES[st.src[i]].key] || SOURCES[st.src[i]].key) : (SOURCES[st.src[i]].en || SOURCES[st.src[i]].key), isoOf(st.issue[i]), num(st.gross[i]));
 const THEAD = (ar) => ({ ...(ar ? R('رقم الفاتورة', 'النوع', 'تاريخ الإصدار', 'المبلغ (ريال)') : R('Invoice No', 'Type', 'Issue date', 'Amount (SAR)')), head: true });
-const headEn = (q) => [P('SYNTHETIC DEMO DOCUMENT - not an official record', { size: 9 }), P('ENFORCEMENT ORDER - schedule of invoices', { size: 17 }), P(`Enforcement order no: ${q.enforceNum}`), P(`Issued by: Sanad (demo feed)    Opened: ${isoOf(q.openedDay)}    Order status: ${ST_EN[adaptSourceCase(q).status] || 'In execution'}`), P(`Municipality: ${ENTITIES[q.ent].en}`), P(`Debtor: ${payerName(q.debtor).en} (Beneficiary ID ${beneficiaryIdOf(q.debtor)})`), P(`Total amount: ${num(q.amount)} SAR`)];
+const headEn = (q) => [P('SYNTHETIC DEMO DOCUMENT - not an official record', { size: 9 }), P('ENFORCEMENT ORDER - schedule of invoices', { size: 17 }), P(`Enforcement order no: ${q.enforceNum}`), P(`Issued by: Sanad (demo feed)    Opened: ${isoOf(q.openedDay)}    Order status: ${ST_EN[adaptSourceCase(q).status] || 'Enforcement in progress'}`), P(`Municipality: ${ENTITIES[q.ent].en}`), P(`Debtor: ${payerName(q.debtor).en} (Beneficiary ID ${beneficiaryIdOf(q.debtor)})`), P(`Total amount: ${num(q.amount)} SAR`)];
 const headAr = (q) => [P('مستند تجريبي اصطناعي — ليس سجلا رسميا', { size: 9 }), P('أمر تنفيذ — جدول الفواتير', { size: 17 }), P(`رقم أمر التنفيذ: ${q.enforceNum}`), P(`${ENTITIES[q.ent].ar} — المدين: ${payerName(q.debtor).ar} (رقم الهوية ${beneficiaryIdOf(q.debtor)})`), P(`المبلغ الإجمالي: ${num(q.amount)} ريال`)];
 const ord = (arch, nth) => st.requests.filter((r) => r.archetype === arch)[nth];
 

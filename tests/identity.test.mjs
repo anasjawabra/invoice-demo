@@ -55,7 +55,7 @@ ok('hasModule accepts a Set or an array; permissionsOf(role) is the Set of modul
   assert.equal(describeUserSummary({ scope: ALL_SCOPE }, null, 'en'), 'All Amanahs and municipalities');
 });
 ok('compat exports of the earlier API operate on modules: PERMISSION_IDS = MODULE_IDS, hasPermission, permissionLabel, closePermissions is the identity (known ids, catalog order)', () => {
-  assert.deepEqual(PERMISSION_IDS, MODULE_IDS); assert.ok(hasPermission(['users'], 'users')); assert.equal(permissionLabel('contracts', 'en'), 'Investment Contracts');
+  assert.deepEqual(PERMISSION_IDS, MODULE_IDS); assert.ok(hasPermission(['users'], 'users')); assert.equal(permissionLabel('contracts', 'en'), 'Investment contracts');
   assert.deepEqual(closePermissions(['roles', 'users', 'nope', 'users']), ['users', 'roles']);
 });
 
@@ -153,7 +153,7 @@ ok('describeGeoScope: «أمانتان · 5 بلديات», «جميع الأم�
   assert.equal(describeGeoScope(scopeOf([entireAmanahGrant(RIY)]), 'en'), '1 Amanah · all municipalities + direct + not specified');
   assert.equal(describeGeoScope(scopeOf([grant(RIY, [riyRefs[0]], true)], true), 'ar'), 'أمانة واحدة · بلدية واحدة + مباشر + جهات غير بلدية');
   assert.equal(describeGeoScope(scopeOf([grant(RIY, [], true)]), 'en'), '1 Amanah + direct');
-  assert.equal(describeGeoScope(scopeOf([], true), 'ar'), 'الجهات غير البلدية فقط'); assert.equal(describeGeoScope(EMPTY_SCOPE, 'en'), 'No geographic access');
+  assert.equal(describeGeoScope(scopeOf([], true), 'ar'), 'الجهات غير البلدية فقط'); assert.equal(describeGeoScope(EMPTY_SCOPE, 'en'), 'No geographic scope');
   assert.ok(describeGeoScope(scopeOf(AMANAH_KEYS.slice(0, 12).map((a) => grant(a, 'all'))), 'ar').startsWith('12 أمانة'));
   assert.ok(describeGeoScope(scopeOf(AMANAH_KEYS.slice(0, 5).map((a) => grant(a, 'all'))), 'ar').startsWith('5 أمانات'));
 });

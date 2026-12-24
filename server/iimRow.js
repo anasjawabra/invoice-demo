@@ -14,6 +14,14 @@ export const DIFFERENCES_SHARE = 14; // % of tobacco / accommodation invoices th
 /** the municipality fields of row i (see src/data/municipalityModel.js): the reference municipality + its status + the source value and system. Fixtures keep the text their source gave; generated invoices carry the SYNTHETIC stand-in. */
 export function municipalityOfRow(st, i) {
   const fx = i >= st.nGen ? st.fixtures.get(i) : null;
+  if (fx?.tahseel) {
+    const values = new Set(fx.lineItems.map(l => l.sourceOwner || l.baladyaKey).filter(Boolean));
+    const fields = municipalityFields({ ent: st.ent[i], code: st.mref[i], sourceValue: [...values].join(' / '), synthetic: false });
+    fields.municipalitySource.system = fields.municipalitySourceSystem = fx.provenance.system;
+    fields.municipalitySource.field = fx.tahseel.fallback ? 'verified_full_owner' :
+      [...new Set(fx.lineItems.map(l => l.sourceOwner ? 'Beneficiary Government Entity' : 'verified_baladya_key'))].join(' / ');
+    return fields;
+  }
   const sourceValue = fx ? (fx.municipalitySourceValues ? fx.municipalitySourceValues.join(' / ') : fx.municipalityAr || null) : null;
   return municipalityFields({ ent: st.ent[i], code: st.mref[i], sourceKey: SOURCES[st.src[i]].key, sourceValue, synthetic: !fx });
 }

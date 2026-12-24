@@ -32,7 +32,7 @@ export const GROUPS = [
     evidence: { status: 'missing', textAr: 'حقل أساسي غير متاح في السجل (معرف المدين أو تاريخ الاستحقاق)', textEn: 'A key field is absent from the record (payer identifier or due date)' },
     missingAr: 'معرف المدين أو تاريخ الاستحقاق', missingEn: 'Payer identifier or due date',
     nextStepAr: 'طلب الحقول الناقصة من الجهة المصدرة للفاتورة', nextStepEn: 'Request the missing fields from the issuing body',
-    rationaleAr: 'دون هذه البيانات لا يمكن تحديد حالة الاستحقاق أو الإحالة', rationaleEn: 'Without these fields the due position and any referral cannot be established' },
+    rationaleAr: 'دون هذه البيانات لا يمكن تحديد حالة الاستحقاق أو الإحالة', rationaleEn: 'Without these fields the due date status and any referral cannot be established' },
   { key: 'verify_proposed_link',
     titleAr: 'التحقق من ربط مقترح بأمر تنفيذ', titleEn: 'Verify a proposed enforcement link',
     evidence: { status: 'unverified', textAr: 'الربط بأمر تنفيذ مقترح ولم يؤكده مراجع', textEn: 'The link to an enforcement order is proposed and not confirmed by a reviewer' },
@@ -85,7 +85,7 @@ const PROCESS = [
   { key: 'none', labelAr: 'لا إجراء مسجل', labelEn: 'No process recorded' }
 ];
 const CONFIRMED_SUB = [
-  { key: 'confirmed_open', labelAr: 'قيد التنفيذ', labelEn: 'In execution' }, { key: 'confirmed_suspended', labelAr: 'معلق', labelEn: 'Suspended' }, { key: 'confirmed_closed', labelAr: 'مغلق', labelEn: 'Closed' }
+  { key: 'confirmed_open', labelAr: 'قيد التنفيذ', labelEn: 'Enforcement in progress' }, { key: 'confirmed_suspended', labelAr: 'معلق', labelEn: 'Suspended' }, { key: 'confirmed_closed', labelAr: 'مغلق', labelEn: 'Closed' }
 ];
 
 /* ------------------------------------------------------------------ per-invoice classification (shared by the analysis, the list filter and the row output) */
@@ -258,11 +258,11 @@ export function nonCollectionAnalysis(st, req) {
     chk('unpaidGross_eq_excluded_plus_net', pop.unpaidGross.amount, pop.excludedUnpaid.amount + N.amount, 'إجمالي غير المسدد = المستبعد غير المسدد + صافي غير المسدد', 'Gross unpaid = excluded unpaid + net unpaid'),
     chk('unpaidGross_count', pop.unpaidGross.count, pop.excludedUnpaid.count + N.count, 'عدد إجمالي غير المسدد = المستبعد + الصافي', 'Gross-unpaid count = excluded + net', 0),
     chk('net_eq_due_partition', N.amount, pop.overdue.amount + pop.notYetDue.amount + pop.dueUnknown.amount, 'صافي غير المسدد = متأخر + لم يحن + تاريخ غير متاح', 'Net unpaid = overdue + not yet due + due date unavailable'),
-    chk('net_eq_payment_partition', N.amount, pop.fullyUnpaid.amount + pop.partlyPaid.amount, 'صافي غير المسدد = غير مسدد كليا + مسدد جزئيا (المتبقي)', 'Net unpaid = fully unpaid + partly paid (remainder)'),
+    chk('net_eq_payment_partition', N.amount, pop.fullyUnpaid.amount + pop.partlyPaid.amount, 'صافي غير المسدد = غير مسدد كليا + مسدد جزئيا (المتبقي)', 'Net unpaid = fully unpaid + partially paid (remainder)'),
     chk('net_eq_reason_partition', N.amount, pop.documented.amount + pop.undocumented.amount, 'صافي غير المسدد = موثق السبب + غير موثق', 'Net unpaid = documented + not documented'),
     chk('reasons_sum_eq_net', sum(reasons, (r) => r.amount), N.amount, 'مجموع الأسباب (التوزيع الأساسي) = صافي غير المسدد', 'Reasons (primary allocation) sum to net unpaid'),
     chk('net_eq_snapshot_outstanding', N.amount, snap.totals.outstanding, 'صافي غير المسدد = غير المحصل في اللقطة المالية لنفس النطاق', 'Net unpaid = uncollected in the financial snapshot of the same scope'),
-    chk('excluded_eq_snapshot_exclusions', pop.excludedUnpaid.amount, snap.totals.exclusionsRules, 'المستبعد غير المسدد = استبعادات القواعد في اللقطة المالية', 'Excluded unpaid = rule exclusions in the financial snapshot'),
+    chk('excluded_eq_snapshot_exclusions', pop.excludedUnpaid.amount, snap.totals.exclusionsRules, 'المستبعد غير المسدد = استبعادات القواعد في اللقطة المالية', 'Excluded unpaid amount = rule exclusions in the financial snapshot'),
     chk('amanah_sum_eq_net', sum(byAmanah, (r) => r.unpaid), N.amount, 'مجموع الأمانات = صافي غير المسدد', 'Σ Amanahs = net unpaid'),
     chk('municipality_sum_eq_net', sum(byMunicipality, (r) => r.unpaid), N.amount, 'مجموع البلديات = صافي غير المسدد', 'Σ municipalities = net unpaid'),
     chk('source_sum_eq_net', sum(bySource, (r) => r.unpaid), N.amount, 'مجموع المصادر = صافي غير المسدد', 'Σ revenue sources = net unpaid'),

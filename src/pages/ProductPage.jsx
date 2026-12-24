@@ -56,7 +56,7 @@ export default function ProductPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">{name}</h1>
-          <div className="page-sub"><Link to="/products">{L('Data Sources', 'مصادر البيانات')}</Link> · {L('KPIs, challenges and invoices of this product', 'مؤشرات هذا المنتج وتحدياته وفواتيره')}</div>
+          <div className="page-sub"><Link to="/products">{L('Data sources', 'مصادر البيانات')}</Link> · {L('KPIs, challenges and invoices of this product', 'مؤشرات هذا المنتج وتحدياته وفواتيره')}</div>
         </div>
         {can('invoices_collected') && <button type="button" className="btn btn-sm" onClick={() => { if (srcFilter) { rev.setSource(srcFilter); rev.setProduct([]); } else rev.setProduct(keys); nav('/invoices'); }}>{L('Open the invoices list for this product', 'فتح قائمة الفواتير لهذا المنتج')}</button>}
       </div>
@@ -65,7 +65,7 @@ export default function ProductPage() {
       {snapshotError ? <p role="alert">{L('Product figures are unavailable.', 'تعذر تحميل مؤشرات المنتج.')}</p> : !T ? <div className="muted" role="status">{L('Calculating…', 'جار الحساب…')}</div> : (
         <>
           <div className="rv-tiles">
-            <MetricTile label={L('Billed', 'إجمالي المفوتر')} value={short(T.gross)} sub={L(`${count(T.count)} invoices`, `${count(T.count)} فاتورة`)} />
+            <MetricTile label={L('Gross billed', 'إجمالي المفوتر')} value={short(T.gross)} sub={L(`${count(T.count)} invoices`, `${count(T.count)} فاتورة`)} />
             <MetricTile label={L('Collected', 'المحصل')} value={short(T.collected)} sub={L('of net billed', 'من صافي المفوتر')} />
             <MetricTile label={L('Total uncollected', 'إجمالي غير المحصل')} value={short(T.uncollectedTotal)} sub={L(`of which excluded ${short(T.exclusionsRules)}`, `منه مستبعد ${short(T.exclusionsRules)}`)} />
             <MetricTile label={L('Collection rate', 'نسبة التحصيل')} value={T.rate == null ? '—' : <PctBadge kind="share" v={T.rate} text={`${(T.rate * 100).toFixed(1)}%`} />} sub={mainChallenge(T, { targetRate, L })} />
@@ -81,15 +81,15 @@ export default function ProductPage() {
               <h2 className="h3" style={{ marginTop: 0 }}>{L('Contracts and receivables (central invoices only)', 'العقود والمستحقات (الفواتير المركزية فقط)')}</h2>
               <div className="rv-tiles">
                 <MetricTile label={L('Contract values', 'قيم العقود')} value={short(sum((t) => t.contractValue))} sub={L(`${count(cards.length)} contracts · sum of the generated schedules`, `${count(cards.length)} عقود · مجموع الجداول المولدة`)} />
-                <MetricTile label={L('Net invoiced and due to date (before collections)', 'صافي المفوتر المستحق حتى تاريخه (قبل التحصيل)')} value={short(sum((t) => t.netDueToDate))} sub={L('net invoiced (gross − exclusions, cancellation included) on installments whose due date has come, before the collections matched to them; installments with no linked invoice (collection unknown) and future installments are not included', 'صافي المفوتر (الإجمالي − الاستبعادات، والإلغاء ضمنها) على دفعات حل موعدها، قبل التحصيل المطابق لها؛ لا تشمل الدفعات بلا توجد فاتورة مرتبطة (تحصيلها غير معروف) ولا الدفعات المستقبلية')} />
+                <MetricTile label={L('Net billed and due to date (before collections)', 'صافي المفوتر المستحق حتى تاريخه (قبل التحصيل)')} value={short(sum((t) => t.netDueToDate))} sub={L('net billed (gross − exclusions, cancellation included) on installments whose due date has come, before the collections matched to them; installments with no linked invoice (collection unknown) and future installments are not included', 'صافي المفوتر (الإجمالي − الاستبعادات، والإلغاء ضمنها) على دفعات حل موعدها، قبل التحصيل المطابق لها؛ لا تشمل الدفعات بلا فاتورة مرتبطة (تحصيلها غير معروف) ولا الدفعات المستقبلية')} />
                 <MetricTile label={L('Collected', 'المحصل')} value={short(sum((t) => t.collected))} sub={L('on the contract payments', 'من دفعات العقود')} />
                 <MetricTile label={L('Expected collection', 'المتوقع تحصيله')} value={short(sum((t) => t.netUncollected))} sub={L('invoiced and not yet collected (overdue + not yet due)', 'مفوتر ولم يحصل (متأخر + لم يحن)')} />
               </div>
               <div className="rv-tiles">
                 <MetricTile label={L('Contracting growth', 'نمو التعاقد')} value={vPrev > 0 ? `${(((vThis - vPrev) / vPrev) * 100).toFixed(1)}%` : '—'} sub={L(`New contracts ${yr}: ${count(nThis.length)} (${short(vThis)}) · ${yr - 1}: ${count(nPrev.length)} (${short(vPrev)})`, `عقود جديدة ${yr}: ${count(nThis.length)} (${short(vThis)}) · ${yr - 1}: ${count(nPrev.length)} (${short(vPrev)})`)} />
-                <MetricTile label={L('Link of Furas to assets', 'ربط الفرص بالأصول')} value="—" sub={L('Awaiting asset valuation data', 'بانتظار بيانات تقييم الأصول')} />
+                <MetricTile label={L('Linking Furas contracts to assets', 'ربط الفرص بالأصول')} value="—" sub={L('Awaiting asset valuation data', 'بانتظار بيانات تقييم الأصول')} />
               </div>
-              <div className="muted" style={{ fontSize: 12 }}>{L('The asset link is a placeholder: no asset valuation exists in the demo and none is assumed. Contract figures come from the contract schedules of the demo data (generated).', 'ربط الأصول غير متاح حاليا. لا يتضمن العرض التجريبي بيانات عن قيم الأصول، ولا يفترض النظام قيما لها. أرقام العقود مأخوذة من جداول العقود التجريبية.')} <Link to="/contracts">{L('Investment contracts', 'العقود الاستثمارية')}</Link></div>
+              <div className="muted" style={{ fontSize: 12 }}>{L('Asset linking is currently unavailable. The demo contains no asset valuations, and the system does not estimate them. Contract figures come from the demo contract tables.', 'ربط الأصول غير متاح حاليا. لا يتضمن العرض التجريبي بيانات عن قيم الأصول، ولا يفترض النظام قيما لها. أرقام العقود مأخوذة من جداول العقود التجريبية.')} <Link to="/contracts">{L('Investment contracts', 'العقود الاستثمارية')}</Link></div>
             </section>
           )}
 

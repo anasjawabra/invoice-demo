@@ -87,7 +87,7 @@ export const SOURCE_PROFILE = {
     sheets: ['Violations_report_BV'],
     level: BI('مخالفة واحدة في زيارة رقابية (صف لكل مخالفة) وقيمتان: الفاتورة والمخالفة', 'One violation row per inspection visit with two amounts: invoice value and violation value'),
     keys: ['معرف_المخالفة', 'رقم_المخالفة_في_ايفاء', 'رقم_السداد', 'رقم_الزيارة'],
-    supplier: BI('إيفاء / ممتثل (تقرير المخالفات)', 'Efaa / Mumathil (violations report)')
+    supplier: BI('إيفاء / ممتثل (تقرير المخالفات)', 'Efaa / Mumtathil (violations report)')
   },
   municipal_fees: {
     label: BI('الرسوم البلدية', 'Municipal fees'),
@@ -122,7 +122,7 @@ export const ASSUMPTIONS = [
   { id: 'A-ALL-3', sources: ['all'], text: BI('الفاتورة الموحدة واحدة مهما تعددت أنظمة أو بنود أو ملفات تحمل سجلها؛ المبلغ يحتسب من رأس الفاتورة مرة واحدة.', 'There is ONE unified invoice however many systems, items or files carry it; the amount is taken once from the header.') },
   { id: 'A-TB-1', sources: ['tobacco'], text: BI('مبلغ الفاتورة = أساس الإفصاح × نسبة الاحتساب + الضريبة، والضريبة (TAX) جزء من المبلغ ومعروضة منفصلة (15%).', 'Invoice amount = disclosed base x calculation percentage + VAT; VAT (TAX) is inside the amount and shown apart (15%).') },
   { id: 'A-TB-2', sources: ['tobacco'], text: BI('FROM_WALLET دفعة تخصم من محفظة المنشأة يوم الإصدار؛ والباقي يسدد عبر سداد.', 'FROM_WALLET is a payment deducted from the facility wallet on the issue day; the rest is paid through SADAD.') },
-  { id: 'A-TB-3', sources: ['tobacco'], text: BI('لم تذكر رموز حالات الفاتورة وأنواعها أو أسماؤها في المخطط: المستخدم هنا مفردات تجريبية (صادرة، مسددة جزئيا، مسددة، منتهية الصلاحية، ملغاة).', 'Invoice status and type vocabularies are not in the schema; the demo vocabulary is used (issued, partly paid, paid, expired, cancelled).') },
+  { id: 'A-TB-3', sources: ['tobacco'], text: BI('لم تذكر رموز حالات الفاتورة وأنواعها أو أسماؤها في المخطط: المستخدم هنا مفردات تجريبية (صادرة، مسددة جزئيا، مسددة، منتهية الصلاحية، ملغاة).', 'Invoice status and type vocabularies are not in the schema; the demo vocabulary is used (issued, partially paid, paid, expired, cancelled).') },
   { id: 'A-TB-4', sources: ['tobacco', 'accommodation'], text: BI('تاريخ انتهاء الصلاحية يعادل تاريخ الاستحقاق؛ الفاتورة المنتهية الصلاحية غير المسددة تبقى مديونية ولا تعتبر ملغاة.', 'SADAD expiry equals the due date; an expired unpaid invoice stays a debt and is NOT treated as cancelled.') },
   { id: 'A-TB-5', sources: ['tobacco', 'accommodation'], text: BI('الجدولة التي لم يقدم عنها إفصاح لا تنتج فاتورة ولا تدخل غير المحصل (التزام محتمل لا ذمة).', 'A schedule with no disclosure produces no invoice and is not part of uncollected (a possible obligation, not a receivable).') },
   { id: 'A-TB-6', sources: ['tobacco'], text: BI('الإفصاح المعدل (REPLACED_WITH_KEY) يلغي فاتورة الإفصاح الأصلي ويصدر فاتورة جديدة؛ يخصم الملغى مرة واحدة.', 'An amended disclosure (REPLACED_WITH_KEY) cancels the original disclosure invoice and issues a new one; the cancelled amount is deducted once.') },

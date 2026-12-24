@@ -1,8 +1,8 @@
 // PLAN RULES — the pure rules of revenue plans («خطط الإيرادات»): content shape, validation (hard errors vs save checks), allocation and monthly-distribution previews, masking, budget aid.
 // No I/O, no React; used by the server (authoritative), the client (editor) and the tests. Spec: docs/revenue-plans-spec.md §1–§2.
-// Money is whole riyals; every split uses planMath.apportion (largest remainder) and the ROUNDING REMAINDER is always returned. Nothing is distributed, spread or normalised implicitly: each action is a pure PREVIEW, then an explicit APPLY.
+// Manual month cells use integer halalas. Other splits use whole riyals and every split uses planMath.apportion (largest remainder) and the ROUNDING REMAINDER is always returned. Nothing is distributed, spread or normalised implicitly: each action is a pure PREVIEW, then an explicit APPLY.
 // User-facing text is returned as { ar, en } pairs; errors and checks carry a stable `code`/`id` + `params` so the UI can render them its own way. Every function returns NEW objects (inputs are never mutated).
-import { apportion, BP_TOTAL, fiscalYearPeriod, isCalendarYear, isISODate, monthAmounts, monthRows, periodValid, weightsTotal } from './planMath.js';
+import { apportion, BP_TOTAL, fiscalYearPeriod, isCalendarYear, isISODate, monthAmounts, monthRows, planMonthly, municipalMonthlyBreakdown, periodValid, weightsTotal } from './planMath.js';
 import { normalizeCoverage } from './targetCoverage.js';
 import { authorisedMunicipalities, entityUniverse, municipalCoverage, mutateDecision, scopeEntityKeys } from './planAccess.js';
 import { GEO_HIERARCHY, normalizeGeoScope } from '../geoScope.js';
@@ -38,6 +38,13 @@ export function emptyContent({ name = '', scope = { kind: 'ministry' }, period =
 }
 
 function normDistribution(d) {
+  if (d?.profile === 'amounts') {
+    const halalas = {};
+    for (const [ym, n] of Object.entries(d.halalas || {})) {
+      if (YM.test(ym) && Number.isSafeInteger(n) && n >= 0) halalas[ym] = n;
+    }
+    return { profile: 'amounts', halalas };
+  }
   const profile = d?.profile === 'equal' || d?.profile === 'manual' ? d.profile : null;
   if (profile !== 'manual') return { profile };
   const weights = {};
@@ -66,13 +73,20 @@ export function normalizeContent(c) {
   const start = typeof p.start === 'string' ? p.start.trim() : null; const end = typeof p.end === 'string' ? p.end.trim() : null;
   const preset = p.preset !== 'range' && isCalendarYear({ start, end }) ? 'fiscal-year' : 'range'; // 'fiscal-year' is only valid for a whole calendar year
   const amt = numOrNull(src.target?.amount);
-  const target = { amount: Number.isFinite(amt) ? Math.round(amt) : null };
+  const money = src.distribution?.profile === 'amounts' ? n => Math.round(n * 100) / 100 : Math.round;
+  const target = { amount: Number.isFinite(amt) ? money(amt) : null };
+  const upload = src.target?.upload;
+  if (upload && ['monthly', 'quarterly', 'annual'].includes(upload.cadence) && Number.isInteger(upload.year)
+      && Number.isInteger(upload.slot) && upload.slot >= 1 && upload.slot <= ({ annual:1, quarterly:4, monthly:12 })[upload.cadence] && upload.year === Number(start?.slice(0, 4))) {
+    target.upload = { year: upload.year, cadence: upload.cadence, slot: upload.slot,
+      name: str(upload.name).slice(0, 160), at: str(upload.at).slice(0, 32) };
+  }
   const coverageInputs = normalizeCoverage(src.target?.coverageInputs, scope, { start, end });
   if (coverageInputs.length) target.coverageInputs = coverageInputs;
   const b = src.target?.basis;
   if (isObj(b) && b.method === 'budget_x_coverage' && Number.isFinite(Number(b.coverage)) && Number.isFinite(Number(b.budget))) target.basis = { method: 'budget_x_coverage', coverage: Number(b.coverage), budget: Math.round(Number(b.budget)), at: typeof b.at === 'string' ? b.at : null, ...(Number.isInteger(b.carriedFromYear) ? { carriedFromYear: b.carriedFromYear } : {}) }; // carriedFromYear = the budget is the communicated budget of ANOTHER year, carried forward as an assumption (the 2027 collection plan)
   const allocations = (Array.isArray(src.allocations) ? src.allocations : []).filter(isObj).map((a) => {
-    const n = numOrNull(a.amount); const row = { entityKey: str(a.entityKey), amount: Number.isFinite(n) ? Math.round(n) : 0, origin: ALLOCATION_ORIGINS.includes(a.origin) ? a.origin : 'manual' };
+    const n = numOrNull(a.amount); const row = { entityKey: str(a.entityKey), amount: Number.isFinite(n) ? money(n) : 0, origin: ALLOCATION_ORIGINS.includes(a.origin) ? a.origin : 'manual' };
     const note = str(a.note); if (note) row.note = note; return row;
   });
   const out = { name: str(src.name), scope, period: { start, end, preset }, target, allocations, distribution: normDistribution(src.distribution), advanced: {} };
@@ -177,6 +191,13 @@ export function validateDraft(content, ctx = {}) {
   // distributions (plan level + entity overrides)
   const checkDist = (d, path) => {
     if (!isObj(d)) return;
+    if (d.profile === 'amounts') {
+      for (const [ym, value] of Object.entries(d.halalas || {})) {
+        if (!rows.some(r => r.ym === ym) || !Number.isSafeInteger(value) || value < 0)
+          errors.push(err('invalid_amount', path + '.halalas.' + ym, {}, 'قيمة الشهر أو فترته غير صالحة', 'Invalid month or target amount'));
+      }
+      return;
+    }
     if (d.profile != null && d.profile !== 'equal' && d.profile !== 'manual') errors.push(err('invalid_profile', `${path}.profile`, {}, 'نمط التوزيع غير صالح', 'The distribution profile is not valid'));
     if (d.profile === 'manual' && isObj(d.weights)) for (const ym of Object.keys(d.weights)) {
       const n = numOrNull(d.weights[ym]);
@@ -200,11 +221,15 @@ export function validateDraft(content, ctx = {}) {
 // ---- allocation ----------------------------------------------------------------------------------------------------------------------------------------------
 /** target / allocated / unallocated / excess / complete and one row per allocation with its share of the target (null when there is no target) */
 export function allocationSummary(content) {
-  const c = content || {}; const target = Math.round(Number(c.target?.amount) || 0);
-  const rows = (c.allocations || []).map((a) => ({ entityKey: a.entityKey, amount: Math.round(a.amount) || 0, origin: a.origin || 'manual', note: a.note || null }));
-  const allocated = rows.reduce((t, r) => t + r.amount, 0);
+  const c = content || {};
+  const money = c.distribution?.profile === 'amounts' ? n => Math.round(n * 100) / 100 : Math.round;
+  const target = money(Number(c.target?.amount) || 0);
+  const rows = (c.allocations || []).map((a) => ({ entityKey: a.entityKey, amount: money(a.amount) || 0, origin: a.origin || 'manual', note: a.note || null }));
+  const allocated = rows.reduce((t, r) => t + Math.round(r.amount * 100), 0) / 100;
+  // Direct-entry schedules distinguish an explicit zero from an empty year.
+  const hasTarget = target > 0 || (c.distribution?.profile === 'amounts' && c.target?.amount === 0 && rows.length > 0);
   return {
-    target, hasTarget: target > 0, allocated, unallocated: Math.max(0, target - allocated), excess: Math.max(0, allocated - target), complete: target > 0 && allocated === target, count: rows.length,
+    target, hasTarget, allocated, unallocated: Math.max(0, target - allocated), excess: Math.max(0, allocated - target), complete: hasTarget && allocated === target, count: rows.length,
     rows: rows.map((r) => ({ ...r, share: target > 0 ? r.amount / target : null }))
   };
 }
@@ -296,7 +321,7 @@ export function municipalSummary(content, entityKey) {
   const c = content || {}; const list = municipalitiesOf(entityKey);
   const hidden = Array.isArray(c.maskedAmanahKeys) && c.maskedAmanahKeys.includes(entityKey);
   const seeIds = hidden ? new Set(c.municipalVisibility?.[entityKey] || []) : null;
-  const al = (c.allocations || []).find((a) => a.entityKey === entityKey); const amanahAmount = hidden ? null : Math.round(Number(al?.amount)) || 0;
+  const al = (c.allocations || []).find((a) => a.entityKey === entityKey); const amanahAmount = hidden ? null : Number(al?.amount) || 0;
   const by = foldMunicipal(c, entityKey); const allocated = [...by.values()].reduce((t, r) => t + r.amount, 0);
   const share = (amount) => (amanahAmount > 0 ? amount / amanahAmount : null);
   const order = new Map(list.map((m, i) => [m.refId, i]));
@@ -370,9 +395,15 @@ const distOf = (content, entityKey) => (entityKey && content.entityDistributions
  */
 export function distributionSummary(content, { entityKey = null } = {}) {
   const c = content || {}; const rows = monthRows(c.period); const dist = distOf(c, entityKey);
-  const amount = entityKey ? (c.allocations || []).find((a) => a.entityKey === entityKey)?.amount || 0 : Math.round(Number(c.target?.amount) || 0);
+  const amount = entityKey ? (c.allocations || []).find((a) => a.entityKey === entityKey)?.amount || 0 : (Number(c.target?.amount) || 0);
   const base = { profile: dist.profile || null, entityKey, overridden: !!(entityKey && c.entityDistributions?.[entityKey]), amount, label: dist.profile === 'equal' ? EQUAL_PROFILE_LABEL : null };
   if (!rows.length) return { ...base, totalBp: 0, remainingBp: BP_TOTAL, excessBp: 0, complete: false, months: [], distributedAmount: 0 };
+  if (dist.profile === 'amounts') {
+    const values = entityKey ? monthAmounts(amount, dist, rows).amounts : planMonthly(c, c.period).plan;
+    const distributedAmount = values.reduce((a, n) => a + Math.round(n * 100), 0) / 100;
+    const months = rows.map((r, i) => ({ ...r, amount: values[i], pct: amount ? values[i] / amount * 100 : 0 }));
+    return { ...base, months, totalBp: BP_TOTAL, remainingBp: 0, excessBp: 0, complete: distributedAmount === amount, distributedAmount };
+  }
   if (dist.profile === 'equal') {
     const ap = monthAmounts(amount, dist, rows); const w = rows.map((r) => r.fraction); const ws = w.reduce((a, b) => a + b, 0);
     const months = rows.map((r, i) => ({ ym: r.ym, bp: (r.fraction / ws) * BP_TOTAL, pct: (r.fraction / ws) * 100, amount: ap.amounts[i], partial: r.partial }));
@@ -452,7 +483,15 @@ export function saveChecks(content, ctx = {}) {
   add('allocations_in_scope', outside.length === 0 && !emptyScope, { outside, emptyScope });
   const rows = monthRows(c.period); const planProfile = c.distribution?.profile;
   const overrides = Object.entries(c.entityDistributions || {});
-  const profilesOk = (planProfile === 'equal' || planProfile === 'manual') && overrides.every(([, d]) => d.profile === 'equal' || d.profile === 'manual') && rows.length > 0;
+  const explicit = planProfile === 'amounts';
+  const profilesOk = rows.length > 0 && (explicit
+    ? overrides.length === c.allocations.length && c.allocations.every(a => {
+        const d = c.entityDistributions?.[a.entityKey];
+        if (d?.profile !== 'amounts' || !Object.keys(d.halalas).length) return false;
+        const h = Object.values(d.halalas).reduce((s, n) => s + n, 0);
+        return Number.isSafeInteger(h) && h === Math.round(a.amount * 100);
+      }) && Number.isSafeInteger(Math.round(sum.target * 100))
+    : (planProfile === 'equal' || planProfile === 'manual') && overrides.every(([, d]) => d.profile === 'equal' || d.profile === 'manual'));
   add('profile_explicit', profilesOk, { profile: planProfile || null });
   const incomplete = [];
   if (planProfile === 'manual') { const t = weightsTotal(c.distribution, rows); if (!t.complete) incomplete.push({ entityKey: null, total: t.total, remaining: t.remaining }); }
@@ -531,10 +570,23 @@ const contentEntityKeys = (c, universe) => uniq([...scopeEntityKeys(c?.scope, un
 function maskContent(c, vis, partial = [], geo = null) {
   const out = clone(c); const part = new Set(partial);
   out.allocations = (out.allocations || []).filter((a) => vis.has(a.entityKey) && !part.has(a.entityKey)); // an Amanah allocation seen only through municipal grants is HIDDEN (not returned, not summed)
-  let visibleTotal = out.allocations.reduce((t, a) => t + (a.amount || 0), 0);
+  let visibleTotal = out.allocations.reduce((t, a) => t + Math.round((a.amount || 0) * 100), 0) / 100;
   if (c.municipalAllocations !== undefined) {
     const visIds = {}; for (const k of part) visIds[k] = authorisedMunicipalities(geo, k);
     out.municipalAllocations = municipalRowsOf(c).filter((m) => vis.has(m.entityKey) && (!part.has(m.entityKey) || visIds[m.entityKey].includes(m.muniId))).map(clone);
+    // A municipal grant may see its own schedule only. Compute it before
+    // stripping the parent row, whose monthly amounts must never be returned.
+    if (c.distribution?.profile === 'amounts') {
+      const schedules = new Map();
+      for (const row of out.municipalAllocations) {
+        const k = row.entityKey;
+        if (!part.has(k) || row.monthlyHalalas) continue;
+        if (!schedules.has(k)) schedules.set(k, municipalMonthlyBreakdown(c, c.period, k));
+        const schedule = schedules.get(k);
+        const values = schedule.municipalities[row.muniId];
+        if (values) row.monthlyHalalas = Object.fromEntries(schedule.rows.map(({ ym }, i) => [ym, Math.round(values[i] * 100)]));
+      }
+    }
     if (!out.municipalAllocations.length) delete out.municipalAllocations;
     for (const m of out.municipalAllocations || []) if (part.has(m.entityKey)) visibleTotal += m.amount || 0; // the viewer's target = their whole-Amanah allocations + the municipal allocations they may see
   }
@@ -547,7 +599,9 @@ function maskContent(c, vis, partial = [], geo = null) {
   }
   if (part.size) { out.maskedAmanahKeys = [...part]; out.municipalVisibility = {}; for (const k of part) out.municipalVisibility[k] = authorisedMunicipalities(geo, k); }
   if (out.scope?.kind === 'entities') out.scope = { kind: 'entities', entityKeys: out.scope.entityKeys.filter((k) => vis.has(k)) };
-  if (out.entityDistributions) { const ed = {}; for (const k of Object.keys(out.entityDistributions)) if (vis.has(k)) ed[k] = out.entityDistributions[k]; if (Object.keys(ed).length) out.entityDistributions = ed; else delete out.entityDistributions; }
+  if (out.distribution?.profile === 'amounts') out.distribution = { profile: 'amounts' };
+  // Absolute monthly values would reveal the hidden Amanah total to municipal viewers.
+  if (out.entityDistributions) { const ed = {}; for (const k of Object.keys(out.entityDistributions)) if (vis.has(k) && !(part.has(k) && out.entityDistributions[k].profile === 'amounts')) ed[k] = out.entityDistributions[k]; if (Object.keys(ed).length) out.entityDistributions = ed; else delete out.entityDistributions; }
   return out;
 }
 /**

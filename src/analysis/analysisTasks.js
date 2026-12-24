@@ -209,7 +209,7 @@ export const TASK_KINDS = {
   },
   noncollection: {
     title: bi('Analyzing reasons for noncollection', 'جار تحليل أسباب عدم التحصيل'),
-    resultTitle: bi('Non-Collection Analysis', 'تحليل أسباب عدم التحصيل'),
+    resultTitle: bi('Non-collection analysis', 'تحليل أسباب عدم التحصيل'),
     stages: () => [S.scope(), S.classify, S.prepareNc],
     modal: true
   },

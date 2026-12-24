@@ -69,7 +69,7 @@ const noteOf = (n, ar) => (n && typeof n === 'object' ? (ar ? n.ar : n.en) || n.
 const SUGGESTIONS = [
   { ar: 'أنشئ تقرير الإيرادات لهذا الشهر', en: 'Create the revenue report for this month' },
   { ar: 'قارن أداء التحصيل بين الأمانات', en: 'Compare collection performance between Amanahs' },
-  { ar: 'حلل المتأخرات حسب مصدر الإيراد', en: 'Analyse overdue balances by revenue source' }
+  { ar: 'حلل المتأخرات حسب مصدر الإيراد', en: 'Analyze overdue balances by revenue source' }
 ];
 const STEPS = { scope: ['أحدد النطاق والتصفية', 'Setting the scope and filters'], read: ['أقرأ بيانات الفواتير والتحصيل', 'Reading invoice and collection data'], compare: ['أحسب المقارنة بالفترة المكافئة', 'Computing the equivalent-period comparison'], build: ['أعد الجداول والرسوم والنتائج', 'Preparing tables, charts and findings'], check: ['أراجع المطابقة المالية', 'Checking the financial reconciliation'] };
 
@@ -105,8 +105,8 @@ function InterpretationSummary({ msg, chips, L, editable, editing, onEdit, panel
   const changed = new Set(msg.changeKeys || []); const keyOf = { period: ['period'], amanah: ['amanah', 'muni'], source: ['source'], status: ['status', 'scopeType'], cmp: ['compare'] };
   const secs = msg.spec?.sections || sections || [];
   const sc0 = msg.spec?.scope; const inherited = (g) => !!sc0 && ((g === 'amanah' && (sc0.amanah !== 'all' || sc0.muni !== 'all')) || (g === 'source' && sc0.source !== 'all') || (g === 'status' && ((sc0.status || 'all') !== 'all' || (sc0.scopeType || 'all') !== 'all')));
-  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية قمرة القيادة', 'from the dashboard filter')) : null);
-  const allMuni = L('جميع البلديات', 'All municipalities'); const allMuni2 = L('جميع البلديات ضمن صلاحيتك', 'All municipalities within your access'); const allStatus = L('جميع الحالات', 'All statuses');
+  const tag = (g) => (keyOf[g].some((k) => changed.has(k)) ? L('من طلبك', 'from your request') : msg.changeKeys && msg.firstReport && inherited(g) ? (msg.scopeOrigin === 'request_scope' ? L('من النطاق الذي اخترته قبل الإرسال', 'from your pre-send scope') : L('من تصفية قمرة القيادة', 'from the executive dashboard filters')) : null);
+  const allMuni = L('جميع البلديات', 'All municipalities'); const allMuni2 = L('جميع البلديات ضمن صلاحيتك', 'All municipalities you can access'); const allStatus = L('جميع الحالات', 'All statuses');
   const parts = [
     ['period', by.period?.value],
     ['amanah', [by.amanah?.value, by.muni?.value && by.muni.value !== allMuni && by.muni.value !== allMuni2 ? by.muni.value : null].filter(Boolean).join(' · ')],
@@ -396,7 +396,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const stop = () => { if (!busy) return; if (busy.step === 'think') { busy.token.finish?.(); return; } busy.token.cancelled = true; if (busy.token.taskId) rev.cancelTask(busy.token.taskId); };
 
   /* ---------------- attached files: read, match with the system data, answer ---------------- */
-  const scopeTextOf = useCallback((sp) => { const sc = sp.scope; const am = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); return [fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en'), am, sc.source !== 'all' ? (ar ? sourceAr(sc.source) : sourceEn(sc.source)) : null].filter(Boolean).join(' · '); }, [L, ar, labelOfAmanah, viewer.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scopeTextOf = useCallback((sp) => { const sc = sp.scope; const am = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs and entities') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); return [fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en'), am, sc.source !== 'all' ? (ar ? sourceAr(sc.source) : sourceEn(sc.source)) : null].filter(Boolean).join(' · '); }, [L, ar, labelOfAmanah, viewer.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const buildAttModel = useCallback((data, { groupTerm = null, question = '' } = {}) => buildAttachmentModel({ atts: data.recs, refs: data.refs, resolved: data.resolved, snapshot: data.snapshot, scopeText: data.scopeText, lang, groupTerm, cutoff: today, question }), [lang, today]);
 
   const runAttach = useCallback(async (convId, msgId, recs, { groupTerm = null, question = '', sp }) => {
@@ -419,7 +419,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
       patchConv(convId, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === msgId ? { ...m, status: 'done', title: model.title } : m)) }));
     } catch (e) {
       const stopped = token.cancelled || e.stopped;
-      if (!stopped) console.error('[smart-reports] the attachments could not be analysed:', e);
+      if (!stopped) console.error('[smart-reports] the attachments could not be analyzed:', e);
       patchMsg(convId, msgId, { status: stopped ? 'stopped' : 'error' });
     } finally { setBusy((b) => (b && b.msgId === msgId ? null : b)); }
   }, [rev, scopeTextOf, buildAttModel, patchConv, patchMsg, addRecord, lang, viewer, today]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -459,7 +459,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     const q0 = (text || '').trim();
     const sendFiles = fresh || override ? [] : files.filter((f) => !f.reading);
     if ((!q0 && !sendFiles.length) || busy || (!fresh && !override && readingAny)) return;
-    const q = q0 || L('حلل الملفات المرفقة مع بيانات النظام', 'Analyse the attached files together with the system data');
+    const q = q0 || L('حلل الملفات المرفقة مع بيانات النظام', 'Analyze the attached files together with the system data');
     let c = fresh ? null : conv; // a request that arrives through a link starts its own conversation
     if (!c) { c = { id: uid(), title: q.slice(0, 48), createdAt: Date.now(), updatedAt: Date.now(), spec: composeSpec, messages: [] }; }
     const lr = fresh ? null : latest;
@@ -620,12 +620,12 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
   const sourceName = (k) => (k === 'all' ? L('جميع المصادر', 'All sources') : ar ? sourceAr(k) : sourceEn(k));
   const specChips = useCallback((sp) => {
     const sc = sp.scope;
-    const amLabel = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); // «all» under a restricted access = everything the access allows (never a wider reading)
+    const amLabel = sc.amanah === 'all' ? (access.all ? L('جميع الأمانات والجهات', 'All Amanahs and entities') : allAuthorizedLabel(access, ar ? 'ar' : 'en')) : [].concat(sc.amanah).map(labelOfAmanah).join('، '); // «all» under a restricted access = everything the access allows (never a wider reading)
     const mu = (sc.muni || 'all') === 'all' ? allMunicipalitiesLabel(access, sc.amanah, ar ? 'ar' : 'en') : muniLabel(sc.muni, ar ? 'ar' : 'en'); // the reference name (or the explicit group), never an internal id
     const st = { all: L('جميع الحالات', 'All statuses'), collected: L('محصلة', 'Collected'), open: L('قائمة', 'Open'), overdue: L('متأخرة', 'Overdue'), partial: L('جزئية', 'Partial'), not_due: L('لم تستحق', 'Not due'), cancelled: L('ملغاة', 'Cancelled'), excluded: L('مستبعدة', 'Excluded') }[sc.status || 'all'];
     const cmp = { none: null, prev_month: L('مقارنة بالشهر الماضي', 'vs last month'), prev_year: L('مقارنة بالعام الماضي', 'vs last year') }[sp.compare];
     return [
-      { k: 'period', label: L('الفترة', 'Period'), value: fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en') }, { k: 'amanah', label: L('الأمانة / الجهة', 'Amanah'), value: amLabel }, { k: 'muni', label: L('البلدية', 'Municipality'), value: mu },
+      { k: 'period', label: L('الفترة', 'Period'), value: fmtRangeText(sc.from, sc.to, ar ? 'ar' : 'en') }, { k: 'amanah', label: L('الأمانة / الجهة', 'Amanah / entity'), value: amLabel }, { k: 'muni', label: L('البلدية', 'Municipality'), value: mu },
       { k: 'source', label: L('المصدر', 'Source'), value: sourceName(sc.source) }, { k: 'status', label: L('الحالة', 'Status'), value: st },
       ...(sc.scopeType && sc.scopeType !== 'all' ? [{ k: 'st', label: L('النطاق', 'Scope'), value: sc.scopeType === 'internal' ? L('داخلي', 'Internal') : L('مركزي', 'Central') }] : []),
       { k: 'basis', label: L('الأساس', 'Basis'), value: L(`فواتير الفترة · التحصيل حتى ${fmtDateText(sc.to < today ? sc.to : today, 'ar')}`, `Period invoices · collections to ${fmtDateText(sc.to < today ? sc.to : today, 'en')}`) }, ...(cmp ? [{ k: 'cmp', label: L('المقارنة', 'Comparison'), value: cmp }] : [])
@@ -642,7 +642,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     const chartChip = latest.view?.chartKind === 'line' ? { ar: 'غير الرسم إلى أعمدة', en: 'Change the chart to a bar chart' } : { ar: 'غير الرسم إلى خطي', en: 'Change the chart to a line chart' };
     if (latest.rootKind === 'attachments') {
       if (hasCharts(latest.model)) out.push(chartChip);
-      out.push({ ar: 'لخص النتيجة', en: 'Summarise the result' });
+      out.push({ ar: 'لخص النتيجة', en: 'Summarize the result' });
       if (hasTables(latest.model)) out.push({ ar: 'اعرض الجداول فقط', en: 'Show the tables only' });
       out.push({ ar: 'حوله إلى عرض تقديمي', en: 'Turn it into a presentation' }, { ar: 'حوله إلى Excel', en: 'Export it to Excel' });
     } else {
@@ -690,7 +690,7 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
     <div className={`sr-page${empty ? ' is-empty' : ' has-messages'}${drag ? ' is-drag' : ''}`} dir={ar ? 'rtl' : 'ltr'} onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDrag(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false); }} onDrop={onDrop}>
       <AssistantActivity busy={busy} stages={activityStages} title={L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')} L={L} onStop={stop}/>
       <div className="sr-top">
-        {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')}</h1><p className="sr-top__sub">{L('اسأل عن الفواتير والتحصيل، حلل البيانات، أو أنشئ تقريرا ضمن صلاحياتك.', 'Ask about invoices and collection, analyse data, or create a report within your access.')}</p></div>}
+        {!embedded && <div className="sr-top__titles"><h1 className="page-title">{L('مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant')}</h1><p className="sr-top__sub">{L('اسأل عن الفواتير والتحصيل، حلل البيانات، أو أنشئ تقريرا ضمن صلاحياتك.', 'Ask about invoices and collection, analyze data, or create a report within your access.')}</p></div>}
         <div className="sr-top__actions">
           <button type="button" className="btn btn-sm btn-primary" onClick={newConv} disabled={!!busy}><GlyphIcon glyph="＋" /> {L('محادثة جديدة', 'New conversation')}</button>
           <button type="button" ref={histBtnRef} className="btn btn-sm" aria-haspopup="dialog" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>{L('سجل المحادثات', 'Conversation history')}{convs.length > 0 && <span className="sr-top__count" aria-label={L(`${convs.length} محادثة`, `${convs.length} conversations`)}>{convs.length}</span>}</button>
@@ -809,11 +809,11 @@ function SmartReportsBody({ embedded = false, initialQuery = null, onQueryConsum
                 )}
                 {m.kind === 'attachments' && (
                   <div className="sr-bubble sr-bubble--ai">
-                    {m.regroup ? <b>{L('أعدت تجميع النتيجة:', 'Regrouped the result:')}</b> : <b>{L('حللت المرفقات مع بيانات النظام:', 'Analysed the attachments together with the system data:')}</b>}
+                    {m.regroup ? <b>{L('أعدت تجميع النتيجة:', 'Regrouped the result:')}</b> : <b>{L('حللت المرفقات مع بيانات النظام:', 'Analyzed the attachments together with the system data:')}</b>}
                     {shown?.summaryText && <div style={{ lineHeight: 1.9 }}><Typewriter text={shown.summaryText} animate={fresh} onTick={tick} /></div>}
                     {isBusy && <AgentSteps order={ATT_ORDER} current={busy.step} textOf={stepText} L={L} onStop={stop} />}
                     {m.status === 'stopped' && <div className="sr-warn">{L('أوقف التحليل. أرفق الملفات من جديد للمحاولة.', 'The analysis was stopped. Attach the files again to retry.')}</div>}
-                    {(m.status === 'error' || (m.status === 'working' && !isBusy && !model)) && <div className="sr-warn" role="alert">{L('تعذر تحليل المرفقات أو انقطع قبل اكتماله. أرفق الملفات من جديد.', 'The attachments could not be analysed, or the analysis was interrupted. Attach the files again.')}</div>}
+                    {(m.status === 'error' || (m.status === 'working' && !isBusy && !model)) && <div className="sr-warn" role="alert">{L('تعذر تحليل المرفقات أو انقطع قبل اكتماله. أرفق الملفات من جديد.', 'The attachments could not be analyzed, or the analysis was interrupted. Attach the files again.')}</div>}
                   </div>
                 )}
                 {(m.kind === 'report' || m.kind === 'question') && m.kind !== 'attachments' && (

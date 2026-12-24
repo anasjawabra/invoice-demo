@@ -6,12 +6,13 @@ Tahseel owns the invoice, allocation, payment and settlement facts for the confi
 
 | File | Responsibility |
 | --- | --- |
-| [Mapping workbook](../outputs/tahseel-review-01a25ae0/Developer_Spec_EN/Tahseel_Core_Data_Mapping_EN_v1.0.xlsx) | Field definitions, organization rules, evidence routes, page impacts and acceptance cases |
+| Mapping workbook v1.4 (shared internally) | Field definitions, organization rules, evidence routes, page impacts and acceptance cases |
 | [Mapper](../server/tahseel.js) | Build a current issue from its complete line set, validate its allocations and classify payment evidence |
 | [Evidence registry](../server/tahseelEvidence.js) | Map each staging table name or short alias to a direct reference, optional bridge and permitted return fields |
 | [Adapter](../server/tahseelStore.js) | Project a limited snapshot into the existing authenticated invoice service |
 | [Projector](../scripts/project-tahseel.mjs) | Project complete partitions sequentially for offline loading |
 | [Contract tests](../tests/tahseel.test.mjs) | Executable examples of the two references, bridges, conflicts, scopes, filters and financial rules |
+| [SQLite example](examples/tahseel/) | Synthetic invoice lines, pre-exclusion reconciliation and ten checks for a single snapshot |
 
 The registry covers the tables identified in the page inventory. Its column names define a normalized input contract. Validate each physical column and relationship with the Data Bank catalog before enabling its extract. Where the source lacks a direct invoice field, derive it through an approved bridge in the publisher or use the typed bridge declared in the registry. Never infer an invoice from a name, a similar number, or a matching amount. A missing feed means coverage is unknown.
 
@@ -58,7 +59,19 @@ Any registered alias or its staging name is accepted in `sources`. Supply each f
 ## Money and dates
 
 - Read `bill_amount` once per issued bill. Reconcile the sum of `revenue_amount` over all beneficiaries to that header before splitting. Use integer halalas throughout the projection. Fields such as `gross`, `paid`, `h`, `allocated` and control amounts in the projected output use halalas. The UI service exposes SAR.
-- Resolve each 18-digit beneficiary independently of who issued the bill. For 019 use the validated FBC parent and the approved municipality crosswalk. Supply `municipality_ref_id` to attribute a verified local share. Keep missing municipality information unresolved. The approved housing beneficiary rolls up to headquarters. The central biller alone cannot establish ownership.
+- Apply **Ownership**, **FBC Mapping** and **Municipality Map** v1.4 once per charge before grouping. Use the same issue-time assignment for billing, debt and later receipts. The approved housing beneficiary rolls up to Diwan. The biller and evidence tables cannot establish ownership.
+- Send the full beneficiary as text, retaining leading zeros. The adapter also accepts exact registered nine-digit source keys and six-digit local keys. Use `verified_baladya_key` only for an independently verified charge allocation. A raw Finance lookup alone cannot assign a missing owner. Keep the actual beneficiary, source key and reporting key on each line.
+- The adapter resolves the local reference automatically. An explicit `municipality_ref_id` can narrow a parent group within that Amanah. A parent alone has no municipality. The 17 self records have no municipal reference and require a matching issuing agency for direct issuance. Conflicting or unknown local evidence leaves an eligible share at its parent for review.
+- Both Arraya keys, `006708` and `017706`, report under Al Ahsa as `MREF-009-001` for all periods. Historical Hafr Al Batin `006102` stays under Eastern Province. Independent `018` stays separate. No date boundary is inferred.
+- The app preserves the original 267 references and appends four internal IDs. These IDs are local to this application.
+
+| Source key | Unit | Application reference | Source detail |
+| --- | --- | --- | --- |
+| `019003201` | Al Ula, Madinah | `MREF-005-017` | MOF and Finance |
+| `019003708` | Abu Rakah, Madinah | `MREF-005-018` | MOF only. Leave Finance blank. Tabuk keeps `MREF-011-013`. |
+| `019008008` | Al Safra, Qassim | `MREF-008-028` | Finance `008008`. Preserve any supplied beneficiary. Never generate an MOF ID. |
+| `019006102` | Hafr Al Batin, historical | `MREF-003-015` | Eastern Province at issue and settlement |
+
 - Exclude external shares and VAT GFS 11411 from ministry measures. External and VAT controls overlap on external VAT. Subtract the overlap once when reconciling gross totals. Missing GFS with proven ownership maps to Other Revenue. Legacy information cannot rewrite charge ownership, GFS or amount.
 - Hold missing or inconsistent allocations. Only `verified_full_owner` with independent `ownership_evidence` permits replacement of the entire unusable allocation after removing known VAT and checking for external lines. Retain the proof in the restricted audit store.
 - Use `creation_date` for issuance, `payment_date` for payer credit and `reconciliation_date` for ministry receipts. A confirmed payment awaiting reconciliation reduces payer debt and remains pending. For an undated PAID record, a verified observation date can establish the current pending balance. Earlier unknown periods stay under review. Never infer settlement from a payment channel, payment date or collection date.
@@ -101,6 +114,17 @@ node scripts/project-tahseel.mjs < private-input.ndjson > private-projection.ndj
 6. Validate the deployed columns, biller reference, historical crosswalk, cancellation and payment-state mappings, scope permissions and refresh reconciliation on staging. Load-test representative volumes, late updates and shared references before releasing to users. Keep the last accepted release available for rollback.
 
 ## Verification
+
+For the standalone SQLite 3.35+ example, open a fresh in-memory database and run these commands in the SQLite shell from the repository root.
+
+```text
+.bail on
+.read docs/examples/tahseel/01_fixture.sql
+.read docs/examples/tahseel/Tahseel_reference.sql
+.read docs/examples/tahseel/03_assert.sql
+```
+
+All ten checks should return 1. The example assumes a single issue per biller and bill number. Use the application mapper and contract tests for reused numbers, evidence links and access rules.
 
 - `npm run test:tahseel` checks every registered direct route with each alias, a set of indirect links, scope, receipts, replay handling, date parsing, controlled activation and partition isolation.
 - `npm run test:deployment -- --tahseel` builds an isolated server with synthetic data, signs in and checks the two references and contract filter over HTTP.

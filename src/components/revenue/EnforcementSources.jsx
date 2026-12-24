@@ -132,7 +132,7 @@ export function SourceKpis({ onGo }) {
     );
   };
   const group = (key, title, cards) => <div className="ef-kgroup" role="group" aria-labelledby={`ef_kg_${key}`} key={key}><h2 className="ef-kgroup__t" id={`ef_kg_${key}`}>{title}</h2><div className="ef-kgroup__cards">{cards}</div></div>;
-  const colCaption = col?.available ? L(`${col.count} payment(s) · ${col.invoices} invoice(s)`, `${col.count} دفعة · ${col.invoices} فاتورة`) : L('SAR · payments on linked invoices', 'ريال · دفعات على فواتير مرتبطة');
+  const colCaption = col?.available ? L(`Payments: ${col.count} · Invoices: ${col.invoices}`, `${col.count} دفعة · ${col.invoices} فاتورة`) : L('SAR · payments on linked invoices', 'ريال · دفعات على فواتير مرتبطة');
   return (
     <section className="ef-kpis" aria-label={L('Summary', 'الملخص')}>
       <div className="ef-kgroups">
@@ -140,9 +140,9 @@ export function SourceKpis({ onGo }) {
           card('s1', L('Sanad requests', 'طلبات سند'), L('requests', 'طلب تنفيذ'), L('Unit: Sanad enforcement requests.', 'الوحدة: طلبات تنفيذ في سند.'), { n: rev.cases.length, onClick: () => onGo('sanad') }),
           card('s2', L('Needing action', 'تحتاج إلى إجراء'), L('requests', 'طلب'), L('Unit: Sanad requests whose matching review is not complete.', 'الوحدة: طلبات سند لم تكتمل مراجعة مطابقتها.'), { n: needSanad, warn: true, onClick: () => onGo('sanad', { review: 'open' }) })
         ])}
-        {group('eefaa', L('Eefaa', 'إيفاء'), [
-          card('e1', L('Eefaa violations', 'مخالفات إيفاء'), L('violations', 'مخالفة'), L('Unit: Eefaa violations (Mumtathil records are not counted).', 'الوحدة: مخالفات إيفاء (سجلات ممتثل لا تعد).'), { n: sr.groups.length, onClick: () => onGo('eefaa') }),
-          card('e2', L('Needing review', 'تحتاج إلى مراجعة'), L('violations', 'مخالفة'), L('Unit: Eefaa violations with several Mumtathil records, conflicting or differing values, or a damaged identifier.', 'الوحدة: مخالفات إيفاء بعدة سجلات في ممتثل، أو قيم متعارضة أو مختلفة، أو معرف تالف.'), { n: needEefaa, warn: true, onClick: () => onGo('eefaa', { review: 'open' }) })
+        {group('eefaa', L('Efaa', 'إيفاء'), [
+          card('e1', L('Efaa violations', 'مخالفات إيفاء'), L('violations', 'مخالفة'), L('Unit: Efaa violations (Mumtathil records are not counted).', 'الوحدة: مخالفات إيفاء (سجلات ممتثل لا تعد).'), { n: sr.groups.length, onClick: () => onGo('eefaa') }),
+          card('e2', L('Needing review', 'تحتاج إلى مراجعة'), L('violations', 'مخالفة'), L('Unit: Efaa violations with several Mumtathil records, conflicting or differing values, or a damaged identifier.', 'الوحدة: مخالفات إيفاء بعدة سجلات في ممتثل، أو قيم متعارضة أو مختلفة، أو معرف تالف.'), { n: needEefaa, warn: true, onClick: () => onGo('eefaa', { review: 'open' }) })
         ])}
         {group('collect', L('Collection', 'التحصيل'), [
           card('c1', L('Total collected through enforcement orders', 'إجمالي المحصل من أوامر التنفيذ'), colCaption,
@@ -154,7 +154,7 @@ export function SourceKpis({ onGo }) {
       <details className="ef-note">
         <summary>{L('Counts use different units and are not added.', 'الأعداد بوحدات مختلفة ولا تجمع.')} <b>{L('Details', 'تفاصيل')}</b></summary>
         <div className="ef-note__body">
-          <p>{L('Sanad requests, Eefaa violations, linked invoices and the amounts shown are different units and are never added together. Whether a Sanad request and an Eefaa violation concern the same case is NOT established (the shared execution number is not confirmed), so no total is shown across the two sources.', 'طلبات سند ومخالفات إيفاء والفواتير المرتبطة وحدات عد مختلفة ولا تجمع. وتداخل طلب سند ومخالفة إيفاء في الحالة نفسها غير محدد (رقم التنفيذ المشترك لم يعتمد)، فلا يعرض إجمالي يجمع المصدرين.')}</p>
+          <p>{L('Sanad requests, Efaa violations, linked invoices and the amounts shown are different units and are never added together. Whether a Sanad request and an Efaa violation concern the same case is NOT established (the shared execution number is not confirmed), so no total is shown across the two sources.', 'طلبات سند ومخالفات إيفاء والفواتير المرتبطة وحدات عد مختلفة ولا تجمع. وتداخل طلب سند ومخالفة إيفاء في الحالة نفسها غير محدد (رقم التنفيذ المشترك لم يعتمد)، فلا يعرض إجمالي يجمع المصدرين.')}</p>
           <p>{L('Each source keeps its own identifiers, statuses and counts.', 'ولكل مصدر معرفاته وحالاته وأعداده.')}</p>
         </div>
       </details>
@@ -171,18 +171,18 @@ function CollectedPanel({ col, cases, idx, pFrom, pTo, setPFrom, setPTo }) {
   const ordersOf = (id) => (idx.get(id)?.confirmed || []).map((o) => o.enforceNum);
   return (
     <section className="rp-section" aria-label={L('Collected through enforcement orders', 'إجمالي المحصل من أوامر التنفيذ')} style={{ marginBlockStart: 8 }}>
-      <div className="rp-limit rp-limit--warn" role="note"><span className="rv-tag rv-tag--warn">{L('Synthetic demo payment records', 'سجلات سداد تجريبية اصطناعية')}</span> {L('Payments are the demo ledger’s plus a small labelled synthetic set added only for this card. The synthetic payments are not part of the ledger, so no dashboard, invoice page or exclusion amount reads them.', 'الدفعات من السجل التجريبي مع مجموعة اصطناعية صغيرة موسومة أضيفت لهذه البطاقة فقط. والدفعات الاصطناعية ليست جزءا من السجل، فلا تقرؤها أي لوحة أو صفحة فاتورة أو مبلغ استبعاد.')}</div>
+      <div className="rp-limit rp-limit--warn" role="note"><span className="rv-tag rv-tag--warn">{L('Synthetic demo payment records', 'سجلات سداد تجريبية اصطناعية')}</span> {L('This card includes demo ledger payments and a small set of labelled sample payments. The sample payments appear only here and do not affect the dashboard, invoice details or excluded amounts.', 'الدفعات من السجل التجريبي مع مجموعة اصطناعية صغيرة موسومة أضيفت لهذه البطاقة فقط. والدفعات الاصطناعية ليست جزءا من السجل، فلا تقرؤها أي لوحة أو صفحة فاتورة أو مبلغ استبعاد.')}</div>
       <div className="rv-form" style={{ marginBlock: 8 }}>
         <label>{L('Payment date from', 'تاريخ السداد من')}<input id="col_from" className="input" type="date" value={pFrom} max={pTo || undefined} onChange={(e) => setPFrom(e.target.value)} /></label>
         <label>{L('Payment date to', 'تاريخ السداد إلى')}<input id="col_to" className="input" type="date" value={pTo} min={pFrom || undefined} onChange={(e) => setPTo(e.target.value)} /></label>
         {(pFrom || pTo) && <button type="button" className="rv-link" onClick={() => { setPFrom(''); setPTo(''); }}>{L('All payment dates', 'كل تواريخ السداد')}</button>}
       </div>
       {!col.available
-        ? <div className="rp-limit rp-limit--warn" role="status"><b>{L('Not available from the source', 'غير متاح من المصدر')}</b> — {L('the linked invoices carry payments, but none of them has evidence that it was collected through enforcement, so no amount is assumed (and zero is not assumed either).', 'على الفواتير المرتبطة دفعات، لكن لا دليل في أي منها على أنها حصلت عبر التنفيذ، فلا يفترض مبلغ (ولا يفترض صفر).')}</div>
+        ? <div className="rp-limit rp-limit--warn" role="status"><b>{L('Not available from the source', 'غير متاح من المصدر')}</b> — {L('payments are recorded for the linked invoices, but none can be attributed to enforcement. The amount is unknown, so no value is assumed, including zero.', 'على الفواتير المرتبطة دفعات، لكن لا دليل في أي منها على أنها حصلت عبر التنفيذ، فلا يفترض مبلغ (ولا يفترض صفر).')}</div>
         : <>
-          <div className="oj-bar" role="status"><b dir="ltr">{sar(col.total)}</b> · {L(`${col.count} payment(s) · ${col.invoices} invoice(s) · ${new Set(col.rows.flatMap((r) => ordersOf(r.invoiceId))).size} order(s)`, `${col.count} دفعة · ${col.invoices} فاتورة · ${new Set(col.rows.flatMap((r) => ordersOf(r.invoiceId))).size} أمر`)}</div>
+          <div className="oj-bar" role="status"><b dir="ltr">{sar(col.total)}</b> · {L(`Payments: ${col.count} · Invoices: ${col.invoices} · Orders: ${new Set(col.rows.flatMap((r) => ordersOf(r.invoiceId))).size}`, `${col.count} دفعة · ${col.invoices} فاتورة · ${new Set(col.rows.flatMap((r) => ordersOf(r.invoiceId))).size} أمر`)}</div>
           <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Contributing payments', 'الدفعات المساهمة')}>
-            <thead><tr><th>{L('Order(s)', 'أمر التنفيذ')}</th><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Amanah', 'الأمانة')}</th><th>{L('Payment date', 'تاريخ السداد')}</th><th className="num">{L('Collected (SAR)', 'المحصل (ريال)')}</th><th>{L('Payment record', 'سجل الدفعة')}</th></tr></thead>
+            <thead><tr><th>{L('Enforcement order', 'أمر التنفيذ')}</th><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Amanah', 'الأمانة')}</th><th>{L('Payment date', 'تاريخ السداد')}</th><th className="num">{L('Collected (SAR)', 'المحصل (ريال)')}</th><th>{L('Payment record', 'سجل الدفعة')}</th></tr></thead>
             <tbody>{col.rows.map((r) => (
               <tr key={r.paymentId}>
                 <td dir="ltr">{ordersOf(r.invoiceId).map((o, i) => <span key={o}>{i > 0 && ' · '}<RecordLink to={orderPath(o)} dir="ltr">{reqNo.get(o)}</RecordLink></span>)}</td>
@@ -190,11 +190,11 @@ function CollectedPanel({ col, cases, idx, pFrom, pTo, setPFrom, setPTo }) {
                 <td>{ar ? r.amanahAr : r.amanahEn}</td><td dir="ltr">{r.date}</td><td className="num" dir="ltr">{sar(r.amount)}</td>
                 <td style={{ fontSize: 12 }}><span dir="ltr">{r.paymentId}</span> {r.source === 'synthetic' ? <span className="rv-tag rv-tag--warn">{L('synthetic', 'اصطناعية')}</span> : <span className="rv-tag">{L('demo ledger', 'السجل التجريبي')}</span>}</td>
               </tr>))}
-              {!col.rows.length && <tr><td colSpan={6} className="muted">{col.linkedInvoices ? L('No payment through enforcement is recorded for the linked invoices in this period.', 'لا دفعة عبر التنفيذ مسجلة للفواتير المرتبطة في هذه الفترة.') : L('No invoice has a confirmed enforcement-order link yet.', 'لا فاتورة لها ربط مؤكد بأمر تنفيذ بعد.')}</td></tr>}
+              {!col.rows.length && <tr><td colSpan={6} className="muted">{col.linkedInvoices ? L('No payment through enforcement is recorded for the linked invoices in this period.', 'لا دفعة عبر التنفيذ مسجلة للفواتير المرتبطة في هذه الفترة.') : L('No invoices have a confirmed link to an enforcement order yet.', 'لا فاتورة لها ربط مؤكد بأمر تنفيذ بعد.')}</td></tr>}
               {col.rows.length > 0 && <tr style={{ fontWeight: 700 }}><td colSpan={4}>{L('Total (each payment counted once, even when the invoice is linked to several orders)', 'الإجمالي (كل دفعة تحتسب مرة واحدة ولو ربطت الفاتورة بعدة أوامر)')}</td><td className="num" dir="ltr">{sar(col.total)}</td><td /></tr>}</tbody>
           </table></div>
         </>}
-      {col.notCounted?.count > 0 && <p className="muted" style={{ fontSize: 12 }}>{L(`Not counted: ${col.notCounted.count} payment(s) on the linked invoices (${sar(col.notCounted.amount)}) whose record does not show collection through enforcement (another channel, or no channel).`, `غير محتسبة: ${col.notCounted.count} دفعة على الفواتير المرتبطة (${sar(col.notCounted.amount)}) لا يظهر سجلها أنها حصلت عبر التنفيذ (قناة أخرى، أو بلا قناة).`)}</p>}
+      {col.notCounted?.count > 0 && <p className="muted" style={{ fontSize: 12 }}>{L(`Payments on linked invoices omitted from this total: ${col.notCounted.count} (${sar(col.notCounted.amount)}). The records show a different collection channel or no channel.`, `غير محتسبة: ${col.notCounted.count} دفعة على الفواتير المرتبطة (${sar(col.notCounted.amount)}) لا يظهر سجلها أنها حصلت عبر التنفيذ (قناة أخرى، أو بلا قناة).`)}</p>}
       <p className="muted" style={{ fontSize: 12 }}>{L('Definition: payment records (collection platform) whose channel is «enforcement», on invoices with a CONFIRMED order link; period = payment date. Order closure, invoice exclusion and the order amount are never used to infer collection. Attribution evidence in the real Tahseel feed is To Be Confirmed.', 'التعريف: سجلات سداد (منصة تحصيل) قناتها «تنفيذ»، على فواتير ذات ربط مؤكد بأمر؛ والفترة بتاريخ السداد. ولا يستدل على التحصيل من إغلاق الأمر ولا من استبعاد الفاتورة ولا من مبلغ الأمر. ودليل الإسناد في تغذية تحصيل الفعلية بانتظار التأكيد.')}</p>
     </section>
   );
@@ -206,8 +206,8 @@ export function AllView() {
   const restore = useShouldRestore(); const mem = useMemo(() => readListMemory('enf-all', restore) || {}, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [page, setPage] = useState(mem.page ?? 0);
   useEffect(() => { writeListMemory('enf-all', { page }); }, [page]);
-  const sanadRows = useMemo(() => rev.cases.map((c) => { const comp = orderCompleteness(c); const review = reviewStatusOf(comp, c, orderExceptions(c)); return { type: 'sanad', key: c.enforceNum, id: c.source?.requestNo || c.enforceNum, sub: c.source?.claimNo ? `${L('Claim no.', 'رقم المطالبة')} ${c.source.claimNo}` : '', c, review, need: review !== 'complete', statuses: c.source?.statusText ? [c.source.statusText] : [], entity: c.amanahEn, muni: c.source?.municipality || '', amount: c.amount, blob: [c.enforceNum, c.source?.requestNo, ...(c.refs || []).map((x) => x.value), c.source?.invoiceNo].filter(Boolean).join(' ').toLowerCase() }; }), [rev.cases, ar]); // eslint-disable-line react-hooks/exhaustive-deps
-  const eefaaRows = useMemo(() => sr.groups.map((g) => { const rel = sr.relations.byGroup.get(g.key); const serial = g.fields.serialNo?.value; return { type: 'eefaa', key: g.key, id: g.violationNo || g.records[0].keyValue, sub: serial ? `${L('Serial no.', 'الرقم التسلسلي')} ${serial}` : '', g, rel, need: eefaaNeedsReview(g, rel), statuses: sourceStatuses(g).map((s) => s.value), entity: entityOf(g), muni: cityOf(g), amount: g.fields.amount?.value ?? null, blob: [g.violationNo, g.records[0].keyValue, g.key, ...g.sadadNumbers].filter(Boolean).join(' ').toLowerCase() }; }), [sr.groups, sr.relations, ar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sanadRows = useMemo(() => rev.cases.map((c) => { const comp = orderCompleteness(c); const review = reviewStatusOf(comp, c, orderExceptions(c)); return { type: 'sanad', key: c.enforceNum, id: c.source?.requestNo || c.enforceNum, sub: c.source?.claimNo ? `${L('Claim number', 'رقم المطالبة')} ${c.source.claimNo}` : '', c, review, need: review !== 'complete', statuses: c.source?.statusText ? [c.source.statusText] : [], entity: c.amanahEn, muni: c.source?.municipality || '', amount: c.amount, blob: [c.enforceNum, c.source?.requestNo, ...(c.refs || []).map((x) => x.value), c.source?.invoiceNo].filter(Boolean).join(' ').toLowerCase() }; }), [rev.cases, ar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const eefaaRows = useMemo(() => sr.groups.map((g) => { const rel = sr.relations.byGroup.get(g.key); const serial = g.fields.serialNo?.value; return { type: 'eefaa', key: g.key, id: g.violationNo || g.records[0].keyValue, sub: serial ? `${L('Serial number', 'الرقم التسلسلي')} ${serial}` : '', g, rel, need: eefaaNeedsReview(g, rel), statuses: sourceStatuses(g).map((s) => s.value), entity: entityOf(g), muni: cityOf(g), amount: g.fields.amount?.value ?? null, blob: [g.violationNo, g.records[0].keyValue, g.key, ...g.sadadNumbers].filter(Boolean).join(' ').toLowerCase() }; }), [sr.groups, sr.relations, ar]); // eslint-disable-line react-hooks/exhaustive-deps
   const everything = useMemo(() => [...sanadRows, ...eefaaRows], [sanadRows, eefaaRows]);
   const entities = useMemo(() => [...new Set(everything.map((r) => r.entity).filter(Boolean))].sort(), [everything]);
   const statuses = useMemo(() => [...new Set(everything.flatMap((r) => r.statuses))].sort(), [everything]);
@@ -219,11 +219,11 @@ export function AllView() {
   }, [everything, v]);
   const view = all.slice(page * PAGE, (page + 1) * PAGE);
   useRestoreScroll(view.length > 0);
-  const amountDef = `${L('Sanad: the claim amount of the request.', 'سند: مبلغ المطالبة في الطلب.')} ${L('Eefaa:', 'إيفاء:')} ${B(AMOUNT_DEFINITION)}`;
+  const amountDef = `${L('Sanad: the claim amount of the request.', 'سند: مبلغ المطالبة في الطلب.')} ${L('Efaa:', 'إيفاء:')} ${B(AMOUNT_DEFINITION)}`;
   return (
     <section className="rp-section ef-data-list" aria-label={L('All records', 'كل السجلات')}>
-      <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Request, violation, Sadad or invoice number', 'رقم الطلب أو المخالفة أو السداد أو الفاتورة')}
-        count={<><b>{all.filter((r) => r.type === 'sanad').length}</b> {L('Sanad requests', 'طلب سند')} · <b>{all.filter((r) => r.type === 'eefaa').length}</b> {L('Eefaa violations', 'مخالفة إيفاء')}</>}
+      <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Request, violation, SADAD or invoice number', 'رقم الطلب أو المخالفة أو السداد أو الفاتورة')}
+        count={<><b>{all.filter((r) => r.type === 'sanad').length}</b> {L('Sanad requests', 'طلب سند')} · <b>{all.filter((r) => r.type === 'eefaa').length}</b> {L('Efaa violations', 'مخالفة إيفاء')}</>}
         sort={{ value: v.sort, set: (x) => F.set({ sort: x }), options: sortOptions('all').map((o) => ({ value: o.value, label: B(o.label) })) }} />
       <ListPanel>
       <div className="rp-tablewrap" tabIndex={0}><table className="ef-table" aria-label={L('All records', 'كل السجلات')}>
@@ -277,30 +277,30 @@ export function EefaaView() {
   const byValue = useMemo(() => new Map((resolved?.results || []).map((x) => [x.ref?.value || x.value, x])), [resolved]);
   const COLS = 8;
   return (
-    <section className="rp-section ef-data-list" aria-label={L('Eefaa violations', 'مخالفات إيفاء')}>
+    <section className="rp-section ef-data-list" aria-label={L('Efaa violations', 'مخالفات إيفاء')}>
       <details className="ef-note" style={{ marginBlockEnd: 8 }}>
-        <summary>{L('An Eefaa violation is a violation record, not an enforcement order.', 'مخالفة إيفاء سجل مخالفة وليست أمر تنفيذ.')} <b>{L('Details', 'تفاصيل')}</b></summary>
-        <div className="ef-note__body"><p>{L('An Eefaa violation is a violation record — not an enforcement order. Execution evidence is shown only where a source report states it; nothing here declares a violation eligible for execution. Rows from different reports are grouped only by an EQUAL candidate violation number, which is not a confirmed identity.', 'مخالفة إيفاء سجل مخالفة وليست أمر تنفيذ. ويعرض دليل التنفيذ فقط حيث يذكره تقرير مصدري؛ ولا يعلن هنا أن أي مخالفة قابلة للتنفيذ. وتجمع صفوف التقارير المختلفة فقط عند تساوي رقم المخالفة المرشح، وهو ليس هوية مؤكدة.')}</p></div>
+        <summary>{L('An Efaa violation and an enforcement order are separate records.', 'مخالفة إيفاء سجل مخالفة وليست أمر تنفيذ.')} <b>{L('Details', 'تفاصيل')}</b></summary>
+        <div className="ef-note__body"><p>{L('An Efaa violation is a violation record — not an enforcement order. Enforcement evidence is shown only where a source report states it; nothing here declares a violation eligible for enforcement. Rows from different reports are grouped only by an EQUAL candidate violation number, which is not a confirmed identity.', 'مخالفة إيفاء سجل مخالفة وليست أمر تنفيذ. ويعرض دليل التنفيذ فقط حيث يذكره تقرير مصدري؛ ولا يعلن هنا أن أي مخالفة قابلة للتنفيذ. وتجمع صفوف التقارير المختلفة فقط عند تساوي رقم المخالفة المرشح، وهو ليس هوية مؤكدة.')}</p></div>
       </details>
-      <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Violation, serial, reference or Sadad number', 'رقم المخالفة أو التسلسلي أو المرجع أو السداد')}
+      <ListToolbar fields={fields} values={v} onChange={F.set} onClear={F.clear} onQ={(x) => F.set({ q: x })} qPlaceholder={L('Violation, serial, reference or SADAD number', 'رقم المخالفة أو التسلسلي أو المرجع أو السداد')}
         count={<><b>{shown.length}</b> {L('violations', 'مخالفة')}</>} sort={{ value: v.sort, set: (x) => F.set({ sort: x }), options: sortOptions('eefaa').map((o) => ({ value: o.value, label: B(o.label) })) }} />
       <ListPanel>
-      <div className="rp-tablewrap" tabIndex={0}><table className="ef-table ef-table--violations" aria-label={L('Eefaa violations', 'مخالفات إيفاء')}>
-        <thead><tr><th>{L('Violation no.', 'رقم المخالفة')}</th><th>{L('Source status (as written)', 'حالة المصدر (كما وردت)')}</th><th>{L('Entity · city', 'الجهة · المدينة')}</th><InfoTh num label={L('Violation amount', 'قيمة المخالفة')} def={B(AMOUNT_DEFINITION)} /><th>{L('Execution', 'التنفيذ')}</th><th>{L('Mumtathil', 'ممتثل')}</th><InfoTh label={L('Candidate invoices', 'الفواتير المرشحة')} def={L('Invoices matched by an exact Sadad number. They are candidates only: a link is made by a reviewer on the details page.', 'فواتير مطابقة برقم سداد مطابق تماما. وهي مرشحة فقط: ينشأ الربط بيد مراجع في صفحة التفاصيل.')} /><OpenTh /></tr></thead>
+      <div className="rp-tablewrap" tabIndex={0}><table className="ef-table ef-table--violations" aria-label={L('Efaa violations', 'مخالفات إيفاء')}>
+        <thead><tr><th>{L('Violation number', 'رقم المخالفة')}</th><th>{L('Source status (as written)', 'حالة المصدر (كما وردت)')}</th><th>{L('Entity · city', 'الجهة · المدينة')}</th><InfoTh num label={L('Violation amount', 'قيمة المخالفة')} def={B(AMOUNT_DEFINITION)} /><th>{L('Enforcement', 'التنفيذ')}</th><th>{L('Mumtathil', 'ممتثل')}</th><InfoTh label={L('Candidate invoices', 'الفواتير المرشحة')} def={L('Invoices matched by an exact SADAD number. They are candidates only: a link is made by a reviewer on the details page.', 'فواتير مطابقة برقم سداد مطابق تماما. وهي مرشحة فقط: ينشأ الربط بيد مراجع في صفحة التفاصيل.')} /><OpenTh /></tr></thead>
         <tbody>{view.map(({ g, r, st: sts, ent }) => { const to = violationPath(g.key); const no = g.violationNo || g.records[0].keyValue; const serial = g.fields.serialNo?.value; return (
           <OpenRow key={g.key} to={to}>
             <td title={`${L('Reports', 'التقارير')}: ${g.reports.map((id) => B(reportById(id).label)).join(' · ')} — ${g.methods.map((m) => B(METHODS[m])).join(' + ')} · ${when(g.lastImportedAt)}`}><div className="ef-id"><RecordLink to={to} dir="ltr"><b>{no}</b></RecordLink>
-              <span className="ef-sub">{serial ? `${L('Serial no.', 'الرقم التسلسلي')} ${serial}` : (g.violationNo ? g.records[0].fields.violationNo.label : g.records[0].keyLabel)}{g.flags.includes('key_from_alternate') ? ` · ${L('alternate key', 'مفتاح بديل')}` : ''}</span>
+              <span className="ef-sub">{serial ? `${L('Serial number', 'الرقم التسلسلي')} ${serial}` : (g.violationNo ? g.records[0].fields.violationNo.label : g.records[0].keyLabel)}{g.flags.includes('key_from_alternate') ? ` · ${L('alternate key', 'مفتاح بديل')}` : ''}</span>
               {g.flags.some((f) => f.startsWith('damaged_identifier')) && <span><Chip tone="bad">{L('damaged identifier', 'معرف تالف')}</Chip></span>}</div></td>
             <td className="ef-status">{sts.length ? <><span>{sts[0].value}</span>{sts.length > 1 && <span className="ef-plus" dir="ltr" title={sts.map((s) => `${s.value} · ${s.label}`).join('\n')}>+{sts.length - 1}</span>}</> : <span className="muted">—</span>}</td>
             <td>{ent || '—'}{cityOf(g) ? <span className="muted"> · {cityOf(g)}</span> : null}</td>
             <td className="num"><EefaaAmount g={g} /></td>
             <td><div className="ef-chips"><ExecChip basis={g.execution.basis} />{g.referableListed && <Chip tone="muted">{L('listed as referable by the source', 'مدرجة كقابلة للتنفيذ في المصدر')}</Chip>}</div></td>
             <td><div className="ef-chips"><RelationChip status={r?.status || 'unmatched'} conflicting={r?.conflicting} /></div></td>
-            <td style={{ fontSize: 12 }}>{g.sadadNumbers.length ? g.sadadNumbers.map((sd) => { const hit = byValue.get(String(sd)); const c = hit?.candidates || []; return <div key={sd} dir="ltr">{c.length === 1 ? <RecordLink to={invoicePath(c[0].invoiceId)}>{c[0].invoiceId}</RecordLink> : c.length > 1 ? <span>{c.length} {L('candidates', 'مرشحة')}</span> : <span className="muted">{sd} · {L('no demo invoice', 'لا فاتورة')}</span>}</div>; }) : <span className="muted">{L('no Sadad number in the imported reports', 'لا رقم سداد في التقارير المستوردة')}</span>}</td>
+            <td style={{ fontSize: 12 }}>{g.sadadNumbers.length ? g.sadadNumbers.map((sd) => { const hit = byValue.get(String(sd)); const c = hit?.candidates || []; return <div key={sd} dir="ltr">{c.length === 1 ? <RecordLink to={invoicePath(c[0].invoiceId)}>{c[0].invoiceId}</RecordLink> : c.length > 1 ? <span>{c.length} {L('candidates', 'مرشحة')}</span> : <span className="muted">{sd} · {L('no demo invoice', 'لا فاتورة')}</span>}</div>; }) : <span className="muted">{L('no SADAD number in the imported reports', 'لا رقم سداد في التقارير المستوردة')}</span>}</td>
             <OpenCell to={to} id={no} />
           </OpenRow>); })}
-          {!view.length && <EmptyRow cols={COLS}>{sr.groups.length ? <>{L('No violation matches the filters.', 'لا توجد مخالفات تطابق هذه التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح التصفية')}</button></> : L('No Eefaa records imported yet. Open «Data import» to load the synthetic demo data or import an Excel file.', 'لم تستورد أي سجلات من إيفاء بعد. افتح «استيراد البيانات» لتحميل البيانات التجريبية أو استيراد ملف إكسل.')}</EmptyRow>}</tbody>
+          {!view.length && <EmptyRow cols={COLS}>{sr.groups.length ? <>{L('No violation matches the filters.', 'لا توجد مخالفات تطابق هذه التصفية.')} <button type="button" className="rv-link" onClick={F.clear}>{L('Clear filters', 'مسح التصفية')}</button></> : L('No Efaa records have been imported yet. Open Data import to load demo data or import an Excel file.', 'لم تستورد أي سجلات من إيفاء بعد. افتح «استيراد البيانات» لتحميل البيانات التجريبية أو استيراد ملف إكسل.')}</EmptyRow>}</tbody>
       </table></div>
       <Pager page={page} total={shown.length} size={PAGE} onPage={setPage} />
       </ListPanel>
@@ -316,7 +316,7 @@ export function DataSourceNote() {
   return (
     <details className="ef-note">
       <summary><Chip tone="muted">{B(METHODS.data_bank)}</Chip> <span className="muted">{last ? `${L('Last read', 'آخر قراءة')}: ${when(last)}` : L('Reading…', 'جار القراءة…')}</span> <b>{L('Details', 'تفاصيل')}</b></summary>
-      <p>{L('Sanad requests, Eefaa violations and Mumtathil records are read directly from the Data Bank; nothing is uploaded or edited by hand. In this demo, synthetic records stand in for that read (labelled «Synthetic demo data»). Until the Data Bank field names are confirmed, the mapping follows the report layouts already analysed (To Be Confirmed).', 'تقرأ طلبات سند ومخالفات إيفاء وسجلات ممتثل مباشرة من بنك البيانات؛ ولا يرفع ملف ولا تعدل يدويا. وفي هذا العرض التجريبي تحل سجلات اصطناعية محل هذه القراءة (موسومة «بيانات تجريبية اصطناعية»). وإلى حين تأكيد أسماء حقول بنك البيانات يتبع الربط تخطيطات التقارير التي حللت (بانتظار التأكيد).')}</p>
+      <p>{L('Sanad requests, Efaa violations and Mumtathil records are read directly from the Data Bank; nothing is uploaded or edited by hand. In this demo, synthetic records stand in for that read (labelled «Synthetic demo data»). Until the Data Bank field names are confirmed, the mapping follows the report layouts already analysed (To Be Confirmed).', 'تقرأ طلبات سند ومخالفات إيفاء وسجلات ممتثل مباشرة من بنك البيانات؛ ولا يرفع ملف ولا تعدل يدويا. وفي هذا العرض التجريبي تحل سجلات اصطناعية محل هذه القراءة (موسومة «بيانات تجريبية اصطناعية»). وإلى حين تأكيد أسماء حقول بنك البيانات يتبع الربط تخطيطات التقارير التي حللت (بانتظار التأكيد).')}</p>
     </details>
   );
 }

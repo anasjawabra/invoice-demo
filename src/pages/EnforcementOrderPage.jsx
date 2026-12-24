@@ -36,15 +36,15 @@ import '../styles/enforcement-details.css';
 const ERR = {
   no_permission: { en: 'This role is read-only: it cannot change links.', ar: 'هذا الدور للقراءة فقط: لا يمكنه تغيير الروابط.' },
   note_required: { en: 'A reason is required to withdraw a confirmed link.', ar: 'يلزم سبب لسحب رابط مؤكد.' },
-  not_accessible: { en: 'This order is outside your organisation’s access.', ar: 'هذا الأمر خارج صلاحيات جهتك.' },
+  not_accessible: { en: 'Your organization does not have access to this order.', ar: 'هذا الأمر خارج صلاحيات جهتك.' },
   contract_not_found: { en: 'That contract number does not exist in the system, so the mention cannot be confirmed.', ar: 'رقم العقد غير موجود في النظام فلا يمكن تأكيد الذكر.' },
   contract_ambiguous: { en: 'That contract number matches more than one contract record, so it does not identify a contract and the mention cannot be confirmed.', ar: 'رقم العقد يطابق أكثر من سجل عقد، فلا يحدد عقدا بعينه ولا يمكن تأكيد الذكر.' },
-  evidence_required: { en: 'Confirming needs supporting evidence: a document that names the contract.', ar: 'التأكيد يتطلب دليلا داعما: مستندا يذكر العقد.' },
-  explicit_statement_required: { en: 'Confirming needs a document that EXPLICITLY states the contract itself is referred, with the statement recorded.', ar: 'التأكيد يتطلب مستندا ينص صراحة على إحالة العقد نفسه مع تسجيل النص.' },
+  evidence_required: { en: 'To confirm the link, provide a document that identifies the contract.', ar: 'التأكيد يتطلب دليلا داعما: مستندا يذكر العقد.' },
+  explicit_statement_required: { en: 'To confirm a direct referral, provide a document that explicitly states that the contract itself was referred. Record the relevant statement.', ar: 'التأكيد يتطلب مستندا ينص صراحة على إحالة العقد نفسه مع تسجيل النص.' },
   use_remove: { en: 'A confirmed link is withdrawn (with a reason), not rejected.', ar: 'الرابط المؤكد يسحب (مع سبب) ولا يرفض.' },
-  amount_ack_required: { en: 'A difference between the invoices and the order amount needs your acknowledgment and a reason.', ar: 'أقر بالفرق بين مجموع مبالغ الفواتير ومبلغ الأمر، ووضح سببه.' },
+  amount_ack_required: { en: 'Acknowledge the difference between the invoice total and the order amount and provide a reason.', ar: 'أقر بالفرق بين مجموع مبالغ الفواتير ومبلغ الأمر، ووضح سببه.' },
   reason_required: { en: 'A recorded explanation is required.', ar: 'يلزم تسجيل شرح.' },
-  unresolved_conflict: { en: 'This link has a conflict that no evidence resolves. A reason does not resolve it — keep it unresolved or reject it.', ar: 'في هذا الرابط تعارض لا يحسمه دليل. والسبب لا يحسمه — أبقه غير محسوم أو ارفضه.' }
+  unresolved_conflict: { en: 'The available evidence does not resolve this conflict. A reason alone is insufficient. Leave the link unresolved or reject it.', ar: 'في هذا الرابط تعارض لا يحسمه دليل. والسبب لا يحسمه — أبقه غير محسوم أو ارفضه.' }
 };
 const ACTION_LABEL = {
   proposed: { en: 'Link proposed (no effect yet)', ar: 'اقترح رابط (بلا أثر بعد)' }, confirmed: { en: 'Link confirmed — the order status is reflected on the invoice', ar: 'أكد الرابط — عكست حالة الأمر على الفاتورة' },
@@ -61,15 +61,15 @@ const ACTION_LABEL = {
 const dateOnly = (v) => (v ? String(v).slice(0, 10) : '');
 const ORDER_FIELDS = [
   { key: 'amount', ar: 'المبلغ', en: 'Amount', get: (c, x) => (c.amount ? x.sar(c.amount) : '') },
-  { key: 'sanadStatus', ar: 'حالة الطلب في سند', en: 'Order status in Sanad', get: (c) => c.source?.statusText },
+  { key: 'sanadStatus', ar: 'حالة الطلب في سند', en: 'Sanad request status', get: (c) => c.source?.statusText },
   { key: 'debtorType', ar: 'نوع المنفذ ضده', en: 'Debtor type', get: (c) => c.source?.debtorType },
-  { key: 'requestNo', ar: 'رقم الطلب', en: 'Request no.', get: (c) => c.source?.requestNo },
-  { key: 'executionDate', ar: 'تاريخ التنفيذ', en: 'Execution date', get: (c) => dateOnly(c.source?.executionDate) }, // the demo's Sanad extract has no execution date: hidden until the source carries it
-  { key: 'enforcementNo', ar: 'رقم الإنفاذ', en: 'Enforcement no.', get: (c) => c.source?.enforcementNoRaw || c.source?.enforcementNo },
+  { key: 'requestNo', ar: 'رقم الطلب', en: 'Request number', get: (c) => c.source?.requestNo },
+  { key: 'executionDate', ar: 'تاريخ التنفيذ', en: 'Enforcement date', get: (c) => dateOnly(c.source?.executionDate) }, // the demo's Sanad extract has no execution date: hidden until the source carries it
+  { key: 'enforcementNo', ar: 'رقم الإنفاذ', en: 'Enforcement number', get: (c) => c.source?.enforcementNoRaw || c.source?.enforcementNo },
   { key: 'linkedInvoices', ar: 'الفواتير المرتبطة', en: 'Linked invoices', get: (c, x) => String(x.links.filter((l) => l.status === 'confirmed').length) },
-  { key: 'claimNo', ar: 'رقم المطالبة', en: 'Claim no.', get: (c) => c.source?.claimNoRaw || c.source?.claimNo },
+  { key: 'claimNo', ar: 'رقم المطالبة', en: 'Claim number', get: (c) => c.source?.claimNoRaw || c.source?.claimNo },
   { key: 'claimDate', ar: 'تاريخ المطالبة', en: 'Claim date', get: (c) => dateOnly(c.source?.claimDate) },
-  { key: 'raiseAt', ar: 'تاريخ الرفع للتنفيذ', en: 'Referred to enforcement on', get: (c) => dateOnly(c.source?.raiseAt || c.openedDate) },
+  { key: 'raiseAt', ar: 'تاريخ الرفع للتنفيذ', en: 'Enforcement referral date', get: (c) => dateOnly(c.source?.raiseAt || c.openedDate) },
   { key: 'origin', ar: 'منشأ الطلب', en: 'Request created by', get: (c) => c.source?.employeeName } // the creating employee: the only "origin" the source carries
 ];
 const TONE = { ok: 'rv-tag--ok', warn: 'rv-tag--warn', muted: '', bad: 'rv-tag--bad' };
@@ -79,7 +79,7 @@ export default function EnforcementOrderPage() {
   const { enforceNum = '' } = useParams();
   const rev = useRevenue();
   const { L, B, ar, sar } = useL();
-  const ret = useReturnTarget({ path: ordersListPath, label: L('Enforcement orders management', 'إدارة أوامر التنفيذ') });
+  const ret = useReturnTarget({ path: ordersListPath, label: L('Enforcement order management', 'إدارة أوامر التنفيذ') });
   const c = rev.cases.find((x) => x.enforceNum === enforceNum);
   const [msg, setMsg] = useState(null); const [notes, setNotes] = useState({}); const [debtor, setDebtor] = useState(null); const [cf, setCf] = useState({}); const [tick, setTick] = useState(0); const [focus, setFocus] = useState(null); const [docState, setDocState] = useState(null);
   const docs = c?.docs || []; const links = c?.links || [];
@@ -100,7 +100,7 @@ export default function EnforcementOrderPage() {
   const byInvoice = useMemo(() => { const m = new Map(); for (const r of resolved?.results || []) for (const k of r.candidates) if (!m.has(k.invoiceId)) m.set(k.invoiceId, k); return m; }, [resolved]);
   const files = useDocFiles(docs.map((d) => d.id), tick);
 
-  const crumbs = [{ label: L('Leadership cockpit', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement' }, { label: c?.source?.requestNo || enforceNum, ltr: true }];
+  const crumbs = [{ label: L('Executive dashboard', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Enforcement order management', 'إدارة أوامر التنفيذ'), to: '/enforcement' }, { label: c?.source?.requestNo || enforceNum, ltr: true }];
   if (!c) return <div className="rp ed"><RecordHeader crumbs={crumbs} title={enforceNum} ret={ret} /><RecordState notFound kind={L('Enforcement order', 'أمر التنفيذ')} backTo={{ path: ordersListPath, label: L('Back to enforcement management', 'العودة إلى إدارة أوامر التنفيذ') }} /></div>;
 
   const status = orderStatusOf(c); const comp = orderCompleteness(c); const rec = comp.reconciliation;
@@ -114,12 +114,12 @@ export default function EnforcementOrderPage() {
       conflicts: row.conflicts[cand.invoiceId] || [], resolvedConflicts: row.resolved[cand.invoiceId] || []
     };
   };
-  const confirm = (row, cand) => say(rev.enforcement.confirm(c.enforceNum, cand.invoiceId, { note: notes[cand.invoiceId] || '', input: inputFor(row, cand) }), 'Link confirmed. The order status now shows on the invoice; its payment status is unchanged.', 'أكد الرابط. تظهر حالة الأمر الآن على الفاتورة؛ وحالة السداد لم تتغير.');
+  const confirm = (row, cand) => say(rev.enforcement.confirm(c.enforceNum, cand.invoiceId, { note: notes[cand.invoiceId] || '', input: inputFor(row, cand) }), 'Link confirmed. The invoice now shows the order status. Its payment status has not changed.', 'أكد الرابط. تظهر حالة الأمر الآن على الفاتورة؛ وحالة السداد لم تتغير.');
   const propose = (row, cand) => say(rev.enforcement.propose(c.enforceNum, inputFor(row, cand)), 'Saved as a proposal. It has no effect on the invoice until you confirm it.', 'حفظ كاقتراح. لا أثر له على الفاتورة حتى تؤكده.');
   const reject = (row, cand) => say(rev.enforcement.reject(c.enforceNum, cand.invoiceId, { note: notes[cand.invoiceId] || '', input: inputFor(row, cand) }), 'Link rejected (kept in the history).', 'رفض الرابط (محفوظ في السجل).');
-  const withdraw = (invoiceId) => say(rev.enforcement.remove(c.enforceNum, invoiceId, { note: notes[`rm-${invoiceId}`] || '', base: links.find((x) => x.invoiceId === invoiceId && x.ledgerStatus == null) || null }), 'Confirmed link withdrawn; the invoice no longer carries this order (its other confirmed orders are unaffected).', 'سحب الرابط المؤكد؛ لم تعد الفاتورة تحمل هذا الأمر (ولا تتأثر أوامرها المؤكدة الأخرى).');
+  const withdraw = (invoiceId) => say(rev.enforcement.remove(c.enforceNum, invoiceId, { note: notes[`rm-${invoiceId}`] || '', base: links.find((x) => x.invoiceId === invoiceId && x.ledgerStatus == null) || null }), 'Link removed. This order is no longer linked to the invoice. Other confirmed links are unchanged.', 'سحب الرابط المؤكد؛ لم تعد الفاتورة تحمل هذا الأمر (ولا تتأثر أوامرها المؤكدة الأخرى).');
   const clean = (r) => r.status === 'matched' && !r.link && !r.rejected && !(r.unresolved[r.candidates[0]?.invoiceId] || []).length;
-  const proposeAll = () => { let n = 0; for (const row of rows) if (clean(row) && rev.enforcement.propose(c.enforceNum, inputFor(row, row.candidates[0])).ok) n += 1; setMsg({ ok: true, text: L(`${n} proposal(s) saved. They have no effect on any invoice until confirmed.`, `حفظ ${n} اقتراح. لا أثر له على أي فاتورة حتى يؤكد.`) }); };
+  const proposeAll = () => { let n = 0; for (const row of rows) if (clean(row) && rev.enforcement.propose(c.enforceNum, inputFor(row, row.candidates[0])).ok) n += 1; setMsg({ ok: true, text: L(`Proposals saved: ${n}. Only confirmed proposals affect invoices.`, `حفظ ${n} اقتراح. لا أثر له على أي فاتورة حتى يؤكد.`) }); };
   const loadDebtor = async () => { const r = await rev.enforcement.debtorInvoices(c.debtorIdx, links.filter((l) => l.status !== 'rejected').map((l) => l.invoiceId)); setDebtor(r.invoices); };
   const dismiss = (row) => say(rev.enforcement.dismiss(c.enforceNum, row.key, { note: notes[row.key] || '' }), 'Reference set aside (kept in the history).', 'استبعد المرجع (محفوظ في السجل).');
   const noteInput = (id, ph) => <input key={id} className="input" style={{ width: '100%', padding: "4px 8px", margin: '4px 0' }} aria-label={L('Reason', 'السبب')} placeholder={ph} value={notes[id] || ''} onChange={(e) => setNotes({ ...notes, [id]: e.target.value })} disabled={!rev.canDo.enforcementReview} />;
@@ -173,11 +173,11 @@ export default function EnforcementOrderPage() {
     <div className="rp ed">
       <RecordHeader crumbs={crumbs} ret={ret} kind={L('Enforcement request', 'طلب التنفيذ')} title={c.source?.requestNo || c.enforceNum} id={c.enforceNum}
         statuses={<>
-          <StatusGroup label={L('Order status in Sanad', 'حالة الطلب في سند')}><OrderStatusChip status={status} /></StatusGroup>
+          <StatusGroup label={L('Sanad request status', 'حالة الطلب في سند')}><OrderStatusChip status={status} /></StatusGroup>
           <StatusGroup label={L('Link review', 'مراجعة الروابط')}><span className={`rv-tag ${TONE[REVIEW_LABEL[review].tone]}`}>{B(REVIEW_LABEL[review])}</span></StatusGroup>
           {docState && docState !== 'loading' && <StatusGroup label={L('Sanad document', 'مستند سند')}><span className={`rv-tag ${TONE[docTone]}`}>{B(docLabel)}</span></StatusGroup>}
         </>} />
-      {legacy && <div className="rp-limit rp-limit--warn" role="status">{L('A record saved under this order number before the numbers were fixed was NOT applied to this request. Review it in Enforcement orders management.', 'يوجد سجل محفوظ بهذا الرقم قبل تثبيت أرقام الأوامر لم يطبق على هذا الطلب. راجعه في إدارة أوامر التنفيذ.')}</div>}
+      {legacy && <div className="rp-limit rp-limit--warn" role="status">{L('A record saved under this order number before the numbers were fixed was NOT applied to this request. Review it in Enforcement order management.', 'يوجد سجل محفوظ بهذا الرقم قبل تثبيت أرقام الأوامر لم يطبق على هذا الطلب. راجعه في إدارة أوامر التنفيذ.')}</div>}
       <div id="summary" className="ed-summary ed-anchor">
         <Figures label={L('Request summary', 'ملخص الطلب')} items={KEY_FIELDS.map((f) => fieldItem(f))} />
       </div>
@@ -219,7 +219,7 @@ export default function EnforcementOrderPage() {
             })}</tbody>
           </table></div>
         ) : <div className="muted">{L('No invoice is linked yet. Use the steps below.', 'لم تربط أي فاتورة بعد. استخدم الخطوات أدناه.')}</div>}
-        {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Only confirmed links count. Payment status is separate; closing an order does not mean payment and does not remove a link.', 'تحتسب الروابط المؤكدة فقط. حالة السداد منفصلة؛ وإغلاق الطلب لا يعني السداد ولا يزيل رابطا.')}</div>}
+        {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Only confirmed links count. Closing an order does not indicate payment or remove the link.', 'تحتسب الروابط المؤكدة فقط. حالة السداد منفصلة؛ وإغلاق الطلب لا يعني السداد ولا يزيل رابطا.')}</div>}
               {(rec.state === 'short' || rec.state === 'over') && rec.confirmedCount > 0 && (
           <div className="rp-limit rp-limit--warn ed-gap" role="status">
             <span><b>{L('Financial gap', 'فرق مالي')}: <span dir="ltr">{sar(Math.abs(rec.difference))}</span></b> {rec.state === 'short' ? L('of the request amount is not covered by the linked invoices.', 'من مبلغ الطلب غير مغطى بالفواتير المرتبطة.') : L('more than the request amount is covered.', 'أكثر من مبلغ الطلب مغطى.')}</span>
@@ -243,27 +243,27 @@ export default function EnforcementOrderPage() {
           <div>
             <h3>{L('1 · Reference matching', '1 · مطابقة المراجع')}</h3>
             <div className={`rp-compl__v ${tone(comp.references.state === 'complete')}`}>{comp.references.state === 'complete' ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />}{stateWord(comp.references.state)}</div>
-            <div className="rp-compl__d">{comp.references.state === 'none' ? L('Invoice numbers not identified — needs review. This is not “no related invoices”.', 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة. وهذا لا يعني «لا فواتير مرتبطة».') : L(`${comp.references.total} reference(s) found · ${comp.references.confirmedLinks} confirmed link(s)${comp.references.unresolved ? ` · ${comp.references.unresolved} unresolved` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} proposal(s) to confirm` : ''}.`, `${comp.references.total} مرجع · ${comp.references.confirmedLinks} رابط مؤكد${comp.references.unresolved ? ` · ${comp.references.unresolved} غير محسوم` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} اقتراح للتأكيد` : ''}.`)}</div>
-            <div className="rp-compl__d">{L('“Complete” means every reference found is decided; it does not prove every covered invoice was found. Does not depend on the amount.', '«مكتملة» تعني أن كل مرجع وجد قد حسم؛ ولا تثبت أن كل فاتورة مشمولة وجدت. ولا تعتمد على المبلغ.')}</div>
+            <div className="rp-compl__d">{comp.references.state === 'none' ? L('Invoice numbers not identified — needs review. This is not “no related invoices”.', 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة. وهذا لا يعني «لا فواتير مرتبطة».') : L(`References found: ${comp.references.total} · Confirmed links: ${comp.references.confirmedLinks}${comp.references.unresolved ? ` · ${comp.references.unresolved} unresolved` : ''}${comp.references.proposed ? ` · Proposals awaiting confirmation: ${comp.references.proposed}` : ''}.`, `${comp.references.total} مرجع · ${comp.references.confirmedLinks} رابط مؤكد${comp.references.unresolved ? ` · ${comp.references.unresolved} غير محسوم` : ''}${comp.references.proposed ? ` · ${comp.references.proposed} اقتراح للتأكيد` : ''}.`)}</div>
+            <div className="rp-compl__d">{L('“Complete” means all identified references have been reviewed. It does not guarantee that all invoices were found. This status is independent of the amount.', '«مكتملة» تعني أن كل مرجع وجد قد حسم؛ ولا تثبت أن كل فاتورة مشمولة وجدت. ولا تعتمد على المبلغ.')}</div>
           </div>
           <div>
             <h3>{L('2 · Document extraction', '2 · استخراج المستند')}</h3>
             <div className={`rp-compl__v ${tone(comp.extraction.state === 'complete')}`}>{comp.extraction.state === 'complete' ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />}{stateWord(comp.extraction.state)}</div>
-            <div className="rp-compl__d">{comp.extraction.state === 'no_document' ? L('No order document attached.', 'لا مستند مرفق بالأمر.') : comp.extraction.state === 'incomplete' ? (comp.extraction.unreadPages ? L(`${comp.extraction.unreadPages} page(s) not read.`, `${comp.extraction.unreadPages} صفحة لم تقرأ.`) : L(`${comp.extraction.attachmentsPending} listed attachment(s) not added.`, `${comp.extraction.attachmentsPending} مرفق مدرج لم يضف.`)) : L(`Every page of ${comp.extraction.documents} document(s) has text.`, `لكل صفحات ${comp.extraction.documents} مستند نص.`)}</div>
-            {comp.extraction.suppliedPages > 0 && <div className="rp-compl__d rp-warn">{L(`${comp.extraction.suppliedPages} page(s) rely on supplied text (imported external OCR or typed) — its quality is NOT verified by this system.`, `${comp.extraction.suppliedPages} صفحة تعتمد على نص مزود (OCR خارجي مستورد أو مدخل يدويا) — ولا يتحقق هذا النظام من جودته.`)}</div>}
+            <div className="rp-compl__d">{comp.extraction.state === 'no_document' ? L('No order document attached.', 'لا مستند مرفق بالأمر.') : comp.extraction.state === 'incomplete' ? (comp.extraction.unreadPages ? L(`Unread pages: ${comp.extraction.unreadPages}.`, `${comp.extraction.unreadPages} صفحة لم تقرأ.`) : L(`Listed attachments still to add: ${comp.extraction.attachmentsPending}.`, `${comp.extraction.attachmentsPending} مرفق مدرج لم يضف.`)) : L(`All pages contain text. Documents checked: ${comp.extraction.documents}.`, `لكل صفحات ${comp.extraction.documents} مستند نص.`)}</div>
+            {comp.extraction.suppliedPages > 0 && <div className="rp-compl__d rp-warn">{L(`Pages using text from external OCR or manual entry: ${comp.extraction.suppliedPages}. The system does not verify the quality of this text.`, `${comp.extraction.suppliedPages} صفحة تعتمد على نص مزود (OCR خارجي مستورد أو مدخل يدويا) — ولا يتحقق هذا النظام من جودته.`)}</div>}
           </div>
           <div>
             <h3>{L('3 · Financial reconciliation', '3 · التسوية المالية')}</h3>
             <div className={`rp-compl__v ${tone(comp.finance.state === 'reconciled')}`}>{comp.finance.state === 'reconciled' ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />}{stateWord(comp.finance.state)}</div>
-            <div className="rp-compl__d">{comp.finance.state === 'reconciled' ? L('Linked invoices add up to the order amount.', 'يتطابق مجموع مبالغ الفواتير المرتبطة مع مبلغ الأمر.') : comp.finance.difference != null && (comp.finance.state === 'short' || comp.finance.state === 'over') ? L(`${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'of the order is not covered by a linked invoice' : 'more than the order is covered'} — reported, never forced to match.`, `${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'من الأمر غير مغطى بفاتورة مرتبطة' : 'أكثر من الأمر مغطى'} — يعرض ولا يفرض تطابقه.`) : L('No linked invoice to compare yet.', 'لا توجد فواتير مرتبطة لإجراء المقارنة.')}</div>
+            <div className="rp-compl__d">{comp.finance.state === 'reconciled' ? L('The linked invoice total matches the order amount.', 'يتطابق مجموع مبالغ الفواتير المرتبطة مع مبلغ الأمر.') : comp.finance.difference != null && (comp.finance.state === 'short' || comp.finance.state === 'over') ? L(`${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'of the order is not covered by a linked invoice' : 'more than the order is covered'} — reported, never forced to match.`, `${sar(Math.abs(comp.finance.difference))} ${comp.finance.state === 'short' ? 'من الأمر غير مغطى بفاتورة مرتبطة' : 'أكثر من الأمر مغطى'} — يعرض ولا يفرض تطابقه.`) : L('No linked invoice to compare yet.', 'لا توجد فواتير مرتبطة لإجراء المقارنة.')}</div>
             {rec.proposedCount > 0 && <div className="rp-compl__d">{L('Difference if every proposal were confirmed', 'الفرق لو أكدت كل الاقتراحات')}: <span dir="ltr">{rec.differenceIfProposedConfirmed == null ? '—' : sar(rec.differenceIfProposedConfirmed)}</span></div>}
           </div>
         </div>
-        {(rec.state === 'short' || rec.state === 'over') && <div className="rp-limit rp-limit--warn">{rec.state === 'short' ? L('The linked invoices cover LESS than the order: look for further references in the documents or in Sanad — never force a match to make the totals agree.', 'الفواتير المرتبطة تغطي أقل من الأمر: ابحث عن مراجع إضافية في المستندات أو في سند — ولا تفرض مطابقة لجعل المجاميع تتفق.') : L('The linked invoices cover MORE than the order: check for a wrong or duplicate link.', 'الفواتير المرتبطة تغطي أكثر من الأمر: افحص رابطا خاطئا أو مكررا.')}</div>}
+        {(rec.state === 'short' || rec.state === 'over') && <div className="rp-limit rp-limit--warn">{rec.state === 'short' ? L('The linked invoice total is below the order amount. Check the documents or Sanad for more references. Do not force a match to make the totals agree.', 'الفواتير المرتبطة تغطي أقل من الأمر: ابحث عن مراجع إضافية في المستندات أو في سند — ولا تفرض مطابقة لجعل المجاميع تتفق.') : L('The linked invoice total exceeds the order amount. Check for incorrect or duplicate links.', 'الفواتير المرتبطة تغطي أكثر من الأمر: افحص رابطا خاطئا أو مكررا.')}</div>}
         {rec.state === 'short' && c.debtorIdx != null && (
           <div><button type="button" className="btn btn-sm" onClick={loadDebtor}>{L('Show other open invoices of this debtor (investigation only)', 'عرض فواتير مفتوحة أخرى لهذا المدين (للتحقق فقط)')}</button>
             {debtor && (<div style={{ marginTop: 8, display: 'grid', gap: 8 }}>
-              <div className="rp-limit">{L('These are NOT proposed matches. An amount alone never links an invoice.', 'هذه ليست مطابقات مقترحة. فالمبلغ وحده لا يربط فاتورة.')}</div>
+              <div className="rp-limit">{L('These invoices are shown for reference only. Matching amounts alone cannot establish a link.', 'هذه ليست مطابقات مقترحة. فالمبلغ وحده لا يربط فاتورة.')}</div>
               <div className="rp-tablewrap" tabIndex={0}><table><thead><tr><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Type', 'النوع')}</th><th className="num">{L('Invoice amount', 'مبلغ الفاتورة')}</th><th className="num">{L('Remaining', 'المتبقي')}</th><th>{L('Payment status', 'حالة السداد')}</th></tr></thead>
                 <tbody>{debtor.map((d) => <tr key={d.invoiceId}><td dir="ltr"><RecordLink to={invoicePath(d.invoiceId)}>{d.invoiceId}</RecordLink></td><td>{B(SOURCE_LABEL[d.source] || { en: d.source, ar: d.source })}</td><td className="num" dir="ltr">{sar(d.grossAmount)}</td><td className="num" dir="ltr">{sar(d.outstanding)}</td><td><PayStatusChip status={d.paymentStatus} /></td></tr>)}{!debtor.length && <tr><td colSpan={5} className="muted">{L('No other open invoices.', 'لا توجد فواتير مفتوحة أخرى.')}</td></tr>}</tbody></table></div>
             </div>)}
@@ -312,8 +312,8 @@ export default function EnforcementOrderPage() {
         <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('Source data', 'بيانات المصدر')}>
           <tbody>
             {[
-              ['claimNo', L('Claim request no.', 'رقم طلب المطالبة'), c.source?.claimNo, c.source?.claimNoRaw],
-              ['enforcementNo', L('Enforcement no.', 'رقم الإنفاذ'), c.source?.enforcementNo, c.source?.enforcementNoRaw],
+              ['claimNo', L('Claim request number', 'رقم طلب المطالبة'), c.source?.claimNo, c.source?.claimNoRaw],
+              ['enforcementNo', L('Enforcement number', 'رقم الإنفاذ'), c.source?.enforcementNo, c.source?.enforcementNoRaw],
               ['invoiceNo', L('Invoice number (field)', 'رقم الفاتورة (الحقل)'), c.source?.invoiceNo, null],
               ['claimDate', L('Claim date', 'تاريخ المطالبة'), c.source?.claimDate],
               ['createdAt', L('Request created', 'إنشاء الطلب'), c.source?.createdAt],
@@ -348,12 +348,12 @@ function histDetail(h, L, B) {
   const d = h.detail || {}; const bits = [];
   if (h.note) bits.push(h.note);
   if (d.note) bits.push(`“${d.note}”`);
-  if (d.appliedOrderStatus) bits.push(`${L('status applied', 'الحالة المعكوسة')}: ${B({ open: { en: 'In execution', ar: 'قيد التنفيذ' }, suspended: { en: 'Suspended', ar: 'موقوف' }, closed: { en: 'Closed', ar: 'مغلق' } }[d.appliedOrderStatus] || { en: d.appliedOrderStatus, ar: d.appliedOrderStatus })}`);
+  if (d.appliedOrderStatus) bits.push(`${L('status applied', 'الحالة المعكوسة')}: ${B({ open: { en: 'Enforcement in progress', ar: 'قيد التنفيذ' }, suspended: { en: 'Suspended', ar: 'موقوف' }, closed: { en: 'Closed', ar: 'مغلق' } }[d.appliedOrderStatus] || { en: d.appliedOrderStatus, ar: d.appliedOrderStatus })}`);
   if (d.wasAppliedStatus) bits.push(`${L('status removed', 'الحالة المزالة')}: ${d.wasAppliedStatus}`);
-  if (d.from && d.to) bits.push(`${d.from} → ${d.to}${d.invoices?.length ? ` (${d.invoices.length} ${L('confirmed invoice(s) follow it', 'فاتورة مؤكدة تتبعه')})` : ''}`);
+  if (d.from && d.to) bits.push(`${d.from} → ${d.to}${d.invoices?.length ? ` (${d.invoices.length} ${L(d.invoices.length === 1 ? 'confirmed invoice follows this change' : 'confirmed invoices follow this change', 'فاتورة مؤكدة تتبعه')})` : ''}`);
   if (d.name) bits.push(d.name);
   if (Array.isArray(d.pages)) bits.push(`${L('pages', 'الصفحات')} ${d.pages.join(', ')}`); else if (typeof d.pages === 'number') bits.push(`${d.pages} ${L('page(s)', 'صفحة')}`);
-  if (d.invoiceReferences != null) bits.push(`${d.invoiceReferences} ${L('invoice reference(s)', 'مرجع فاتورة')}`);
+  if (d.invoiceReferences != null) bits.push(`${d.invoiceReferences} ${L(d.invoiceReferences === 1 ? 'invoice reference' : 'invoice references', 'مرجع فاتورة')}`);
   if (d.origin) bits.push(B(ORIGIN_LABEL[d.origin] || { en: d.origin, ar: d.origin }));
   if (Array.isArray(d.conflicts) && d.conflicts.length) bits.push(`${L('conflicts', 'تعارضات')}: ${d.conflicts.join(', ')}`);
   if (Array.isArray(d.resolvedConflicts) && d.resolvedConflicts.length) bits.push(`${L('resolved by evidence', 'حسمت بدليل')}: ${d.resolvedConflicts.map((r) => r.conflict).join(', ')}`);

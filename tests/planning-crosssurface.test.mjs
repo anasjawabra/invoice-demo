@@ -80,8 +80,8 @@ for (const cov of [null, 0.7]) {
       if (!keys) assert.ok(near(v, cov == null ? 21585.3e6 : 22893.5e6, 0.5e6), 'national: 66 % → 21.59 bn, 70 % → 22.89 bn');
       else { assert.ok(v < S.view.content.target.amount, 'the viewer’s total is part of the plan’s'); assert.equal(S.basis.scopeKind, 'available'); assert.equal(S.tg.scopeKind, 'available'); assert.equal(S.tg.scopeLabel.ar, 'إجمالي الجهات المتاحة لك'); }
       const t = S.tg.collectionAmountAnnual;
-      assert.equal(t.value, v, 'report targets (Smart Reports, assistant, fixed reports, analysis tasks)'); assert.equal(t.status, cov == null ? 'demo' : 'plan', 'seed = illustrative; a user plan is never «approved»'); assert.equal(t.versionId, S.basis.versionId); assert.equal(S.tg.reference.name, S.view.name);
-      assert.equal(S.ach.annualTarget, v, 'target achievement (analysis task / Smart Reports / assistant)'); assert.equal(S.ach.status, cov == null ? 'demo' : 'plan');
+      assert.equal(t.value, v, 'report targets (Smart reports, assistant, fixed reports, analysis tasks)'); assert.equal(t.status, cov == null ? 'demo' : 'plan', 'seed = illustrative; a user plan is never «approved»'); assert.equal(t.versionId, S.basis.versionId); assert.equal(S.tg.reference.name, S.view.name);
+      assert.equal(S.ach.annualTarget, v, 'target achievement (analysis task / Smart reports / assistant)'); assert.equal(S.ach.status, cov == null ? 'demo' : 'plan');
       assert.equal(S.tp.annualTarget, v, 'target vs forecast'); assert.equal(S.tp.targetStatus, cov == null ? 'demo' : 'plan'); assert.equal(S.tp.targetVersion, S.basis.versionId);
       assert.ok(/^completed/.test(S.task.status), `the analysis task ran (${S.task.status} ${S.task.error?.message || ''})`);
       const tr = strings(S.task.result).join(' '); assert.ok(tr.includes(fmtMoney(v, { lang: 'en' })) || tr.includes(fmtMoney(v, { lang: 'ar' })) || tr.includes(fmtBn(v, { lang: 'en' })) || tr.includes(fmtBn(v, { lang: 'ar' })), 'the analysis task’s own result names the same target');

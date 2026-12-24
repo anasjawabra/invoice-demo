@@ -6,6 +6,10 @@ import { spawnSync } from 'node:child_process';
 import { mapTahseel } from '../server/tahseel.js';
 import { SOURCE_ROUTES } from '../server/tahseelEvidence.js';
 import { tahseelStore } from '../server/tahseelStore.js';
+import { resolveGeography, FBC_ENTITIES } from '../server/tahseelGeography.js';
+import { MUNICIPALITY_REFS } from '../server/tahseelMunicipalities.js';
+import { municipalityOfRow } from '../server/iimRow.js';
+import { municipalityByRef } from '../src/data/amanahHierarchy.js';
 import { snapshot, series, lookupRef, makeCtx, bridge } from '../server/engine.js';
 import { list, exportChunks } from '../server/lists.js';
 import { detail } from '../server/materialize.js';
@@ -28,6 +32,88 @@ const store = (rows,sources) => tahseelStore(pack(rows,sources),cutoff);
 const feb = {cfg:{cutoff},scope:{from:'2026-02-01',to:cutoff}};
 const jan = {cfg:{cutoff:'2026-01-31'},scope:{from:'2026-01-01',to:'2026-01-31'}};
 const all = {cfg:{cutoff},scope:{from:'2026-01-01',to:cutoff}};
+// V1.4 uses the charge beneficiary for both issue and settlement, across billers.
+{
+  const geo = (v, extra = {}) => resolveGeography({beneficiary_government_entity:v, ...extra});
+  const bill = (v, extra = {}) => ({...a, 'Beneficiary Government Entity':v, ...extra});
+  const full = k => '019' + k + '000000000';
+  const registered = {
+    '003201':'MREF-005-017', '003708':'MREF-005-018',
+    '008008':'MREF-008-028', '006102':'MREF-003-015'
+  };
+  assert.equal(Object.keys(MUNICIPALITY_REFS).length,267);
+  assert.equal(new Set(Object.values(MUNICIPALITY_REFS)).size,267);
+  for (const [key, ref] of Object.entries({...MUNICIPALITY_REFS, ...registered, '006708':'MREF-009-001'})) {
+    const fbc = key === '006708' ? '017' : key.slice(0,3);
+    const local = geo('019'+key);
+    assert.equal(local.fbc,fbc,key);
+    assert.equal(local.municipality,ref,key);
+    assert.equal(municipalityByRef(ref).amanahKey,FBC_ENTITIES[fbc],key);
+    if (key !== '008008') assert.equal(geo(full(key)).municipality,ref,key);
+  }
+  for (const fbc of Object.keys(FBC_ENTITIES)) {
+    const group = geo(full(fbc+'000'));
+    assert.equal(group.fbc,fbc);
+    assert.equal(group.municipality,'');
+    assert.equal(group.direct,false);
+    if (fbc === '001') continue;
+    const self = full(fbc+'001');
+    assert.equal(geo(self).localStatus,'AMANAH SELF');
+    assert.equal(geo(self).municipality,'');
+    assert.equal(geo(self).direct,false);
+    assert.equal(geo(self,{agency_id:self}).direct,true);
+  }
+  assert.equal(geo('019000000000000000').known,false);
+  assert.equal(geo('069000000000000000').reportingKey,'019001000');
+  assert.equal(geo('٠١٩-۰۰۴-١٠١-000-000-000').municipality,'MREF-001-001');
+  assert.equal(geo('002401').municipality,'MREF-004-001');
+  assert.equal(geo('019004101000000001').municipality,'');
+  assert.equal(geo('101').known,false);
+  assert.equal(geo('003708').baladyaKey,'');
+  assert.equal(geo('011708').municipality,'MREF-011-013');
+  assert.equal(geo('006102').localStatus,'HISTORICAL');
+  const safra = mapped([bill('',{verified_baladya_key:'008008'})]).issues[0].lines[0];
+  assert.equal(safra.municipality,registered['008008']);
+  assert.equal(safra.owner,'');
+  assert.equal(geo(full('008008')).sourceOwner,full('008008'));
+  assert.equal(geo('',{baladya_key:'008008'}).known,false);
+  assert.equal(geo('777013000000000000',{verified_baladya_key:'008008'}).ministry,false);
+  assert.equal(geo(full('004000'),{municipality_ref_id:'MREF-001-001'}).municipality,'MREF-001-001');
+  const conflict = store([bill(full('004101'),{municipality_ref_id:'MREF-002-001'})]);
+  assert.equal(municipalityOfRow(conflict,0).municipalityStatus,'conflict');
+  assert.equal(snapshot(conflict,all).totals.gross,100.25);
+  assert.equal(municipalityOfRow(store([a],{ENT_REVENUES:[{account_no:'000456',baladya_key:'004101'}]}),0).municipalityRefId,null);
+
+  const arraya = store([bill(full('006708')),bill(full('017706'),{'Bill Number':'222','Sadad Biller Id':'010'})]);
+  const alias = municipalityOfRow(arraya,0);
+  assert.equal(alias.municipalitySourceValue,full('006708'));
+  assert.equal(alias.municipalitySourceSystem,'NCGR Tahseel');
+  assert.equal(arraya.fixtures.get(0).lineItems[0].owner,full('017706'));
+  assert.equal(alias.municipalityKey,'Al-Ahsa Amanah|MREF-009-001');
+  assert.equal(snapshot(arraya,feb).receivedInPeriod.byMunicipality[alias.municipalityKey],200.5);
+  assert.equal(snapshot(arraya,all).totals.count,2);
+  const historic = store([bill(full('006102'),{'Creation Date':'1998-01-20'})]);
+  assert.equal(snapshot(historic,feb).receivedInPeriod.byMunicipality['Eastern Province Amanah|MREF-003-015'],100.25);
+  assert.equal(municipalityOfRow(store([bill(full('018001'))]),0).municipalityKey,'Hafr Al-Batin Amanah|NOT_SPECIFIED');
+
+  const split = store([bill(full('004101'),{'Revenue Amount':40}),bill(full('004201'),{'Revenue Amount':60.25})]);
+  const unsplit = store([a]);
+  for (const period of [jan,feb,all]) {
+    const before = snapshot(unsplit,period), after = snapshot(split,period);
+    for (const field of ['count','gross','net','collected','outstanding','paidPending','paymentReview','exclusions']) {
+      assert.equal(after.totals[field],before.totals[field],field);
+    }
+    assert.equal(after.receivedInPeriod.total,before.receivedInPeriod.total);
+    assert.ok(after.equation.ok);
+  }
+  const amanah = 'Riyadh Amanah', muni = amanah+'|MREF-001-001';
+  const restricted = {...all,access:{all:false,nonMunicipal:false,grants:[{amanah,municipalities:['MREF-001-001'],direct:false,notSpecified:false}]}};
+  assert.equal(snapshot(split,{...all,scope:{...all.scope,amanah,muni}}).totals.gross,40);
+  assert.equal(snapshot(split,feb).receivedInPeriod.byMunicipality[muni],40);
+  assert.equal(snapshot(split,restricted).totals.collected,40);
+  assert.equal(list(split,restricted).total,1);
+  assert.equal(snapshot(conflict,restricted).totals.gross,0);
+}
 const lines = [
   {...a,'Revenue Amount':'30.00'},
   {...a,'Revenue Amount':'30.00'},

@@ -80,6 +80,7 @@ export default function App() {
         {page('workspaces', <Workspaces />)}
         {page('planning', <Plans />)}
         {page('revenue-settings', <RevenueSettings />)}
+        {page('revenue-targets', <RevenueSettings uploadMode />)}
         {page('planning/:planId', <PlanDetail />)}
         <Route path="executive" element={<InsightsRedirect />} />
         <Route path="dashboard" element={<InsightsRedirect />} />

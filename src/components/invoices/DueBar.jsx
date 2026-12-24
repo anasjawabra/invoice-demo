@@ -5,9 +5,9 @@ import { useL } from '../../utils/bi';
 import { dueLabel, dueSegments, invoiceCountAr } from './listLogic';
 
 export default function DueBar({ due, selected = null, onSelect, onReset, loading = false, title, caption }) {
-  const { L, ar, count: nf, short, sar } = useL();
+  const { L, ar, count: nf, short, sar, invoices } = useL();
   const d = dueSegments(due);
-  const invoiceCount = n => ar ? invoiceCountAr(n, nf) : `${nf(n)} invoices`;
+  const invoiceCount = n => ar ? invoiceCountAr(n, nf) : invoices(n);
   const nonEmpty = d.segments.filter((s) => s.amount > 0);
   return (
     <section className={`card card-pad il-card il-due${selected ? ' il-due--sel' : ''}`} aria-label={title} data-il="due">
@@ -15,10 +15,10 @@ export default function DueBar({ due, selected = null, onSelect, onReset, loadin
       {caption && <p className="il-card__cap muted">{caption}</p>}
       {loading && !due ? <div className="il-skel il-skel--short" aria-busy="true" />
         : !d.available ? <p className="il-na" role="status">{L('Not available for this selection.', 'غير متاح لهذا الاختيار.')}</p>
-          : d.total <= 0 ? <p className="il-na" role="status">{L('No unpaid amounts with a due position in this selection.', 'لا توجد مبالغ غير مسددة مصنفة حسب حالة الاستحقاق ضمن هذا النطاق.')}</p>
+          : d.total <= 0 ? <p className="il-na" role="status">{L('No unpaid amounts are classified by due date status for this selection.', 'لا توجد مبالغ غير مسددة مصنفة حسب حالة الاستحقاق ضمن هذا النطاق.')}</p>
             : (
               <>
-                <div className="il-stack" role="group" aria-label={L('Due position of the net unpaid amount', 'حالة الاستحقاق لصافي غير المحصل')}>
+                <div className="il-stack" role="group" aria-label={L('Net uncollected amount by due date status', 'حالة الاستحقاق لصافي غير المحصل')}>
                   {nonEmpty.map((s) => (
                     <button key={s.key} type="button" className={`il-seg il-seg--${s.key}${selected === s.key ? ' is-selected' : ''}`} style={{ flexGrow: s.amount }} aria-pressed={selected === s.key}
                       title={`${dueLabel(s.key, ar)}: ${sar(s.amount)} · ${s.share.toFixed(1)}% · ${invoiceCount(s.count)}`}

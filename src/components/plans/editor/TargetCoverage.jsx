@@ -8,7 +8,7 @@ import { canMutateScope, scopeEntityKeys } from '../../../data/plans/planAccess'
 import { changeCoverage, coverageFigures } from '../../../data/plans/targetCoverage';
 import { appropriationOf, appropriationTotal } from '../../../data/appropriations';
 import { AmountInput, Field } from './editorBits';
-import { applyBudgetAid, bpText, clearTargetBasis, milText, parsePctToBp, riyalText, setEntityAmount, setTargetAmount } from './editorLogic';
+import { bpText, milText, parsePctToBp, riyalText } from './editorLogic';
 
 function useFinance(scope, period, masked) {
   const access = useAccess();
@@ -46,24 +46,11 @@ export default function TargetCoverage({ ctx, entityKey, period }) {
   const invalid = parsed && (parsed.invalid || (!parsed.empty && !(parsed.bp > 0 && parsed.bp <= 20000)));
   const inputs = { period, entityKey, finance: source.result, exampleBudget };
   const figures = coverageFigures({ ...inputs, content, previewBp: invalid ? null : parsed?.bp });
-  const { budget, expenses, budgetSource, expenseSource, range, bp, annual, applicable: amount } = figures;
+  const { budget, expenses, budgetSource, expenseSource, range, bp } = figures;
   const actualRange = source.result?.metrics?.expenseCoverage?.denominatorPeriod;
 
-  // Only an explicit edit changes the working target. Loading, changing view or
-  // refreshing the finance service can never overwrite a manual amount.
-  const apply = c => {
-    const next = coverageFigures({ ...inputs, content: c });
-    const value = next.applicable;
-    if (!Number.isSafeInteger(value) || value <= 0) return c;
-    if (entityKey) return setEntityAmount(c, entityKey, value);
-    if (!next.annual || next.budgetSource === 'finance') return clearTargetBasis(setTargetAmount(c, value));
-    return applyBudgetAid(c, { suggestion: value, basis: { method: 'budget_x_coverage', budget: next.budget, coverage: next.bp / 10000 } });
-  };
-  const patch = (field, value) => update(c => {
-    const next = changeCoverage(c, entityKey, field, value, range);
-    if (value == null || source.loading) return next;
-    return field === 'bp' || field === (annual ? 'budget' : 'expenses') ? apply(next) : next;
-  });
+  // Finance inputs never write to the manual collection targets.
+  const patch = (field, value) => update(c => changeCoverage(c, entityKey, field, value, range));
   const commit = () => {
     if (!parsed || invalid) return;
     patch('bp', parsed.bp || null);
@@ -107,13 +94,7 @@ export default function TargetCoverage({ ctx, entityKey, period }) {
         <div><span>{L('المطلوب لتغطية المنصرف', 'Expenditure × rate')}</span>{money(figures.expenseTarget, 'pe-expense-required')}
           {figures.expenseRate != null && <small>{L('التغطية الفعلية', 'Actual coverage')} <bdi>{figures.expenseRate.toFixed(1)}%</bdi></small>}</div>
       </div>
-      <div className="tc-line">
-        <p>{annual ? L('يتغير مستهدف السنة بتعديل الميزانية أو النسبة. المنصرف يخص الفترة المعروضة.', 'Editing the adjusted budget or rate updates the annual target. Spending covers the displayed period.')
-          : L('للفترة المخصصة، اختر كامل الفترة لاستخدام المنصرف × نسبة التغطية.', 'For a custom range, select the complete period to use expenditure × coverage.')}</p>
-        <button type="button" className="btn btn-sm" id="pe-apply-cover" disabled={!canEdit || source.loading || !Number.isSafeInteger(amount) || amount <= 0} onClick={() => update(apply)}>
-          {entityKey ? L('تطبيق على الجهة', 'Apply to entity') : L('استخدم هذا المبلغ للخطة', 'Use this amount for the plan')}
-        </button>
-      </div>
+      <small>{L('نسبة التغطية تخص النفقات فقط. أدخل مستهدفات التحصيل في جدول الأمانات والشهور.', 'Coverage is for expenses only. Enter collection targets in the monthly entity grid.')}</small>
     </section>
   );
 }

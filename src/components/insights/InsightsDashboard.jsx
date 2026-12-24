@@ -33,7 +33,7 @@ function DecisionsFeed({ children }) { const D = useDashboardDecisions(); return
 class FeedBoundary extends React.Component {
   constructor(p) { super(p); this.state = { failed: false }; }
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(e) { console.error('[insights] the Decision Room feed failed:', e); }
+  componentDidCatch(e) { console.error('[insights] the Decision room feed failed:', e); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 

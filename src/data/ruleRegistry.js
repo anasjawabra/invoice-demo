@@ -24,8 +24,8 @@ export const RULE_DETAILS = {
     scope: BI('جميع المصادر', 'All sources'), evidence: BI('رابط تنفيذ مؤكد', 'Confirmed enforcement link')
   },
   'EXE-1': {
-    definition: BI('كل مخالفة في تقرير «المنفذ ضده» (رقم التنفيذ ورقم المخالفة) تربط بفاتورتها وتستبعد. الاكتمال لا يؤخذ من هذا التقرير.', 'Every violation in the «executed-against» report (execution and violation numbers) is linked to its invoice and excluded. Completeness is not taken from this report.'),
-    sources: [BI('إيفاء — تقرير المنفذ ضده', 'Efaa — executed-against report')], fields: ['رقم التنفيذ', 'رقم المخالفة'],
+    definition: BI('كل مخالفة في تقرير «المنفذ ضده» (رقم التنفيذ ورقم المخالفة) تربط بفاتورتها وتستبعد. الاكتمال لا يؤخذ من هذا التقرير.', 'Every violation in the report on parties subject to enforcement (execution and violation numbers) is linked to its invoice and excluded. Completeness is not taken from this report.'),
+    sources: [BI('إيفاء — تقرير المنفذ ضده', 'Efaa — report on parties subject to enforcement')], fields: ['رقم التنفيذ', 'رقم المخالفة'],
     scope: BI('الغرامات', 'Fines'), evidence: BI('سطر التقرير', 'Report row')
   },
   'OBJ-1': {
@@ -34,8 +34,8 @@ export const RULE_DETAILS = {
     scope: BI('الغرامات', 'Fines'), evidence: BI('سجل الاعتراض وحالته', 'Objection record and its status')
   },
   'INC-1': {
-    definition: BI('تقرير «إشعار المطالبة بالأداء» في إيفاء: الحالة «غير مكتمل» → يؤخذ رقم المخالفة ويربط برقم الفاتورة وتستبعد.', 'Efaa «payment-claim notice» report: status «incomplete» → the violation number is linked to the invoice number and the invoice is excluded.'),
-    sources: [BI('إيفاء — تقرير إشعار المطالبة بالأداء', 'Efaa — payment-claim notice report')], fields: ['رقم المخالفة', 'الحالة'],
+    definition: BI('تقرير «إشعار المطالبة بالأداء» في إيفاء: الحالة «غير مكتمل» → يؤخذ رقم المخالفة ويربط برقم الفاتورة وتستبعد.', 'Efaa «payment demand notice» report: status «incomplete» → the violation number is linked to the invoice number and the invoice is excluded.'),
+    sources: [BI('إيفاء — تقرير إشعار المطالبة بالأداء', 'Efaa — payment demand notice report')], fields: ['رقم المخالفة', 'الحالة'],
     scope: BI('الغرامات', 'Fines'), evidence: BI('سطر التقرير', 'Report row')
   },
   'EFA-1': {

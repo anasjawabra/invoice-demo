@@ -127,7 +127,7 @@ export const setIncludeDirect = (model, on) => ({ ...model, includeDirect: !!on 
 export const selectedMunicipalityCount = (model, key) => (model.munis[key] || []).length;
 
 const MSG = {
-  no_option: { ar: 'اختر نوع الوصول الجغرافي.', en: 'Choose the type of geographic access.' },
+  no_option: { ar: 'اختر نوع الوصول الجغرافي.', en: 'Choose the type of geographic scope.' },
   no_amanah: { ar: 'اختر أمانة واحدة على الأقل.', en: 'Choose at least one Amanah.' },
   no_municipality: { ar: 'حدد بلدية واحدة على الأقل لأمانة «{name}»، أو فعل تضمين سجلات الأمانة المباشرة.', en: 'Select at least one municipality for “{name}”, or include the Amanah-level records.' }
 };

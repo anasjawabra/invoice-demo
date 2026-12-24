@@ -94,8 +94,8 @@ export function itemTrend(item, { snapshot: S, lang = 'ar' } = {}) {
   const L = lx(lang);
   return {
     type: 'chart', kind: 'bar', basis: 'monthly', unit: 'SAR', period: { from: S.scope.from, to: S.scope.to }, cutoff: S.cutoff,
-    title: L('صافي المفوتر والمحصل حسب شهر الفاتورة', 'Net invoiced and collected by invoice month'),
-    labels: rows.map((r) => r.month), series: [{ label: L('صافي المفوتر', 'Net invoiced'), role: 'net', values: rows.map((r) => r.net) }, { label: L('المحصل', 'Collected'), role: 'collected', values: rows.map((r) => r.collected) }],
+    title: L('صافي المفوتر والمحصل حسب شهر الفاتورة', 'Net billed and collected by invoice month'),
+    labels: rows.map((r) => r.month), series: [{ label: L('صافي المفوتر', 'Net billed'), role: 'net', values: rows.map((r) => r.net) }, { label: L('المحصل', 'Collected'), role: 'collected', values: rows.map((r) => r.collected) }],
     note: L(`المبالغ بالريال السعودي. الفترة: ${S.scope.from} إلى ${S.scope.to}؛ القطع: ${S.cutoff}. الأشهر حسب تاريخ إصدار الفاتورة؛ الفرق بين العمودين هو غير المحصل ويشمل ما لم يحن موعده.`, `Amounts in SAR. Period: ${S.scope.from} to ${S.scope.to}; cutoff: ${S.cutoff}. Months are by invoice issue date; the gap between the bars is the uncollected part and includes amounts not yet due.`)
   };
 }

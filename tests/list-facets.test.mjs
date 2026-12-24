@@ -103,8 +103,8 @@ test('partial payments: collected stays collected; a partly paid invoice is in t
   near(full.sums.outstanding + part.sums.outstanding, paid.sums.outstanding, 'unpaid remainder splits'); assert.ok(part.total > 0, 'the compact world has partly paid invoices');
   assert.equal(paid.population.key, 'paid'); assert.deepEqual(paid.population.includes, ['collected', 'partial']);
   assert.equal(paid.population.fullyPaid, full.total); assert.equal(paid.population.partlyPaid, part.total); assert.equal(paid.population.fullyPaid + paid.population.partlyPaid, paid.total); assert.equal(paid.population.count, paid.total);
-  const rows = ALLROWS(SC, { state: 'partial' }).rows; assert.ok(rows.every((x) => x.collected > 0 && x.outstanding > 0 && x.payStatus === 'partial'), 'partly paid rows keep what was collected AND owe the rest');
-  const u = L(SC, UN); assert.ok(u.population.partlyPaid > 0, 'partly paid invoices stay in the uncollected list too'); assert.equal(u.population.key, 'uncollected');
+  const rows = ALLROWS(SC, { state: 'partial' }).rows; assert.ok(rows.every((x) => x.collected > 0 && x.outstanding > 0 && x.payStatus === 'partial'), 'partially paid rows keep what was collected AND owe the rest');
+  const u = L(SC, UN); assert.ok(u.population.partlyPaid > 0, 'partially paid invoices stay in the uncollected list too'); assert.equal(u.population.key, 'uncollected');
   assert.ok(L(SC, {}).population.includes.includes('cancelled'));
 });
 

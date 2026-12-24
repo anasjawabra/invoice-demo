@@ -31,9 +31,9 @@ const ENTRIES = [
     caveat: BI('الاستبعاد لا يعني أن المبلغ غير قابل للتحصيل. لا تخصم الاستبعادات مجددا من صافي المفوتر أو غير المحصل.', 'Exclusion never means uncollectible. Exclusions are not deducted again from net billed or uncollected.') },
   { key: 'net', kind: 'flow', sources: ['tahseel'], label: BI('صافي المفوتر', 'Net billed'),
     definition: BI('إجمالي المفوتر بعد خصم الاستبعادات مرة واحدة — أساس نسبة التحصيل لفترة الإصدار.', 'Gross billed less exclusions, deducted once — the base of the collection rate for the issue period.'),
-    formula: BI('إجمالي المفوتر − الاستبعادات = المحصل + المدفوع بانتظار التسوية + قيد المراجعة + غير المحصل', 'Gross billed − exclusions = collected + paid pending settlement + under review + unpaid'),
+    formula: BI('إجمالي المفوتر − الاستبعادات = المحصل + المدفوع بانتظار التسوية + قيد المراجعة + غير المحصل', 'Gross billed − exclusions = collected + paid pending settlement + under review + uncollected'),
     period: BI('الفترة المحددة', 'Selected period'), dateBasis: BI('تاريخ إصدار الفاتورة', 'Invoice issue date'),
-    caveat: BI('صافي المفوتر ليس الرصيد القائم: الأول تدفق لفترة إصدار والثاني رصيد قائم في تاريخ القطع.', 'Net billed is NOT net uncollected: the first is a flow for an issue period, the second a standing balance at the cutoff.') },
+    caveat: BI('صافي المفوتر ليس الرصيد القائم: الأول تدفق لفترة إصدار والثاني رصيد قائم في تاريخ القطع.', 'Net billed measures invoicing during the issue period. The outstanding balance is the amount still due on the cutoff date.') },
   { key: 'collected', kind: 'flow', sources: ['tahseel', 'sadad'], label: BI('المحصل (ضمن صافي المفوتر)', 'Collected (within net billed)'),
     definition: BI('حصة الوزارة التي تمت تسويتها على فواتير فترة الإصدار حتى تاريخ القطع.', 'Reconciled ministry receipts through the cutoff for the issue cohort.'),
     formula: BI('مجموع حصص الوزارة المسواة', 'Sum reconciled ministry shares'),
@@ -91,7 +91,7 @@ const SOURCE_LABEL = {
 
 export function scopeText(scope, lang = 'ar') {
   if (!scope) return '—';
-  const am = scope.amanah === 'all' ? (lang === 'ar' ? 'جميع الأمانات والجهات' : 'all Amanahs') : [].concat(scope.amanah).join(', ');
+  const am = scope.amanah === 'all' ? (lang === 'ar' ? 'جميع الأمانات والجهات' : 'all Amanahs and entities') : [].concat(scope.amanah).join(', ');
   const src = scope.source === 'all' ? (lang === 'ar' ? 'جميع مصادر الإيراد' : 'all revenue sources') : scope.source;
   return `${am} · ${src} · ${scope.from} → ${scope.to}`;
 }

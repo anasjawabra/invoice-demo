@@ -37,7 +37,7 @@ export default function ExclusionUpload() {
       const wb = /\.csv$/i.test(f.name) ? XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^﻿/, ''), { type: 'string', cellDates: true }) : XLSX.read(buf, { type: 'array', cellDates: true });
       const ws = wb.Sheets[wb.SheetNames[0]]; const cells = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
       const parsed = readRows(cells);
-      if (parsed.error === 'no_header') { fail('لم أجد صف العناوين: استخدم «تنزيل النموذج».', 'The header row was not found: use «Download the template».'); setBusy(false); return; }
+      if (parsed.error === 'no_header') { fail('لم أجد صف العناوين: استخدم «تنزيل النموذج».', 'Header row missing. Select “Download the template” and use the supplied file.'); setBusy(false); return; }
       if (parsed.error === 'missing_columns') { fail(`أعمدة ناقصة: ${parsed.missing.join('، ')}.`, `Missing columns: ${parsed.missing.join(', ')}.`); setBusy(false); return; }
       if (!parsed.rows.length) { fail('الملف لا يحتوي صفوفا.', 'The file has no rows.'); setBusy(false); return; }
       if (parsed.rows.length > MAX_EXCLUSION_ROWS) { fail(`الحد الأقصى ${MAX_EXCLUSION_ROWS} صف في الملف الواحد.`, `At most ${MAX_EXCLUSION_ROWS.toLocaleString('en-US')} rows per file.`); setBusy(false); return; }
@@ -52,7 +52,7 @@ export default function ExclusionUpload() {
   const acceptedAmount = acceptedRows.reduce((t, r) => t + (r.outstanding || 0), 0);
   const rejectedAmount = rejectedRows.reduce((t, r) => t + (Number.isFinite(r.amount) ? r.amount : 0), 0);
   async function downloadRejected() { const XLSX = await import('xlsx'); download(prev.file.replace(/\.(xlsx|csv)$/i, '') + '-rejected.xlsx', buildRejectedWorkbook(XLSX, rejectedRows.map((r) => ({ ...r, rejection: text(r.result.code) })))); }
-  function confirm() { const r = rev.applyFileExclusions({ file: prev.file, accepted: acceptedRows, rejected: rejectedRows.length }); if (r.ok) { setMsg({ tone: 'ok', text: L(`${count(r.applied)} invoice(s) were excluded and every figure was refreshed.`, `استبعدت ${count(r.applied)} فاتورة، وتم تحديث جميع الأرقام.`) }); setPrev(null); } else fail('لا صلاحية لتطبيق الاستبعاد.', 'You are not allowed to apply exclusions.'); }
+  function confirm() { const r = rev.applyFileExclusions({ file: prev.file, accepted: acceptedRows, rejected: rejectedRows.length }); if (r.ok) { setMsg({ tone: 'ok', text: L(`Invoices excluded: ${count(r.applied)}. All figures have been updated.`, `استبعدت ${count(r.applied)} فاتورة، وتم تحديث جميع الأرقام.`) }); setPrev(null); } else fail('لا صلاحية لتطبيق الاستبعاد.', 'You are not allowed to apply exclusions.'); }
   const dateText = (iso) => fmtDateText(String(iso).slice(0, 10), lang);
 
   return (
@@ -63,7 +63,7 @@ export default function ExclusionUpload() {
           <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{L('An Amanah file (.xlsx / .csv). Each row is matched to one invoice by its number, GFS code and Amanah; only a full match is accepted.', 'ملف الأمانة (.xlsx / .csv). يطابق كل صف مع فاتورة واحدة برقمها ورمز حساب الإيراد والأمانة، ويقبل الصف المطابق بالكامل فقط.')}</div>
         </div>
         <div className="ex-upload__actions">
-          <input ref={input} id="excl-file" type="file" accept=".xlsx,.csv" onChange={onFile} hidden aria-describedby="exclusion-file-guidance" aria-label={L('Choose the filled template', 'اختيار النموذج المعبأ')} />
+          <input ref={input} id="excl-file" type="file" accept=".xlsx,.csv" onChange={onFile} hidden aria-describedby="exclusion-file-guidance" aria-label={L('Choose the completed template', 'اختيار النموذج المعبأ')} />
           <button type="button" className="btn btn-primary" onClick={() => input.current?.click()} disabled={busy || !rev.canDo.exclusionUpload} title={rev.canDo.exclusionUpload ? undefined : L(rev.gates['exclusion.upload'].reason.en, rev.gates['exclusion.upload'].reason.ar)}>{busy ? L('Working…', 'جار العمل…') : L('Upload the file (.xlsx / .csv)', 'رفع الملف (.xlsx / .csv)')}</button>
           <button type="button" className="btn btn-sm" onClick={getTemplate} disabled={busy}>{L('Download the template', 'تنزيل النموذج')}</button>
         </div>
@@ -73,7 +73,7 @@ export default function ExclusionUpload() {
       <details className="ex-upload__how">
         <summary>{L('Upload instructions', 'تعليمات الرفع')}<AppIcon name="chevron" size={20} /></summary>
         <div className="muted" style={{ fontSize: 13 }}>{L(`For «${uploadReasons()[0].en}» and «${uploadReasons()[1].en}». Source: ${UPLOAD_SOURCE.en}. Rejected rows go back to the Amanah with the reason; nothing is applied until you confirm.`, `لسببي «${uploadReasons()[0].ar}» و«${uploadReasons()[1].ar}». المصدر: ${UPLOAD_SOURCE.ar}. تعود الصفوف المرفوضة إلى الأمانة مع السبب، ولا يطبق شيء إلا بعد التأكيد.`)}</div>
-        <div style={{ fontSize: 13, marginTop: 4 }}><a href={SAMPLE_URL} download>{L('Download a sample file (about 150 rows) to try the flow', 'تنزيل ملف تجريبي (نحو 150 صفا) لتجربة التدفق')}</a></div>
+        <div style={{ fontSize: 13, marginTop: 4 }}><a href={SAMPLE_URL} download>{L('Download a sample file with about 150 rows to try the upload', 'تنزيل ملف تجريبي (نحو 150 صفا) لتجربة التدفق')}</a></div>
         <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{L('Columns: ', 'الأعمدة: ')}{TEMPLATE_COLUMNS.map((c) => (ar ? c.ar : c.en)).join(ar ? '، ' : ', ')}</div>
       </details>
       {msg && <div className={`rv-callout${msg.tone === 'bad' ? ' rv-callout--bad' : ''}`} role="status" aria-live="polite" style={{ marginTop: 12 }}>{msg.text}</div>}
@@ -95,8 +95,8 @@ export default function ExclusionUpload() {
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-            <button type="button" className="btn btn-primary btn-sm" onClick={confirm} disabled={!acceptedRows.length || !rev.canDo.exclusionManage} title={rev.canDo.exclusionManage ? undefined : L(rev.gates['exclusion.manage'].reason.en, rev.gates['exclusion.manage'].reason.ar)}>{L(`Confirm and apply ${count(acceptedRows.length)} row(s)`, `تأكيد وتطبيق ${count(acceptedRows.length)} صفا`)}</button>
-            <button type="button" className="btn btn-sm" onClick={downloadRejected} disabled={!rejectedRows.length}>{L('Download the rejected rows', 'تنزيل الصفوف المرفوضة')}</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={confirm} disabled={!acceptedRows.length || !rev.canDo.exclusionManage} title={rev.canDo.exclusionManage ? undefined : L(rev.gates['exclusion.manage'].reason.en, rev.gates['exclusion.manage'].reason.ar)}>{L(`Confirm and apply ${count(acceptedRows.length)} ${acceptedRows.length === 1 ? 'row' : 'rows'}`, `تأكيد وتطبيق ${count(acceptedRows.length)} صفا`)}</button>
+            <button type="button" className="btn btn-sm" onClick={downloadRejected} disabled={!rejectedRows.length}>{L('Download rejected rows', 'تنزيل الصفوف المرفوضة')}</button>
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPrev(null)}>{L('Cancel', 'إلغاء')}</button>
           </div>
         </div>

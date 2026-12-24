@@ -27,7 +27,7 @@ export function DataDisclosure() {
   const rev = useRevenue();
   const ar = lang !== 'en';
   const size = rev.meta?.size === 'compact' ? (ar ? ` (عينة مضغوطة: ${rev.meta.counts?.invoicesTotal ?? ''} فاتورة)` : ` (compact sample: ${rev.meta.counts?.invoicesTotal ?? ''} invoices)`) : '';
-  const note = ar ? `بيانات اصطناعية وليست بيانات الوزارة الفعلية${size}. جميع التواريخ والأوقات بتوقيت الرياض.` : `Synthetic data, not the Ministry’s actual data${size}. Dates and times are Asia/Riyadh.`;
+  const note = ar ? `بيانات اصطناعية وليست بيانات الوزارة الفعلية${size}. جميع التواريخ والأوقات بتوقيت الرياض.` : `Synthetic data, not the Ministry’s actual data${size}. All dates and times are in Riyadh time.`;
   return <DemoBadge note={note} />;
 }
 

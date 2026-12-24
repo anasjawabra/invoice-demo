@@ -23,42 +23,42 @@ export function workspaceGroups(access, L, destination) {
       && (!item.action || gate(access, item.action).allowed))
   });
   const cards = [
-    picker && group('invoices', 'revenue', L('إدارة الفواتير', 'Invoice management'), L('تابع الفواتير المحصلة وغير المحصلة، واستعرض تفاصيل كل فاتورة ومدفوعاتها.', 'Track collected and uncollected invoices and view payment details.'), [
+    picker && group('invoices', 'revenue', L('إدارة الفواتير', 'Invoice management'), L('تابع الفواتير المحصلة وغير المحصلة، واستعرض تفاصيل كل فاتورة ومدفوعاتها.', 'Track collected and uncollected invoices and review each invoice and its payments.'), [
       link(picker.path, 'قائمة الفواتير', 'Invoice list')
     ]),
-    access.can('invoices_uncollected') && group('analysis', 'position', L('تحليل عدم التحصيل', 'Non-collection analysis'), L('استعرض ملخص التحليل وأسباب عدم التحصيل وأولويات التحصيل وجودة البيانات.', 'Analysis overview, reasons for non-collection, collection priorities and data quality.'), [
+    access.can('invoices_uncollected') && group('analysis', 'position', L('تحليل عدم التحصيل', 'Non-collection analysis'), L('استعرض ملخص التحليل وأسباب عدم التحصيل وأولويات التحصيل وجودة البيانات.', 'Review the analysis summary, reasons for non-collection, collection priorities and data quality.'), [
       link(analysisEntry('overview'), 'فتح تحليل عدم التحصيل', 'Open non-collection analysis')
     ]),
-    group('exclusions', 'allocation', L('إدارة الاستبعادات', 'Exclusions management'), L('راجع أسباب الاستبعاد والفواتير المستبعدة.', 'Review exclusions by reason and invoice.'), [
+    group('exclusions', 'allocation', L('إدارة الاستبعادات', 'Exclusion management'), L('راجع أسباب الاستبعاد والفواتير المستبعدة.', 'Review exclusion reasons and excluded invoices.'), [
       link('/exclusions', 'الاستبعادات حسب السبب', 'Exclusions by reason'),
       link('/exclusions#excluded-invoices', 'الفواتير المستبعدة', 'Excluded invoices'),
       link('/exclusions#exclusion-upload', 'رفع ملف الاستبعادات', 'Upload exclusions', 'exclusion.upload')
     ]),
-    group('enforcement', 'review', L('إدارة أوامر التنفيذ', 'Enforcement orders'), L('راجع طلبات التنفيذ والمخالفات وتفاصيل كل طلب.', 'Review orders, violations and individual requests.'), [
+    group('enforcement', 'review', L('إدارة أوامر التنفيذ', 'Enforcement order management'), L('راجع طلبات التنفيذ والمخالفات وتفاصيل كل طلب.', 'Review enforcement requests, violations and the details of each request.'), [
       link('/enforcement', 'جميع أوامر التنفيذ', 'All enforcement orders'),
       link('/enforcement?view=sanad', 'طلبات سند', 'Sanad requests'),
-      link('/enforcement?view=eefaa', 'مخالفات إيفاء', 'Eefaa violations')
+      link('/enforcement?view=eefaa', 'مخالفات إيفاء', 'Efaa violations')
     ]),
-    group('referrals', 'transfers', L('إحالات التنفيذ', 'Enforcement referrals'), L('تابع الإحالات والفواتير والعقود المرتبطة بها.', 'Track referrals and related invoices and contracts.'), [
+    group('referrals', 'transfers', L('إحالات التنفيذ', 'Enforcement referrals'), L('تابع الإحالات والفواتير والعقود المرتبطة بها.', 'Track referrals and the invoices and contracts linked to them.'), [
       link('/enforcement?view=eligible', 'الفواتير القابلة للإحالة', 'Invoices eligible for referral'),
       link('/enforcement?view=invoices', 'الفواتير المحالة', 'Referred invoices'),
       link('/enforcement?view=contracts', 'العقود ذات الصلة', 'Related contracts')
     ]),
-    group('contracts', 'assets', L('العقود الاستثمارية', 'Investment contracts'), L('راجع تفاصيل العقد وبيانات المستثمر وجدول الدفعات.', 'Review contracts, investor details and installments.'), [
+    group('contracts', 'assets', L('العقود الاستثمارية', 'Investment contracts'), L('راجع تفاصيل العقد وبيانات المستثمر وجدول الدفعات.', 'Review contract details, investor information and installment schedules.'), [
       link('/contracts', 'قائمة العقود الاستثمارية', 'Investment contracts list')
     ]),
-    group('planning', 'budget-forecasts', L('تخطيط إيرادات التحصيل', 'Collection revenue planning'), L('تابع أداء الخطة وتوقعات التحصيل والفجوات.', 'Review plans and forecasts and set collection targets.'), [
+    group('planning', 'budget-forecasts', L('تخطيط إيرادات التحصيل', 'Collection revenue planning'), L('تابع أداء الخطة وتوقعات التحصيل والفجوات.', 'Track plan performance, collection forecasts and gaps.'), [
       link('/planning', 'خطة التحصيل والتوقعات', 'Collection plan and forecasts'),
       link('/planning/new', 'خطة جديدة', 'New plan', 'planning.update'),
       link('/planning?editorTab=basics', 'بيانات الخطة', 'Plan details', 'planning.update')
     ]),
-    group('revenue-settings', 'settings', L('إعدادات الإيرادات', 'Revenue settings'), L('حدد المستهدف ووزعه على الجهات والأشهر، واضبط الافتراضات لكل فترة.', 'Targets, allocations, monthly distribution and advanced assumptions by period.'), [
+    group('revenue-settings', 'settings', L('إعدادات الإيرادات', 'Revenue settings'), L('حدد المستهدف ووزعه على الجهات والأشهر، واضبط الافتراضات لكل فترة.', 'Set the target, allocate it across entities and months, and adjust the assumptions for each period.'), [
       link('/revenue-settings', 'ضبط إعدادات الإيرادات', 'Manage revenue settings', 'planning.update')
     ])
   ].filter(group => group && group.items.length);
   // Keep the existing shortcut for accounts that can only open the review workspace.
   if (!cards.length && access.can('decisions')) {
-    return [group('decisions', 'overview', L('المراجعة والمتابعة', 'Review & follow-up'), L('استعرض مؤشرات الإيرادات والأدلة والمقارنات قبل اتخاذ القرار.', 'Explore revenue indicators, evidence and comparisons.'), [
+    return [group('decisions', 'overview', L('المراجعة والمتابعة', 'Review & follow-up'), L('استعرض مؤشرات الإيرادات والأدلة والمقارنات قبل اتخاذ القرار.', 'Review revenue indicators, evidence and comparisons before making a decision.'), [
       link('/decisions', 'فتح غرفة القرارات', 'Open decision room')
     ])];
   }

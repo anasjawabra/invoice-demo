@@ -48,7 +48,6 @@ export default function TabAllocation({ ctx, month }) {
   const { tx, lang, content, baseContent, update, canEdit, reason, access, viewScope, openPreview, referenceView, plan, edits } = ctx;
   const m = allocationTableModel({ content, baseContent, viewScope, geoScope: access.geoScope, lang });
   const dis = !canEdit; const why = dis ? reason : undefined; const unit = tx('unit.million');
-  const diff = m.mode === 'entities' ? referenceDifference({ plan, content, referenceView }) : null;
 
   if (m.mode === 'municipalities') {
     const r = m.reconcile; const a = m.amanah;
@@ -169,25 +168,32 @@ export default function TabAllocation({ ctx, month }) {
         </table>
       </div>
       <p className="pe-note">{tx('alloc.targetFixedNote')}</p>
-      {diff && (
-        <section className="pe-diff" aria-labelledby="pe-diff-h">
-          <h4 id="pe-diff-h" className="pe-h4">{tx('alloc.diffTitle', { name: diff.referenceName })}</h4>
-          <div className="pe-tablewrap">
-            <table className="pe-table pe-table--stack">
-              <thead><tr><th scope="col">{tx('alloc.colEntity')}</th><th scope="col">{tx('alloc.diffThis')}</th><th scope="col">{tx('alloc.diffRef')}</th><th scope="col">{tx('alloc.diffDelta')}</th></tr></thead>
-              <tbody>{diff.rows.map((r) => (
-                <tr key={r.entityKey}>
-                  <th scope="row" data-label={tx('alloc.colEntity')}>{entityName(r.entityKey, lang)}</th>
-                  <td data-label={tx('alloc.diffThis')} dir="ltr">{milText(r.entityPlan)}</td>
-                  <td data-label={tx('alloc.diffRef')} dir="ltr">{r.reference == null ? '—' : milText(r.reference)}</td>
-                  <td data-label={tx('alloc.diffDelta')} dir="ltr">{r.difference == null ? '—' : `${r.difference > 0 ? '+' : r.difference < 0 ? '−' : ''}${milText(Math.abs(r.difference))}`}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-          <p className="pe-note">{diff.note[lang]}</p>
-        </section>
-      )}
+      <ReferenceDifference ctx={ctx} />
     </div>
+  );
+}
+
+export function ReferenceDifference({ ctx }) {
+  const { plan, content, referenceView, tx, lang } = ctx;
+  const diff = referenceDifference({ plan, content, referenceView });
+  if (!diff) return null;
+  return (
+    <section className="pe-diff" aria-labelledby="pe-diff-h">
+      <h4 id="pe-diff-h" className="pe-h4">{tx('alloc.diffTitle', { name: diff.referenceName })}</h4>
+      <div className="pe-tablewrap">
+        <table className="pe-table pe-table--stack">
+          <thead><tr><th scope="col">{tx('alloc.colEntity')}</th><th scope="col">{tx('alloc.diffThis')}</th><th scope="col">{tx('alloc.diffRef')}</th><th scope="col">{tx('alloc.diffDelta')}</th></tr></thead>
+          <tbody>{diff.rows.map((r) => (
+            <tr key={r.entityKey}>
+              <th scope="row" data-label={tx('alloc.colEntity')}>{entityName(r.entityKey, lang)}</th>
+              <td data-label={tx('alloc.diffThis')} dir="ltr">{milText(r.entityPlan)}</td>
+              <td data-label={tx('alloc.diffRef')} dir="ltr">{r.reference == null ? '—' : milText(r.reference)}</td>
+              <td data-label={tx('alloc.diffDelta')} dir="ltr">{r.difference == null ? '—' : `${r.difference > 0 ? '+' : r.difference < 0 ? '−' : ''}${milText(Math.abs(r.difference))}`}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="pe-note">{diff.note[lang]}</p>
+    </section>
   );
 }

@@ -207,8 +207,8 @@ const COLUMNS = {
   changeRate: ['changeRate', 'collectionRate', 'prevRate', 'status']
 };
 const COLUMN_DEFS = {
-  collected: { label: bi('المحصل (فواتير الفترة)', 'Collected (period invoices)'), kind: 'money', metric: 'collected' }, collectionRate: { label: bi('نسبة التحصيل من صافي المفوتر', 'Collection rate against net invoiced'), kind: 'pct', metric: 'collectionRate' },
-  net: { label: bi('صافي المفوتر', 'Net invoiced'), kind: 'money' }, prevCollected: { label: bi('المحصل في فترة المقارنة', 'Collected, comparison period'), kind: 'money' },
+  collected: { label: bi('المحصل (فواتير الفترة)', 'Collected (period invoices)'), kind: 'money', metric: 'collected' }, collectionRate: { label: bi('نسبة التحصيل من صافي المفوتر', 'Collection rate against net billed'), kind: 'pct', metric: 'collectionRate' },
+  net: { label: bi('صافي المفوتر', 'Net billed'), kind: 'money' }, prevCollected: { label: bi('المحصل في فترة المقارنة', 'Collected, comparison period'), kind: 'money' },
   prevRate: { label: bi('نسبة التحصيل في فترة المقارنة', 'Collection rate, comparison period'), kind: 'pct' },
   status: { label: bi('نطاق أداء التحصيل', 'Collection-performance band'), kind: 'status' },
   changeCollected: { label: bi('التغير في المحصل (%)', 'Change in collected (%)'), kind: 'pct', metric: 'changeCollected' }, changeRate: { label: bi('التغير في نسبة التحصيل (نقطة مئوية)', 'Change in collection rate (pp)'), kind: 'pp', metric: 'changeRate' }

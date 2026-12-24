@@ -5,17 +5,11 @@ import { Store } from './world.js';
 import { appendRecord } from './fixtures.js';
 import { LEDGER_ENTITIES as ENTITIES, ENTITY_INDEX, ITEM_INDEX, ITEMS, SOURCE_INDEX, dayNum } from '../src/data/catalog.js';
 import { GFS_OF_ITEM, classify, MAIN } from '../src/data/iim.js';
-import { codeOfRef } from '../src/data/municipalityModel.js';
+import { codeOfRef, MCODE } from '../src/data/municipalityModel.js';
 import { mapTahseel } from './tahseel.js';
+import { FBC_ENTITIES } from './tahseelGeography.js';
 
-export const FBC_ENTITIES = {
-  '001': '__HQ__', '002': 'Makkah Amanah', '003': 'Al Madinah Amanah',
-  '004': 'Riyadh Amanah', '005': 'Jeddah Amanah', '006': 'Eastern Province Amanah',
-  '007': 'Asir Amanah', '008': 'Al-Qassim Amanah', '009': 'Jazan Amanah',
-  '010': 'Al Jawf Amanah', '011': 'Tabuk Amanah', '012': "Ha'il Amanah",
-  '013': 'Northern Borders Amanah', '014': 'Al Bahah Amanah', '015': 'Najran Amanah',
-  '016': 'Taif Amanah', '017': 'Al-Ahsa Amanah', '018': 'Hafr Al-Batin Amanah'
-};
+export { FBC_ENTITIES };
 
 function classifyLine(line, biller) {
   if (!line.gfs) return {source:'other_revenue',item:'misc_revenue'};
@@ -35,8 +29,11 @@ function sharesOf(issue) {
   const groups = new Map();
   for (const line of issue.lines) {
     const { source, item } = classifyLine(line, issue.biller);
-    const key = JSON.stringify([line.fbc, line.municipality, source]);
-    if (!groups.has(key)) groups.set(key, { key, source, item, fbc: line.fbc, municipality: line.municipality, lines: [] });
+    // A self record, a group total and a conflicting charge have different access scopes.
+    const local = line.direct ? 'DIRECT' : line.municipality ||
+      (line.localStatus === 'PARENT ONLY' || line.localStatus === 'DIWAN' ? '' : line.localStatus);
+    const key = JSON.stringify([line.fbc, local, source]);
+    if (!groups.has(key)) groups.set(key, { key, source, item, fbc: line.fbc, municipality: line.municipality, localStatus: line.localStatus, lines: [] });
     groups.get(key).lines.push(line);
   }
   return groups.values();
@@ -52,6 +49,9 @@ function toRecord(issue, share, version) {
   const id = 'th1-' + Buffer.from(JSON.stringify([issue.key, share.key])).toString('base64url');
   const payment = paid ? { amount: paid, date: payerDay, observed:issue.observed, channel, method: issue.method, reconciliationDate: settlement } : null;
   const lineItems = lines.map((l,i) => ({ no:i+1, name: l.name || l.gfs || 'Other Revenue', gfs: l.gfs || null,
+    sourceOwner:l.sourceOwner, sourceKey:l.sourceKey, reportingKey:l.reportingKey, baladyaKey:l.baladyaKey,
+    localStatus:l.localStatus, municipalityRefId:l.municipality || null, mappingVersion:l.mappingVersion,
+    ...(l.localStatus === 'CONFLICT' ? {suppliedRef:l.suppliedRef, suppliedFinanceKey:l.suppliedFinanceKey} : {}),
     owner:l.owner, fbc, housing:l.isHousing, amount:l.h/100, paid:l.paid/100 }));
   const uniqueGfs = codes.length === 1 ? codes[0] : '';
   const title = codes.length > 1 ? { ar: 'عدة بنود', en: 'Multiple charges' } :
@@ -70,7 +70,7 @@ function toRecord(issue, share, version) {
     enforcementLinks:[], exclusions:[], missingFields:[], amountCheck:{status:issue.fallback?'not_checkable':'consistent',
       basis:'ministry_share',headerAmount:grossAmount,lineTotal:grossAmount,difference:0},
     provenance:{kind:'tahseel', system:'NCGR Tahseel',version,ref:id},
-    tahseel:{ issueKey:issue.key, accountId:issue.account, paymentReview:!!issue.paymentReview, cancellationReview:!!issue.cancellationReview, fbc, municipality, agency:issue.agency, payment, request:issue.request, service:issue.service,
+    tahseel:{ issueKey:issue.key, accountId:issue.account, paymentReview:!!issue.paymentReview, cancellationReview:!!issue.cancellationReview, fbc, municipality, localStatus:share.localStatus, agency:issue.agency, payment, request:issue.request, service:issue.service,
       fallback:!!issue.fallback, evidence:issue.links, sadadNumber:issue.sadadNumber, paymentState:issue.paymentState }
   };
 }
@@ -98,7 +98,10 @@ export function tahseelStore(batch, today) {
       const i = appendRecord(st, { ...rec, payments:settled }, {kind:'tahseel'});
       st.fixtures.set(i, rec);
       index(st.tahseel.contracts,issue.contract,i);
-      if (share.municipality) st.mref[i] = codeOfRef(st.ent[i],share.municipality) ?? 2;
+      if (share.municipality) st.mref[i] = codeOfRef(st.ent[i],share.municipality) ?? MCODE.UNMAPPED;
+      else if (share.lines[0].direct) st.mref[i] = MCODE.DIRECT;
+      else if (share.localStatus === 'CONFLICT') st.mref[i] = MCODE.CONFLICT;
+      else if (share.localStatus === 'UNLISTED') st.mref[i] = MCODE.UNMAPPED;
       const date = issue.issueDate;
       if (!st.meta.generatedFrom || date < st.meta.generatedFrom) st.meta.generatedFrom = date;
       for (const ref of [issue.number,issue.account,issue.sadad,issue.sadad && issue.biller+'-'+issue.sadad]) index(byRef,ref,i);

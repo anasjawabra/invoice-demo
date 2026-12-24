@@ -35,7 +35,8 @@ export default function Plans() {
   const id = defaultPlanId(snap, { year: sp.get('year') });
   if (id) {
     const q = new URLSearchParams(); const am = sp.get('amanah'); if (am && am !== 'all') q.set('amanah', am);
-    const tab = hash ? 'target' : sp.get('editorTab');
+    if (q.has('amanah') && sp.get('muni') && sp.get('muni') !== 'all') q.set('muni', sp.get('muni'));
+    const tab = hash ? 'allocation' : sp.get('editorTab');
     if (['basics', 'target', 'allocation', 'monthly', 'advanced'].includes(tab)) {
       q.set('edit', '1');
       q.set('editorTab', tab);

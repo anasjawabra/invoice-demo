@@ -5,7 +5,7 @@ import { SHOW_INTERNAL_NOTES } from '../../data/uiFlags';
 
 // Shared labels and chips for enforcement orders — used by the order list, the order page and the invoice view.
 export const CURRENT_ENFORCEMENT_LABEL = {
-  in_execution: { en: 'An order that is not closed', ar: 'أمر غير مغلق', cls: 'rv-cat--enforcement' },
+  in_execution: { en: 'Open order', ar: 'أمر غير مغلق', cls: 'rv-cat--enforcement' },
   suspended: { en: 'Only suspended orders — not proceeding', ar: 'أوامر موقوفة فقط — غير ماضية', cls: 'rv-cat--partial' },
   none: { en: 'No open order', ar: 'لا أمر مفتوح', cls: '' }
 };
@@ -15,12 +15,12 @@ export const ORDER_STATUS_LABEL = {
   closed: { en: 'Closed', ar: 'مغلق', cls: 'rv-cat--excluded' }
 };
 export const PAY_STATUS_LABEL = {
-  due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unknown' , cls:'rv-cat--partial' },
+  due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unavailable' , cls:'rv-cat--partial' },
   cancellation_review: { ar:'الإلغاء قيد المراجعة', en:'Cancellation under review' , cls:'rv-cat--partial' },
-  payment_review: { en:'Payment needs review', ar:'السداد قيد المراجعة', cls:'rv-cat--partial' },
+  payment_review: { en:'Payment under review', ar:'السداد قيد المراجعة', cls:'rv-cat--partial' },
   paid_pending: { en: 'Paid, awaiting settlement', ar: 'مدفوع بانتظار التسوية', cls: 'rv-cat--partial' },
   collected: { en: 'Collected', ar: 'محصلة', cls: 'rv-cat--collected' },
-  partial: { en: 'Partly paid', ar: 'مسددة جزئيا', cls: 'rv-cat--partial' },
+  partial: { en: 'Partially paid', ar: 'مسددة جزئيا', cls: 'rv-cat--partial' },
   overdue: { en: 'Overdue', ar: 'متأخرة', cls: 'rv-cat--overdue' },
   not_due: { en: 'Not yet due', ar: 'لم يحن استحقاقها', cls: 'rv-cat--not_due' },
   cancelled: { en: 'Cancelled', ar: 'ملغاة', cls: 'rv-cat--excluded' }
@@ -111,9 +111,9 @@ export function EnforcementChips({ enf }) {
     <>
       <Chip def={CURRENT_ENFORCEMENT_LABEL[enf.current]} />
       {enf.referredEver
-        ? <span className="rv-cat rv-status rv-cat--linkage_unresolved" title={L('Referred to enforcement at least once (confirmed link) — remains true after the order closes', 'أحيلت إلى التنفيذ مرة على الأقل (رابط مؤكد) — وتبقى هذه الحقيقة بعد إغلاق الأمر')}>{L(`Referred before · ${enf.confirmed.length} order(s)`, `سبقت إحالتها · ${enf.confirmed.length} أمر`)}</span>
+        ? <span className="rv-cat rv-status rv-cat--linkage_unresolved" title={L('Referred to enforcement at least once (confirmed link) — remains true after the order closes', 'أحيلت إلى التنفيذ مرة على الأقل (رابط مؤكد) — وتبقى هذه الحقيقة بعد إغلاق الأمر')}>{L(`Previously referred · Orders: ${enf.confirmed.length}`, `سبقت إحالتها · ${enf.confirmed.length} أمر`)}</span>
         : <span className="rv-cat rv-status">{L('Never referred', 'لم تحل إلى التنفيذ')}</span>}
-      {enf.proposed.length > 0 && <span className="rv-tag rv-tag--warn">{L(`${enf.proposed.length} proposed link(s) — no effect`, `${enf.proposed.length} رابط مقترح — بلا أثر`)}</span>}
+      {enf.proposed.length > 0 && <span className="rv-tag rv-tag--warn">{L(`Proposed links: ${enf.proposed.length} · No effect`, `${enf.proposed.length} رابط مقترح — بلا أثر`)}</span>}
     </>
   );
 }
@@ -124,8 +124,8 @@ export function CompletenessMarks({ comp }) {
   const m = (ok, text) => <div className={ok ? 'rp-ok' : 'rp-warn'} style={{ fontSize: 12 }}>{ok ? <GlyphIcon glyph="✓" /> : <GlyphIcon glyph="!" />} {text}</div>;
   return (
     <div>
-      {m(comp.references.state === 'complete', comp.references.state === 'complete' ? L('references complete', 'المراجع مكتملة') : comp.references.state === 'none' ? L('invoice numbers not identified — needs review', 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة') : L(`${comp.references.unresolved + comp.references.proposed} reference(s) open`, `${comp.references.unresolved + comp.references.proposed} مرجع مفتوح`))}
-      {m(comp.extraction.state === 'complete', comp.extraction.state === 'complete' ? L('all pages have text', 'لكل الصفحات نص') : comp.extraction.state === 'incomplete' ? (comp.extraction.unreadPages ? L(`${comp.extraction.unreadPages} page(s) unread`, `${comp.extraction.unreadPages} صفحة لم تقرأ`) : L(`${comp.extraction.attachmentsPending} attachment(s) not added`, `${comp.extraction.attachmentsPending} مرفق لم يضف`)) : L('no document', 'لا مستند'))}
+      {m(comp.references.state === 'complete', comp.references.state === 'complete' ? L('references complete', 'المراجع مكتملة') : comp.references.state === 'none' ? L('invoice numbers not identified — needs review', 'لم تحدد أرقام الفواتير. يلزم إجراء مراجعة') : L(`Open references: ${comp.references.unresolved + comp.references.proposed}`, `${comp.references.unresolved + comp.references.proposed} مرجع مفتوح`))}
+      {m(comp.extraction.state === 'complete', comp.extraction.state === 'complete' ? L('all pages have text', 'لكل الصفحات نص') : comp.extraction.state === 'incomplete' ? (comp.extraction.unreadPages ? L(`Unread pages: ${comp.extraction.unreadPages}`, `${comp.extraction.unreadPages} صفحة لم تقرأ`) : L(`Missing attachments: ${comp.extraction.attachmentsPending}`, `${comp.extraction.attachmentsPending} مرفق لم يضف`)) : L('no document', 'لا مستند'))}
       {m(comp.finance.state === 'reconciled', comp.finance.state === 'reconciled' ? L('amount reconciled', 'المبلغ متطابق') : comp.finance.state === 'short' || comp.finance.state === 'over' ? L('amount difference', 'فرق في المبلغ') : L('amount not checkable', 'المبلغ غير قابل للفحص'))}
     </div>
   );

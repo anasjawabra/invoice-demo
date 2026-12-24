@@ -124,6 +124,52 @@ function documentMap(object, name2) {
 var administrationMode = () => process.env.IIM_ADMINISTRATION_MODE === "live" ? "live" : "demo";
 
 // src/data/amanahHierarchy.js
+var HIERARCHY_META = {
+  "source": "\u0627\u0644\u0627\u0645\u0627\u0646\u0627\u062A \u0648\u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A.xlsx (names only; NOT copied into the repository)",
+  "generatedBy": "scripts/build-amanah-hierarchy.mjs",
+  "rows": 285,
+  "distinctParents": 18,
+  "amanahsResolved": 17,
+  "ministryRows": 1,
+  "selfRows": 17,
+  "municipalities": 267,
+  "municipalitiesRegularName": 266,
+  "nameFormatEntries": 1,
+  "spellingVariantRows": 6,
+  "parentAliases": [
+    {
+      "parentAr": "\u0623\u0645\u0627\u0646\u0629 \u0627\u0644\u0639\u0627\u0635\u0645\u0629 \u0627\u0644\u0645\u0642\u062F\u0633\u0629",
+      "amanahKey": "Makkah Amanah",
+      "note": "The reference names the Makkah Amanah \xAB\u0623\u0645\u0627\u0646\u0629 \u0627\u0644\u0639\u0627\u0635\u0645\u0629 \u0627\u0644\u0645\u0642\u062F\u0633\u0629\xBB; the project name is \xAB\u0623\u0645\u0627\u0646\u0629 \u0645\u0646\u0637\u0642\u0629 \u0645\u0643\u0629 \u0627\u0644\u0645\u0643\u0631\u0645\u0629\xBB. Same entity \u2014 to be confirmed by the data owner."
+    },
+    {
+      "parentAr": "\u0623\u0645\u0627\u0646\u0629 \u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0645\u062F\u064A\u0646\u0629 \u0627\u0644\u0645\u0646\u0648\u0631\u0629",
+      "amanahKey": "Al Madinah Amanah",
+      "note": "The reference writes \xAB\u0623\u0645\u0627\u0646\u0629 \u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0645\u062F\u064A\u0646\u0629 \u0627\u0644\u0645\u0646\u0648\u0631\u0629\xBB; the project name is \xAB\u0623\u0645\u0627\u0646\u0629 \u0627\u0644\u0645\u062F\u064A\u0646\u0629 \u0627\u0644\u0645\u0646\u0648\u0631\u0629\xBB. Same entity \u2014 to be confirmed by the data owner."
+    }
+  ],
+  "municipalitiesPerAmanah": {
+    "Makkah Amanah": 3,
+    "Al Madinah Amanah": 16,
+    "Riyadh Amanah": 47,
+    "Jeddah Amanah": 15,
+    "Eastern Province Amanah": 14,
+    "Al-Ahsa Amanah": 4,
+    "Asir Amanah": 33,
+    "Al-Qassim Amanah": 27,
+    "Jazan Amanah": 25,
+    "Al Jawf Amanah": 9,
+    "Tabuk Amanah": 13,
+    "Ha'il Amanah": 17,
+    "Northern Borders Amanah": 9,
+    "Al Bahah Amanah": 11,
+    "Najran Amanah": 10,
+    "Taif Amanah": 10,
+    "Hafr Al-Batin Amanah": 4
+  },
+  "duplicateNames": 0,
+  "childrenUnderTwoParents": 0
+};
 var HIERARCHY = [
   { order: 1, ref: "MREF-000-000", amanahKey: null, kind: "ministry_hq", nameAr: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u0648\u0644\u0625\u0633\u0643\u0627\u0646", sourceNameAr: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u0648\u0644\u0625\u0633\u0643\u0627\u0646", parentSourceAr: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A \u0648\u0627\u0644\u0625\u0633\u0643\u0627\u0646", flags: ["ministry_hq", "spelling_variant"] },
   { order: 2, ref: "MREF-004-000", amanahKey: "Makkah Amanah", kind: "amanah_self", nameAr: "\u0623\u0645\u0627\u0646\u0629 \u0627\u0644\u0639\u0627\u0635\u0645\u0629 \u0627\u0644\u0645\u0642\u062F\u0633\u0629", sourceNameAr: "\u0623\u0645\u0627\u0646\u0629 \u0627\u0644\u0639\u0627\u0635\u0645\u0629 \u0627\u0644\u0645\u0642\u062F\u0633\u0629", parentSourceAr: "\u0623\u0645\u0627\u0646\u0629 \u0627\u0644\u0639\u0627\u0635\u0645\u0629 \u0627\u0644\u0645\u0642\u062F\u0633\u0629", flags: ["amanah_self", "parent_alias"] },
@@ -422,6 +468,27 @@ for (const e of HIERARCHY) {
     BY_REF.set(e.ref, m);
   } else if (e.kind === "amanah_self" && e.amanahKey) SELF.set(e.amanahKey, e);
 }
+var TAHSEEL_LOCAL_UNITS = [
+  { sourceKey: "019003201", refId: "MREF-005-017", amanahKey: "Al Madinah Amanah", ar: "\u0628\u0644\u062F\u064A\u0629 \u0645\u062D\u0627\u0641\u0638\u0629 \u0627\u0644\u0639\u0644\u0627", en: "Al Ula Municipality" },
+  { sourceKey: "019003708", refId: "MREF-005-018", amanahKey: "Al Madinah Amanah", ar: "\u0628\u0644\u062F\u064A\u0629 \u0623\u0628\u0648 \u0631\u0627\u0643\u0629", en: "Abu Rakah Municipality" },
+  { sourceKey: "019008008", refId: "MREF-008-028", amanahKey: "Al-Qassim Amanah", ar: "\u0628\u0644\u062F\u064A\u0629 \u0627\u0644\u0635\u0641\u0631\u0627\u0621", en: "Al Safra Municipality" },
+  { sourceKey: "019006102", refId: "MREF-003-015", amanahKey: "Eastern Province Amanah", ar: "\u0628\u0644\u062F\u064A\u0629 \u062D\u0641\u0631 \u0627\u0644\u0628\u0627\u0637\u0646 (\u062A\u0627\u0631\u064A\u062E\u064A\u0629)", en: "Hafr Al Batin (historical)", historical: true }
+];
+for (const [index3, unit] of TAHSEEL_LOCAL_UNITS.entries()) {
+  const { amanahKey, refId, ar } = unit;
+  const siblings = BY_AMANAH.get(amanahKey);
+  if (!siblings || BY_REF.has(refId)) throw new Error("Invalid Tahseel registration: " + refId);
+  const m = {
+    ...unit,
+    key: amanahKey + "|" + refId,
+    order: HIERARCHY.length + index3 + 1,
+    kind: "municipality",
+    sourceNameAr: ar,
+    flags: [unit.historical ? "historical" : "tahseel"]
+  };
+  siblings.push(m);
+  BY_REF.set(refId, m);
+}
 var MAX_MUNICIPALITIES = Math.max(0, ...[...BY_AMANAH.values()].map((v) => v.length));
 var municipalitiesOf = (amanahKey) => (BY_AMANAH.get(amanahKey) || []).slice();
 var municipalityCountOf = (amanahKey) => (BY_AMANAH.get(amanahKey) || []).length;
@@ -588,7 +655,7 @@ var isEmptyGeoScope = (s) => {
   const n = normalizeGeoScope(s);
   return !n.all && n.grants.length === 0 && !n.nonMunicipal;
 };
-var E = (code2, path7, ar, en, extra = {}) => ({ code: code2, path: path7, ar, en, ...extra });
+var E = (code, path7, ar, en, extra = {}) => ({ code, path: path7, ar, en, ...extra });
 function validateGeoScope(scope, hierarchy = GEO_HIERARCHY) {
   const errors2 = [];
   if (!isObj(scope)) return { ok: false, errors: [E("scope_invalid", "scope", "\u0627\u0644\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u063A\u0631\u0627\u0641\u064A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.", "The geographic scope is not valid.")] };
@@ -705,7 +772,7 @@ function describeGeoScope(scope, lang = "ar", hierarchy = GEO_HIERARCHY) {
   if (n.grants.some((g) => g.direct)) suffix.push(ar ? "\u0645\u0628\u0627\u0634\u0631" : "direct");
   if (n.grants.some((g) => g.notSpecified)) suffix.push(ar ? "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F\u0629" : "not specified");
   if (n.nonMunicipal) suffix.push(ar ? "\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0628\u0644\u062F\u064A\u0629" : "non-municipal entities");
-  if (!n.grants.length) return n.nonMunicipal ? ar ? "\u0627\u0644\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0641\u0642\u0637" : "Non-municipal entities only" : ar ? "\u0628\u0644\u0627 \u0646\u0637\u0627\u0642 \u062C\u063A\u0631\u0627\u0641\u064A" : "No geographic access";
+  if (!n.grants.length) return n.nonMunicipal ? ar ? "\u0627\u0644\u062C\u0647\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u0641\u0642\u0637" : "Non-municipal entities only" : ar ? "\u0628\u0644\u0627 \u0646\u0637\u0627\u0642 \u062C\u063A\u0631\u0627\u0641\u064A" : "No geographic scope";
   let base2 = amanahsText(n.grants.length, lang);
   const withMunis = n.grants.filter((g) => g.municipalities === "all" || g.municipalities.length > 0);
   if (withMunis.length) base2 += ` \xB7 ${n.grants.every((g) => g.municipalities === "all") ? ar ? "\u062C\u0645\u064A\u0639 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A" : "all municipalities" : munisText(geoScopeMunicipalityCount(n, hierarchy), lang)}`;
@@ -733,7 +800,7 @@ var MODULES = [
     "dashboard",
     "revenue",
     "\u0642\u0645\u0631\u0629 \u0627\u0644\u0642\u064A\u0627\u062F\u0629",
-    "Leadership cockpit",
+    "Executive dashboard",
     ["/insights-2"],
     "\u0627\u0644\u0645\u0624\u0634\u0631\u0627\u062A \u0648\u0627\u0644\u0631\u0633\u0648\u0645 \u0648\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A\u0629 \u0648\u062A\u0635\u062F\u064A\u0631 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0644\u0648\u062D\u0629.",
     "The indicators, charts and totals, and the dashboard report export."
@@ -742,7 +809,7 @@ var MODULES = [
     "invoices_collected",
     "revenue",
     "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629",
-    "Collected Invoices",
+    "Collected invoices",
     ["/invoices", "/invoices/:id"],
     "\u0633\u062C\u0644 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629 \u0648\u0635\u0641\u062D\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0645\u0633\u062A\u0646\u062F\u0627\u062A\u0647\u0627 \u0648\u062A\u0635\u062F\u064A\u0631 \u0627\u0644\u0642\u0648\u0627\u0626\u0645.",
     "The collected-invoice register, the invoice page and its documents, and the list export."
@@ -751,7 +818,7 @@ var MODULES = [
     "invoices_uncollected",
     "revenue",
     "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629",
-    "Uncollected Invoices",
+    "Uncollected invoices",
     ["/collection", "/analysis/:taskId"],
     "\u0642\u0627\u0626\u0645\u0629 \u0639\u0645\u0644 \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0648\u062A\u062D\u0644\u064A\u0644 \u0623\u0633\u0628\u0627\u0628 \u0639\u062F\u0645 \u0627\u0644\u062A\u062D\u0635\u064A\u0644 \u0648\u062A\u0635\u062F\u064A\u0631\u0647\u0645\u0627.",
     "The uncollected worklist and the non-collection analysis, and their export."
@@ -760,7 +827,7 @@ var MODULES = [
     "enforcement",
     "revenue",
     "\u0625\u062F\u0627\u0631\u0629 \u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630",
-    "Enforcement Management",
+    "Enforcement order management",
     ["/enforcement", "/enforcement-orders/*"],
     "\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0648\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u062A\u062D\u0635\u064A\u0644\u0627\u062A \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629\u060C \u0648\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0631\u0648\u0627\u0628\u0637.",
     "Enforcement orders, violations and linked collections, with file and document upload and link review."
@@ -769,7 +836,7 @@ var MODULES = [
     "exclusions",
     "revenue",
     "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A",
-    "Exclusions Management",
+    "Exclusion management",
     ["/exclusions"],
     "\u0633\u062C\u0644 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u0623\u0633\u0628\u0627\u0628\u0647\u0627\u060C \u0648\u0631\u0641\u0639 \u0642\u0627\u0644\u0628 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0648\u062A\u0637\u0628\u064A\u0642\u0647\u0627 \u0648\u0625\u0632\u0627\u0644\u062A\u0647\u0627.",
     "The exclusions register and its reasons, with the exclusions upload, apply and removal."
@@ -778,7 +845,7 @@ var MODULES = [
     "contracts",
     "revenue",
     "\u0627\u0644\u0639\u0642\u0648\u062F \u0627\u0644\u0627\u0633\u062A\u062B\u0645\u0627\u0631\u064A\u0629",
-    "Investment Contracts",
+    "Investment contracts",
     ["/contracts", "/contracts/:no"],
     "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0639\u0642\u0648\u062F \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062B\u0645\u0631 \u0648\u0627\u0644\u0623\u0642\u0633\u0627\u0637 \u0648\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629.",
     "Contract cards, investor details, instalments and the linked invoices."
@@ -805,7 +872,7 @@ var MODULES = [
     "decisions",
     "revenue",
     "\u063A\u0631\u0641\u0629 \u0627\u0644\u0642\u0631\u0627\u0631\u0627\u062A",
-    "Decision Room",
+    "Decision room",
     ["/decisions", "/review"],
     "\u0627\u0644\u0642\u0631\u0627\u0631\u0627\u062A \u0627\u0644\u0645\u0646\u062A\u0638\u0631\u0629 \u0648\u0628\u0646\u0648\u062F\u0647\u0627\u060C \u0645\u0639 \u0639\u0644\u0627\u0645\u0627\u062A \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0648\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A (\u0628\u0644\u0627 \u0625\u0633\u0646\u0627\u062F \u0645\u0647\u0627\u0645).",
     "The decisions awaiting action and their items, with follow-up flags and notes (no task assignment)."
@@ -814,7 +881,7 @@ var MODULES = [
     "data_sources",
     "reference",
     "\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A",
-    "Data Sources",
+    "Data sources",
     ["/products*"],
     "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0648\u062A\u0642\u0631\u064A\u0631\u0647\u0627\u060C \u0648\u0631\u0641\u0639 \u0633\u062C\u0644\u0627\u062A \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631.",
     "The source cards and their report, and the invoice-records upload."
@@ -833,7 +900,7 @@ var MODULES = [
     "users",
     "administration",
     "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646",
-    "User Management",
+    "User management",
     ["/settings/users"],
     "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646 \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0645 \u0648\u062A\u0639\u0637\u064A\u0644\u0647\u0645 \u0648\u0625\u0633\u0646\u0627\u062F \u0627\u0644\u062F\u0648\u0631 \u0648\u0627\u0644\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u063A\u0631\u0627\u0641\u064A \u0648\u0625\u0635\u062F\u0627\u0631 \u0631\u0645\u0648\u0632 \u0627\u0644\u062A\u0641\u0639\u064A\u0644.",
     "Create, edit and deactivate users, set the role and geographic scope and issue activation codes.",
@@ -843,7 +910,7 @@ var MODULES = [
     "roles",
     "administration",
     "\u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A",
-    "Roles and Permissions",
+    "Roles and permissions",
     ["/settings/roles"],
     "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u062A\u0639\u062F\u064A\u0644\u0647\u0627 \u0648\u062D\u0630\u0641\u0647\u0627 \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u062F\u0642\u064A\u0642.",
     "Create, edit and delete roles, and the audit trail.",
@@ -2614,7 +2681,7 @@ var SOURCE_PROFILE = {
     sheets: ["Violations_report_BV"],
     level: BI("\u0645\u062E\u0627\u0644\u0641\u0629 \u0648\u0627\u062D\u062F\u0629 \u0641\u064A \u0632\u064A\u0627\u0631\u0629 \u0631\u0642\u0627\u0628\u064A\u0629 (\u0635\u0641 \u0644\u0643\u0644 \u0645\u062E\u0627\u0644\u0641\u0629) \u0648\u0642\u064A\u0645\u062A\u0627\u0646: \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "One violation row per inspection visit with two amounts: invoice value and violation value"),
     keys: ["\u0645\u0639\u0631\u0641_\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "\u0631\u0642\u0645_\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629_\u0641\u064A_\u0627\u064A\u0641\u0627\u0621", "\u0631\u0642\u0645_\u0627\u0644\u0633\u062F\u0627\u062F", "\u0631\u0642\u0645_\u0627\u0644\u0632\u064A\u0627\u0631\u0629"],
-    supplier: BI("\u0625\u064A\u0641\u0627\u0621 / \u0645\u0645\u062A\u062B\u0644 (\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0627\u062A)", "Efaa / Mumathil (violations report)")
+    supplier: BI("\u0625\u064A\u0641\u0627\u0621 / \u0645\u0645\u062A\u062B\u0644 (\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0627\u062A)", "Efaa / Mumtathil (violations report)")
   },
   municipal_fees: {
     label: BI("\u0627\u0644\u0631\u0633\u0648\u0645 \u0627\u0644\u0628\u0644\u062F\u064A\u0629", "Municipal fees"),
@@ -2647,7 +2714,7 @@ var ASSUMPTIONS = [
   { id: "A-ALL-3", sources: ["all"], text: BI("\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0645\u0648\u062D\u062F\u0629 \u0648\u0627\u062D\u062F\u0629 \u0645\u0647\u0645\u0627 \u062A\u0639\u062F\u062F\u062A \u0623\u0646\u0638\u0645\u0629 \u0623\u0648 \u0628\u0646\u0648\u062F \u0623\u0648 \u0645\u0644\u0641\u0627\u062A \u062A\u062D\u0645\u0644 \u0633\u062C\u0644\u0647\u0627\u061B \u0627\u0644\u0645\u0628\u0644\u063A \u064A\u062D\u062A\u0633\u0628 \u0645\u0646 \u0631\u0623\u0633 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629.", "There is ONE unified invoice however many systems, items or files carry it; the amount is taken once from the header.") },
   { id: "A-TB-1", sources: ["tobacco"], text: BI("\u0645\u0628\u0644\u063A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 = \u0623\u0633\u0627\u0633 \u0627\u0644\u0625\u0641\u0635\u0627\u062D \xD7 \u0646\u0633\u0628\u0629 \u0627\u0644\u0627\u062D\u062A\u0633\u0627\u0628 + \u0627\u0644\u0636\u0631\u064A\u0628\u0629\u060C \u0648\u0627\u0644\u0636\u0631\u064A\u0628\u0629 (TAX) \u062C\u0632\u0621 \u0645\u0646 \u0627\u0644\u0645\u0628\u0644\u063A \u0648\u0645\u0639\u0631\u0648\u0636\u0629 \u0645\u0646\u0641\u0635\u0644\u0629 (15%).", "Invoice amount = disclosed base x calculation percentage + VAT; VAT (TAX) is inside the amount and shown apart (15%).") },
   { id: "A-TB-2", sources: ["tobacco"], text: BI("FROM_WALLET \u062F\u0641\u0639\u0629 \u062A\u062E\u0635\u0645 \u0645\u0646 \u0645\u062D\u0641\u0638\u0629 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u064A\u0648\u0645 \u0627\u0644\u0625\u0635\u062F\u0627\u0631\u061B \u0648\u0627\u0644\u0628\u0627\u0642\u064A \u064A\u0633\u062F\u062F \u0639\u0628\u0631 \u0633\u062F\u0627\u062F.", "FROM_WALLET is a payment deducted from the facility wallet on the issue day; the rest is paid through SADAD.") },
-  { id: "A-TB-3", sources: ["tobacco"], text: BI("\u0644\u0645 \u062A\u0630\u0643\u0631 \u0631\u0645\u0648\u0632 \u062D\u0627\u0644\u0627\u062A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0623\u0646\u0648\u0627\u0639\u0647\u0627 \u0623\u0648 \u0623\u0633\u0645\u0627\u0624\u0647\u0627 \u0641\u064A \u0627\u0644\u0645\u062E\u0637\u0637: \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0647\u0646\u0627 \u0645\u0641\u0631\u062F\u0627\u062A \u062A\u062C\u0631\u064A\u0628\u064A\u0629 (\u0635\u0627\u062F\u0631\u0629\u060C \u0645\u0633\u062F\u062F\u0629 \u062C\u0632\u0626\u064A\u0627\u060C \u0645\u0633\u062F\u062F\u0629\u060C \u0645\u0646\u062A\u0647\u064A\u0629 \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629\u060C \u0645\u0644\u063A\u0627\u0629).", "Invoice status and type vocabularies are not in the schema; the demo vocabulary is used (issued, partly paid, paid, expired, cancelled).") },
+  { id: "A-TB-3", sources: ["tobacco"], text: BI("\u0644\u0645 \u062A\u0630\u0643\u0631 \u0631\u0645\u0648\u0632 \u062D\u0627\u0644\u0627\u062A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0623\u0646\u0648\u0627\u0639\u0647\u0627 \u0623\u0648 \u0623\u0633\u0645\u0627\u0624\u0647\u0627 \u0641\u064A \u0627\u0644\u0645\u062E\u0637\u0637: \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0647\u0646\u0627 \u0645\u0641\u0631\u062F\u0627\u062A \u062A\u062C\u0631\u064A\u0628\u064A\u0629 (\u0635\u0627\u062F\u0631\u0629\u060C \u0645\u0633\u062F\u062F\u0629 \u062C\u0632\u0626\u064A\u0627\u060C \u0645\u0633\u062F\u062F\u0629\u060C \u0645\u0646\u062A\u0647\u064A\u0629 \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629\u060C \u0645\u0644\u063A\u0627\u0629).", "Invoice status and type vocabularies are not in the schema; the demo vocabulary is used (issued, partially paid, paid, expired, cancelled).") },
   { id: "A-TB-4", sources: ["tobacco", "accommodation"], text: BI("\u062A\u0627\u0631\u064A\u062E \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629 \u064A\u0639\u0627\u062F\u0644 \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642\u061B \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0645\u0646\u062A\u0647\u064A\u0629 \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629 \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F\u0629 \u062A\u0628\u0642\u0649 \u0645\u062F\u064A\u0648\u0646\u064A\u0629 \u0648\u0644\u0627 \u062A\u0639\u062A\u0628\u0631 \u0645\u0644\u063A\u0627\u0629.", "SADAD expiry equals the due date; an expired unpaid invoice stays a debt and is NOT treated as cancelled.") },
   { id: "A-TB-5", sources: ["tobacco", "accommodation"], text: BI("\u0627\u0644\u062C\u062F\u0648\u0644\u0629 \u0627\u0644\u062A\u064A \u0644\u0645 \u064A\u0642\u062F\u0645 \u0639\u0646\u0647\u0627 \u0625\u0641\u0635\u0627\u062D \u0644\u0627 \u062A\u0646\u062A\u062C \u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0644\u0627 \u062A\u062F\u062E\u0644 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644 (\u0627\u0644\u062A\u0632\u0627\u0645 \u0645\u062D\u062A\u0645\u0644 \u0644\u0627 \u0630\u0645\u0629).", "A schedule with no disclosure produces no invoice and is not part of uncollected (a possible obligation, not a receivable).") },
   { id: "A-TB-6", sources: ["tobacco"], text: BI("\u0627\u0644\u0625\u0641\u0635\u0627\u062D \u0627\u0644\u0645\u0639\u062F\u0644 (REPLACED_WITH_KEY) \u064A\u0644\u063A\u064A \u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0625\u0641\u0635\u0627\u062D \u0627\u0644\u0623\u0635\u0644\u064A \u0648\u064A\u0635\u062F\u0631 \u0641\u0627\u062A\u0648\u0631\u0629 \u062C\u062F\u064A\u062F\u0629\u061B \u064A\u062E\u0635\u0645 \u0627\u0644\u0645\u0644\u063A\u0649 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629.", "An amended disclosure (REPLACED_WITH_KEY) cancels the original disclosure invoice and issues a new one; the cancelled amount is deducted once.") },
@@ -2806,11 +2873,11 @@ var GFS = {
 };
 var OTHER_CODES = Object.keys(GFS).filter((k) => GFS[k].main === OTHER_CLASS);
 var OVERRIDES = { "11100-11105": { central: MAIN.municipal, internal: MAIN.investment } };
-function classify(code2, origin) {
-  const g = GFS[String(code2)];
-  if (!g) return { code: code2 || null, sub: null, main: UNCLASSIFIED };
-  const ov = OVERRIDES[String(code2)];
-  return { code: String(code2), sub: g.sub, main: ov && ov[origin] || g.main };
+function classify(code, origin) {
+  const g = GFS[String(code)];
+  if (!g) return { code: code || null, sub: null, main: UNCLASSIFIED };
+  const ov = OVERRIDES[String(code)];
+  return { code: String(code), sub: g.sub, main: ov && ov[origin] || g.main };
 }
 var GFS_OF_ITEM = {
   land_lease: "14155",
@@ -2849,7 +2916,7 @@ function gfsCodeOf(itemKey, h = 0) {
 var GFS_CODES = Object.keys(GFS);
 var GFS_POS = new Map(GFS_CODES.map((c, i) => [c, i]));
 var UNKNOWN_IDX = 255;
-var gfsIndexOf = (code2) => code2 == null ? UNKNOWN_IDX : GFS_POS.has(String(code2)) ? GFS_POS.get(String(code2)) : UNKNOWN_IDX;
+var gfsIndexOf = (code) => code == null ? UNKNOWN_IDX : GFS_POS.has(String(code)) ? GFS_POS.get(String(code)) : UNKNOWN_IDX;
 var gfsCodeAt = (idx) => idx === UNKNOWN_IDX ? UNKNOWN_CODE : GFS_CODES[idx];
 var MAIN_LIST = [MAIN.municipal, MAIN.investment, MAIN.penalties, MAIN.misc, MAIN.accommodation, MAIN.tobacco, MAIN.other, UNCLASSIFIED];
 var MAIN_POS = Object.fromEntries(MAIN_LIST.map((m, i) => [m, i]));
@@ -2863,8 +2930,8 @@ GFS_CODES.forEach((c, i) => {
 var mainClassIdx = (gfsIdx, originIdx) => MAIN_TABLE[gfsIdx * 2 + originIdx];
 var originIdxOf = (ent, scope) => ent === ENT_HOUSING ? 1 : scope === 1 ? 1 : 0;
 var classOfRow = (gfsIdx, originIdx) => {
-  const code2 = gfsCodeAt(gfsIdx);
-  return gfsIdx === UNKNOWN_IDX ? { code: code2, sub: null, main: UNCLASSIFIED } : classify(code2, originIdx === 0 ? "central" : "internal");
+  const code = gfsCodeAt(gfsIdx);
+  return gfsIdx === UNKNOWN_IDX ? { code, sub: null, main: UNCLASSIFIED } : classify(code, originIdx === 0 ? "central" : "internal");
 };
 var EXCLUSION_REASONS = [
   {
@@ -2893,7 +2960,7 @@ var EXCLUSION_REASONS = [
     ar: "\u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0623\u0645\u0631 \u062A\u0646\u0641\u064A\u0630 \u0645\u0624\u0643\u062F",
     en: "Linked to a confirmed enforcement order",
     ruleAr: "\u0623\u064A \u0641\u0627\u062A\u0648\u0631\u0629 \u063A\u064A\u0631 \u0645\u062D\u0635\u0644\u0629 \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0623\u0645\u0631 \u062A\u0646\u0641\u064A\u0630 \u0645\u0624\u0643\u062F \u0641\u064A \u0633\u0646\u062F (\u0631\u0642\u0645 \u062A\u0646\u0641\u064A\u0630 \u0641\u064A \u0627\u0644\u0645\u0635\u062F\u0631\u060C \u0623\u0648 \u0631\u0628\u0637 \u0623\u0643\u062F\u0647 \u0645\u0631\u0627\u062C\u0639 \u0645\u0646 \u0645\u0633\u062A\u0646\u062F \u0627\u0644\u0623\u0645\u0631)\u060C \u0645\u0647\u0645\u0627 \u0643\u0627\u0646\u062A \u062D\u0627\u0644\u0629 \u0627\u0644\u0623\u0645\u0631. \u0627\u0644\u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0623\u0648 \u0627\u0644\u0631\u0628\u0637 \u0627\u0644\u0645\u0642\u062A\u0631\u062D \u0648\u062D\u062F\u0647\u0645\u0627 \u0644\u0627 \u064A\u0637\u0628\u0642\u0627\u0646 \u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F. \u0627\u0644\u0642\u0627\u0639\u062F\u0629 SND-1 (\u0633\u0627\u0628\u0642\u0627 \xAB\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 \u2013 \u0642\u0636\u0627\u064A\u0627 (\u0633\u0646\u062F)\xBB).",
-    ruleEn: "Any uncollected invoice linked to a confirmed Sanad enforcement order (an execution number in the source, or a link a reviewer confirmed from the order document), whatever the status of the order. Extraction or a proposed link alone never applies the exclusion. Rule SND-1 (formerly \xABExecuted against \u2013 cases (Sanad)\xBB)."
+    ruleEn: "Any uncollected invoice linked to a confirmed Sanad enforcement order (an execution number in the source, or a link a reviewer confirmed from the order document), whatever the status of the order. Extraction or a proposed link alone never applies the exclusion. Rule SND-1 (formerly \xABSubject to enforcement \u2013 cases (Sanad)\xBB)."
   },
   {
     n: 4,
@@ -2902,7 +2969,7 @@ var EXCLUSION_REASONS = [
     ar: "\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644",
     en: "Incomplete",
     ruleAr: "\u0627\u0644\u062D\u0627\u0644\u0629 \xAB\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644\xBB \u0641\u064A \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621: \u064A\u0624\u062E\u0630 \u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0648\u064A\u0631\u0628\u0637 \u0628\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629.",
-    ruleEn: "Status \xABincomplete\xBB in the payment-claim notice report: the violation number is linked to the invoice number."
+    ruleEn: "Status \xABincomplete\xBB in the payment demand notice report: the violation number is linked to the invoice number."
   },
   {
     n: 5,
@@ -2918,9 +2985,9 @@ var EXCLUSION_REASONS = [
     code: "EEFAA_EXECUTED",
     ruleId: "EXE-1",
     ar: "\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 \u2013 \u0625\u064A\u0641\u0627\u0621",
-    en: "Executed against \u2013 Efaa",
+    en: "Subject to enforcement \u2013 Efaa",
     ruleAr: "\u0643\u0644 \u0645\u062E\u0627\u0644\u0641\u0629 \u0641\u064A \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 (\u0631\u0642\u0645 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0648\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629) \u062A\u0631\u0628\u0637 \u0628\u0641\u0627\u062A\u0648\u0631\u062A\u0647\u0627 \u0648\u062A\u0633\u062A\u0628\u0639\u062F.",
-    ruleEn: "Every violation in the executed-against report (execution and violation numbers) is linked to its invoice and excluded."
+    ruleEn: "Every violation in the report on parties subject to enforcement (execution and violation numbers) is linked to its invoice and excluded."
   },
   {
     n: 7,
@@ -2973,9 +3040,9 @@ var EXCLUSION_SOURCE_OF_RULE = {
   "NOC-1": { ar: "\u0641\u0631\u0635", en: "Furas" },
   "STY-1": { ar: "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0648\u0632\u0627\u0631\u0629", en: "Ministry list" },
   "SND-1": { ar: "\u0633\u0646\u062F", en: "Sanad" },
-  "INC-1": { ar: "\u0625\u064A\u0641\u0627\u0621 \u2013 \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621", en: "Efaa \u2013 payment-claim notice report" },
+  "INC-1": { ar: "\u0625\u064A\u0641\u0627\u0621 \u2013 \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621", en: "Efaa \u2013 payment demand notice report" },
   "EFA-1": { ar: "\u0627\u0644\u0645\u062F\u064A\u0648\u0646\u064A\u0627\u062A \u0645\u0642\u0627\u0628\u0644 \u0642\u0627\u0626\u0645\u0629 \u0625\u064A\u0641\u0627\u0621", en: "Uncollected debt vs the Efaa list" },
-  "EXE-1": { ar: "\u0625\u064A\u0641\u0627\u0621 \u2013 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647", en: "Efaa \u2013 executed-against report" },
+  "EXE-1": { ar: "\u0625\u064A\u0641\u0627\u0621 \u2013 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647", en: "Efaa \u2013 report on parties subject to enforcement" },
   "OBJ-1": { ar: "\u0625\u064A\u0641\u0627\u0621 + \u0645\u0645\u062A\u062B\u0644 (\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641)", en: "Efaa + Mumtathil (appeal status)" },
   "ENC-1": { ar: "\u0645\u0644\u0641 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 (\u0631\u0641\u0639 \u064A\u062F\u0648\u064A)", en: "Amanah file (manual upload)" },
   "ATT-1": { ar: "\u0645\u0644\u0641 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 (\u0631\u0641\u0639 \u064A\u062F\u0648\u064A)", en: "Amanah file (manual upload)" },
@@ -3135,29 +3202,33 @@ var STATUS_LABEL = {
 var MCODE = { NOT_SPECIFIED: 0, DIRECT: 1, UNMAPPED: 2, CONFLICT: 3, FIRST_MAPPED: 4 };
 var MUNI_SLOTS = MCODE.FIRST_MAPPED + MAX_MUNICIPALITIES;
 var isAmanah = (ent) => ent != null && ent >= 0 && ent < N_AMANAH;
-function slotOf(ent, code2) {
-  const st = statusOfCode(ent, code2);
-  return st === "mapped" ? code2 : st === "direct_amanah" ? MCODE.DIRECT : st === "not_specified" ? MCODE.NOT_SPECIFIED : MCODE.UNMAPPED;
+function slotOf(ent, code) {
+  const st = statusOfCode(ent, code);
+  return st === "mapped" ? code : st === "direct_amanah" ? MCODE.DIRECT : st === "not_specified" ? MCODE.NOT_SPECIFIED : MCODE.UNMAPPED;
 }
-function statusOfCode(ent, code2) {
-  if (code2 === MCODE.DIRECT) return "direct_amanah";
-  if (code2 === MCODE.UNMAPPED) return "unmapped_source_value";
-  if (code2 === MCODE.CONFLICT) return "conflict";
-  if (code2 >= MCODE.FIRST_MAPPED && isAmanah(ent) && code2 - MCODE.FIRST_MAPPED < municipalityCountOf(LEDGER_ENTITIES[ent].en)) return "mapped";
+function statusOfCode(ent, code) {
+  if (code === MCODE.DIRECT) return "direct_amanah";
+  if (code === MCODE.UNMAPPED) return "unmapped_source_value";
+  if (code === MCODE.CONFLICT) return "conflict";
+  if (code >= MCODE.FIRST_MAPPED && isAmanah(ent) && code - MCODE.FIRST_MAPPED < municipalityCountOf(LEDGER_ENTITIES[ent].en)) return "mapped";
   return "not_specified";
 }
-var municipalityOfCode = (ent, code2) => statusOfCode(ent, code2) === "mapped" ? municipalitiesOf(LEDGER_ENTITIES[ent].en)[code2 - MCODE.FIRST_MAPPED] : null;
+var municipalityOfCode = (ent, code) => statusOfCode(ent, code) === "mapped" ? municipalitiesOf(LEDGER_ENTITIES[ent].en)[code - MCODE.FIRST_MAPPED] : null;
+var codesByParent = /* @__PURE__ */ new Map();
 function codeOfRef(ent, refId) {
   if (!isAmanah(ent)) return null;
-  const i = municipalitiesOf(LEDGER_ENTITIES[ent].en).findIndex((m) => m.refId === refId);
-  return i < 0 ? null : MCODE.FIRST_MAPPED + i;
+  if (!codesByParent.has(ent)) {
+    const entries = municipalitiesOf(LEDGER_ENTITIES[ent].en).map((m, i) => [m.refId, MCODE.FIRST_MAPPED + i]);
+    codesByParent.set(ent, new Map(entries));
+  }
+  return codesByParent.get(ent).get(refId) ?? null;
 }
 var TOKEN_OF_STATUS = { not_specified: "NOT_SPECIFIED", direct_amanah: "DIRECT", unmapped_source_value: "UNRESOLVED", conflict: "UNRESOLVED" };
-function muniKeyOfCode(ent, code2) {
+function muniKeyOfCode(ent, code) {
   if (!isAmanah(ent) && ent !== ENTITY_INDEX["Housing Sector"]) return null;
-  const st = statusOfCode(ent, code2);
+  const st = statusOfCode(ent, code);
   const a = LEDGER_ENTITIES[ent].en;
-  if (st === "mapped") return municipalityOfCode(ent, code2).key;
+  if (st === "mapped") return municipalityOfCode(ent, code).key;
   return `${a}|${TOKEN_OF_STATUS[st]}`;
 }
 function parseMuniKey(key) {
@@ -3187,7 +3258,7 @@ var mix2 = (n) => {
 function demoMunicipalityCode(ent, seed, sourceKey) {
   if (!isAmanah(ent)) return MCODE.DIRECT;
   if (sourceKey === "white_lands") return MCODE.NOT_SPECIFIED;
-  const n = municipalityCountOf(LEDGER_ENTITIES[ent].en);
+  const n = HIERARCHY_META.municipalitiesPerAmanah[LEDGER_ENTITIES[ent].en];
   const h = mix2(seed * 31 + ent);
   const r = h % 100;
   if (r < DEMO_SHARE.direct_amanah) return MCODE.DIRECT;
@@ -3224,10 +3295,10 @@ var SOURCE_MUNICIPALITY_FIELDS = {
   white_lands: { system: "Baladi (white lands DS-037 / DS-038)", amanahFields: [], municipalityFields: [], verified: false, note: { ar: "\u062C\u062F\u0627\u0648\u0644 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0627\u0644\u0628\u064A\u0636\u0627\u0621 \u062A\u062D\u0645\u0644 \u0627\u0644\u0645\u062F\u064A\u0646\u0629 \u0648\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0641\u0642\u0637 (CityName, RegionName) \u0648\u0644\u0627 \u062D\u0642\u0644 \u0628\u0644\u062F\u064A\u0629: \u062A\u0628\u0642\u0649 \xAB\u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0645\u062D\u062F\u062F\u0629 \u0641\u064A \u0627\u0644\u0645\u0635\u062F\u0631\xBB.", en: "The white-land datasets carry a city and a region only (CityName, RegionName), no municipality field: the municipality stays not specified." } },
   housing_sales: { system: "Baladi (housing sales)", amanahFields: [], municipalityFields: [], verified: false, note: { ar: "\u063A\u064A\u0631 \u0645\u063A\u0637\u0649 \u0628\u0642\u0648\u0627\u0645\u064A\u0633 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0641\u062D\u0648\u0635\u0629\u061B \u062A\u0635\u062F\u0631 \u0642\u0637\u0627\u0639 \u0627\u0644\u0625\u0633\u0643\u0627\u0646 \u0645\u0628\u0627\u0634\u0631\u0629.", en: "Not covered by the inspected dictionaries; the Housing Sector issues directly." } }
 };
-function municipalityFields({ ent, code: code2, sourceKey, sourceValue = null, synthetic = true }) {
-  const status = statusOfCode(ent, code2);
+function municipalityFields({ ent, code, sourceKey, sourceValue = null, synthetic = true }) {
+  const status = statusOfCode(ent, code);
   const a = LEDGER_ENTITIES[ent];
-  const m = status === "mapped" ? municipalityOfCode(ent, code2) : null;
+  const m = status === "mapped" ? municipalityOfCode(ent, code) : null;
   const map2 = SOURCE_MUNICIPALITY_FIELDS[sourceKey] || null;
   const fieldList = map2 && map2.municipalityFields.length ? map2.municipalityFields.slice(0, 2).join(" / ") : null;
   const self = isAmanah(ent) ? amanahSelfOf(a.en) : null;
@@ -3237,7 +3308,7 @@ function municipalityFields({ ent, code: code2, sourceKey, sourceValue = null, s
   return {
     municipalityRefId: m ? m.refId : null,
     // INTERNAL reference id — not an official code
-    municipalityKey: muniKeyOfCode(ent, code2),
+    municipalityKey: muniKeyOfCode(ent, code),
     municipalityAr: m ? m.ar : null,
     municipalityEn: m ? m.en : null,
     municipalityStatus: status,
@@ -4814,32 +4885,389 @@ function attachEvidence(issues, sources, count, windowStart) {
   }
 }
 
-// server/tahseel.js
+// server/tahseelMunicipalities.js
+var MUNICIPALITY_REFS = {
+  "002401": "MREF-004-001",
+  "002705": "MREF-004-002",
+  "002706": "MREF-004-003",
+  "003101": "MREF-005-001",
+  "003301": "MREF-005-002",
+  "003302": "MREF-005-003",
+  "003303": "MREF-005-004",
+  "003401": "MREF-005-005",
+  "003501": "MREF-005-006",
+  "003601": "MREF-005-007",
+  "003701": "MREF-005-008",
+  "003702": "MREF-005-009",
+  "003703": "MREF-005-010",
+  "003704": "MREF-005-011",
+  "003705": "MREF-005-012",
+  "003706": "MREF-005-013",
+  "003707": "MREF-005-014",
+  "003709": "MREF-005-015",
+  "003710": "MREF-005-016",
+  "004101": "MREF-001-001",
+  "004201": "MREF-001-002",
+  "004202": "MREF-001-003",
+  "004203": "MREF-001-004",
+  "004204": "MREF-001-005",
+  "004205": "MREF-001-006",
+  "004206": "MREF-001-007",
+  "004207": "MREF-001-008",
+  "004208": "MREF-001-009",
+  "004301": "MREF-001-010",
+  "004302": "MREF-001-011",
+  "004303": "MREF-001-012",
+  "004304": "MREF-001-013",
+  "004305": "MREF-001-014",
+  "004306": "MREF-001-015",
+  "004307": "MREF-001-016",
+  "004308": "MREF-001-017",
+  "004309": "MREF-001-018",
+  "004310": "MREF-001-019",
+  "004311": "MREF-001-020",
+  "004312": "MREF-001-021",
+  "004313": "MREF-001-022",
+  "004314": "MREF-001-023",
+  "004315": "MREF-001-024",
+  "004316": "MREF-001-025",
+  "004401": "MREF-001-026",
+  "004402": "MREF-001-027",
+  "004403": "MREF-001-028",
+  "004404": "MREF-001-029",
+  "004405": "MREF-001-030",
+  "004406": "MREF-001-031",
+  "004407": "MREF-001-032",
+  "004501": "MREF-001-033",
+  "004701": "MREF-001-034",
+  "004702": "MREF-001-035",
+  "004703": "MREF-001-036",
+  "004704": "MREF-001-037",
+  "004705": "MREF-001-038",
+  "004706": "MREF-001-039",
+  "004707": "MREF-001-040",
+  "004708": "MREF-001-041",
+  "004709": "MREF-001-042",
+  "004710": "MREF-001-043",
+  "004711": "MREF-001-044",
+  "004712": "MREF-001-045",
+  "004713": "MREF-001-046",
+  "004714": "MREF-001-047",
+  "005201": "MREF-002-001",
+  "005301": "MREF-002-002",
+  "005302": "MREF-002-003",
+  "005303": "MREF-002-004",
+  "005401": "MREF-002-005",
+  "005601": "MREF-002-006",
+  "005701": "MREF-002-007",
+  "005702": "MREF-002-008",
+  "005703": "MREF-002-009",
+  "005704": "MREF-002-010",
+  "005705": "MREF-002-011",
+  "005706": "MREF-002-012",
+  "005707": "MREF-002-013",
+  "005708": "MREF-002-014",
+  "005709": "MREF-002-015",
+  "006103": "MREF-003-001",
+  "006201": "MREF-003-002",
+  "006202": "MREF-003-003",
+  "006203": "MREF-003-004",
+  "006301": "MREF-003-005",
+  "006302": "MREF-003-006",
+  "006701": "MREF-003-007",
+  "006702": "MREF-003-008",
+  "006704": "MREF-003-009",
+  "006705": "MREF-003-010",
+  "006707": "MREF-003-011",
+  "006709": "MREF-003-012",
+  "006710": "MREF-003-013",
+  "006711": "MREF-003-014",
+  "007101": "MREF-006-001",
+  "007201": "MREF-006-002",
+  "007202": "MREF-006-003",
+  "007203": "MREF-006-004",
+  "007204": "MREF-006-005",
+  "007301": "MREF-006-006",
+  "007302": "MREF-006-007",
+  "007303": "MREF-006-008",
+  "007304": "MREF-006-009",
+  "007401": "MREF-006-010",
+  "007402": "MREF-006-011",
+  "007403": "MREF-006-012",
+  "007501": "MREF-006-013",
+  "007701": "MREF-006-014",
+  "007702": "MREF-006-015",
+  "007703": "MREF-006-016",
+  "007704": "MREF-006-017",
+  "007705": "MREF-006-018",
+  "007706": "MREF-006-019",
+  "007707": "MREF-006-020",
+  "007708": "MREF-006-021",
+  "007709": "MREF-006-022",
+  "007710": "MREF-006-023",
+  "007711": "MREF-006-024",
+  "007712": "MREF-006-025",
+  "007713": "MREF-006-026",
+  "007714": "MREF-006-027",
+  "007715": "MREF-006-028",
+  "007716": "MREF-006-029",
+  "007717": "MREF-006-030",
+  "007718": "MREF-006-031",
+  "007719": "MREF-006-032",
+  "007720": "MREF-006-033",
+  "008101": "MREF-008-001",
+  "008201": "MREF-008-002",
+  "008202": "MREF-008-003",
+  "008203": "MREF-008-004",
+  "008301": "MREF-008-005",
+  "008302": "MREF-008-006",
+  "008303": "MREF-008-007",
+  "008304": "MREF-008-008",
+  "008401": "MREF-008-009",
+  "008501": "MREF-008-010",
+  "008601": "MREF-008-011",
+  "008602": "MREF-008-012",
+  "008603": "MREF-008-013",
+  "008604": "MREF-008-014",
+  "008701": "MREF-008-015",
+  "008702": "MREF-008-016",
+  "008703": "MREF-008-017",
+  "008704": "MREF-008-018",
+  "008705": "MREF-008-019",
+  "008706": "MREF-008-020",
+  "008707": "MREF-008-021",
+  "008708": "MREF-008-022",
+  "008709": "MREF-008-023",
+  "008710": "MREF-008-024",
+  "008711": "MREF-008-025",
+  "008712": "MREF-008-026",
+  "008713": "MREF-008-027",
+  "009201": "MREF-010-001",
+  "009202": "MREF-010-002",
+  "009301": "MREF-010-003",
+  "009302": "MREF-010-004",
+  "009303": "MREF-010-005",
+  "009401": "MREF-010-006",
+  "009601": "MREF-010-007",
+  "009602": "MREF-010-008",
+  "009603": "MREF-010-009",
+  "009701": "MREF-010-010",
+  "009702": "MREF-010-011",
+  "009703": "MREF-010-012",
+  "009704": "MREF-010-013",
+  "009705": "MREF-010-014",
+  "009706": "MREF-010-015",
+  "009707": "MREF-010-016",
+  "009708": "MREF-010-017",
+  "009709": "MREF-010-018",
+  "009710": "MREF-010-019",
+  "009711": "MREF-010-020",
+  "009712": "MREF-010-021",
+  "009713": "MREF-010-022",
+  "009714": "MREF-010-023",
+  "009715": "MREF-010-024",
+  "009716": "MREF-010-025",
+  "010201": "MREF-017-001",
+  "010301": "MREF-017-002",
+  "010302": "MREF-017-003",
+  "010601": "MREF-017-004",
+  "010701": "MREF-017-005",
+  "010702": "MREF-017-006",
+  "010703": "MREF-017-007",
+  "010704": "MREF-017-008",
+  "010705": "MREF-017-009",
+  "011201": "MREF-011-001",
+  "011301": "MREF-011-002",
+  "011302": "MREF-011-003",
+  "011303": "MREF-011-004",
+  "011304": "MREF-011-005",
+  "011701": "MREF-011-006",
+  "011702": "MREF-011-007",
+  "011703": "MREF-011-008",
+  "011704": "MREF-011-009",
+  "011705": "MREF-011-010",
+  "011706": "MREF-011-011",
+  "011707": "MREF-011-012",
+  "011708": "MREF-011-013",
+  "012301": "MREF-012-001",
+  "012302": "MREF-012-002",
+  "012401": "MREF-012-003",
+  "012601": "MREF-012-004",
+  "012602": "MREF-012-005",
+  "012603": "MREF-012-006",
+  "012604": "MREF-012-007",
+  "012605": "MREF-012-008",
+  "012606": "MREF-012-009",
+  "012607": "MREF-012-010",
+  "012701": "MREF-012-011",
+  "012702": "MREF-012-012",
+  "012703": "MREF-012-013",
+  "012704": "MREF-012-014",
+  "012705": "MREF-012-015",
+  "012706": "MREF-012-016",
+  "012707": "MREF-012-017",
+  "013301": "MREF-013-001",
+  "013302": "MREF-013-002",
+  "013701": "MREF-013-003",
+  "013702": "MREF-013-004",
+  "013703": "MREF-013-005",
+  "013704": "MREF-013-006",
+  "013705": "MREF-013-007",
+  "013706": "MREF-013-008",
+  "013707": "MREF-013-009",
+  "014201": "MREF-016-001",
+  "014301": "MREF-016-002",
+  "014302": "MREF-016-003",
+  "014501": "MREF-016-004",
+  "014601": "MREF-016-005",
+  "014701": "MREF-016-006",
+  "014702": "MREF-016-007",
+  "014703": "MREF-016-008",
+  "014704": "MREF-016-009",
+  "014705": "MREF-016-010",
+  "014706": "MREF-016-011",
+  "015301": "MREF-014-001",
+  "015601": "MREF-014-002",
+  "015701": "MREF-014-003",
+  "015702": "MREF-014-004",
+  "015703": "MREF-014-005",
+  "015704": "MREF-014-006",
+  "015705": "MREF-014-007",
+  "015706": "MREF-014-008",
+  "015707": "MREF-014-009",
+  "015708": "MREF-014-010",
+  "016301": "MREF-007-001",
+  "016302": "MREF-007-002",
+  "016303": "MREF-007-003",
+  "016701": "MREF-007-004",
+  "016702": "MREF-007-005",
+  "016703": "MREF-007-006",
+  "016704": "MREF-007-007",
+  "016705": "MREF-007-008",
+  "016706": "MREF-007-009",
+  "016707": "MREF-007-010",
+  "017703": "MREF-009-002",
+  "017704": "MREF-009-003",
+  "017705": "MREF-009-004",
+  "017706": "MREF-009-001",
+  "018701": "MREF-015-001",
+  "018702": "MREF-015-002",
+  "018703": "MREF-015-003",
+  "018704": "MREF-015-004"
+};
+
+// server/tahseelGeography.js
+var FBC_ENTITIES = {
+  "001": "__HQ__",
+  "002": "Makkah Amanah",
+  "003": "Al Madinah Amanah",
+  "004": "Riyadh Amanah",
+  "005": "Jeddah Amanah",
+  "006": "Eastern Province Amanah",
+  "007": "Asir Amanah",
+  "008": "Al-Qassim Amanah",
+  "009": "Jazan Amanah",
+  "010": "Al Jawf Amanah",
+  "011": "Tabuk Amanah",
+  "012": "Ha'il Amanah",
+  "013": "Northern Borders Amanah",
+  "014": "Al Bahah Amanah",
+  "015": "Najran Amanah",
+  "016": "Taif Amanah",
+  "017": "Al-Ahsa Amanah",
+  "018": "Hafr Al-Batin Amanah"
+};
+var ownerCode = (value) => id(value).replace(/^(\d{3})-(\d{3})-(\d{3})-(\d{3})-(\d{3})-(\d{3})$/, "$1$2$3$4$5$6");
 var housing = "069000000000000000";
+var directory = /* @__PURE__ */ new Map();
+var byRef = /* @__PURE__ */ new Map();
+var fullKey = (key) => "019" + key + "000000000";
+function register(key, status, ref = "", reporting = key) {
+  const fbc = reporting.slice(0, 3);
+  if (directory.has(key) || !FBC_ENTITIES[fbc] || ref && municipalityByRef(ref)?.amanahKey !== FBC_ENTITIES[fbc]) {
+    throw new Error("Invalid Tahseel municipality mapping: " + key);
+  }
+  const entry = {
+    sourceKey: "019" + key,
+    reportingKey: "019" + reporting,
+    fbc,
+    // Al Safra has only a verified Finance key. Abu Rakah has only an MOF ID.
+    owner: key === "008008" ? "" : fullKey(reporting),
+    baladyaKey: key === "003708" || status === "PARENT ONLY" ? "" : reporting,
+    municipality: ref,
+    localStatus: status
+  };
+  directory.set(key, entry);
+  directory.set(entry.sourceKey, entry);
+  directory.set(fullKey(key), entry);
+  if (ref && key === reporting) {
+    if (byRef.has(ref)) throw new Error("Duplicate Tahseel municipality: " + ref);
+    byRef.set(ref, entry);
+  }
+}
+for (const fbc of Object.keys(FBC_ENTITIES)) {
+  register(fbc + "000", fbc === "001" ? "DIWAN" : "PARENT ONLY");
+  if (fbc !== "001") register(fbc + "001", "AMANAH SELF");
+}
+for (const [key, ref] of Object.entries(MUNICIPALITY_REFS)) register(key, "MAPPED", ref);
+for (const unit of TAHSEEL_LOCAL_UNITS) {
+  register(unit.sourceKey.slice(3), unit.historical ? "HISTORICAL" : "APPROVED", unit.refId);
+}
+register("006708", "MAPPED", directory.get("017706").municipality, "017706");
+function resolveGeography(row) {
+  const sourceOwner = ownerCode(row.beneficiary_government_entity);
+  const verifiedKey = id(row.verified_baladya_key);
+  const localKey = verifiedKey || id(row.baladya_key);
+  const suppliedRef = id(row.municipality_ref_id);
+  const isHousing = sourceOwner === housing;
+  const finance = localKey && /^(019)?\d{6}$/.test(localKey) ? directory.get(localKey) : null;
+  const verified = verifiedKey && finance?.baladyaKey ? finance : null;
+  const match = directory.get(sourceOwner) || !sourceOwner && verified;
+  const owner = match ? match.owner || (sourceOwner.length === 18 ? sourceOwner : "") : sourceOwner;
+  const ministry = isHousing || !!match || sourceOwner.startsWith("019");
+  const fbc = isHousing ? "001" : match?.fbc || sourceOwner.slice(3, 6);
+  const known = !!match || /^\d{18}$/.test(sourceOwner) && !/^0+$/.test(sourceOwner) && (!ministry || Object.hasOwn(FBC_ENTITIES, fbc));
+  const allocation = match?.localStatus === "PARENT ONLY" && (verified || byRef.get(suppliedRef));
+  const unit = allocation?.municipality && allocation.fbc === fbc ? allocation : match;
+  let municipality = unit?.municipality || "";
+  const direct = match?.localStatus === "AMANAH SELF" && directory.get(ownerCode(row.agency_id)) === match;
+  const conflict = match && (suppliedRef && suppliedRef !== municipality || localKey && (!finance?.baladyaKey || finance.reportingKey !== unit.reportingKey));
+  if (conflict) municipality = "";
+  return {
+    owner,
+    sourceOwner,
+    sourceKey: match?.sourceKey || "",
+    reportingKey: isHousing ? "019001000" : unit?.reportingKey || "",
+    baladyaKey: unit?.baladyaKey || "",
+    isHousing,
+    known,
+    ministry,
+    fbc: ministry && known ? fbc : "",
+    municipality,
+    localStatus: conflict ? "CONFLICT" : unit?.localStatus || (isHousing ? "DIWAN" : "UNLISTED"),
+    direct: !!direct && !conflict,
+    mappingVersion: "1.4",
+    ...conflict ? { suppliedRef, suppliedFinanceKey: localKey } : {}
+  };
+}
+
+// server/tahseel.js
 var truth = (v) => ["1", "true", "yes"].includes(String(v).toLowerCase());
 var state2 = (v) => id(v).toUpperCase();
 var unique = (values) => [...new Set(values.filter(Boolean))];
 var one = (values) => unique(values).length === 1 ? unique(values)[0] : "";
 var sum = (rows, key) => rows.reduce((s, r) => s + r[key], 0);
-var code = (v) => id(v).replace(/^(\d{3})-(\d{3})-(\d{3})-(\d{3})-(\d{3})-(\d{3})$/, "$1$2$3$4$5$6");
 function charge(row) {
-  const owner = code(row.beneficiary_government_entity);
-  const isHousing = owner === housing;
-  const ministry = isHousing || owner.startsWith("019");
-  const fbc = isHousing ? "001" : owner.slice(3, 6);
-  const known = /^\d{18}$/.test(owner) && !/^0+$/.test(owner) && (!ministry || Number(fbc) >= 1 && Number(fbc) <= 18);
+  const { known, ministry, ...geography } = resolveGeography(row);
   const gfs = id(row.gfs_code);
   return {
-    owner,
-    isHousing,
+    ...geography,
     gfs,
     name: id(row.gfs_code_description),
     h: amount(row.revenue_amount),
-    fbc: ministry && known ? fbc : "",
     vat: gfs === "11411",
     scope: !known ? "unresolved" : !ministry ? "external" : gfs === "11411" ? "vat" : "ministry",
     allocated: amount(row.allocated_paid_sar),
-    municipality: id(row.municipality_ref_id),
     item: id(row.item_key),
     source: id(row.revenue_source)
   };
@@ -4880,7 +5308,7 @@ function header(row, sadadField, windowStart) {
     billState: id(row.bill_state),
     cancel,
     cancellation: asDay(row.bill_cancelation_date),
-    fallbackOwner: code(row.verified_full_owner),
+    fallbackOwner: ownerCode(row.verified_full_owner),
     evidence: id(row.ownership_evidence),
     due: asDay(row.verified_due_date)
   };
@@ -4999,6 +5427,10 @@ function mapTahseel(batch) {
       continue;
     }
     control.accept(issue.lines);
+    for (const line of issue.lines) {
+      if (line.localStatus === "CONFLICT") count("MUNICIPALITY_CONFLICT");
+      if (line.localStatus === "UNLISTED" && line.scope === "ministry") count("MUNICIPALITY_UNLISTED");
+    }
     const external = issue.lines.filter((l) => l.scope === "external");
     const vat = issue.lines.filter((l) => l.vat);
     if (external.length || vat.length) controls.push({
@@ -5028,26 +5460,6 @@ function mapTahseel(batch) {
 }
 
 // server/tahseelStore.js
-var FBC_ENTITIES = {
-  "001": "__HQ__",
-  "002": "Makkah Amanah",
-  "003": "Al Madinah Amanah",
-  "004": "Riyadh Amanah",
-  "005": "Jeddah Amanah",
-  "006": "Eastern Province Amanah",
-  "007": "Asir Amanah",
-  "008": "Al-Qassim Amanah",
-  "009": "Jazan Amanah",
-  "010": "Al Jawf Amanah",
-  "011": "Tabuk Amanah",
-  "012": "Ha'il Amanah",
-  "013": "Northern Borders Amanah",
-  "014": "Al Bahah Amanah",
-  "015": "Najran Amanah",
-  "016": "Taif Amanah",
-  "017": "Al-Ahsa Amanah",
-  "018": "Hafr Al-Batin Amanah"
-};
 function classifyLine(line, biller) {
   if (!line.gfs) return { source: "other_revenue", item: "misc_revenue" };
   const found = Object.keys(GFS_OF_ITEM).find((k) => GFS_OF_ITEM[k] === line.gfs && (line.gfs !== "11100-11105" || biller === "177" === (k === "ad_boards")));
@@ -5067,8 +5479,9 @@ function sharesOf(issue) {
   const groups = /* @__PURE__ */ new Map();
   for (const line of issue.lines) {
     const { source, item } = classifyLine(line, issue.biller);
-    const key = JSON.stringify([line.fbc, line.municipality, source]);
-    if (!groups.has(key)) groups.set(key, { key, source, item, fbc: line.fbc, municipality: line.municipality, lines: [] });
+    const local = line.direct ? "DIRECT" : line.municipality || (line.localStatus === "PARENT ONLY" || line.localStatus === "DIWAN" ? "" : line.localStatus);
+    const key = JSON.stringify([line.fbc, local, source]);
+    if (!groups.has(key)) groups.set(key, { key, source, item, fbc: line.fbc, municipality: line.municipality, localStatus: line.localStatus, lines: [] });
     groups.get(key).lines.push(line);
   }
   return groups.values();
@@ -5086,6 +5499,14 @@ function toRecord(issue, share, version2) {
     no: i + 1,
     name: l.name || l.gfs || "Other Revenue",
     gfs: l.gfs || null,
+    sourceOwner: l.sourceOwner,
+    sourceKey: l.sourceKey,
+    reportingKey: l.reportingKey,
+    baladyaKey: l.baladyaKey,
+    localStatus: l.localStatus,
+    municipalityRefId: l.municipality || null,
+    mappingVersion: l.mappingVersion,
+    ...l.localStatus === "CONFLICT" ? { suppliedRef: l.suppliedRef, suppliedFinanceKey: l.suppliedFinanceKey } : {},
     owner: l.owner,
     fbc,
     housing: l.isHousing,
@@ -5145,6 +5566,7 @@ function toRecord(issue, share, version2) {
       cancellationReview: !!issue.cancellationReview,
       fbc,
       municipality,
+      localStatus: share.localStatus,
       agency: issue.agency,
       payment,
       request: issue.request,
@@ -5165,8 +5587,8 @@ function index(map2, key, i) {
 function tahseelStore(batch, today) {
   const { issues, version: version2, counts, controls, rejects, reconciliation } = mapTahseel(batch);
   const st = new Store(Math.max(16, issues.length));
-  const byRef = /* @__PURE__ */ new Map(), search = /* @__PURE__ */ new Map(), sadad = /* @__PURE__ */ new Map();
-  st.tahseel = { byRef, search, sadad, counts, controls, rejects, reconciliation, contracts: /* @__PURE__ */ new Map() };
+  const byRef2 = /* @__PURE__ */ new Map(), search = /* @__PURE__ */ new Map(), sadad = /* @__PURE__ */ new Map();
+  st.tahseel = { byRef: byRef2, search, sadad, counts, controls, rejects, reconciliation, contracts: /* @__PURE__ */ new Map() };
   st.meta = { today, version: version2, size: "tahseel", primarySource: "TAHSEEL", generatedFrom: null };
   for (const issue of issues) {
     for (const share of sharesOf(issue)) {
@@ -5176,10 +5598,13 @@ function tahseelStore(batch, today) {
       const i = appendRecord(st, { ...rec, payments: settled }, { kind: "tahseel" });
       st.fixtures.set(i, rec);
       index(st.tahseel.contracts, issue.contract, i);
-      if (share.municipality) st.mref[i] = codeOfRef(st.ent[i], share.municipality) ?? 2;
+      if (share.municipality) st.mref[i] = codeOfRef(st.ent[i], share.municipality) ?? MCODE.UNMAPPED;
+      else if (share.lines[0].direct) st.mref[i] = MCODE.DIRECT;
+      else if (share.localStatus === "CONFLICT") st.mref[i] = MCODE.CONFLICT;
+      else if (share.localStatus === "UNLISTED") st.mref[i] = MCODE.UNMAPPED;
       const date = issue.issueDate;
       if (!st.meta.generatedFrom || date < st.meta.generatedFrom) st.meta.generatedFrom = date;
-      for (const ref of [issue.number, issue.account, issue.sadad, issue.sadad && issue.biller + "-" + issue.sadad]) index(byRef, ref, i);
+      for (const ref of [issue.number, issue.account, issue.sadad, issue.sadad && issue.biller + "-" + issue.sadad]) index(byRef2, ref, i);
       index(sadad, issue.sadad, i);
       for (const ref of [
         issue.number,
@@ -5330,6 +5755,14 @@ function weightsTotal(distribution, rows) {
   return { total, remaining: BP_TOTAL - total, complete: total === BP_TOTAL };
 }
 function monthAmounts(amount2, distribution, rows) {
+  if (distribution?.profile === "amounts") {
+    const cents = rows.map((r) => distribution.halalas?.[r.ym] ?? 0);
+    return {
+      amounts: cents.map((n) => n / 100),
+      remainder: { units: 0, rows: [] },
+      ok: cents.reduce((s, n) => s + n, 0) === Math.round(amount2 * 100)
+    };
+  }
   return apportion(amount2, distributionWeights(distribution, rows));
 }
 function planMonthly(content, period) {
@@ -5337,36 +5770,42 @@ function planMonthly(content, period) {
   const alloc = content?.allocations || [];
   const entities = {};
   for (const a of alloc) entities[a.entityKey] = monthAmounts(a.amount || 0, content.entityDistributions?.[a.entityKey] || content.distribution, rows).amounts;
-  const allocated = alloc.reduce((t, a) => t + (Math.round(a.amount) || 0), 0);
-  const plan2 = alloc.length ? rows.map((_, i) => alloc.reduce((t, a) => t + entities[a.entityKey][i], 0)) : monthAmounts(content?.target?.amount || 0, content?.distribution, rows).amounts;
-  return { rows, entities, plan: plan2, allocated, complete: alloc.length > 0 && allocated === Math.round(content?.target?.amount || 0) };
+  const allocated = alloc.reduce((t, a) => t + Math.round((a.amount || 0) * 100), 0) / 100;
+  const plan2 = alloc.length ? rows.map((_, i) => alloc.reduce((t, a) => t + Math.round(entities[a.entityKey][i] * 100), 0) / 100) : monthAmounts(content?.target?.amount || 0, content?.distribution, rows).amounts;
+  return { rows, entities, plan: plan2, allocated, complete: alloc.length > 0 && allocated === (content?.target?.amount || 0) };
 }
 function municipalMonthlyBreakdown(content, period, entityKey) {
   const rows = monthRows(period);
   const c = content || {};
   const dist = c.entityDistributions?.[entityKey] || c.distribution;
-  const amanahAmount = Math.round(Number((c.allocations || []).find((a) => a.entityKey === entityKey)?.amount) || 0);
+  const amanahAmount = Number((c.allocations || []).find((a) => a.entityKey === entityKey)?.amount) || 0;
   const by = /* @__PURE__ */ new Map();
   for (const m of c.municipalAllocations || []) if (m && m.entityKey === entityKey && typeof m.muniId === "string") by.set(m.muniId, (by.get(m.muniId) || 0) + (Math.round(Number(m.amount)) || 0));
   const ids = [...by.keys()].sort();
   const allocated = ids.reduce((t, id2) => t + by.get(id2), 0);
   const excess = Math.max(0, allocated - amanahAmount);
   const amanah = monthAmounts(amanahAmount, dist, rows).amounts;
+  const scale = dist?.profile === "amounts" ? 100 : 1;
   const municipalities = {};
   let unallocated;
   if (!excess) {
-    let cap = amanah.slice();
+    let cap = amanah.map((x) => Math.round(x * scale));
     for (const id2 of ids) {
-      const x = by.get(id2) > 0 ? apportion(by.get(id2), cap).amounts : cap.map(() => 0);
-      municipalities[id2] = x;
+      const x = by.get(id2) > 0 ? apportion(by.get(id2) * scale, cap).amounts : cap.map(() => 0);
+      municipalities[id2] = x.map((v) => v / scale);
       cap = cap.map((v, i) => v - x[i]);
     }
-    unallocated = cap;
+    unallocated = cap.map((v) => v / scale);
   } else {
-    for (const id2 of ids) municipalities[id2] = monthAmounts(by.get(id2), dist, rows).amounts;
+    const visible = c.maskedAmanahKeys?.includes(entityKey) ? new Map((c.municipalAllocations || []).filter((m) => m.entityKey === entityKey).map((m) => [m.muniId, m.monthlyHalalas])) : null;
+    for (const id2 of ids) {
+      const schedule = visible?.get(id2);
+      if (schedule) municipalities[id2] = rows.map((r) => (schedule[r.ym] ?? 0) / 100);
+      else municipalities[id2] = scale === 100 ? apportion(by.get(id2) * scale, amanah).amounts.map((v) => v / scale) : monthAmounts(by.get(id2), dist, rows).amounts;
+    }
     unallocated = rows.map(() => 0);
   }
-  const reconciles = !excess && rows.every((_, i) => ids.reduce((t, id2) => t + municipalities[id2][i], 0) + unallocated[i] === amanah[i]);
+  const reconciles = !excess && rows.every((_, i) => Math.round((ids.reduce((t, id2) => t + municipalities[id2][i], 0) + unallocated[i]) * scale) === Math.round(amanah[i] * scale));
   return { rows, entityKey, amanah, municipalities, unallocated, amanahAmount, allocated, unallocatedAmount: Math.max(0, amanahAmount - allocated), excess, reconciles };
 }
 function plannedTo(amounts, rows, cutoff) {
@@ -5490,6 +5929,13 @@ function emptyContent({ name: name2 = "", scope = { kind: "ministry" }, period =
   return normalizeContent({ name: name2, scope, period: period || fiscalYearPeriod(year), target: { amount: null }, allocations: [], distribution: { profile: null }, advanced: {} });
 }
 function normDistribution(d) {
+  if (d?.profile === "amounts") {
+    const halalas = {};
+    for (const [ym, n] of Object.entries(d.halalas || {})) {
+      if (YM.test(ym) && Number.isSafeInteger(n) && n >= 0) halalas[ym] = n;
+    }
+    return { profile: "amounts", halalas };
+  }
   const profile = d?.profile === "equal" || d?.profile === "manual" ? d.profile : null;
   if (profile !== "manual") return { profile };
   const weights = {};
@@ -5532,14 +5978,25 @@ function normalizeContent(c) {
   const end = typeof p.end === "string" ? p.end.trim() : null;
   const preset = p.preset !== "range" && isCalendarYear({ start, end }) ? "fiscal-year" : "range";
   const amt = numOrNull(src.target?.amount);
-  const target = { amount: Number.isFinite(amt) ? Math.round(amt) : null };
+  const money = src.distribution?.profile === "amounts" ? (n) => Math.round(n * 100) / 100 : Math.round;
+  const target = { amount: Number.isFinite(amt) ? money(amt) : null };
+  const upload = src.target?.upload;
+  if (upload && ["monthly", "quarterly", "annual"].includes(upload.cadence) && Number.isInteger(upload.year) && Number.isInteger(upload.slot) && upload.slot >= 1 && upload.slot <= { annual: 1, quarterly: 4, monthly: 12 }[upload.cadence] && upload.year === Number(start?.slice(0, 4))) {
+    target.upload = {
+      year: upload.year,
+      cadence: upload.cadence,
+      slot: upload.slot,
+      name: str(upload.name).slice(0, 160),
+      at: str(upload.at).slice(0, 32)
+    };
+  }
   const coverageInputs = normalizeCoverage(src.target?.coverageInputs, scope, { start, end });
   if (coverageInputs.length) target.coverageInputs = coverageInputs;
   const b = src.target?.basis;
   if (isObj2(b) && b.method === "budget_x_coverage" && Number.isFinite(Number(b.coverage)) && Number.isFinite(Number(b.budget))) target.basis = { method: "budget_x_coverage", coverage: Number(b.coverage), budget: Math.round(Number(b.budget)), at: typeof b.at === "string" ? b.at : null, ...Number.isInteger(b.carriedFromYear) ? { carriedFromYear: b.carriedFromYear } : {} };
   const allocations = (Array.isArray(src.allocations) ? src.allocations : []).filter(isObj2).map((a) => {
     const n = numOrNull(a.amount);
-    const row = { entityKey: str(a.entityKey), amount: Number.isFinite(n) ? Math.round(n) : 0, origin: ALLOCATION_ORIGINS.includes(a.origin) ? a.origin : "manual" };
+    const row = { entityKey: str(a.entityKey), amount: Number.isFinite(n) ? money(n) : 0, origin: ALLOCATION_ORIGINS.includes(a.origin) ? a.origin : "manual" };
     const note = str(a.note);
     if (note) row.note = note;
     return row;
@@ -5592,7 +6049,7 @@ function planView(plan2, which = "inForce") {
   const c = clone(content);
   return { planId: plan2.id, versionId, versionNumber, name: c.name, ...plan2.nameEn ? { nameEn: plan2.nameEn } : {}, state: "active", origin: plan2.origin, period: c.period, scope: c.scope, content: c, isHistorical, isSystem: !!plan2.isSystem, labelSource: T2(c.name, c.name) };
 }
-var err = (code2, path7, params, ar, en) => ({ code: code2, path: path7, params: params || {}, ar, en });
+var err = (code, path7, params, ar, en) => ({ code, path: path7, params: params || {}, ar, en });
 function validateDraft(content, ctx = {}) {
   const errors2 = [];
   const universe = ctx.universe || entityUniverse();
@@ -5654,6 +6111,13 @@ function validateDraft(content, ctx = {}) {
   });
   const checkDist = (d, path7) => {
     if (!isObj2(d)) return;
+    if (d.profile === "amounts") {
+      for (const [ym, value] of Object.entries(d.halalas || {})) {
+        if (!rows.some((r) => r.ym === ym) || !Number.isSafeInteger(value) || value < 0)
+          errors2.push(err("invalid_amount", path7 + ".halalas." + ym, {}, "\u0642\u064A\u0645\u0629 \u0627\u0644\u0634\u0647\u0631 \u0623\u0648 \u0641\u062A\u0631\u062A\u0647 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629", "Invalid month or target amount"));
+      }
+      return;
+    }
     if (d.profile != null && d.profile !== "equal" && d.profile !== "manual") errors2.push(err("invalid_profile", `${path7}.profile`, {}, "\u0646\u0645\u0637 \u0627\u0644\u062A\u0648\u0632\u064A\u0639 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D", "The distribution profile is not valid"));
     if (d.profile === "manual" && isObj2(d.weights)) for (const ym of Object.keys(d.weights)) {
       const n = numOrNull(d.weights[ym]);
@@ -5677,16 +6141,18 @@ function validateDraft(content, ctx = {}) {
 }
 function allocationSummary(content) {
   const c = content || {};
-  const target = Math.round(Number(c.target?.amount) || 0);
-  const rows = (c.allocations || []).map((a) => ({ entityKey: a.entityKey, amount: Math.round(a.amount) || 0, origin: a.origin || "manual", note: a.note || null }));
-  const allocated = rows.reduce((t, r) => t + r.amount, 0);
+  const money = c.distribution?.profile === "amounts" ? (n) => Math.round(n * 100) / 100 : Math.round;
+  const target = money(Number(c.target?.amount) || 0);
+  const rows = (c.allocations || []).map((a) => ({ entityKey: a.entityKey, amount: money(a.amount) || 0, origin: a.origin || "manual", note: a.note || null }));
+  const allocated = rows.reduce((t, r) => t + Math.round(r.amount * 100), 0) / 100;
+  const hasTarget = target > 0 || c.distribution?.profile === "amounts" && c.target?.amount === 0 && rows.length > 0;
   return {
     target,
-    hasTarget: target > 0,
+    hasTarget,
     allocated,
     unallocated: Math.max(0, target - allocated),
     excess: Math.max(0, allocated - target),
-    complete: target > 0 && allocated === target,
+    complete: hasTarget && allocated === target,
     count: rows.length,
     rows: rows.map((r) => ({ ...r, share: target > 0 ? r.amount / target : null }))
   };
@@ -5709,7 +6175,7 @@ function municipalSummary(content, entityKey) {
   const hidden = Array.isArray(c.maskedAmanahKeys) && c.maskedAmanahKeys.includes(entityKey);
   const seeIds = hidden ? new Set(c.municipalVisibility?.[entityKey] || []) : null;
   const al = (c.allocations || []).find((a) => a.entityKey === entityKey);
-  const amanahAmount = hidden ? null : Math.round(Number(al?.amount)) || 0;
+  const amanahAmount = hidden ? null : Number(al?.amount) || 0;
   const by = foldMunicipal(c, entityKey);
   const allocated = [...by.values()].reduce((t, r) => t + r.amount, 0);
   const share = (amount2) => amanahAmount > 0 ? amount2 / amanahAmount : null;
@@ -5764,7 +6230,13 @@ function saveChecks(content, ctx = {}) {
   const rows = monthRows(c.period);
   const planProfile = c.distribution?.profile;
   const overrides = Object.entries(c.entityDistributions || {});
-  const profilesOk = (planProfile === "equal" || planProfile === "manual") && overrides.every(([, d2]) => d2.profile === "equal" || d2.profile === "manual") && rows.length > 0;
+  const explicit = planProfile === "amounts";
+  const profilesOk = rows.length > 0 && (explicit ? overrides.length === c.allocations.length && c.allocations.every((a) => {
+    const d2 = c.entityDistributions?.[a.entityKey];
+    if (d2?.profile !== "amounts" || !Object.keys(d2.halalas).length) return false;
+    const h = Object.values(d2.halalas).reduce((s, n) => s + n, 0);
+    return Number.isSafeInteger(h) && h === Math.round(a.amount * 100);
+  }) && Number.isSafeInteger(Math.round(sum3.target * 100)) : (planProfile === "equal" || planProfile === "manual") && overrides.every(([, d2]) => d2.profile === "equal" || d2.profile === "manual"));
   add2("profile_explicit", profilesOk, { profile: planProfile || null });
   const incomplete = [];
   if (planProfile === "manual") {
@@ -5828,11 +6300,22 @@ function maskContent(c, vis, partial = [], geo = null) {
   const out = clone(c);
   const part = new Set(partial);
   out.allocations = (out.allocations || []).filter((a) => vis.has(a.entityKey) && !part.has(a.entityKey));
-  let visibleTotal = out.allocations.reduce((t, a) => t + (a.amount || 0), 0);
+  let visibleTotal = out.allocations.reduce((t, a) => t + Math.round((a.amount || 0) * 100), 0) / 100;
   if (c.municipalAllocations !== void 0) {
     const visIds = {};
     for (const k of part) visIds[k] = authorisedMunicipalities(geo, k);
     out.municipalAllocations = municipalRowsOf(c).filter((m) => vis.has(m.entityKey) && (!part.has(m.entityKey) || visIds[m.entityKey].includes(m.muniId))).map(clone);
+    if (c.distribution?.profile === "amounts") {
+      const schedules = /* @__PURE__ */ new Map();
+      for (const row of out.municipalAllocations) {
+        const k = row.entityKey;
+        if (!part.has(k) || row.monthlyHalalas) continue;
+        if (!schedules.has(k)) schedules.set(k, municipalMonthlyBreakdown(c, c.period, k));
+        const schedule = schedules.get(k);
+        const values = schedule.municipalities[row.muniId];
+        if (values) row.monthlyHalalas = Object.fromEntries(schedule.rows.map(({ ym }, i) => [ym, Math.round(values[i] * 100)]));
+      }
+    }
     if (!out.municipalAllocations.length) delete out.municipalAllocations;
     for (const m of out.municipalAllocations || []) if (part.has(m.entityKey)) visibleTotal += m.amount || 0;
   }
@@ -5853,9 +6336,10 @@ function maskContent(c, vis, partial = [], geo = null) {
     for (const k of part) out.municipalVisibility[k] = authorisedMunicipalities(geo, k);
   }
   if (out.scope?.kind === "entities") out.scope = { kind: "entities", entityKeys: out.scope.entityKeys.filter((k) => vis.has(k)) };
+  if (out.distribution?.profile === "amounts") out.distribution = { profile: "amounts" };
   if (out.entityDistributions) {
     const ed = {};
-    for (const k of Object.keys(out.entityDistributions)) if (vis.has(k)) ed[k] = out.entityDistributions[k];
+    for (const k of Object.keys(out.entityDistributions)) if (vis.has(k) && !(part.has(k) && out.entityDistributions[k].profile === "amounts")) ed[k] = out.entityDistributions[k];
     if (Object.keys(ed).length) out.entityDistributions = ed;
     else delete out.entityDistributions;
   }
@@ -5952,6 +6436,15 @@ function referenceViewFor(year) {
   return { referenceState: s, state: s, ...rest };
 }
 
+// src/data/plans/monthlyTargets.js
+var names = new Map(ENTITIES.map((e) => [e.en, e]));
+var MINISTRY_TARGET_KEY = "Housing Sector";
+function targetEntityName(key, lang = "ar") {
+  if (key === MINISTRY_TARGET_KEY) return lang === "ar" ? "\u0627\u0644\u0648\u0632\u0627\u0631\u0629 (\u0627\u0644\u062F\u064A\u0648\u0627\u0646 \u0648\u0627\u0644\u0625\u0633\u0643\u0627\u0646)" : "Ministry (Diwan and Housing)";
+  return names.get(key)?.[lang] || String(key ?? "");
+}
+var targetEntityLabel = (key) => ({ ar: targetEntityName(key), en: targetEntityName(key, "en") });
+
 // src/utils/money.js
 var UNITS = {
   B: { key: "B", div: 1e9, ar: "\u0645\u0644\u064A\u0627\u0631", en: "bn" },
@@ -6017,7 +6510,7 @@ var PLAN_STATE_TEXT = {
   no_target: bi("\u0644\u0627 \u0645\u0633\u062A\u0647\u062F\u0641 \u0644\u0647\u0630\u0647 \u0627\u0644\u062E\u0637\u0629: \u0644\u0627 \u0646\u0633\u0628\u0629 \u062A\u062D\u0642\u0642 \u0648\u0644\u0627 \u0627\u0646\u062D\u0631\u0627\u0641 \u0648\u0644\u0627 \u0641\u062C\u0648\u0629", "This plan has no target: no achievement, no deviation, no gap"),
   no_data: bi("\u0644\u0627 \u062A\u062A\u0648\u0641\u0631 \u0628\u064A\u0627\u0646\u0627\u062A \u0641\u0639\u0644\u064A\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0641\u062A\u0631\u0629 \u0628\u0639\u062F", "No actual data for this period yet"),
   incompatible_input: bi("\u0645\u062F\u062E\u0644\u0627\u062A \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0644\u0627 \u062A\u062E\u0635 \u0647\u0630\u0647 \u0627\u0644\u062E\u0637\u0629/\u0627\u0644\u0625\u0635\u062F\u0627\u0631/\u0627\u0644\u0646\u0637\u0627\u0642/\u0627\u0644\u0641\u062A\u0631\u0629: \u0644\u0627 \u062A\u0639\u0631\u0636 \u0623\u0631\u0642\u0627\u0645", "The data input does not belong to this plan / version / scope / period: no figures are shown"),
-  stale_input: bi("\u0645\u062F\u062E\u0644\u0627\u062A \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u062D\u0633\u0648\u0628\u0629 \u0644\u062A\u0627\u0631\u064A\u062E \u0625\u063A\u0644\u0627\u0642 \u0645\u062E\u062A\u0644\u0641: \u0644\u0627 \u062A\u0639\u0631\u0636 \u0623\u0631\u0642\u0627\u0645", "The data input was computed for a different cut-off date: no figures are shown"),
+  stale_input: bi("\u0645\u062F\u062E\u0644\u0627\u062A \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u062D\u0633\u0648\u0628\u0629 \u0644\u062A\u0627\u0631\u064A\u062E \u0625\u063A\u0644\u0627\u0642 \u0645\u062E\u062A\u0644\u0641: \u0644\u0627 \u062A\u0639\u0631\u0636 \u0623\u0631\u0642\u0627\u0645", "The data input was computed for a different cutoff date: no figures are shown"),
   invalid_period: bi("\u0641\u062A\u0631\u0629 \u0627\u0644\u062E\u0637\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629", "The plan period is not valid"),
   no_municipal_target: NO_MUNICIPAL_TARGET,
   invalid_view_scope: bi("\u0646\u0637\u0627\u0642 \u0627\u0644\u0639\u0631\u0636 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D: \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0623\u0648 \u0627\u0644\u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0623\u0648 \u063A\u064A\u0631 \u0645\u062A\u0637\u0627\u0628\u0642\u0629", "The view scope is not valid: the Amanah or municipality is unavailable or does not match"),
@@ -6032,10 +6525,6 @@ function planScope(scope, entityKeys = null) {
   return { kind, universe, visible, restricted, key, amanah: kind === "ministry" && !restricted ? "all" : visible };
 }
 var DEFAULT_VIEW_SCOPE = Object.freeze({ amanah: "all", muni: "all" });
-var entLabel = (key) => {
-  const e = ENTITIES.find((x) => x.en === key);
-  return e ? bi(e.ar, e.en) : bi(key, key);
-};
 function normalizeViewScope(vs) {
   const t = (x) => typeof x === "string" && x && x !== "all" ? x : "all";
   return { amanah: t(vs?.amanah), muni: t(vs?.muni) };
@@ -6049,10 +6538,10 @@ function resolveViewScope({ scope = null, entityKeys = null, viewScope = null } 
   if (vs.amanah === "all") return out("invalid", { invalid: "municipality_without_amanah" });
   if (!viewer.visible.includes(vs.amanah)) return out("invalid", { invalid: "amanah_not_available" });
   const sc = planScope(scope, [vs.amanah]);
-  if (vs.muni === "all") return out("amanah", { sc, amanah: vs.amanah, label: entLabel(vs.amanah) });
+  if (vs.muni === "all") return out("amanah", { sc, amanah: vs.amanah, label: targetEntityLabel(vs.amanah) });
   const m = municipalityByRef(vs.muni);
   if (!m || m.amanahKey !== vs.amanah) return out("invalid", { invalid: "municipality_not_in_amanah" });
-  const a = entLabel(vs.amanah);
+  const a = targetEntityLabel(vs.amanah);
   return out("municipality", { sc, amanah: vs.amanah, muniId: m.refId, muniKey: m.key, muni: m, label: bi(`${m.ar} \u2014 ${a.ar}`, `${m.en} \u2014 ${a.en}`) });
 }
 function municipalAllocationsOf(content, amanahKey) {
@@ -6106,7 +6595,7 @@ function deviationAmount(actual, planned) {
   return { amount: actual - planned, pct: planned > 0 ? (actual - planned) / planned : null, unavailable: null };
 }
 var ratioOf = (actual, planned) => !fin(planned) ? { value: null, reason: "no_plan" } : !fin(actual) ? { value: null, reason: "no_actual" } : !(planned > 0) ? { value: null, reason: "planned_zero" } : { value: actual / planned, reason: null };
-var notice = (code2, tone, m) => ({ code: code2, tone, ar: m.ar, en: m.en });
+var notice = (code, tone, m) => ({ code, tone, ar: m.ar, en: m.en });
 var sameRange = (a, b) => !!a && !!b && a.start === b.start && a.end === b.end;
 function planningBasisFromPlan({ view: view2, today = null, latestDataDate = null, entityKeys = null, actual = null, staleDays = 3, viewScope = null } = {}) {
   const v = view2 || {};
@@ -6187,7 +6676,7 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
     const hidden = Array.isArray(content.maskedAmanahKeys) && content.maskedAmanahKeys.includes(A) || masked && !(arow && fin(arow.amount));
     const parts = municipalAllocationsOf(content, A);
     const sumM = sum2(parts, (p) => p.amount);
-    const AM = hidden ? null : arow && fin(arow.amount) ? Math.round(arow.amount) : 0;
+    const AM = hidden ? null : arow && fin(arow.amount) ? arow.amount : 0;
     const mm = municipalMonthlyBreakdown(content, period, A);
     mp = { A, hidden, parts, sumM, AM, mm, excess: !hidden && sumM > AM, byId: Object.fromEntries(parts.map((p) => [p.id, p])) };
     rowsKind = viewMode === "amanah" && parts.length > 0 ? "municipality" : "entity";
@@ -6226,17 +6715,17 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
     }
   } else {
     allocs = (content.allocations || []).filter((a) => !restrictedLike || sc.visible.includes(a.entityKey));
-    allocated = sum2(allocs, (a) => Math.round(Number(a.amount) || 0));
+    allocated = sum2(allocs, (a) => Math.round((Number(a.amount) || 0) * 100)) / 100;
     const rawTarget = content.target?.amount;
     targetSet = fin(rawTarget);
-    T4 = restrictedLike ? allocated : targetSet ? Math.round(rawTarget) : null;
+    T4 = restrictedLike ? allocated : targetSet ? rawTarget : null;
     const planContent = { ...content, allocations: allocs, target: { ...content.target || {}, amount: T4 } };
     pm = planMonthly(planContent, period);
     const rounding = roundingOf(allocs);
     allocation = { allocated, unallocated: T4 != null ? Math.max(T4 - allocated, 0) : null, excess: T4 != null ? Math.max(allocated - T4, 0) : null, complete: restrictedLike ? allocs.length > 0 : pm.complete, rows: allocs.length, rounding: { units: sum2(rounding, (r) => r.units), byEntity: rounding.filter((r) => r.units > 0) } };
   }
   const dist = content.distribution || null;
-  const profile = { kind: dist?.profile ?? null, assumption: dist?.profile === "equal", label: dist?.profile === "equal" ? EQUAL_ASSUMPTION : dist?.profile === "manual" ? bi("\u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A \u064A\u062F\u0648\u064A", "Manual monthly distribution") : bi("\u0644\u0645 \u064A\u062D\u062F\u062F \u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A", "No monthly distribution chosen") };
+  const profile = { kind: dist?.profile ?? null, assumption: dist?.profile === "equal", label: dist?.profile === "equal" ? EQUAL_ASSUMPTION : ["manual", "amounts"].includes(dist?.profile) ? bi("\u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A \u064A\u062F\u0648\u064A", "Manual monthly distribution") : bi("\u0644\u0645 \u064A\u062D\u062F\u062F \u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A", "No monthly distribution chosen") };
   const target = { value: T4, basis: viewMode === "none" ? content.target?.basis ?? null : null, restricted: rv.viewer.restricted || !!mp?.hidden, ...mp?.hidden ? { label: RESTRICTED_LABEL } : {} };
   const futurePeriod = !!today && today < period.start;
   let cutoff = null;
@@ -6340,7 +6829,7 @@ function planningBasisFromPlan({ view: view2, today = null, latestDataDate = nul
     remainder = null;
   } else {
     entities = allocs.map((a) => {
-      const t = Math.round(Number(a.amount) || 0);
+      const t = Number(a.amount) || 0;
       return rowOf(a.entityKey, { rowKind: "entity", origin: a.origin ?? null, note: a.note ?? null }, t, pm.entities[a.entityKey], byEntity ? byEntity[a.entityKey] || 0 : null);
     });
     remainder = byEntity && !restrictedLike && actualToDate != null ? actualToDate - sum2(entities, (e) => e.actual || 0) : null;
@@ -6469,7 +6958,7 @@ function unavailable(ref, year, extra = {}) {
 var restrictedOf = (b, masked) => !!b.restricted || !!masked;
 var profileOf = (view2) => {
   const p = view2?.content?.distribution?.profile ?? null;
-  return { kind: p, assumption: p === "equal", label: p === "equal" ? bi2("\u062A\u0648\u0632\u064A\u0639 \u0645\u062A\u0633\u0627\u0648 \u2014 \u0627\u0641\u062A\u0631\u0627\u0636", "Equal distribution \u2014 an assumption") : p === "manual" ? bi2("\u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A \u064A\u062F\u0648\u064A", "Manual monthly distribution") : bi2("\u0644\u0645 \u064A\u062D\u062F\u062F \u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A", "No monthly distribution chosen") };
+  return { kind: p, assumption: p === "equal", label: p === "equal" ? bi2("\u062A\u0648\u0632\u064A\u0639 \u0645\u062A\u0633\u0627\u0648 \u2014 \u0627\u0641\u062A\u0631\u0627\u0636", "Equal distribution \u2014 an assumption") : ["manual", "amounts"].includes(p) ? bi2("\u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A \u064A\u062F\u0648\u064A", "Manual monthly distribution") : bi2("\u0644\u0645 \u064A\u062D\u062F\u062F \u062A\u0648\u0632\u064A\u0639 \u0634\u0647\u0631\u064A", "No monthly distribution chosen") };
 };
 function compute(year, entityKeys, viewScope, { muniGroup: muniGroup2 = false } = {}) {
   const ref = referenceFor2(year);
@@ -6621,7 +7110,7 @@ var EXCLUSION_RULES = [
     effectiveFrom: "2026-07-01",
     owner: { en: "Revenue data steward", ar: "\u0623\u0645\u064A\u0646 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A" },
     label: { en: "Duplicate invoice (R11)", ar: "\u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u0643\u0631\u0631\u0629" },
-    note: { en: "Same customer, amount, product, revenue account and issue DATE with a different invoice number (AI duplicate detection). The earliest-numbered invoice is kept and the others are excluded. The same values in different years are NOT duplicates.", ar: "\u0646\u0641\u0633 \u0627\u0644\u0639\u0645\u064A\u0644 \u0648\u0627\u0644\u0645\u0628\u0644\u063A \u0648\u0627\u0644\u0645\u0646\u062A\u062C \u0648\u062D\u0633\u0627\u0628 \u0627\u0644\u0625\u064A\u0631\u0627\u062F \u0648\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0625\u0635\u062F\u0627\u0631 \u0628\u0631\u0642\u0645 \u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u062E\u062A\u0644\u0641 (\u0643\u0634\u0641 \u0627\u0644\u062A\u0643\u0631\u0627\u0631 \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A). \u062A\u0628\u0642\u0649 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0623\u0642\u062F\u0645 \u0631\u0642\u0645\u0627 \u0648\u062A\u0633\u062A\u0628\u0639\u062F \u0627\u0644\u0628\u0642\u064A\u0629. \u062A\u0643\u0631\u0627\u0631 \u0627\u0644\u0642\u064A\u0645 \u0641\u064A \u0633\u0646\u0648\u0627\u062A \u0645\u062E\u062A\u0644\u0641\u0629 \u0644\u064A\u0633 \u062A\u0643\u0631\u0627\u0631\u0627." }
+    note: { en: "AI flags invoices with different numbers as duplicates when the customer, amount, product, revenue account and issue date match. The system keeps the invoice with the earliest number and excludes the rest. Matching values in different years do not count as duplicates.", ar: "\u0646\u0641\u0633 \u0627\u0644\u0639\u0645\u064A\u0644 \u0648\u0627\u0644\u0645\u0628\u0644\u063A \u0648\u0627\u0644\u0645\u0646\u062A\u062C \u0648\u062D\u0633\u0627\u0628 \u0627\u0644\u0625\u064A\u0631\u0627\u062F \u0648\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0625\u0635\u062F\u0627\u0631 \u0628\u0631\u0642\u0645 \u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u062E\u062A\u0644\u0641 (\u0643\u0634\u0641 \u0627\u0644\u062A\u0643\u0631\u0627\u0631 \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A). \u062A\u0628\u0642\u0649 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0623\u0642\u062F\u0645 \u0631\u0642\u0645\u0627 \u0648\u062A\u0633\u062A\u0628\u0639\u062F \u0627\u0644\u0628\u0642\u064A\u0629. \u062A\u0643\u0631\u0627\u0631 \u0627\u0644\u0642\u064A\u0645 \u0641\u064A \u0633\u0646\u0648\u0627\u062A \u0645\u062E\u062A\u0644\u0641\u0629 \u0644\u064A\u0633 \u062A\u0643\u0631\u0627\u0631\u0627." }
   },
   {
     id: "CR-1",
@@ -6635,7 +7124,7 @@ var EXCLUSION_RULES = [
     effectiveFrom: "2026-07-01",
     owner: { en: "Revenue data steward", ar: "\u0623\u0645\u064A\u0646 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A" },
     label: { en: "Struck-off commercial registration (R10)", ar: "\u0633\u062C\u0644\u0627\u062A \u0645\u0634\u0637\u0648\u0628\u0629" },
-    note: { en: "Balady invoice joined with the commercial-registration view: status Deleted or Cancelled \u2192 excluded. The raw status is kept as received; Suspended is not listed.", ar: "\u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u0644\u062F\u064A \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0639\u0631\u0636 \u0627\u0644\u0633\u062C\u0644 \u0627\u0644\u062A\u062C\u0627\u0631\u064A: \u0627\u0644\u062D\u0627\u0644\u0629 \u0645\u062D\u0630\u0648\u0641 \u0623\u0648 \u0645\u0644\u063A\u0649 \u2192 \u062A\u0633\u062A\u0628\u0639\u062F. \u062A\u062D\u0641\u0638 \u0627\u0644\u062D\u0627\u0644\u0629 \u0627\u0644\u062E\u0627\u0645 \u0643\u0645\u0627 \u0648\u0631\u062F\u062A\u061B \u0648\u0644\u0627 \u062A\u062F\u0631\u062C \xAB\u0645\u0639\u0644\u0642\xBB." }
+    note: { en: "An invoice from Balady is excluded if its linked commercial registration is marked Deleted or Cancelled. The original status is preserved. Suspended registrations are outside this rule.", ar: "\u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u0644\u062F\u064A \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0639\u0631\u0636 \u0627\u0644\u0633\u062C\u0644 \u0627\u0644\u062A\u062C\u0627\u0631\u064A: \u0627\u0644\u062D\u0627\u0644\u0629 \u0645\u062D\u0630\u0648\u0641 \u0623\u0648 \u0645\u0644\u063A\u0649 \u2192 \u062A\u0633\u062A\u0628\u0639\u062F. \u062A\u062D\u0641\u0638 \u0627\u0644\u062D\u0627\u0644\u0629 \u0627\u0644\u062E\u0627\u0645 \u0643\u0645\u0627 \u0648\u0631\u062F\u062A\u061B \u0648\u0644\u0627 \u062A\u062F\u0631\u062C \xAB\u0645\u0639\u0644\u0642\xBB." }
   },
   {
     id: "STY-1",
@@ -6648,8 +7137,8 @@ var EXCLUSION_RULES = [
     approval: "approved",
     effectiveFrom: "2026-10-21",
     owner: { en: "Revenue management (meeting 21 Oct)", ar: "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A (\u0627\u062C\u062A\u0645\u0627\u0639 21 \u0623\u0643\u062A\u0648\u0628\u0631)" },
-    label: { en: "Stay of execution \u2013 service companies (working label)", ar: "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u2013 \u0627\u0644\u0634\u0631\u0643\u0627\u062A \u0627\u0644\u062E\u062F\u0645\u064A\u0629" },
-    note: { en: "Added in the 21 Oct meeting: invoices of the National Water Company and service companies under a high-order stay of execution pending a committee. Customer on a configurable list (SERVICE_COMPANY_LIST). Takes precedence over R1. The label is a working label to confirm.", ar: "\u0623\u0636\u064A\u0641 \u0641\u064A \u0627\u062C\u062A\u0645\u0627\u0639 21 \u0623\u0643\u062A\u0648\u0628\u0631: \u0641\u0648\u0627\u062A\u064A\u0631 \u0634\u0631\u0643\u0629 \u0627\u0644\u0645\u064A\u0627\u0647 \u0627\u0644\u0648\u0637\u0646\u064A\u0629 \u0648\u0627\u0644\u0634\u0631\u0643\u0627\u062A \u0627\u0644\u062E\u062F\u0645\u064A\u0629 \u0627\u0644\u0648\u0627\u0642\u0639\u0629 \u062A\u062D\u062A \u0623\u0645\u0631 \u0639\u0627\u0644 \u0628\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0644\u062C\u0646\u0629. \u0627\u0644\u0639\u0645\u064A\u0644 \u0636\u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u0636\u0628\u0637. \u062A\u0633\u0628\u0642 \xAB\u0641\u0648\u0627\u062A\u064A\u0631 \u0644\u0627 \u062A\u0633\u062A\u0646\u062F \u0639\u0644\u0649 \u0639\u0642\u0648\u062F\xBB. \u0627\u0644\u062A\u0633\u0645\u064A\u0629 \u0645\u0624\u0642\u062A\u0629 \u0644\u0644\u062A\u0623\u0643\u064A\u062F." }
+    label: { en: "Stay of execution \u2013 service companies (provisional label)", ar: "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u2013 \u0627\u0644\u0634\u0631\u0643\u0627\u062A \u0627\u0644\u062E\u062F\u0645\u064A\u0629" },
+    note: { en: "This rule was added at the meeting on 21 October. It covers invoices for the National Water Company and other service companies subject to an order suspending enforcement pending committee review. Customers are selected from a configurable list. This rule takes precedence over the rule for invoices without contracts. The label is provisional.", ar: "\u0623\u0636\u064A\u0641 \u0641\u064A \u0627\u062C\u062A\u0645\u0627\u0639 21 \u0623\u0643\u062A\u0648\u0628\u0631: \u0641\u0648\u0627\u062A\u064A\u0631 \u0634\u0631\u0643\u0629 \u0627\u0644\u0645\u064A\u0627\u0647 \u0627\u0644\u0648\u0637\u0646\u064A\u0629 \u0648\u0627\u0644\u0634\u0631\u0643\u0627\u062A \u0627\u0644\u062E\u062F\u0645\u064A\u0629 \u0627\u0644\u0648\u0627\u0642\u0639\u0629 \u062A\u062D\u062A \u0623\u0645\u0631 \u0639\u0627\u0644 \u0628\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0644\u062C\u0646\u0629. \u0627\u0644\u0639\u0645\u064A\u0644 \u0636\u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u0636\u0628\u0637. \u062A\u0633\u0628\u0642 \xAB\u0641\u0648\u0627\u062A\u064A\u0631 \u0644\u0627 \u062A\u0633\u062A\u0646\u062F \u0639\u0644\u0649 \u0639\u0642\u0648\u062F\xBB. \u0627\u0644\u062A\u0633\u0645\u064A\u0629 \u0645\u0624\u0642\u062A\u0629 \u0644\u0644\u062A\u0623\u0643\u064A\u062F." }
   },
   {
     id: "NOC-1",
@@ -6677,7 +7166,7 @@ var EXCLUSION_RULES = [
     effectiveFrom: "2026-10-18",
     owner: { en: "Revenue management (meeting 18 Oct)", ar: "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A (\u0627\u062C\u062A\u0645\u0627\u0639 18 \u0623\u0643\u062A\u0648\u0628\u0631)" },
     label: { en: "Incomplete (R4)", ar: "\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644" },
-    note: { en: "Efaa \xAB\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621\xBB report: status \u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644 \u2192 take the violation number, link it to the invoice number, exclude.", ar: "\u062A\u0642\u0631\u064A\u0631 \u0625\u064A\u0641\u0627\u0621 \xAB\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621\xBB: \u0627\u0644\u062D\u0627\u0644\u0629 \u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644 \u2192 \u064A\u0624\u062E\u0630 \u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0648\u064A\u0631\u0628\u0637 \u0628\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u062A\u0633\u062A\u0628\u0639\u062F." }
+    note: { en: "For an incomplete record in the Efaa payment demand notice report, the system matches the violation number to the invoice number and excludes the invoice.", ar: "\u062A\u0642\u0631\u064A\u0631 \u0625\u064A\u0641\u0627\u0621 \xAB\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621\xBB: \u0627\u0644\u062D\u0627\u0644\u0629 \u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644 \u2192 \u064A\u0624\u062E\u0630 \u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0648\u064A\u0631\u0628\u0637 \u0628\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u062A\u0633\u062A\u0628\u0639\u062F." }
   },
   {
     id: "EXE-1",
@@ -6690,8 +7179,8 @@ var EXCLUSION_RULES = [
     approval: "approved",
     effectiveFrom: "2026-10-18",
     owner: { en: "Revenue management (meeting 18 Oct)", ar: "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A (\u0627\u062C\u062A\u0645\u0627\u0639 18 \u0623\u0643\u062A\u0648\u0628\u0631)" },
-    label: { en: "Executed against \u2013 Efaa (R6)", ar: "\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 \u2013 \u0625\u064A\u0641\u0627\u0621" },
-    note: { en: "Efaa \xAB\u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647\xBB report: every violation in the report (execution and violation numbers) is linked to its invoice and excluded. Complete / incomplete does not come from this report.", ar: "\u062A\u0642\u0631\u064A\u0631 \u0625\u064A\u0641\u0627\u0621 \xAB\u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647\xBB: \u0643\u0644 \u0645\u062E\u0627\u0644\u0641\u0629 \u0641\u064A \u0627\u0644\u062A\u0642\u0631\u064A\u0631 (\u0631\u0642\u0645 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0648\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629) \u062A\u0631\u0628\u0637 \u0628\u0641\u0627\u062A\u0648\u0631\u062A\u0647\u0627 \u0648\u062A\u0633\u062A\u0628\u0639\u062F. \u0648\u0644\u0627 \u064A\u0624\u062E\u0630 \u0645\u0646\u0647 \u0627\u0644\u0627\u0643\u062A\u0645\u0627\u0644/\u0639\u062F\u0645\u0647." }
+    label: { en: "Subject to enforcement \u2013 Efaa (R6)", ar: "\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 \u2013 \u0625\u064A\u0641\u0627\u0621" },
+    note: { en: "The system uses the enforcement and violation numbers in the Efaa report on parties subject to enforcement to match each violation to its invoice and exclude it. This report does not indicate whether records are complete.", ar: "\u062A\u0642\u0631\u064A\u0631 \u0625\u064A\u0641\u0627\u0621 \xAB\u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647\xBB: \u0643\u0644 \u0645\u062E\u0627\u0644\u0641\u0629 \u0641\u064A \u0627\u0644\u062A\u0642\u0631\u064A\u0631 (\u0631\u0642\u0645 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0648\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629) \u062A\u0631\u0628\u0637 \u0628\u0641\u0627\u062A\u0648\u0631\u062A\u0647\u0627 \u0648\u062A\u0633\u062A\u0628\u0639\u062F. \u0648\u0644\u0627 \u064A\u0624\u062E\u0630 \u0645\u0646\u0647 \u0627\u0644\u0627\u0643\u062A\u0645\u0627\u0644/\u0639\u062F\u0645\u0647." }
   },
   {
     id: "EFA-1",
@@ -6705,7 +7194,7 @@ var EXCLUSION_RULES = [
     effectiveFrom: "2026-10-18",
     owner: { en: "Revenue management (meeting 18 Oct)", ar: "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A (\u0627\u062C\u062A\u0645\u0627\u0639 18 \u0623\u0643\u062A\u0648\u0628\u0631)" },
     label: { en: "Outside Efaa (R5)", ar: "\u062E\u0627\u0631\u062C \u0625\u064A\u0641\u0627\u0621" },
-    note: { en: "Penalties (main class \u0627\u0644\u062C\u0632\u0627\u0621\u0627\u062A \u0648\u0627\u0644\u063A\u0631\u0627\u0645\u0627\u062A) within the uncollected invoices that do not appear in Efaa. The Efaa number is linked to the invoice number. Written against Tahseel uncollected data.", ar: "\u0627\u0644\u062C\u0632\u0627\u0621\u0627\u062A \u0636\u0645\u0646 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629 \u0627\u0644\u062A\u064A \u0644\u0627 \u062A\u0638\u0647\u0631 \u0641\u064A \u0625\u064A\u0641\u0627\u0621. \u064A\u0631\u0628\u0637 \u0631\u0642\u0645 \u0625\u064A\u0641\u0627\u0621 \u0628\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629. \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0645\u0643\u062A\u0648\u0628\u0629 \u0639\u0644\u0649 \u0628\u064A\u0627\u0646\u0627\u062A \u062A\u062D\u0635\u064A\u0644 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629." }
+    note: { en: "This rule covers penalties on uncollected invoices missing from Efaa. It matches the Efaa number to the invoice number using data on uncollected invoices from Tahseel.", ar: "\u0627\u0644\u062C\u0632\u0627\u0621\u0627\u062A \u0636\u0645\u0646 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629 \u0627\u0644\u062A\u064A \u0644\u0627 \u062A\u0638\u0647\u0631 \u0641\u064A \u0625\u064A\u0641\u0627\u0621. \u064A\u0631\u0628\u0637 \u0631\u0642\u0645 \u0625\u064A\u0641\u0627\u0621 \u0628\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629. \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0645\u0643\u062A\u0648\u0628\u0629 \u0639\u0644\u0649 \u0628\u064A\u0627\u0646\u0627\u062A \u062A\u062D\u0635\u064A\u0644 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629." }
   },
   {
     id: "OBJ-1",
@@ -6719,7 +7208,7 @@ var EXCLUSION_RULES = [
     effectiveFrom: "2026-10-18",
     owner: { en: "Revenue management (meeting 18 Oct)", ar: "\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0625\u064A\u0631\u0627\u062F\u0627\u062A (\u0627\u062C\u062A\u0645\u0627\u0639 18 \u0623\u0643\u062A\u0648\u0628\u0631)" },
     label: { en: "Open objections (R7)", ar: "\u0627\u0639\u062A\u0631\u0627\u0636\u0627\u062A \u0642\u0627\u0626\u0645\u0629" },
-    note: { en: "Source: Efaa in the current form, Mumtathil also in future (appeal status column). Excluded: \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0648\u062C\u064A\u0647 \u0627\u0644\u0639\u0636\u0648 \xB7 \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0644\u062C\u0646\u0629 \xB7 \u0645\u0642\u0628\u0648\u0644 \u062C\u0632\u0626\u064A\u0627 \xB7 \u0645\u0643\u062A\u0645\u0644 \u0645\u0642\u0628\u0648\u0644. Kept collectable: \u0645\u0643\u062A\u0645\u0644 \u0645\u0631\u0641\u0648\u0636. The status is shown on the invoice.", ar: "\u0627\u0644\u0645\u0635\u062F\u0631: \u0625\u064A\u0641\u0627\u0621 \u0641\u064A \u0627\u0644\u0634\u0643\u0644 \u0627\u0644\u062D\u0627\u0644\u064A\u060C \u0648\u0645\u0645\u062A\u062B\u0644 \u0623\u064A\u0636\u0627 \u0645\u0633\u062A\u0642\u0628\u0644\u0627 (\u0639\u0645\u0648\u062F \u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641). \u062A\u0633\u062A\u0628\u0639\u062F: \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0648\u062C\u064A\u0647 \u0627\u0644\u0639\u0636\u0648 \xB7 \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0644\u062C\u0646\u0629 \xB7 \u0645\u0642\u0628\u0648\u0644 \u062C\u0632\u0626\u064A\u0627 \xB7 \u0645\u0643\u062A\u0645\u0644 \u0645\u0642\u0628\u0648\u0644. \u062A\u0628\u0642\u0649 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u062A\u062D\u0635\u064A\u0644: \u0645\u0643\u062A\u0645\u0644 \u0645\u0631\u0641\u0648\u0636. \u0648\u062A\u0638\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u0629 \u0639\u0644\u0649 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629." }
+    note: { en: "Appeal status currently comes from Efaa. Mumtathil will also provide it in the future. The invoice is excluded if the appeal is awaiting a member\u2019s instructions, awaiting committee review, partially accepted or closed as accepted. An invoice remains eligible for collection if the appeal is closed as rejected. The invoice shows the appeal status.", ar: "\u0627\u0644\u0645\u0635\u062F\u0631: \u0625\u064A\u0641\u0627\u0621 \u0641\u064A \u0627\u0644\u0634\u0643\u0644 \u0627\u0644\u062D\u0627\u0644\u064A\u060C \u0648\u0645\u0645\u062A\u062B\u0644 \u0623\u064A\u0636\u0627 \u0645\u0633\u062A\u0642\u0628\u0644\u0627 (\u0639\u0645\u0648\u062F \u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641). \u062A\u0633\u062A\u0628\u0639\u062F: \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0648\u062C\u064A\u0647 \u0627\u0644\u0639\u0636\u0648 \xB7 \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0644\u062C\u0646\u0629 \xB7 \u0645\u0642\u0628\u0648\u0644 \u062C\u0632\u0626\u064A\u0627 \xB7 \u0645\u0643\u062A\u0645\u0644 \u0645\u0642\u0628\u0648\u0644. \u062A\u0628\u0642\u0649 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u062A\u062D\u0635\u064A\u0644: \u0645\u0643\u062A\u0645\u0644 \u0645\u0631\u0641\u0648\u0636. \u0648\u062A\u0638\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u0629 \u0639\u0644\u0649 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629." }
   },
   {
     id: "ENF-1",
@@ -6819,6 +7308,13 @@ var hashOf = (n) => Math.imul(n % 2147483629 | 0, 2654435761) >>> 0;
 var DIFFERENCES_SHARE = 14;
 function municipalityOfRow(st, i) {
   const fx = i >= st.nGen ? st.fixtures.get(i) : null;
+  if (fx?.tahseel) {
+    const values = new Set(fx.lineItems.map((l) => l.sourceOwner || l.baladyaKey).filter(Boolean));
+    const fields = municipalityFields({ ent: st.ent[i], code: st.mref[i], sourceValue: [...values].join(" / "), synthetic: false });
+    fields.municipalitySource.system = fields.municipalitySourceSystem = fx.provenance.system;
+    fields.municipalitySource.field = fx.tahseel.fallback ? "verified_full_owner" : [...new Set(fx.lineItems.map((l) => l.sourceOwner ? "Beneficiary Government Entity" : "verified_baladya_key"))].join(" / ");
+    return fields;
+  }
   const sourceValue = fx ? fx.municipalitySourceValues ? fx.municipalitySourceValues.join(" / ") : fx.municipalityAr || null : null;
   return municipalityFields({ ent: st.ent[i], code: st.mref[i], sourceKey: SOURCES[st.src[i]].key, sourceValue, synthetic: !fx });
 }
@@ -7043,8 +7539,8 @@ function accessTable(access) {
   if (tables.size > MAX_TABLES) tables.delete(tables.keys().next().value);
   return t;
 }
-var slotIndex = (e, code2) => e * MUNI_SLOTS + (code2 < MUNI_SLOTS ? code2 : 0);
-var visibleCode = (tab, e, code2) => tab.all || tab.tab[slotIndex(e, code2)] === 1;
+var slotIndex = (e, code) => e * MUNI_SLOTS + (code < MUNI_SLOTS ? code : 0);
+var visibleCode = (tab, e, code) => tab.all || tab.tab[slotIndex(e, code)] === 1;
 var isVisible = (st, i, tab) => tab.all || tab.tab[slotIndex(st.ent[i], st.mref[i])] === 1;
 var entityReachable = (tab, e) => tab.all || tab.ent[e] === 1;
 var masks = /* @__PURE__ */ new Map();
@@ -7248,8 +7744,8 @@ function makeCtx(st, req = {}) {
   ctx.styOn = !!cfg.rules["STY-1"];
   ctx.autoApply = EXCLUSIONS_AUTO_APPLY;
   ctx.crOk = [true, true, false, false, false];
-  const names = ["", "Active", "Deleted", "Suspended", "Cancelled"];
-  ctx.crOk = names.map((n, k) => k === 0 ? true : (cfg.crStatuses || []).includes(n));
+  const names2 = ["", "Active", "Deleted", "Suspended", "Cancelled"];
+  ctx.crOk = names2.map((n, k) => k === 0 ? true : (cfg.crStatuses || []).includes(n));
   ctx.mark = null;
   ctx.ov = /* @__PURE__ */ new Map();
   ctx.linkInfo = req.linkInfo || {};
@@ -7547,7 +8043,7 @@ function snapshot2(st, req) {
   const aged = new Float64Array(NE2 * 2);
   const NCOL = NBITS + 1;
   const exMx = new Float64Array(NE2 * NCOL * 2);
-  const buckets = st.tahseel ? [...AGING, { key: "unknown", label: { ar: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D", en: "Due date unknown" } }] : AGING;
+  const buckets = st.tahseel ? [...AGING, { key: "unknown", label: { ar: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D", en: "Due date unavailable" } }] : AGING;
   const aging = new Float64Array(buckets.length * 2);
   const esm = /* @__PURE__ */ new Map();
   const accMonth = /* @__PURE__ */ new Map();
@@ -7766,7 +8262,7 @@ function snapshot2(st, req) {
     }
     return out.sort((a, b) => b.outstanding - a.outstanding || b.gross - a.gross);
   };
-  const entLabel2 = (g) => labelOfEnt(g);
+  const entLabel = (g) => labelOfEnt(g);
   const totals = per.tot.toAgg(0);
   const noncollection = {};
   for (const c of [...NONCOLLECTION_CATEGORIES, "enforcement", ...st.tahseel ? ["due_unknown"] : []]) {
@@ -7786,7 +8282,7 @@ function snapshot2(st, req) {
     if (cnt) exclusionReasonCounts[RULES[b].id] = cnt;
   });
   const stockTot = stk.tot.toAgg(0);
-  const byAmanah2 = groupOut(per.ent, NE2, entLabel2, (g) => LEDGER_ENTITIES[g].en);
+  const byAmanah2 = groupOut(per.ent, NE2, entLabel, (g) => LEDGER_ENTITIES[g].en);
   const byMonth = [...accMonth.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([month, acc]) => ({ month, ...acc.toAgg(0) }));
   const byMunicipality = [];
   for (let g = 0; g < NE2 * MUNI_SLOTS; g += 1) {
@@ -7880,7 +8376,7 @@ function snapshot2(st, req) {
     agingPlanning: ["current", "d1_30", "d31_60", "d61_90", "d90plus", ...st.tahseel ? ["unknown"] : []].map((key, b) => ({ key, amount: agingC[b * 2], count: agingC[b * 2 + 1] })),
     avgDaysOverdue: ageN ? ageSum / ageN : 0,
     objectionOutstanding: objAmt,
-    byAmanah: groupOut(stk.ent, NE2, entLabel2, (g) => LEDGER_ENTITIES[g].en),
+    byAmanah: groupOut(stk.ent, NE2, entLabel, (g) => LEDGER_ENTITIES[g].en),
     bySource: groupOut(stk.src, NS, () => null, (g) => SOURCES[g].key),
     aged180ByAmanah: Array.from({ length: NE2 }, (_, e) => ({ key: LEDGER_ENTITIES[e].en, amount: aged[e * 2], count: aged[e * 2 + 1] })).filter((x) => x.count > 0)
     // older than 180 days after the due date
@@ -8477,7 +8973,7 @@ function sourceRecord(st, i, rec, D, cutoff) {
     }
     if (!rec.cancelled && pf.paid < gross - 0.5 && hash(idKey % 1e6, 40) % 100 < 8) {
       out.views.push(view("DS_039_IdleLand_Violations", "BIDSCIDLELANDS_ds_039_white_lands_violations_1", BI2("\u0645\u062E\u0627\u0644\u0641\u0629 \u0627\u0644\u0623\u0631\u0636 (\u0645\u0639\u0644\u0648\u0645\u0629 \u0645\u0631\u062A\u0628\u0637\u0629)", "Land violation (linked information)"), [
-        fld("ViolationId", "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "Violation id", 2e6 + idKey % 1e8),
+        fld("ViolationId", "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "Violation ID", 2e6 + idKey % 1e8),
         fld("DeedNumber", "\u0631\u0642\u0645 \u0627\u0644\u0635\u0643", "Deed number", deedNo),
         fld("InvoiceId", "\u0645\u0639\u0631\u0641 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629", "Invoice id", 8e6 + idKey % 1e8),
         fld("ViolationStatusName", "\u062D\u0627\u0644\u0629 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "Status", "\u0646\u0627\u0641\u0630\u0629"),
@@ -8620,7 +9116,7 @@ function sourceRecord(st, i, rec, D, cutoff) {
       fld("\u062A\u0627\u0631\u064A\u062E_\u0627\u0639\u062A\u0645\u0627\u062F_\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "\u062A\u0627\u0631\u064A\u062E \u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "Approval date", rec.issueDate),
       fld("\u0627\u0633\u0645_\u0627\u0644\u0645\u0639\u062A\u0645\u062F", "\u0627\u0633\u0645 \u0627\u0644\u0645\u0639\u062A\u0645\u062F", "Approver", personName(hash(idKey % 1e6, 80) % 300).ar),
       fld("\u0631\u0642\u0645_\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629_\u0641\u064A_\u0627\u064A\u0641\u0627\u0621", "\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0641\u064A \u0625\u064A\u0641\u0627\u0621", "Efaa violation number", rec.violationNumber),
-      fld("\u0645\u0639\u0631\u0641_\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "Violation id", `V${pad3(idKey % 1e8, 9)}`),
+      fld("\u0645\u0639\u0631\u0641_\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", "Violation ID", `V${pad3(idKey % 1e8, 9)}`),
       fld("\u064A\u062A\u0637\u0644\u0628_\u0627\u0644\u062A\u0646\u0628\u064A\u0647_\u0644\u0623\u0648\u0644_\u0645\u0631\u0629", "\u064A\u062A\u0637\u0644\u0628 \u0627\u0644\u062A\u0646\u0628\u064A\u0647 \u0644\u0623\u0648\u0644 \u0645\u0631\u0629", "First-time warning required", "\u0644\u0627"),
       fld("\u062D\u0627\u0644\u0629_\u0627\u0644\u0633\u062F\u0627\u062F", "\u062D\u0627\u0644\u0629 \u0627\u0644\u0633\u062F\u0627\u062F", "Payment status", paidRaw),
       fld("\u0631\u0645\u0632_\u062D\u062C\u0645_\u0627\u0644\u0645\u0646\u0634\u0623\u0629", "\u0631\u0645\u0632 \u062D\u062C\u0645 \u0627\u0644\u0645\u0646\u0634\u0623\u0629", "Facility size code", size[0]),
@@ -8628,7 +9124,7 @@ function sourceRecord(st, i, rec, D, cutoff) {
       fld("\u0647\u0644_\u062A\u0645_\u0627\u0644\u062A\u0635\u062D\u064A\u062D", "\u0647\u0644 \u062A\u0645 \u0627\u0644\u062A\u0635\u062D\u064A\u062D", "Corrected", hash(idKey % 1e6, 81) % 100 < 35 ? "\u0646\u0639\u0645" : "\u0644\u0627"),
       fld("\u0645\u062F\u064A\u0631_\u0627\u0644\u0631\u0642\u0627\u0628\u0629", "\u0645\u062F\u064A\u0631 \u0627\u0644\u0631\u0642\u0627\u0628\u0629", "Supervision manager", personName(hash(idKey % 1e6, 82) % 80).ar)
     ]));
-    if (diff) out.related.push({ kind: "value_gap", label: BI2(`\u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 (${Math.round(violationValue).toLocaleString("en-US")}) \u062A\u062E\u062A\u0644\u0641 \u0639\u0646 \u0642\u064A\u0645\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 (${Math.round(gross).toLocaleString("en-US")}) \u2014 \u062A\u062D\u062A\u0633\u0628 \u0642\u064A\u0645\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629`, `Violation value differs from the invoice value - the invoice value is counted`) });
+    if (diff) out.related.push({ kind: "value_gap", label: BI2(`\u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 (${Math.round(violationValue).toLocaleString("en-US")}) \u062A\u062E\u062A\u0644\u0641 \u0639\u0646 \u0642\u064A\u0645\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 (${Math.round(gross).toLocaleString("en-US")}) \u2014 \u062A\u062D\u062A\u0633\u0628 \u0642\u064A\u0645\u0629 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629`, `The violation amount (${Math.round(violationValue).toLocaleString("en-US")}) differs from the invoice amount (${Math.round(gross).toLocaleString("en-US")}). The calculation uses the invoice amount.`) });
     out.checks = { invoiceValue: gross, violationValue, valuesDiffer: diff };
   } else if (src.key === "housing_sales") {
     out.providingSystem = "\u0642\u0637\u0627\u0639 \u0627\u0644\u0625\u0633\u0643\u0627\u0646 (\u0644\u0627 \u0645\u062E\u0637\u0637 \u0641\u0648\u0627\u062A\u064A\u0631 \u0645\u0631\u0641\u0642)";
@@ -8697,8 +9193,8 @@ var TEMPLATES = {
   "CR-1": { evidence: { en: "CR status (raw) from the commercial-registration view.", ar: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0633\u062C\u0644 \u0627\u0644\u062A\u062C\u0627\u0631\u064A (\u062E\u0627\u0645) \u0645\u0646 \u0639\u0631\u0636 \u0627\u0644\u0633\u062C\u0644 \u0627\u0644\u062A\u062C\u0627\u0631\u064A." }, sources: [] },
   "STY-1": { evidence: { en: "The customer is on the list of companies under a stay of execution pending a committee.", ar: "\u0627\u0644\u0639\u0645\u064A\u0644 \u0636\u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0634\u0631\u0643\u0627\u062A \u0627\u0644\u0648\u0627\u0642\u0639\u0629 \u062A\u062D\u062A \u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062A\u0646\u0641\u064A\u0630 \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0644\u062C\u0646\u0629." }, sources: [{ system: "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0648\u0632\u0627\u0631\u0629", field: "\u0627\u0644\u0639\u0645\u064A\u0644", value: "\u0636\u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629" }] },
   "NOC-1": { evidence: { en: "Furas has no contract for this invoice (investment revenue account).", ar: "\u0644\u0627 \u064A\u0648\u062C\u062F \u0639\u0642\u062F \u0644\u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0641\u064A \u0641\u0631\u0635 (\u062D\u0633\u0627\u0628 \u0625\u064A\u0631\u0627\u062F \u0627\u0633\u062A\u062B\u0645\u0627\u0631\u064A)." }, sources: [{ system: "\u0641\u0631\u0635 \u2014 \u0627\u0644\u0639\u0642\u0648\u062F", field: "\u0631\u0642\u0645 \u0627\u0644\u0639\u0642\u062F", value: "\u0644\u0627 \u064A\u0648\u062C\u062F \u0639\u0642\u062F" }] },
-  "INC-1": { evidence: { en: "Status \xABincomplete\xBB in the payment-claim notice report; the violation number is linked to the invoice.", ar: "\u0627\u0644\u062D\u0627\u0644\u0629 \xAB\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644\xBB \u0641\u064A \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621\u061B \u0648\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0645\u0631\u062A\u0628\u0637 \u0628\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629." }, sources: [{ system: "\u0625\u064A\u0641\u0627\u0621 \u2014 \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621", field: "\u0627\u0644\u062D\u0627\u0644\u0629", value: "\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644" }] },
-  "EXE-1": { evidence: { en: "The violation appears in the executed-against report and is linked to the invoice.", ar: "\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0648\u0627\u0631\u062F\u0629 \u0641\u064A \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 \u0648\u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629." }, sources: [{ system: "\u0625\u064A\u0641\u0627\u0621 \u2014 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647", field: "\u0631\u0642\u0645 \u0627\u0644\u062A\u0646\u0641\u064A\u0630", value: "\u0648\u0627\u0631\u062F" }] },
+  "INC-1": { evidence: { en: "Status \xABincomplete\xBB in the payment demand notice report; the violation number is linked to the invoice.", ar: "\u0627\u0644\u062D\u0627\u0644\u0629 \xAB\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644\xBB \u0641\u064A \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621\u061B \u0648\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0645\u0631\u062A\u0628\u0637 \u0628\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629." }, sources: [{ system: "\u0625\u064A\u0641\u0627\u0621 \u2014 \u062A\u0642\u0631\u064A\u0631 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0645\u0637\u0627\u0644\u0628\u0629 \u0628\u0627\u0644\u0623\u062F\u0627\u0621", field: "\u0627\u0644\u062D\u0627\u0644\u0629", value: "\u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644" }] },
+  "EXE-1": { evidence: { en: "The violation appears in the report on parties subject to enforcement and is linked to the invoice.", ar: "\u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629 \u0648\u0627\u0631\u062F\u0629 \u0641\u064A \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647 \u0648\u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629." }, sources: [{ system: "\u0625\u064A\u0641\u0627\u0621 \u2014 \u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0645\u0646\u0641\u0630 \u0636\u062F\u0647", field: "\u0631\u0642\u0645 \u0627\u0644\u062A\u0646\u0641\u064A\u0630", value: "\u0648\u0627\u0631\u062F" }] },
   "EFA-1": { evidence: { en: "A penalty in the uncollected debt that does not appear in the Efaa list.", ar: "\u062C\u0632\u0627\u0621 \u0636\u0645\u0646 \u0627\u0644\u0645\u062F\u064A\u0648\u0646\u064A\u0627\u062A \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629 \u0644\u0627 \u064A\u0638\u0647\u0631 \u0641\u064A \u0642\u0627\u0626\u0645\u0629 \u0625\u064A\u0641\u0627\u0621." }, sources: [{ system: "\u0627\u0644\u0645\u062F\u064A\u0648\u0646\u064A\u0627\u062A \u0645\u0642\u0627\u0628\u0644 \u0642\u0627\u0626\u0645\u0629 \u0625\u064A\u0641\u0627\u0621", field: "\u0631\u0642\u0645 \u0627\u0644\u0645\u062E\u0627\u0644\u0641\u0629", value: "\u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0641\u064A \u0625\u064A\u0641\u0627\u0621" }] },
   "OBJ-1": { evidence: { en: "Open objection (appeal status in Efaa today; Mumtathil also in future).", ar: "\u0627\u0639\u062A\u0631\u0627\u0636 \u0642\u0627\u0626\u0645 (\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641 \u0641\u064A \u0625\u064A\u0641\u0627\u0621 \u062D\u0627\u0644\u064A\u0627\u060C \u0648\u0641\u064A \u0645\u0645\u062A\u062B\u0644 \u0623\u064A\u0636\u0627 \u0645\u0633\u062A\u0642\u0628\u0644\u0627)." }, sources: [{ system: "\u0625\u064A\u0641\u0627\u0621 + \u0645\u0645\u062A\u062B\u0644", field: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641", value: "\u0642\u0627\u0626\u0645" }] },
   "ATT-1": { evidence: { en: "A written statement of the Amanah that this invoice is not collectible (uploaded file).", ar: "\u0625\u0641\u0627\u062F\u0629 \u0645\u0643\u062A\u0648\u0628\u0629 \u0645\u0646 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0628\u0623\u0646 \u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u063A\u064A\u0631 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u062A\u062D\u0635\u064A\u0644 (\u0645\u0644\u0641 \u0645\u0631\u0641\u0648\u0639)." }, sources: [{ system: "\u0645\u0644\u0641 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 (\u0631\u0641\u0639 \u064A\u062F\u0648\u064A)", field: "\u0627\u0644\u0625\u0641\u0627\u062F\u0629", value: "\u0645\u0631\u0641\u0642\u0629" }] },
@@ -8912,7 +9408,7 @@ var GROUPS = [
     nextStepAr: "\u0637\u0644\u0628 \u0627\u0644\u062D\u0642\u0648\u0644 \u0627\u0644\u0646\u0627\u0642\u0635\u0629 \u0645\u0646 \u0627\u0644\u062C\u0647\u0629 \u0627\u0644\u0645\u0635\u062F\u0631\u0629 \u0644\u0644\u0641\u0627\u062A\u0648\u0631\u0629",
     nextStepEn: "Request the missing fields from the issuing body",
     rationaleAr: "\u062F\u0648\u0646 \u0647\u0630\u0647 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u062D\u062F\u064A\u062F \u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u0623\u0648 \u0627\u0644\u0625\u062D\u0627\u0644\u0629",
-    rationaleEn: "Without these fields the due position and any referral cannot be established"
+    rationaleEn: "Without these fields the due date status and any referral cannot be established"
   },
   {
     key: "verify_proposed_link",
@@ -9002,7 +9498,7 @@ var PROCESS = [
   { key: "none", labelAr: "\u0644\u0627 \u0625\u062C\u0631\u0627\u0621 \u0645\u0633\u062C\u0644", labelEn: "No process recorded" }
 ];
 var CONFIRMED_SUB = [
-  { key: "confirmed_open", labelAr: "\u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630", labelEn: "In execution" },
+  { key: "confirmed_open", labelAr: "\u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630", labelEn: "Enforcement in progress" },
   { key: "confirmed_suspended", labelAr: "\u0645\u0639\u0644\u0642", labelEn: "Suspended" },
   { key: "confirmed_closed", labelAr: "\u0645\u063A\u0644\u0642", labelEn: "Closed" }
 ];
@@ -9314,11 +9810,11 @@ function nonCollectionAnalysis(st, req) {
     chk("unpaidGross_eq_excluded_plus_net", pop.unpaidGross.amount, pop.excludedUnpaid.amount + N.amount, "\u0625\u062C\u0645\u0627\u0644\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u0627\u0644\u0645\u0633\u062A\u0628\u0639\u062F \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F + \u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F", "Gross unpaid = excluded unpaid + net unpaid"),
     chk("unpaidGross_count", pop.unpaidGross.count, pop.excludedUnpaid.count + N.count, "\u0639\u062F\u062F \u0625\u062C\u0645\u0627\u0644\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u0627\u0644\u0645\u0633\u062A\u0628\u0639\u062F + \u0627\u0644\u0635\u0627\u0641\u064A", "Gross-unpaid count = excluded + net", 0),
     chk("net_eq_due_partition", N.amount, pop.overdue.amount + pop.notYetDue.amount + pop.dueUnknown.amount, "\u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u0645\u062A\u0623\u062E\u0631 + \u0644\u0645 \u064A\u062D\u0646 + \u062A\u0627\u0631\u064A\u062E \u063A\u064A\u0631 \u0645\u062A\u0627\u062D", "Net unpaid = overdue + not yet due + due date unavailable"),
-    chk("net_eq_payment_partition", N.amount, pop.fullyUnpaid.amount + pop.partlyPaid.amount, "\u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u063A\u064A\u0631 \u0645\u0633\u062F\u062F \u0643\u0644\u064A\u0627 + \u0645\u0633\u062F\u062F \u062C\u0632\u0626\u064A\u0627 (\u0627\u0644\u0645\u062A\u0628\u0642\u064A)", "Net unpaid = fully unpaid + partly paid (remainder)"),
+    chk("net_eq_payment_partition", N.amount, pop.fullyUnpaid.amount + pop.partlyPaid.amount, "\u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u063A\u064A\u0631 \u0645\u0633\u062F\u062F \u0643\u0644\u064A\u0627 + \u0645\u0633\u062F\u062F \u062C\u0632\u0626\u064A\u0627 (\u0627\u0644\u0645\u062A\u0628\u0642\u064A)", "Net unpaid = fully unpaid + partially paid (remainder)"),
     chk("net_eq_reason_partition", N.amount, pop.documented.amount + pop.undocumented.amount, "\u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u0645\u0648\u062B\u0642 \u0627\u0644\u0633\u0628\u0628 + \u063A\u064A\u0631 \u0645\u0648\u062B\u0642", "Net unpaid = documented + not documented"),
     chk("reasons_sum_eq_net", sum3(reasons, (r) => r.amount), N.amount, "\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0623\u0633\u0628\u0627\u0628 (\u0627\u0644\u062A\u0648\u0632\u064A\u0639 \u0627\u0644\u0623\u0633\u0627\u0633\u064A) = \u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F", "Reasons (primary allocation) sum to net unpaid"),
     chk("net_eq_snapshot_outstanding", N.amount, snap.totals.outstanding, "\u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644 \u0641\u064A \u0627\u0644\u0644\u0642\u0637\u0629 \u0627\u0644\u0645\u0627\u0644\u064A\u0629 \u0644\u0646\u0641\u0633 \u0627\u0644\u0646\u0637\u0627\u0642", "Net unpaid = uncollected in the financial snapshot of the same scope"),
-    chk("excluded_eq_snapshot_exclusions", pop.excludedUnpaid.amount, snap.totals.exclusionsRules, "\u0627\u0644\u0645\u0633\u062A\u0628\u0639\u062F \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0627\u0644\u0642\u0648\u0627\u0639\u062F \u0641\u064A \u0627\u0644\u0644\u0642\u0637\u0629 \u0627\u0644\u0645\u0627\u0644\u064A\u0629", "Excluded unpaid = rule exclusions in the financial snapshot"),
+    chk("excluded_eq_snapshot_exclusions", pop.excludedUnpaid.amount, snap.totals.exclusionsRules, "\u0627\u0644\u0645\u0633\u062A\u0628\u0639\u062F \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F = \u0627\u0633\u062A\u0628\u0639\u0627\u062F\u0627\u062A \u0627\u0644\u0642\u0648\u0627\u0639\u062F \u0641\u064A \u0627\u0644\u0644\u0642\u0637\u0629 \u0627\u0644\u0645\u0627\u0644\u064A\u0629", "Excluded unpaid amount = rule exclusions in the financial snapshot"),
     chk("amanah_sum_eq_net", sum3(byAmanah2, (r) => r.unpaid), N.amount, "\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0623\u0645\u0627\u0646\u0627\u062A = \u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F", "\u03A3 Amanahs = net unpaid"),
     chk("municipality_sum_eq_net", sum3(byMunicipality, (r) => r.unpaid), N.amount, "\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0628\u0644\u062F\u064A\u0627\u062A = \u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F", "\u03A3 municipalities = net unpaid"),
     chk("source_sum_eq_net", sum3(bySource, (r) => r.unpaid), N.amount, "\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 = \u0635\u0627\u0641\u064A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F", "\u03A3 revenue sources = net unpaid"),
@@ -9740,8 +10236,8 @@ var sourceInfo = (s) => {
   const l = k && REVENUE_SOURCES[k];
   return k ? { key: k, ar: l?.ar || k, en: l?.en || k } : { key: "unspecified", ar: UNSPECIFIED.ar, en: UNSPECIFIED.en };
 };
-function muniGroup(e, code2) {
-  const slot = slotOf(e, code2);
+function muniGroup(e, code) {
+  const slot = slotOf(e, code);
   const en = LEDGER_ENTITIES[e].en;
   if (slot >= 4) {
     const m = municipalityOfCode(e, slot);
@@ -10353,7 +10849,7 @@ var POPULATIONS = {
   all: { ar: "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0641\u064A \u0627\u0644\u0646\u0637\u0627\u0642", en: "Every invoice in scope", includes: ["collected", "partial", "open", "excluded", "cancelled"] },
   paid: { ar: "\u0641\u0648\u0627\u062A\u064A\u0631 \u0633\u062F\u062F\u062A \u0643\u0644\u064A\u0627 \u0623\u0648 \u062C\u0632\u0626\u064A\u0627 (\u0643\u0644\u064A\u0627 \u0623\u0648 \u062C\u0632\u0626\u064A\u0627)", en: "Invoices with money collected (in full or in part)", includes: ["collected", "partial"] },
   collected: { ar: "\u0641\u0648\u0627\u062A\u064A\u0631 \u0645\u0633\u062F\u062F\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644", en: "Fully paid invoices", includes: ["collected"] },
-  partial: { ar: "\u0641\u0648\u0627\u062A\u064A\u0631 \u0645\u0633\u062F\u062F\u0629 \u062C\u0632\u0626\u064A\u0627", en: "Partly paid invoices", includes: ["partial"] },
+  partial: { ar: "\u0641\u0648\u0627\u062A\u064A\u0631 \u0645\u0633\u062F\u062F\u0629 \u062C\u0632\u0626\u064A\u0627", en: "Partially paid invoices", includes: ["partial"] },
   uncollected: { ar: "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629 (\u064A\u0634\u0645\u0644 \u0627\u0644\u0645\u0633\u062A\u0628\u0639\u062F)", en: "Every uncollected invoice (excluded included)", includes: ["open", "partial", "excluded"] },
   open: { ar: "\u0641\u0648\u0627\u062A\u064A\u0631 \u0639\u0644\u064A\u0647\u0627 \u0631\u0635\u064A\u062F \u063A\u064A\u0631 \u0645\u0633\u062F\u062F (\u062F\u0648\u0646 \u0627\u0644\u0645\u0633\u062A\u0628\u0639\u062F)", en: "Invoices with an unpaid balance (excluded not included)", includes: ["open", "partial"] },
   noncollected: { ar: "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u063A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0644\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644", en: "Every invoice not fully collected", includes: ["open", "partial", "excluded", "cancelled"] }
@@ -10473,17 +10969,17 @@ function priorityCore(st, i, D, thr) {
   if (unknown) return { level: amt === 2 ? "medium" : "low", amt, age: 0, days: 0, code: "unknown", bal };
   if (age === 0) return { level: "low", amt, age, days, code: "not_due", bal };
   let level = age === 4 && amt >= 1 || amt === 2 && age >= 2 ? "high" : age >= 3 || amt >= 1 ? "medium" : "low";
-  let code2 = level;
+  let code = level;
   if (level === "high") {
     if (evidenceQuality(st, i, D) < PRIORITY_RULES.evidenceMin) {
       level = "medium";
-      code2 = "cap_evidence";
+      code = "cap_evidence";
     } else if (D.cls === CLASS_INDEX.objection) {
       level = "medium";
-      code2 = "cap_objection";
+      code = "cap_objection";
     }
   }
-  return { level, amt, age, days, code: code2, bal };
+  return { level, amt, age, days, code, bal };
 }
 function priorityKey(st, i, D, thr, maxAmt, maxAge) {
   const p = priorityCore(st, i, D, thr);
@@ -10503,11 +10999,11 @@ function whyOf(p) {
     case "excluded":
       return { ar: "\u0645\u0633\u062A\u0628\u0639\u062F\u0629 \u2014 \u0644\u0627 \u0625\u062C\u0631\u0627\u0621 \u062A\u062D\u0635\u064A\u0644 \u0639\u0644\u064A\u0647\u0627", en: "Excluded \u2014 no collection action" };
     case "unknown":
-      return { ar: `${A.ar}\u060C \u0648\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0641\u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0642\u062F\u064A\u0631 \u0627\u0644\u062A\u0623\u062E\u0631`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}; the due date is unavailable, so lateness cannot be assessed` };
+      return { ar: `${A.ar}\u060C \u0648\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0641\u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0642\u062F\u064A\u0631 \u0627\u0644\u062A\u0623\u062E\u0631`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}. The due date is unavailable, so the system cannot determine whether the invoice is overdue.` };
     case "not_due":
       return { ar: "\u0644\u0645 \u064A\u062D\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u0628\u0639\u062F", en: "Not yet due" };
     case "cap_evidence":
-      return { ar: `${A.ar} \u0648${G.ar}\u060C \u0644\u0643\u0646 \u0627\u0644\u062F\u0644\u064A\u0644 \u0646\u0627\u0642\u0635 \u2014 \u062A\u062D\u0633\u0645 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0623\u0648\u0644\u0627`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but the evidence is incomplete \u2014 settle the data first` };
+      return { ar: `${A.ar} \u0648${G.ar}\u060C \u0644\u0643\u0646 \u0627\u0644\u062F\u0644\u064A\u0644 \u0646\u0627\u0642\u0635 \u2014 \u062A\u062D\u0633\u0645 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0623\u0648\u0644\u0627`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}. The evidence is incomplete. Verify the data first.` };
     case "cap_objection":
       return { ar: `${A.ar} \u0648${G.ar}\u060C \u0644\u0643\u0646 \u0639\u0644\u064A\u0647\u0627 \u0627\u0639\u062A\u0631\u0627\u0636 \u0642\u064A\u062F \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but an objection is under review` };
     default:
@@ -10520,7 +11016,7 @@ function priorityRow(st, i, D, thr, nco) {
   const ev = evidenceQuality(st, i, D);
   const factors = [
     { label: { ar: "\u0627\u0644\u0645\u0628\u0644\u063A \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062F\u062F", en: "Unpaid amount" }, value: { ar: `${AMT_WORD[p.amt].ar.replace("\u0645\u0628\u0644\u063A ", "")} (${AMT_RULE[p.amt].ar})`, en: `${["Small", "Medium", "Large"][p.amt]} (${AMT_RULE[p.amt].en})` } },
-    { label: { ar: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642", en: "Due position" }, value: p.code === "unknown" ? { ar: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D", en: "Due date unavailable" } : p.age ? AGE_WORD[p.age] : { ar: "\u0644\u0645 \u064A\u062D\u0646 \u0628\u0639\u062F", en: "Not yet due" } },
+    { label: { ar: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642", en: "Due date status" }, value: p.code === "unknown" ? { ar: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0642\u0627\u0642 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D", en: "Due date unavailable" } : p.age ? AGE_WORD[p.age] : { ar: "\u0644\u0645 \u064A\u062D\u0646 \u0628\u0639\u062F", en: "Not yet due" } },
     { label: { ar: "\u0627\u0643\u062A\u0645\u0627\u0644 \u0627\u0644\u062F\u0644\u064A\u0644", en: "Evidence" }, value: ev >= PRIORITY_RULES.evidenceMin ? { ar: "\u0645\u0643\u062A\u0645\u0644", en: "Complete" } : { ar: "\u0646\u0627\u0642\u0635", en: "Incomplete" } }
   ];
   if (D.excluded) factors.push({ label: { ar: "\u0627\u0644\u0627\u0633\u062A\u0628\u0639\u0627\u062F", en: "Exclusion" }, value: { ar: "\u0645\u0633\u062A\u0628\u0639\u062F\u0629", en: "Excluded" } });
@@ -10838,8 +11334,8 @@ function sourcesReport(st, req = {}) {
     }
     if (iss >= range.ytd[0] && iss <= range.ytd[1] && s === SOURCE_INDEX.licenses) {
       const paid = D.received;
-      const code2 = D.cancelled ? 2 : paid >= st.gross[i] - 0.5 ? 1 : 0;
-      acc.ytd[s].billStatus[code2] += 1;
+      const code = D.cancelled ? 2 : paid >= st.gross[i] - 0.5 ? 1 : 0;
+      acc.ytd[s].billStatus[code] += 1;
     }
     if (D.cancelled && D.excluded) checks.cancelledAndExcludedOverlap += 1;
     if (g === GRP.TB_REPLACED && s === SOURCE_INDEX.tobacco && st.cancelDay[i]) {
@@ -11162,8 +11658,8 @@ function checkExclusionRows(st, req) {
   const seen = /* @__PURE__ */ new Set();
   for (const r of req.rows || []) {
     const res = { row: r.row, ok: false, code: null, invoiceId: null, ruleId: null, amount: null, outstanding: null };
-    const fail = (code2) => {
-      res.code = code2;
+    const fail = (code) => {
+      res.code = code;
       out.push(res);
     };
     res.ruleId = reasonRuleOf(r.reason);
@@ -11827,19 +12323,19 @@ function index2(D) {
   D.municipalities = municipalityTable(C2, nC);
 }
 function municipalityTable(C2, n) {
-  const names = /* @__PURE__ */ new Map();
+  const names2 = /* @__PURE__ */ new Map();
   for (let i = 0; i < n; i += 1) {
     const c = C2.municipalityid[i];
     if (c == null) continue;
-    if (!names.has(c)) names.set(c, /* @__PURE__ */ new Map());
-    const m = names.get(c);
+    if (!names2.has(c)) names2.set(c, /* @__PURE__ */ new Map());
+    const m = names2.get(c);
     const nm2 = C2.municipality[i] || null;
     m.set(nm2, (m.get(nm2) || 0) + 1);
   }
   const out = /* @__PURE__ */ new Map();
-  for (const [code2, m] of names) {
+  for (const [code, m] of names2) {
     const s = top(m);
-    out.set(code2, { code: code2, sourceName: s[0][0], variants: s.slice(1).map(([name2, records]) => ({ name: name2, records })), flag: FLAGGED_MUNICIPALITIES.has(code2) ? "confirm_entity_scope" : null });
+    out.set(code, { code, sourceName: s[0][0], variants: s.slice(1).map(([name2, records]) => ({ name: name2, records })), flag: FLAGGED_MUNICIPALITIES.has(code) ? "confirm_entity_scope" : null });
   }
   return out;
 }
@@ -11859,7 +12355,7 @@ function numberRows(D) {
     const ends = new Set(idx.map((i) => C2.enddate[i]).filter((x) => x != null));
     const starts = new Set(idx.map((i) => C2.startdate[i]).filter((x) => x != null));
     const rental = dist("rentalstatus");
-    const names = dist("opportunityname");
+    const names2 = dist("opportunityname");
     const withVat = new Set(idx.map((i) => num(C2.totalcontractvaluewithvat[i])).filter((v) => v != null).map((v) => v.toFixed(2)));
     const investors = [...new Set(idx.map((i) => C2.investorid[i]).filter((x) => x != null))];
     const oppNos = [...new Set(idx.map((i) => C2.opportunitynumber[i]).filter((x) => x != null))];
@@ -11871,7 +12367,7 @@ function numberRows(D) {
       opps,
       groups: oppGroups.size,
       oppNos,
-      names: top(names),
+      names: top(names2),
       rental: top(rental),
       investors,
       investorsFound: investors.filter((x) => D.investors.has(x)).length,
@@ -12085,7 +12581,7 @@ async function furasContracts(body = {}) {
   if (f.withInvoiceDate) rows = rows.filter((r) => r.invRows > 0);
   const size = body.all ? Math.max(1, rows.length) : Math.min(100, Math.max(1, Number(body.pageSize) || 25));
   const page = body.all ? 0 : Math.max(0, Number(body.page) || 0);
-  const names = D.municipalities;
+  const names2 = D.municipalities;
   return {
     total: rows.length,
     page,
@@ -12103,7 +12599,7 @@ async function furasContracts(body = {}) {
       valueWithVat: { state: r.vatState, value: r.valueWithVat },
       types: r.types.map(([value, n]) => ({ value, records: n })),
       statuses: r.statuses.map(([value, n]) => ({ value, records: n })),
-      municipalities: r.codes.map((c) => ({ code: c, sourceName: names.get(c)?.sourceName || null })),
+      municipalities: r.codes.map((c) => ({ code: c, sourceName: names2.get(c)?.sourceName || null })),
       paymentRowsInExtract: r.payRows,
       invoiceDateRows: r.invRows,
       hiddenRecords: r.hidden,
@@ -12125,7 +12621,7 @@ async function furasContract(no) {
   const C2 = D.views.contract.cols;
   const P2 = D.views.payment.cols;
   const extract = D.partition;
-  const names = D.municipalities;
+  const names2 = D.municipalities;
   const rec = (i) => {
     const link = C2.renewedcontractid[i] != null ? D.byPz.get(C2.renewedcontractid[i]) : void 0;
     return {
@@ -12149,7 +12645,7 @@ async function furasContract(no) {
       valueWithVat: num(C2.totalcontractvaluewithvat[i]),
       term: C2.contractterm[i],
       durationMonths: C2.contractdurationmonths[i],
-      municipality: C2.municipalityid[i] == null ? null : { code: C2.municipalityid[i], sourceName: names.get(C2.municipalityid[i])?.sourceName || null, nameOnRecord: C2.municipality[i], flag: names.get(C2.municipalityid[i])?.flag || null },
+      municipality: C2.municipalityid[i] == null ? null : { code: C2.municipalityid[i], sourceName: names2.get(C2.municipalityid[i])?.sourceName || null, nameOnRecord: C2.municipality[i], flag: names2.get(C2.municipalityid[i])?.flag || null },
       subMunicipality: C2.submunicipality[i],
       primaryLink: C2.primarycontractid[i] == null ? null : D.subset && C2.primarycontractid[i] === OUTSIDE_SUBSET ? { resolved: false, outsideSubset: true } : D.byPz.has(C2.primarycontractid[i]) ? { resolved: true, contractNumber: C2.contractnumber[D.byPz.get(C2.primarycontractid[i])] } : { resolved: false },
       renewalLink: C2.renewedcontractid[i] == null ? null : link == null ? D.subset && C2.renewedcontractid[i] === OUTSIDE_SUBSET ? { resolved: false, outsideSubset: true } : { resolved: false } : { resolved: true, contractNumber: C2.contractnumber[link], selfReference: link === i, sameContractNumber: C2.contractnumber[link] === C2.contractnumber[i] },
@@ -16014,7 +16510,7 @@ function wrap(str3, lineLength) {
   }
   let pos = 0;
   const len = str3.length;
-  let match, code2, line;
+  let match, code, line;
   const lineMargin = Math.floor(lineLength / 3);
   let result = "";
   while (pos < len) {
@@ -16043,12 +16539,12 @@ function wrap(str3, lineLength) {
         line = line.substr(0, line.length - match[0].length);
       }
       while (line.length > 3 && line.length < len - pos && !line.match(/^(?:=[\da-f]{2}){1,4}$/i) && (match = line.match(/[=][\da-f]{2}$/gi))) {
-        code2 = parseInt(match[0].substr(1, 2), 16);
-        if (code2 < 128) {
+        code = parseInt(match[0].substr(1, 2), 16);
+        if (code < 128) {
           break;
         }
         line = line.substr(0, line.length - 3);
-        if (code2 >= 192) {
+        if (code >= 192) {
           break;
         }
       }
@@ -16242,8 +16738,8 @@ function encodeWords(value, mimeWordEncoding, maxLength, encodeAll) {
   let firstSpecial = -1;
   let lastSpecial = -1;
   for (let i = 0; i < value.length; i++) {
-    const code2 = value.charCodeAt(i);
-    if (code2 === 34 || code2 >= 128) {
+    const code = value.charCodeAt(i);
+    if (code === 34 || code >= 128) {
       if (firstSpecial < 0) {
         firstSpecial = i;
       }
@@ -16738,11 +17234,11 @@ function _isAddrSpec(value) {
 }
 var LOOSE_ADDR_SPEC = /^[^@\s]+@\S+$/;
 var LOOSE_TEXT_ADDR = /\s*\b[^@\s]+@[^\s]+\b\s*/y;
-function _isSpaceCode(code2) {
-  return code2 === 32 || code2 >= 9 && code2 <= 13 || code2 === 160 || code2 === 5760 || code2 >= 8192 && code2 <= 8202 || code2 === 8232 || code2 === 8233 || code2 === 8239 || code2 === 8287 || code2 === 12288 || code2 === 65279;
+function _isSpaceCode(code) {
+  return code === 32 || code >= 9 && code <= 13 || code === 160 || code === 5760 || code >= 8192 && code <= 8202 || code === 8232 || code === 8233 || code === 8239 || code === 8287 || code === 12288 || code === 65279;
 }
-function _isWordCode(code2) {
-  return code2 >= 48 && code2 <= 57 || code2 >= 65 && code2 <= 90 || code2 >= 97 && code2 <= 122 || code2 === 95;
+function _isWordCode(code) {
+  return code >= 48 && code <= 57 || code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95;
 }
 function _isBoundary(text, at) {
   return _isWordCode(text.charCodeAt(at - 1)) !== _isWordCode(text.charCodeAt(at));
@@ -18746,10 +19242,10 @@ var MimeNode = class _MimeNode {
     let nonLatinLen = 0;
     let latinLen = 0;
     for (let i = 0, len = value.length; i < len; i++) {
-      const code2 = value.charCodeAt(i);
-      if (code2 >= 0 && code2 <= 8 || code2 === 11 || code2 === 12 || code2 >= 14 && code2 <= 31 || code2 >= 128) {
+      const code = value.charCodeAt(i);
+      if (code >= 0 && code <= 8 || code === 11 || code === 12 || code >= 14 && code <= 31 || code >= 128) {
         nonLatinLen++;
-      } else if (code2 >= 65 && code2 <= 90 || code2 >= 97 && code2 <= 122) {
+      } else if (code >= 65 && code <= 90 || code >= 97 && code <= 122) {
         latinLen++;
       }
     }
@@ -24724,10 +25220,10 @@ var SendmailTransport = class {
         }, "Error occurred when sending message %s. %s", messageId, err2.message);
         fail(err2);
       });
-      const onExit = (code2, signal) => {
+      const onExit = (code, signal) => {
         let err2 = null;
-        if (code2) {
-          err2 = new Error(code2 === 127 ? "Sendmail command not found, process exited with code " + code2 : "Sendmail exited with code " + code2);
+        if (code) {
+          err2 = new Error(code === 127 ? "Sendmail command not found, process exited with code " + code : "Sendmail exited with code " + code);
         } else if (signal) {
           err2 = new Error("Sendmail was terminated by " + signal);
         } else if (!messageWritten()) {
@@ -25423,12 +25919,12 @@ function createLoginSecurity(file, { now = Date.now, deliver, validateCaptcha, e
     const s = securityOf(d), cooldownKey = purpose + ":" + user.email;
     if ((cooldowns.get(cooldownKey) || 0) > now()) throw Error("resend-too-soon");
     for (const [id2, c] of challenges) if (c.expiresAt < now() || c.userId === user.id && c.purpose === purpose) challenges.delete(id2);
-    const challengeId = randomBytes4(32).toString("hex"), code2 = String(randomInt(0, 1e6)).padStart(6, "0");
-    const challenge = { userId: user.id, purpose, stamp: credentialStamp(user), digest: digest(code2).toString("hex"), expiresAt: now() + s.otpMinutes * 6e4, attempts: 0, limit: s.otpAttempts, revision: d.securityRevision || 0 };
+    const challengeId = randomBytes4(32).toString("hex"), code = String(randomInt(0, 1e6)).padStart(6, "0");
+    const challenge = { userId: user.id, purpose, stamp: credentialStamp(user), digest: digest(code).toString("hex"), expiresAt: now() + s.otpMinutes * 6e4, attempts: 0, limit: s.otpAttempts, revision: d.securityRevision || 0 };
     cooldowns.set(cooldownKey, now() + s.resendSeconds * 1e3);
     try {
-      const message = { from: s.smtpFrom, to: user.email, subject: purpose === "reset" ? "\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u2014 IIM" : "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0644\u0644\u062F\u062E\u0648\u0644 \u2014 IIM", text: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0627\u0644\u062E\u0627\u0635 \u0628\u0643: " + code2 + "\n\u064A\u0646\u062A\u0647\u064A \u062E\u0644\u0627\u0644 " + s.otpMinutes + " \u062F\u0642\u0627\u0626\u0642. \u0644\u0627 \u062A\u0634\u0627\u0631\u0643\u0647 \u0645\u0639 \u0623\u062D\u062F.\nYour verification code: " + code2 + "\nExpires in " + s.otpMinutes + " minutes. Do not share it." };
-      if (deliver) await deliver({ ...message, code: code2, purpose });
+      const message = { from: s.smtpFrom, to: user.email, subject: purpose === "reset" ? "\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u2014 IIM" : "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0644\u0644\u062F\u062E\u0648\u0644 \u2014 IIM", text: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0627\u0644\u062E\u0627\u0635 \u0628\u0643: " + code + "\n\u064A\u0646\u062A\u0647\u064A \u062E\u0644\u0627\u0644 " + s.otpMinutes + " \u062F\u0642\u0627\u0626\u0642. \u0644\u0627 \u062A\u0634\u0627\u0631\u0643\u0647 \u0645\u0639 \u0623\u062D\u062F.\nYour verification code: " + code + "\nExpires in " + s.otpMinutes + " minutes. Do not share it." };
+      if (deliver) await deliver({ ...message, code, purpose });
       else await (await transport(s)).sendMail(message);
     } catch {
       throw Error("mail-delivery-failed");
@@ -25436,14 +25932,14 @@ function createLoginSecurity(file, { now = Date.now, deliver, validateCaptcha, e
     challenges.set(challengeId, challenge);
     return { challengeId, expiresAt: challenge.expiresAt, resendAfter: s.resendSeconds };
   }
-  function consume(id2, code2, purpose, d) {
+  function consume(id2, code, purpose, d) {
     const c = challenges.get(id2), user = c && d.users.find((u) => u.id === c.userId && u.status === "active");
     if (!c || c.purpose !== purpose || c.expiresAt <= now() || !user || c.stamp !== credentialStamp(user) || c.revision !== (d.securityRevision || 0)) {
       challenges.delete(id2);
       throw Error("invalid-code");
     }
     c.attempts++;
-    if (typeof code2 !== "string" || !/^\d{6}$/.test(code2) || !timingSafeEqual2(Buffer.from(c.digest, "hex"), digest(code2))) {
+    if (typeof code !== "string" || !/^\d{6}$/.test(code) || !timingSafeEqual2(Buffer.from(c.digest, "hex"), digest(code))) {
       if (c.attempts >= c.limit) challenges.delete(id2);
       throw Error("invalid-code");
     }
@@ -25501,10 +25997,10 @@ function revokeOtherSessions(sid) {
 
 // server/identity/service.js
 var ApiError = class extends Error {
-  constructor(status, code2, extra = {}) {
-    super(code2);
+  constructor(status, code, extra = {}) {
+    super(code);
     this.status = status;
-    this.code = code2;
+    this.code = code;
     this.extra = extra;
   }
 };
@@ -25512,7 +26008,7 @@ var clock = () => Date.now();
 var identityNow = () => clock();
 var nowIso2 = () => new Date(clock()).toISOString();
 var ACTIVATION_MS = 72 * 36e5;
-var VERR = (field, code2, ar, en) => ({ field, code: code2, ar, en });
+var VERR = (field, code, ar, en) => ({ field, code, ar, en });
 var validationError = (fields) => new ApiError(400, "validation_error", { fields });
 var rolesIndex = (roles) => roles instanceof Map ? roles : Array.isArray(roles) ? new Map(roles.map((r) => [r.id, r])) : new Map(Object.entries(roles || {}));
 var roleBrief = (r) => ({ id: r.id, nameAr: r.nameAr, nameEn: r.nameEn, readOnly: !!r.readOnly });
@@ -25768,14 +26264,14 @@ function meOf(auth) {
 var COMMON = /* @__PURE__ */ new Set(["12345678", "123456789", "password", "password1", "qwertyui", "11111111", "abcd1234"]);
 function checkPassword(password, username) {
   const errs = [];
-  if (typeof password !== "string" || password.length < 8) errs.push(VERR("password", "password_short", "\u064A\u062C\u0628 \u0623\u0644\u0627 \u062A\u0642\u0644 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0639\u0646 8 \u0623\u062D\u0631\u0641.", "The password must be at least 8 characters."));
+  if (typeof password !== "string" || password.length < 8) errs.push(VERR("password", "password_short", "\u064A\u062C\u0628 \u0623\u0644\u0627 \u062A\u0642\u0644 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0639\u0646 8 \u0623\u062D\u0631\u0641.", "Your password must be at least 8 characters long."));
   else if (password.length > 128) errs.push(VERR("password", "password_long", "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0637\u0648\u064A\u0644\u0629 \u062C\u062F\u0627.", "The password is too long."));
   else if (String(password).toLowerCase() === String(username).toLowerCase() || COMMON.has(String(password).toLowerCase())) errs.push(VERR("password", "password_weak", "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0633\u0647\u0644\u0629 \u0627\u0644\u062A\u062E\u0645\u064A\u0646.", "The password is too easy to guess."));
   if (errs.length) throw validationError(errs);
 }
-function activate({ code: code2, password } = {}, { signIn = true } = {}) {
+function activate({ code, password } = {}, { signIn = true } = {}) {
   const db = getDb();
-  const h = typeof code2 === "string" && code2.trim() ? hashCode(code2) : null;
+  const h = typeof code === "string" && code.trim() ? hashCode(code) : null;
   const act = h ? db.activations.find((a) => a.codeHash === h) : null;
   if (!act || act.usedAt || act.revokedAt) throw new ApiError(400, "invalid_activation_code");
   if (Date.parse(act.expiresAt) <= clock()) throw new ApiError(400, "activation_expired");
@@ -25860,10 +26356,10 @@ function issueActivationFor(user, actor) {
   for (const a of db.activations) if (a.userId === user.id && !a.usedAt && !a.revokedAt) a.revokedAt = nowIso2();
   const cutoff = clock() - 30 * 864e5;
   db.activations = db.activations.filter((a) => Date.parse(a.expiresAt) > cutoff);
-  const code2 = newActivationCode();
+  const code = newActivationCode();
   const expiresAt = new Date(clock() + ACTIVATION_MS).toISOString();
-  db.activations.push({ id: randomId("act"), userId: user.id, codeHash: hashCode(code2), createdAt: nowIso2(), expiresAt, usedAt: null, revokedAt: null, createdBy: actor.id });
-  return { code: code2, expiresAt };
+  db.activations.push({ id: randomId("act"), userId: user.id, codeHash: hashCode(code), createdAt: nowIso2(), expiresAt, usedAt: null, revokedAt: null, createdBy: actor.id });
+  return { code, expiresAt };
 }
 function createUser(auth, input = {}) {
   requireModule(auth, "users", "POST /admin/users");
@@ -26162,18 +26658,18 @@ function totp(secret, time = Date.now(), digits = 6) {
   const h = createHmac2("sha1", decode4(secret)).update(counter).digest(), offset = h.at(-1) & 15;
   return String((h.readUInt32BE(offset) & 2147483647) % 10 ** digits).padStart(digits, "0");
 }
-function validTotp(secret, code2, now = Date.now(), last = -1) {
-  if (typeof code2 !== "string" || !/^\d{6}$/.test(code2)) return null;
+function validTotp(secret, code, now = Date.now(), last = -1) {
+  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return null;
   const current2 = Math.floor(now / 3e4);
   for (const offset of [0, -1, 1]) {
     const counter = current2 + offset;
     if (counter <= last || counter < 0) continue;
     const candidate = totp(secret, counter * 3e4);
-    if (timingSafeEqual3(Buffer.from(candidate), Buffer.from(code2))) return counter;
+    if (timingSafeEqual3(Buffer.from(candidate), Buffer.from(code))) return counter;
   }
   return null;
 }
-var hash3 = (code2) => createHash3("sha256").update(code2).digest("hex");
+var hash3 = (code) => createHash3("sha256").update(code).digest("hex");
 var stamp = (user) => hash3(JSON.stringify([user.credential, user.mfa || null, user.tokenVersion, user.verificationVersion || 0]));
 function createTotpSecurity({ seal, unseal, now = Date.now, runtimeState }) {
   const pending = runtimeState ? documentMap(runtimeState, "totpChallenges") : /* @__PURE__ */ new Map();
@@ -26184,7 +26680,7 @@ function createTotpSecurity({ seal, unseal, now = Date.now, runtimeState }) {
     pending.set(id2, { userId: user.id, purpose, session, stamp: stamp(user), secret, until: now() + 5 * 6e4, attempts: 0 });
     return { challengeId: id2, expiresAt: now() + 5 * 6e4, ...secret ? { secret, uri: `otpauth://totp/${encodeURIComponent("IIM:" + (user.email || user.username))}?secret=${secret}&issuer=IIM&algorithm=SHA1&digits=6&period=30` } : {} };
   }
-  async function consume(id2, code2, user, purpose, session) {
+  async function consume(id2, code, user, purpose, session) {
     const c = pending.get(id2);
     if (!c || c.until <= now() || c.userId !== user.id || c.purpose !== purpose || c.stamp !== stamp(user) || c.session !== session) {
       pending.delete(id2);
@@ -26195,8 +26691,8 @@ function createTotpSecurity({ seal, unseal, now = Date.now, runtimeState }) {
       pending.delete(id2);
       throw Error("invalid-code");
     }
-    const secret = c.secret || await unseal(user.mfa.secret), counter = validTotp(secret, code2, now(), user.mfa?.lastCounter ?? -1);
-    const recovery = purpose === "login" && typeof code2 === "string" && user.mfa?.recovery?.includes(hash3(code2));
+    const secret = c.secret || await unseal(user.mfa.secret), counter = validTotp(secret, code, now(), user.mfa?.lastCounter ?? -1);
+    const recovery = purpose === "login" && typeof code === "string" && user.mfa?.recovery?.includes(hash3(code));
     if (counter === null && !recovery) {
       if (c.attempts >= 5) pending.delete(id2);
       throw Error("invalid-code");
@@ -26207,17 +26703,17 @@ function createTotpSecurity({ seal, unseal, now = Date.now, runtimeState }) {
       user.mfa = { secret: await seal(secret), lastCounter: counter, recovery: codes.map(hash3) };
       return codes;
     }
-    if (recovery) user.mfa.recovery = user.mfa.recovery.filter((x) => x !== hash3(code2));
+    if (recovery) user.mfa.recovery = user.mfa.recovery.filter((x) => x !== hash3(code));
     else user.mfa.lastCounter = counter;
     return null;
   }
-  async function stepUp(user, code2) {
+  async function stepUp(user, code) {
     if (!user.mfa?.secret) throw Error("totp-not-enrolled");
-    if (typeof code2 === "string" && user.mfa.recovery?.includes(hash3(code2))) {
-      user.mfa.recovery = user.mfa.recovery.filter((x) => x !== hash3(code2));
+    if (typeof code === "string" && user.mfa.recovery?.includes(hash3(code))) {
+      user.mfa.recovery = user.mfa.recovery.filter((x) => x !== hash3(code));
       return;
     }
-    const counter = validTotp(await unseal(user.mfa.secret), code2, now(), user.mfa.lastCounter ?? -1);
+    const counter = validTotp(await unseal(user.mfa.secret), code, now(), user.mfa.lastCounter ?? -1);
     if (counter === null) throw Error("invalid-code");
     user.mfa.lastCounter = counter;
   }
@@ -26417,9 +26913,9 @@ async function securityRoute(req, path7, body = {}) {
 }
 
 // server/adminApi.js
-function send(res, code2, obj) {
+function send(res, code, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(code2, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "x-access-version": String(currentAccessVersion()) });
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "x-access-version": String(currentAccessVersion()) });
   res.end(body);
 }
 function sendError(res, e) {
@@ -26526,7 +27022,7 @@ var ENDPOINTS = [
   ["POST", "/auth/activate", () => ({ kind: "public" })],
   ["GET", "/auth/me", () => ({ kind: "identity" })],
   ["POST", "/auth/logout", () => ({ kind: "identity" })],
-  ["GET", "/meta", () => ({ kind: "auth", note: "labels, dates and figures counted over the user's own geographic access" })],
+  ["GET", "/meta", () => ({ kind: "auth", note: "labels, dates and figures counted over the user's own geographic scope" })],
   ["POST", "/snapshot", () => P(DATA_MODULES, "any data module that reads the metric layer; scope = the user's scope")],
   ["POST", "/series", () => P(DATA_MODULES, "same as /snapshot")],
   ["POST", "/bridge", () => P(DATA_MODULES, "same as /snapshot")],
@@ -26872,10 +27368,10 @@ function ensureCollectionPlan2027(db, now = nowIso3()) {
   if (!plan2) {
     const content = collectionPlan2027Content({ at: now });
     if (!content) return out;
-    const names = new Set(db.plans.map((p) => String(p.name || "").trim().toLowerCase()));
+    const names2 = new Set(db.plans.map((p) => String(p.name || "").trim().toLowerCase()));
     let nameAr = K2.nameAr;
     let nameEn = K2.nameEn;
-    if (names.has(nameAr.trim().toLowerCase()) || db.plans.some((p) => p.nameEn && String(p.nameEn).trim().toLowerCase() === nameEn.toLowerCase())) {
+    if (names2.has(nameAr.trim().toLowerCase()) || db.plans.some((p) => p.nameEn && String(p.nameEn).trim().toLowerCase() === nameEn.toLowerCase())) {
       nameAr = `${K2.nameAr} (\u0627\u0644\u0646\u0638\u0627\u0645)`;
       nameEn = `${K2.nameEn} (system)`;
     }
@@ -26915,10 +27411,10 @@ function ensureRemaining2026(db, content, now = nowIso3()) {
   if (!db.settings || typeof db.settings !== "object" || Array.isArray(db.settings)) db.settings = emptySettings();
   const K2 = REMAINING_PLAN_2026;
   if (db.plans.some((p) => p.seedKey === K2.seedKey) || !content) return out;
-  const names = new Set(db.plans.map((p) => String(p.name || "").trim().toLowerCase()));
+  const names2 = new Set(db.plans.map((p) => String(p.name || "").trim().toLowerCase()));
   let nameAr = K2.nameAr;
   let nameEn = K2.nameEn;
-  if (names.has(nameAr.trim().toLowerCase()) || db.plans.some((p) => p.nameEn && String(p.nameEn).trim().toLowerCase() === nameEn.toLowerCase())) {
+  if (names2.has(nameAr.trim().toLowerCase()) || db.plans.some((p) => p.nameEn && String(p.nameEn).trim().toLowerCase() === nameEn.toLowerCase())) {
     nameAr = `${K2.nameAr} (\u0627\u0644\u0646\u0638\u0627\u0645)`;
     nameEn = `${K2.nameEn} (system)`;
   }
@@ -27128,18 +27624,18 @@ var planStore = () => current || (current = openPlanStore(null));
 
 // server/plans/service.js
 var PlanError = class extends Error {
-  constructor(status, code2, extra = {}) {
-    super(code2);
+  constructor(status, code, extra = {}) {
+    super(code);
     this.name = "PlanError";
     this.status = status;
-    this.code = code2;
+    this.code = code;
     this.extra = extra;
   }
 };
 var T3 = (ar, en) => ({ ar, en });
 var clone2 = (x) => x == null ? x : JSON.parse(JSON.stringify(x));
 var isObj3 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-var verr = (code2, path7, ar, en, params) => ({ code: code2, path: path7, params: params || {}, ar, en });
+var verr = (code, path7, ar, en, params) => ({ code, path: path7, params: params || {}, ar, en });
 var invalid = (errors2) => new PlanError(400, "validation_error", { errors: errors2 });
 var notFound = () => new PlanError(404, "plan_not_found");
 var MAX_LEGACY_BYTES = 6e5;
@@ -27219,8 +27715,8 @@ function resolveViewScope2(actor, q3) {
   let muniId = null;
   if (muniIn) {
     const byKey = muniIn.includes("|") ? municipalityByKey(muniIn) : null;
-    const byRef = byKey ? null : municipalityByRef(muniIn);
-    const m = byKey || byRef;
+    const byRef2 = byKey ? null : municipalityByRef(muniIn);
+    const m = byKey || byRef2;
     if (!m) throw invalid([verr("unknown_municipality", "muni", "\u0628\u0644\u062F\u064A\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629", "Unknown municipality", { muni: muniIn })]);
     if (amanah == null && byKey) amanah = byKey.amanahKey;
     if (amanah == null) throw invalid([verr("municipality_without_amanah", "muni", "\u0627\u062E\u062A\u0631 \u0627\u0644\u0623\u0645\u0627\u0646\u0629 \u0642\u0628\u0644 \u0627\u0644\u0628\u0644\u062F\u064A\u0629", "Choose the Amanah before the municipality")]);
@@ -27407,8 +27903,8 @@ function setReference(actor, input, store = planStore()) {
     return { references: clone2(db.references), cleared: false };
   });
 }
-var uniqueName = (base2, names) => {
-  const taken = new Set(names.map((n) => String(n).trim().toLowerCase()));
+var uniqueName = (base2, names2) => {
+  const taken = new Set(names2.map((n) => String(n).trim().toLowerCase()));
   let name2 = base2;
   for (let i = 2; taken.has(name2.trim().toLowerCase()); i += 1) name2 = `${base2} (${i})`;
   return name2;
@@ -27590,9 +28086,9 @@ function ensureRemainingPlan(store) {
 }
 
 // server/plansApi.js
-function send2(res, code2, obj) {
+function send2(res, code, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(code2, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   res.end(body);
 }
 function sendError2(res, e, path7) {
@@ -27615,26 +28111,26 @@ function currentNames() {
     return /* @__PURE__ */ new Map();
   }
 }
-var withName = (ref, names) => {
+var withName = (ref, names2) => {
   if (!ref || ref.system || !ref.userId) return ref;
-  const cur = names.get(ref.userId);
+  const cur = names2.get(ref.userId);
   return cur ? { ...ref, currentName: cur } : ref;
 };
-function decoratePlan(p, names) {
+function decoratePlan(p, names2) {
   if (!p) return p;
-  const o = { ...p, createdBy: withName(p.createdBy, names), lastEditedBy: withName(p.lastEditedBy, names) };
-  if (Array.isArray(p.versions)) o.versions = p.versions.map((v) => ({ ...v, savedBy: withName(v.savedBy, names) }));
+  const o = { ...p, createdBy: withName(p.createdBy, names2), lastEditedBy: withName(p.lastEditedBy, names2) };
+  if (Array.isArray(p.versions)) o.versions = p.versions.map((v) => ({ ...v, savedBy: withName(v.savedBy, names2) }));
   return o;
 }
 function decorate(result) {
   if (!result || typeof result !== "object") return result;
-  const names = currentNames();
+  const names2 = currentNames();
   const out = { ...result };
-  if (out.plan && out.plan.id) out.plan = decoratePlan(out.plan, names);
-  if (Array.isArray(out.plans)) out.plans = out.plans.map((p) => decoratePlan(p, names));
-  if (out.references) out.references = Object.fromEntries(Object.entries(out.references).map(([y, r]) => [y, r ? { ...r, setBy: withName(r.setBy, names) } : r]));
-  if (Array.isArray(out.entries)) out.entries = out.entries.map((e) => ({ ...e, actor: withName(e.actor, names) }));
-  if (out.version && out.version.savedBy !== void 0) out.version = { ...out.version, savedBy: withName(out.version.savedBy, names) };
+  if (out.plan && out.plan.id) out.plan = decoratePlan(out.plan, names2);
+  if (Array.isArray(out.plans)) out.plans = out.plans.map((p) => decoratePlan(p, names2));
+  if (out.references) out.references = Object.fromEntries(Object.entries(out.references).map(([y, r]) => [y, r ? { ...r, setBy: withName(r.setBy, names2) } : r]));
+  if (Array.isArray(out.entries)) out.entries = out.entries.map((e) => ({ ...e, actor: withName(e.actor, names2) }));
+  if (out.version && out.version.savedBy !== void 0) out.version = { ...out.version, savedBy: withName(out.version.savedBy, names2) };
   return out;
 }
 async function handlePlansRoute(req, res, path7, body, ctx = {}) {
@@ -27663,8 +28159,8 @@ async function handlePlansRoute(req, res, path7, body, ctx = {}) {
       return {};
     }
   })();
-  const ok = (code2, r) => {
-    send2(res, code2, decorate(r));
+  const ok = (code, r) => {
+    send2(res, code, decorate(r));
     return true;
   };
   try {
@@ -27799,9 +28295,9 @@ function readBody(req) {
     req.on("error", reject);
   });
 }
-var send3 = (res, code2, obj) => {
+var send3 = (res, code, obj) => {
   const body = JSON.stringify(obj);
-  res.writeHead(code2, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   res.end(body);
 };
 var stable = (o) => JSON.stringify(o, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
@@ -27918,7 +28414,7 @@ async function handleApiInner(req, res) {
     } catch {
       v = "0";
     }
-    res.writeHead = (code2, headers) => wh(code2, { ...headers || {}, "x-access-version": v });
+    res.writeHead = (code, headers) => wh(code, { ...headers || {}, "x-access-version": v });
   }
   const method = String(req.method || "GET").toUpperCase();
   let body = {};

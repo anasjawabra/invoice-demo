@@ -201,7 +201,7 @@ export function sourceRecord(st, i, rec, D, cutoff) {
     }
     if (!rec.cancelled && pf.paid < gross - 0.5 && hash(idKey % 1e6, 40) % 100 < 8) {
       out.views.push(view('DS_039_IdleLand_Violations', 'BIDSCIDLELANDS_ds_039_white_lands_violations_1', BI('مخالفة الأرض (معلومة مرتبطة)', 'Land violation (linked information)'), [
-        fld('ViolationId', 'معرف المخالفة', 'Violation id', 2000000 + (idKey % 1e8)), fld('DeedNumber', 'رقم الصك', 'Deed number', deedNo), fld('InvoiceId', 'معرف الفاتورة', 'Invoice id', 8000000 + (idKey % 1e8)), fld('ViolationStatusName', 'حالة المخالفة', 'Status', 'نافذة'),
+        fld('ViolationId', 'معرف المخالفة', 'Violation ID', 2000000 + (idKey % 1e8)), fld('DeedNumber', 'رقم الصك', 'Deed number', deedNo), fld('InvoiceId', 'معرف الفاتورة', 'Invoice id', 8000000 + (idKey % 1e8)), fld('ViolationStatusName', 'حالة المخالفة', 'Status', 'نافذة'),
         fld('InitialFineAmount', 'قيمة الغرامة الابتدائية (غير مضافة للفاتورة)', 'Initial fine (NOT added to the invoice)', Math.round(gross * 0.1)), fld('ViolationPercentage', 'نسبة المخالفة %', 'Violation %', 10), fld('ViolationPaidStatusName', 'حالة سداد الغرامة', 'Fine paid status', 'غير مدفوعة')
       ]));
       out.related.push({ kind: 'violation_info', label: BI('مخالفة مرتبطة: غرامتها معلومة ولا تضاف إلى مبلغ الفاتورة', 'Linked violation: its fine is information and is not added to the invoice amount') });
@@ -275,10 +275,10 @@ export function sourceRecord(st, i, rec, D, cutoff) {
       fld('رقم_السداد', 'رقم السداد', 'SADAD number', sadad), fld('قيمة_الفاتورة', 'قيمة الفاتورة', 'Invoice value', gross), fld('قيمة_المخالفة', 'قيمة المخالفة', 'Violation value', violationValue),
       fld('اسم_النشاط', 'اسم النشاط', 'Activity', act[0]), fld('رقم_نشاط_الأيزيك', 'رقم نشاط الأيزيك', 'ISIC code', act[2]), fld('رقم_السجل_التجاري', 'رقم السجل التجاري', 'CR number', crNoOf(st.payer[i])),
       fld('حالة_الاعتماد', 'حالة الاعتماد', 'Approval status', 'معتمدة'), fld('تاريخ_اعتماد_المخالفة', 'تاريخ اعتماد المخالفة', 'Approval date', rec.issueDate), fld('اسم_المعتمد', 'اسم المعتمد', 'Approver', personName(hash(idKey % 1e6, 80) % 300).ar),
-      fld('رقم_المخالفة_في_ايفاء', 'رقم المخالفة في إيفاء', 'Efaa violation number', rec.violationNumber), fld('معرف_المخالفة', 'معرف المخالفة', 'Violation id', `V${pad(idKey % 1e8, 9)}`), fld('يتطلب_التنبيه_لأول_مرة', 'يتطلب التنبيه لأول مرة', 'First-time warning required', 'لا'),
+      fld('رقم_المخالفة_في_ايفاء', 'رقم المخالفة في إيفاء', 'Efaa violation number', rec.violationNumber), fld('معرف_المخالفة', 'معرف المخالفة', 'Violation ID', `V${pad(idKey % 1e8, 9)}`), fld('يتطلب_التنبيه_لأول_مرة', 'يتطلب التنبيه لأول مرة', 'First-time warning required', 'لا'),
       fld('حالة_السداد', 'حالة السداد', 'Payment status', paidRaw), fld('رمز_حجم_المنشأة', 'رمز حجم المنشأة', 'Facility size code', size[0]), fld('حجم_المنشأة', 'حجم المنشأة', 'Facility size', size[1]), fld('هل_تم_التصحيح', 'هل تم التصحيح', 'Corrected', hash(idKey % 1e6, 81) % 100 < 35 ? 'نعم' : 'لا'), fld('مدير_الرقابة', 'مدير الرقابة', 'Supervision manager', personName(hash(idKey % 1e6, 82) % 80).ar)
     ]));
-    if (diff) out.related.push({ kind: 'value_gap', label: BI(`قيمة المخالفة (${Math.round(violationValue).toLocaleString('en-US')}) تختلف عن قيمة الفاتورة (${Math.round(gross).toLocaleString('en-US')}) — تحتسب قيمة الفاتورة`, `Violation value differs from the invoice value - the invoice value is counted`) });
+    if (diff) out.related.push({ kind: 'value_gap', label: BI(`قيمة المخالفة (${Math.round(violationValue).toLocaleString('en-US')}) تختلف عن قيمة الفاتورة (${Math.round(gross).toLocaleString('en-US')}) — تحتسب قيمة الفاتورة`, `The violation amount (${Math.round(violationValue).toLocaleString('en-US')}) differs from the invoice amount (${Math.round(gross).toLocaleString('en-US')}). The calculation uses the invoice amount.`) });
     out.checks = { invoiceValue: gross, violationValue, valuesDiffer: diff };
   } else if (src.key === 'housing_sales') {
     out.providingSystem = 'قطاع الإسكان (لا مخطط فواتير مرفق)';

@@ -22,7 +22,7 @@ const ABSENT = {
   no_material_change: bi('لا تغير جوهري في المحصل عن الفترة المماثلة.', 'No material change in collected against the comparable period.'),
   no_data: bi('لا توجد بيانات ضمن هذا النطاق.', 'No data in this scope.'),
   no_uncollected: bi('لا رصيد غير محصل في هذا النطاق.', 'There is no uncollected balance in this scope.'),
-  no_access: bi('غرفة القرارات غير متاحة لدورك.', 'The Decision Room is not available for your role.'),
+  no_access: bi('غرفة القرارات غير متاحة لدورك.', 'The Decision room is not available for your role.'),
   no_items: bi('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق.', 'The data supports no findings in this scope.')
 };
 const money = (v, signed = true) => { const f = formatValue('collected', v, { signed, scale: pickUnit(Math.abs(v)) }); const e = formatValue('collected', v, { signed, lang: 'en', scale: pickUnit(Math.abs(v)) }); return { ar: f, en: e }; };
@@ -70,11 +70,11 @@ export function buildPerformanceSummary({ dataset, items = null, canSeeDecisions
       const rateText = rate != null ? { ar: formatValue('collectionRate', rate, { lang: 'ar' }), en: formatValue('collectionRate', rate, { lang: 'en' }) } : null;
       findings.push({
         id: 'gap', title: bi('أكبر رصيد غير محصل', 'Largest uncollected balance'),
-        sentence: bi(`${top.label.ar}: أكبر رصيد غير محصل ${amount.ar.text} (${(shareOf * 100).toFixed(1)}% من غير المحصل). الأساس: صافي المفوتر − المحصل على فواتير الفترة المختارة.`, `${top.label.en}: the largest uncollected balance, ${amount.en.text} (${(shareOf * 100).toFixed(1)}% of the uncollected). Basis: net invoiced − collected on the invoices of the selected period.`),
+        sentence: bi(`${top.label.ar}: أكبر رصيد غير محصل ${amount.ar.text} (${(shareOf * 100).toFixed(1)}% من غير المحصل). الأساس: صافي المفوتر − المحصل على فواتير الفترة المختارة.`, `${top.label.en}: the largest uncollected balance, ${amount.en.text} (${(shareOf * 100).toFixed(1)}% of the uncollected). Basis: net billed − collected on the invoices of the selected period.`),
         subject: { level: 'entity', key: top.key, name: top.label, ...(top.regionIso ? { regionIso: top.regionIso } : {}) },
         figure: { label: bi('غير المحصل (الصافي − المحصل)', 'Uncollected (net − collected)'), value: { ar: amount.ar, en: amount.en }, secondary: { label: bi('نسبة التحصيل', 'Collection rate'), value: rateText } },
         ...(rateStatus ? { status: rateStatus } : {}),
-        basis: { kind: 'uncollected', text: bi('صافي المفوتر − المحصل، على فواتير الفترة المختارة', 'Net invoiced − collected, on the invoices of the selected period') },
+        basis: { kind: 'uncollected', text: bi('صافي المفوتر − المحصل، على فواتير الفترة المختارة', 'Net billed − collected, on the invoices of the selected period') },
         action: { kind: 'select', label: VIEW_ACTION, target: { level: 'entity', key: top.key } }
       });
     }

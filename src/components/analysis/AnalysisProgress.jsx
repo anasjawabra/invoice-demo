@@ -89,7 +89,7 @@ export default function AnalysisProgress({ task, variant = 'modal', stale = fals
       {terminal && <div className="pg__count">{L(`${done} of ${ran.length} stages completed`, `اكتملت ${done} من ${ran.length} مراحل`)}</div>}
       {issues.length > 0 && (
         <details className="pg__issues">
-          <summary>{L(`${issues.length} material issue(s)`, `${issues.length} ملاحظة جوهرية`)}</summary>
+          <summary>{L(`Material issues: ${issues.length}`, `${issues.length} ملاحظة جوهرية`)}</summary>
           <ul>{issues.map((w, i) => <li key={i}>{B(w.text)}</li>)}</ul>
         </details>
       )}

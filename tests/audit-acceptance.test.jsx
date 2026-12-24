@@ -190,7 +190,7 @@ test('UI08: neutral payment, order and referral states use the status variant an
     assert(!markup.includes('rv-tag-category'));
   }
 });
-test('UX05: core invoice markup separates status values from labels and exposes one expansion action per invoice', () => {
+test('UX05: core invoice rows separate status values, the details dialog and the summary toggle', () => {
   const rows = ['A-1', 'A-2'].map((id) => ({ id, billerId: '177', billerEn: 'Demo', billerAr: 'تجريبي',
     amanahEn: 'Riyadh Amanah', amanahAr: 'أمانة الرياض', productEn: 'Test product', productAr: 'منتج تجريبي',
     payerEn: 'Test party', payerAr: 'جهة تجريبية', outstanding: 600, collected: 400, gross: 1000,
@@ -202,8 +202,19 @@ test('UX05: core invoice markup separates status values from labels and exposes 
     assert(cells.every((cell) => cell[1].startsWith('<div class="il-status-values">')));
     const actions = [...markup.matchAll(/<td class="row-view il-c-act" data-no-label="true">([\s\S]*?)<\/td>/g)];
     assert.equal(actions.length, rows.length);
-    assert(actions.every((cell) => (cell[1].match(/<button\b/g) || []).length === 1));
-    assert(actions.every((cell) => cell[1].includes('aria-expanded="false"')));
+    const details = lang === 'en' ? 'View details' : 'عرض التفاصيل';
+    const summary = lang === 'en' ? 'Show summary' : 'عرض الملخص';
+    for (const [index, cell] of actions.entries()) {
+      const buttons = cell[1].match(/<button\b[^>]*>[\s\S]*?<\/button>/g) || [];
+      assert.equal(buttons.length, 2);
+      const dialog = buttons.filter(button => button.includes('aria-haspopup="dialog"'));
+      const toggle = buttons.filter(button => button.includes('aria-expanded="false"'));
+      assert.equal(dialog.length, 1);
+      assert.equal(toggle.length, 1);
+      assert.notEqual(dialog[0], toggle[0]);
+      assert(dialog[0].includes(details));
+      assert(toggle[0].includes('aria-label="' + summary + ': ' + rows[index].id + '"'));
+    }
     assert(actions.every((cell) => !cell[1].includes('row-view__link')));
   }
 });

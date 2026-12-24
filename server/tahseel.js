@@ -2,28 +2,22 @@
 // and tombstones upstream. Never use a legacy amount or invoice to fill a financial gap.
 import { intakeControl } from './tahseelQuality.js';
 import { amount, attachEvidence, clean, day, id } from './tahseelEvidence.js';
+import { ownerCode, resolveGeography } from './tahseelGeography.js';
 
-const housing = '069000000000000000';
 const truth = v => ['1', 'true', 'yes'].includes(String(v).toLowerCase());
 const state = v => id(v).toUpperCase();
 const unique = values => [...new Set(values.filter(Boolean))];
 const one = values => unique(values).length === 1 ? unique(values)[0] : '';
 const sum = (rows, key) => rows.reduce((s, r) => s + r[key], 0);
-const code = v => id(v).replace(/^(\d{3})-(\d{3})-(\d{3})-(\d{3})-(\d{3})-(\d{3})$/, '$1$2$3$4$5$6');
 
 function charge(row) {
-  const owner = code(row.beneficiary_government_entity);
-  const isHousing = owner === housing;
-  const ministry = isHousing || owner.startsWith('019');
-  const fbc = isHousing ? '001' : owner.slice(3, 6);
-  const known = /^\d{18}$/.test(owner) && !/^0+$/.test(owner) &&
-    (!ministry || (Number(fbc) >= 1 && Number(fbc) <= 18));
+  const { known, ministry, ...geography } = resolveGeography(row);
   const gfs = id(row.gfs_code);
   return {
-    owner, isHousing, gfs, name: id(row.gfs_code_description), h: amount(row.revenue_amount),
-    fbc: ministry && known ? fbc : '', vat: gfs === '11411',
+    ...geography, gfs, name: id(row.gfs_code_description), h: amount(row.revenue_amount),
+    vat: gfs === '11411',
     scope: !known ? 'unresolved' : !ministry ? 'external' : gfs === '11411' ? 'vat' : 'ministry',
-    allocated: amount(row.allocated_paid_sar), municipality: id(row.municipality_ref_id),
+    allocated: amount(row.allocated_paid_sar),
     item: id(row.item_key), source: id(row.revenue_source)
   };
 }
@@ -48,7 +42,7 @@ function header(row, sadadField, windowStart) {
     channel: id(row.payment_channel), method: id(row.payment_method),
     paymentRef: id(row.payment_reference_number), reconState: state(row.reconciliation_state),
     billState: id(row.bill_state), cancel, cancellation: asDay(row.bill_cancelation_date),
-    fallbackOwner: code(row.verified_full_owner), evidence: id(row.ownership_evidence),
+    fallbackOwner: ownerCode(row.verified_full_owner), evidence: id(row.ownership_evidence),
     due: asDay(row.verified_due_date)
   };
 }
@@ -174,6 +168,10 @@ export function mapTahseel(batch) {
       continue;
     }
     control.accept(issue.lines);
+    for (const line of issue.lines) {
+      if (line.localStatus === 'CONFLICT') count('MUNICIPALITY_CONFLICT');
+      if (line.localStatus === 'UNLISTED' && line.scope === 'ministry') count('MUNICIPALITY_UNLISTED');
+    }
     const external = issue.lines.filter(l => l.scope === 'external');
     const vat = issue.lines.filter(l => l.vat);
     if (external.length || vat.length) controls.push({

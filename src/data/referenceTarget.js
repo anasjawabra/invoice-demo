@@ -100,7 +100,7 @@ function unavailable(ref, year, extra = {}) {
 const restrictedOf = (b, masked) => !!b.restricted || !!masked;
 const profileOf = (view) => {
   const p = view?.content?.distribution?.profile ?? null;
-  return { kind: p, assumption: p === 'equal', label: p === 'equal' ? bi('توزيع متساو — افتراض', 'Equal distribution — an assumption') : p === 'manual' ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يحدد توزيع شهري', 'No monthly distribution chosen') };
+  return { kind: p, assumption: p === 'equal', label: p === 'equal' ? bi('توزيع متساو — افتراض', 'Equal distribution — an assumption') : ['manual', 'amounts'].includes(p) ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يحدد توزيع شهري', 'No monthly distribution chosen') };
 };
 
 function compute(year, entityKeys, viewScope, { muniGroup = false } = {}) {

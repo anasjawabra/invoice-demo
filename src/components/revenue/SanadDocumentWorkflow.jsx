@@ -41,7 +41,7 @@ export function WorkflowBanner({ assess }) {
       {showAmounts && (
         <div className="wf-banner__nums" role="group" aria-label={L('Amounts', 'المبالغ')}>
           <span>{L('Order amount (Sanad)', 'مبلغ الأمر (سند)')}: <b dir="ltr">{sar(assess.orderAmount)}</b></span>
-          <span>{L('Matched invoices (billed value)', 'الفواتير المطابقة (القيمة المفوترة)')}: <b dir="ltr">{sar(S.total)}</b> · {L(`${S.matched.length} invoice(s)`, `${S.matched.length} فاتورة`)}</span>
+          <span>{L('Matched invoices (billed value)', 'الفواتير المطابقة (القيمة المفوترة)')}: <b dir="ltr">{sar(S.total)}</b> · {L(`Invoices: ${S.matched.length}`, `${S.matched.length} فاتورة`)}</span>
           <span className={assess.scenario === 'match' ? 'rp-ok' : 'rp-warn'}>{L('Difference', 'الفرق')}: <b dir="ltr">{S.difference == null ? '—' : sar(S.difference)}</b></span>
           {S.outstanding !== S.total && <span className="muted">{L('Outstanding (information only)', 'المتبقي (للاطلاع فقط)')}: <span dir="ltr">{sar(S.outstanding)}</span></span>}
         </div>
@@ -51,8 +51,8 @@ export function WorkflowBanner({ assess }) {
       {changed && (
         <div className={`wf-banner__now ${assess.reconciledNow ? 'rp-ok' : 'rp-warn'}`}>
           <b>{L('Now, with the references added from the document or by hand', 'الآن، مع المراجع المضافة من المستند أو يدويا')}:</b>{' '}
-          {L(`${C.matched.length} invoice(s) · total`, `${C.matched.length} فاتورة · المجموع`)} <b dir="ltr">{sar(C.total)}</b> · {L('difference', 'الفرق')} <b dir="ltr">{C.difference == null ? '—' : sar(C.difference)}</b>
-          {C.unresolved.length > 0 ? ` · ${L(`${C.unresolved.length} reference(s) unresolved`, `${C.unresolved.length} مرجع غير محسوم`)}` : ''}{assess.reconciledNow ? ` — ${L('the amounts agree', 'المبالغ متطابقة')}` : ''}
+          {L(`Invoices: ${C.matched.length} · Total`, `${C.matched.length} فاتورة · المجموع`)} <b dir="ltr">{sar(C.total)}</b> · {L('difference', 'الفرق')} <b dir="ltr">{C.difference == null ? '—' : sar(C.difference)}</b>
+          {C.unresolved.length > 0 ? ` · ${L(`Unresolved references: ${C.unresolved.length}`, `${C.unresolved.length} مرجع غير محسوم`)}` : ''}{assess.reconciledNow ? ` — ${L('the amounts agree', 'المبالغ متطابقة')}` : ''}
         </div>
       )}
       <Info summary={L('How the amounts are compared', 'كيف تقارن المبالغ')}><div>{B(AMOUNT_BASIS)}</div><div className="muted">{B(SOURCES_NOTE)}</div></Info>
@@ -74,10 +74,10 @@ export function ManualSearch({ c, rev, onMessage, setTick, recommended = false, 
   const add = (origin, text) => {
     if (!why.trim()) { setErr(L('A recorded explanation is required.', 'يلزم تسجيل شرح.')); return; }
     const ex = manualReferencesFrom(text, { origin, reason: why, orderNo: c.enforceNum });
-    if (!ex.refs.length) { setErr(L('No invoice number was recognised. Use a full number such as 177-407580123348 or a 12-digit Sadad number.', 'لم يتعرف على رقم فاتورة. استخدم رقما كاملا مثل 177-407580123348 أو رقم سداد من 12 رقما.')); return; }
+    if (!ex.refs.length) { setErr(L('No invoice number was recognised. Use a full number such as 177-407580123348 or a 12-digit SADAD number.', 'لم يتعرف على رقم فاتورة. استخدم رقما كاملا مثل 177-407580123348 أو رقم سداد من 12 رقما.')); return; }
     const r = rev.enforcement.addManual(c.enforceNum, ex);
     if (!r.ok) { setErr(L('Could not record the references.', 'تعذر تسجيل المراجع.')); return; }
-    onMessage?.({ ok: true, text: L(`${ex.refs.length} reference(s) added as «${origin === 'manual_search' ? 'manual search' : 'manual entry'}» with your explanation. They go through the same checks as every other reference and change nothing until you confirm.`, `أضيف ${ex.refs.length} مرجع على أنه «${origin === 'manual_search' ? 'بحث يدوي' : 'إدخال يدوي'}» مع شرحك. تمر بالفحوص نفسها كأي مرجع ولا تغير شيئا حتى تؤكد.`) });
+    onMessage?.({ ok: true, text: L(`References added by ${origin === 'manual_search' ? 'manual search' : 'manual entry'} with your explanation: ${ex.refs.length}. The same checks apply to all references. Nothing changes until you confirm.`, `أضيف ${ex.refs.length} مرجع على أنه «${origin === 'manual_search' ? 'بحث يدوي' : 'إدخال يدوي'}» مع شرحك. تمر بالفحوص نفسها كأي مرجع ولا تغير شيئا حتى تؤكد.`) });
     setPick({}); setWhy(''); setErr(null); setTick?.((x) => x + 1);
   };
   const looksLikeNumber = /\d{6,}/.test(q);
@@ -85,15 +85,15 @@ export function ManualSearch({ c, rev, onMessage, setTick, recommended = false, 
     <details className={`ed-more wf-manual${recommended ? ' wf-manual--rec' : ''}`} open={recommended || undefined} id="manual-search">
       <summary>{recommended ? L('Search for the invoice by hand (recommended here)', 'البحث اليدوي عن الفاتورة (موصى به هنا)') : L('Search for an invoice by hand', 'البحث اليدوي عن فاتورة')}</summary>
       <div className="ed-more__body" style={{ display: 'grid', gap: 12 }}>
-        <div className="muted" style={{ fontSize: 13 }}>{L('Search the invoices by invoice number, Sadad number or payer. The numbers you add go through the same checks as every other reference; nothing is linked or excluded until you confirm.', 'ابحث في الفواتير برقم الفاتورة أو رقم السداد أو الدافع. الأرقام التي تضيفها تمر بالفحوص نفسها كأي مرجع، ولا يربط شيء ولا يستبعد حتى تؤكد.')}</div>
+        <div className="muted" style={{ fontSize: 13 }}>{L('Search the invoices by invoice number, SADAD number or payer. The numbers you add go through the same checks as every other reference; nothing is linked or excluded until you confirm.', 'ابحث في الفواتير برقم الفاتورة أو رقم السداد أو الدافع. الأرقام التي تضيفها تمر بالفحوص نفسها كأي مرجع، ولا يربط شيء ولا يستبعد حتى تؤكد.')}</div>
         <form className="oj-row" onSubmit={search} role="search">
-          <label style={{ flex: '1 1 280px', display: 'grid', gap: 4, fontSize: 13 }}>{L('Invoice number, Sadad number or payer', 'رقم الفاتورة أو رقم السداد أو الدافع')}
+          <label style={{ flex: '1 1 280px', display: 'grid', gap: 4, fontSize: 13 }}>{L('Invoice number, SADAD number or payer', 'رقم الفاتورة أو رقم السداد أو الدافع')}
             <input className="input" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder="177-407580123348" disabled={!canReview} aria-label={L('Search the invoices', 'البحث في الفواتير')} /></label>
           <button type="submit" className="btn btn-sm" disabled={!canReview || busy || !q.trim()}>{busy ? L('Searching…', 'جار البحث…') : L('Search', 'بحث')}</button>
         </form>
         {res && (
           <div className="wf-results" aria-live="polite">
-            <div className="muted" style={{ fontSize: 12 }}>{res.total === 0 ? L('No invoice matches this search.', 'لا فاتورة تطابق هذا البحث.') : L(`${res.total} invoice(s) found${res.total > res.rows.length ? ` — showing ${res.rows.length}` : ''}`, `وجدت ${res.total} فاتورة${res.total > res.rows.length ? ` — عرض ${res.rows.length}` : ''}`)}</div>
+            <div className="muted" style={{ fontSize: 12 }}>{res.total === 0 ? L('No invoice matches this search.', 'لا فاتورة تطابق هذا البحث.') : L(`Invoices found: ${res.total}${res.total > res.rows.length ? ` — showing ${res.rows.length}` : ''}`, `وجدت ${res.total} فاتورة${res.total > res.rows.length ? ` — عرض ${res.rows.length}` : ''}`)}</div>
             {res.rows.length > 0 && (
               <div className="rp-tablewrap" tabIndex={0}><table className="oj-table" aria-label={L('Search results', 'نتائج البحث')}>
                 <thead><tr><th>{L('Select', 'تحديد')}</th><th>{L('Invoice', 'الفاتورة')}</th><th>{L('Entity', 'الجهة')}</th><th className="num">{L('Billed value', 'القيمة المفوترة')}</th><th>{L('Status', 'الحالة')}</th></tr></thead>
@@ -148,7 +148,7 @@ export function ConfirmSummary({ summary, rows, pendingN, confirmedN, ack, setAc
         <span>{L('Order amount', 'مبلغ الأمر')}: <b dir="ltr">{summary.orderAmount == null ? '—' : sar(summary.orderAmount)}</b></span>
         <span className={summary.requiresAck ? 'rp-warn' : 'rp-ok'}>{L('Difference', 'الفرق')}: <b dir="ltr">{summary.difference == null ? '—' : sar(summary.difference)}</b></span>
       </div>
-      {pendingN > 0 && <div className="rp-limit rp-limit--warn" role="status"><b>{L('Partial confirmation', 'تأكيد جزئي')}:</b> {L(`${pendingN} reference(s) stay unresolved and are NOT confirmed.`, `يبقى ${pendingN} مرجع غير محسوم ولن يؤكد.`)}</div>}
+      {pendingN > 0 && <div className="rp-limit rp-limit--warn" role="status"><b>{L('Partial confirmation', 'تأكيد جزئي')}:</b> {L(`Unresolved references still awaiting confirmation: ${pendingN}.`, `يبقى ${pendingN} مرجع غير محسوم ولن يؤكد.`)}</div>}
       {summary.requiresAck && summary.items.length > 0 && (
         <div className="wf-ack" role="group" aria-label={L('Acknowledge the difference', 'الإقرار بالفرق')}>
           <label className="wf-ack__check"><input type="checkbox" checked={!!ack.acknowledged} onChange={(e) => setAck({ ...ack, acknowledged: e.target.checked })} />

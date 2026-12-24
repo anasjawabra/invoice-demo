@@ -13,7 +13,7 @@ import { PayStatusChip } from '../revenue/EnforcementUI';
 import { PriorityBadge, ExclusionBadge } from './Badges';
 
 const TAG_LABEL = {
-  partial: { ar: 'مسددة جزئيا', en: 'partly paid' }, overdue: { ar: 'متأخرة', en: 'overdue' }, amount_conflict: { ar: 'تعارض مبلغ', en: 'amount conflict' },
+  partial: { ar: 'مسددة جزئيا', en: 'partially paid' }, overdue: { ar: 'متأخرة', en: 'overdue' }, amount_conflict: { ar: 'تعارض مبلغ', en: 'amount conflict' },
   contract_unmatched: { ar: 'عقد غير مطابق', en: 'contract not matched' }, contract_unlinked: { ar: 'عقد غير مرتبط', en: 'contract not linked' }, missing_fields: { ar: 'بيانات ناقصة', en: 'missing fields' },
   exclusion_pending: { ar: 'استبعاد قيد المراجعة', en: 'exclusion pending' }, enforcement_candidate: { ar: 'مرشحة لأمر تنفيذ', en: 'enforcement candidate' }, multi_reason: { ar: 'أكثر من سبب استبعاد', en: 'several exclusion reasons' },
   also_excluded_reason: { ar: 'سبب استبعاد إضافي', en: 'also meets another exclusion reason' }, efaa_status: { ar: 'حالة إيفاء', en: 'Efaa status' }
@@ -33,7 +33,7 @@ function DetailRow({ r, mode, colSpan, id }) {
         <dl className="il-dl">
           {mode === 'uncollected' && r.exclusionReason && <Detail k={L('Exclusion reason', 'سبب الاستبعاد')}>{ar ? r.exclusionReason.reasonAr : r.exclusionReason.reasonEn}{r.exclusionReason.sourceAr ? <span className="muted"> — {ar ? r.exclusionReason.sourceAr : r.exclusionReason.sourceEn}</span> : null}</Detail>}
           {mode === 'uncollected' && r.exclusionAmount > 0 && <Detail k={L('Excluded amount', 'المبلغ المستبعد')}><span dir="ltr">{sar(r.exclusionAmount)}</span></Detail>}
-          {mode === 'uncollected' && r.outstanding > 0 && <Detail k={L('Net unpaid', 'صافي غير المحصل')}><span dir="ltr">{sar(r.outstanding)}</span></Detail>}
+          {mode === 'uncollected' && r.outstanding > 0 && <Detail k={L('Net uncollected', 'صافي غير المحصل')}><span dir="ltr">{sar(r.outstanding)}</span></Detail>}
           <Detail k={L('Product', 'المنتج')}>{ar ? r.productAr : r.productEn}{r.invoiceKindAr ? ` — ${r.invoiceKindAr}` : ''}</Detail>
           <Detail k={L('Revenue source', 'مصدر الإيراد')}>{src ? (ar ? src.ar : src.en) : r.source}</Detail>
           <Detail k={L('Supplying system', 'النظام المورد')}>{r.platform}</Detail>
@@ -77,7 +77,7 @@ export default function CoreInvoiceTable({ rows, loading, sort, onSort, onOpen, 
             {th(L('Invoice', 'الفاتورة'), 'id')}
             <th>{L('Amanah · municipality', 'الأمانة · البلدية')}</th>
             <th>{unpaid ? L('Product', 'المنتج') : L('Billed party', 'الجهة المفوترة')}</th>
-            {th(unpaid ? `${L('Unpaid', 'غير المحصل')} (${L('SAR', 'ريال')})` : `${L('Collected', 'المحصل')} (${L('SAR', 'ريال')})`, unpaid ? 'unpaid' : 'collected', 'il-num')}
+            {th(unpaid ? `${L('Uncollected', 'غير المحصل')} (${L('SAR', 'ريال')})` : `${L('Collected', 'المحصل')} (${L('SAR', 'ريال')})`, unpaid ? 'unpaid' : 'collected', 'il-num')}
             <th>{L('Payment status', 'حالة السداد')}</th>
             {unpaid && th(L('Days overdue', 'أيام التأخر'), 'age', 'il-num')}
             {unpaid && th(L('Priority', 'الأولوية'), 'priority')}
@@ -99,7 +99,7 @@ export default function CoreInvoiceTable({ rows, loading, sort, onSort, onOpen, 
                   </td>
                   <td data-label={L('Amanah · municipality', 'الأمانة · البلدية')}>{amanah(r)}{r.municipalityEn && <div className="muted il-sub">{ar ? r.municipalityAr : r.municipalityEn}</div>}</td>{/* the municipality line only when the source names one (mapped); not specified / issued directly → the Amanah alone, nothing repeated */}
                   <td data-label={unpaid ? L('Product', 'المنتج') : L('Billed party', 'الجهة المفوترة')}>{unpaid ? (ar ? r.productAr : r.productEn) : (ar ? r.payerAr : r.payerEn)}</td>
-                  <td className="il-num il-c-amt" dir="ltr" data-label={unpaid ? L('Unpaid', 'غير المحصل') : L('Collected', 'المحصل')}>{sar(unpaid ? unpaidOf(r) : r.collected)}</td>
+                  <td className="il-num il-c-amt" dir="ltr" data-label={unpaid ? L('Uncollected', 'غير المحصل') : L('Collected', 'المحصل')}>{sar(unpaid ? unpaidOf(r) : r.collected)}</td>
                   <td className="il-c-stat" data-label={L('Payment status', 'حالة السداد')}><div className="il-status-values">
                     <PayStatusChip status={r.payStatus} />
                     {unpaid && (r.exclusionReason || r.exclusionAmount > 0) && <ExclusionBadge reason={r.exclusionReason} />}

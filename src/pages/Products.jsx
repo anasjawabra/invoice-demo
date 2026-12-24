@@ -18,8 +18,8 @@ export default function Products() {
     <div className="rv-page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">{L('Data Sources', 'مصادر البيانات')}</h1>
-          <div className="page-sub">{L('Invoice sources and the supporting data that completes the invoice story.', 'مصادر الفواتير والبيانات المساندة التي تكمل صورتها.')}</div>
+          <h1 className="page-title">{L('Data sources', 'مصادر البيانات')}</h1>
+          <div className="page-sub">{L('Invoice sources and the supporting data for each invoice.', 'مصادر الفواتير والبيانات المساندة التي تكمل صورتها.')}</div>
         </div>
       </div>
 

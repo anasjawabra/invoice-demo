@@ -17,7 +17,7 @@ function OverlapTable({ title, rows, hint }) {
               <tr key={x.key} className={x._sub ? 'nc-row--sub' : ''}>
                 <th scope="row" className="nc-rowh">{x._sub ? '↳ ' : ''}{lab(x, ar)}</th>
                 <td className="num" dir="ltr">{f.count(x.count)}</td><td className="num" dir="ltr">{f.full(x.amount)}</td>
-                <td>{x.count > 0 ? <button type="button" className="nc-linkbtn" onClick={() => openDrill(processDrill(x))} aria-label={`${L('Show the invoices', 'عرض الفواتير')}: ${lab(x, ar)}`}>{L('Show invoices', 'عرض الفواتير')}</button> : <span className="muted">—</span>}</td>
+                <td>{x.count > 0 ? <button type="button" className="nc-linkbtn" onClick={() => openDrill(processDrill(x))} aria-label={`${L('View invoices', 'عرض الفواتير')}: ${lab(x, ar)}`}>{L('View invoices', 'عرض الفواتير')}</button> : <span className="muted">—</span>}</td>
               </tr>
             ))}
           </tbody>

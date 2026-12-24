@@ -42,10 +42,18 @@ ok('every resolved parent is one of the project Amanahs; all 17 Amanahs are pres
   for (const e of HIERARCHY) if (e.amanahKey) assert.ok(AMANAHS.includes(e.amanahKey), e.amanahKey);
   assert.deepEqual(municipalitiesOf('Housing Sector'), []); assert.deepEqual(municipalitiesOf('nope'), []);
 });
-ok('municipalities per Amanah match the reference counts and add up to 267; the Amanah itself is never a municipality', () => {
+const additionalUnits = { 'Al Madinah Amanah': 2, 'Al-Qassim Amanah': 1, 'Eastern Province Amanah': 1 };
+const expectedUnits = a => HIERARCHY_META.municipalitiesPerAmanah[a] + (additionalUnits[a] || 0);
+ok('all 267 reference slots remain stable and four Tahseel units are appended under their approved parents', () => {
   let total = 0;
-  for (const a of AMANAHS) { const list = municipalitiesOf(a); total += list.length; assert.equal(list.length, HIERARCHY_META.municipalitiesPerAmanah[a], a); for (const m of list) { assert.equal(m.kind, 'municipality'); assert.notEqual(m.ar, amanahSelfOf(a).nameAr); } }
-  assert.equal(total, 267);
+  for (const a of AMANAHS) {
+    const list = municipalitiesOf(a); total += list.length;
+    assert.equal(list.length, expectedUnits(a), a);
+    const original = HIERARCHY.filter(e => e.kind === 'municipality' && e.amanahKey === a).map(e => e.ref);
+    assert.deepEqual(list.slice(0, original.length).map(m => m.refId), original);
+    for (const m of list) { assert.equal(m.kind, 'municipality'); assert.notEqual(m.ar, amanahSelfOf(a).nameAr); }
+  }
+  assert.equal(total, 271);
   assert.equal(municipalitiesOf('Jeddah Amanah').length, 15, 'the Jeddah reference has 16 rows: its own row + 15 municipalities');
   assert.equal(municipalitiesOf('Riyadh Amanah').length, 47); assert.equal(MAX_MUNICIPALITIES, 47);
   assert.equal(municipalitiesOf('Makkah Amanah').length, 3, 'the Makkah Amanah is named «أمانة العاصمة المقدسة» in the reference');
@@ -81,8 +89,8 @@ ok('options: Jeddah → exactly its 15 municipalities (+3 explicit groups); none
   assert.equal(o.filter((x) => x.kind === 'mapped').length, 15); assert.ok(o.filter((x) => x.kind === 'mapped').every((x) => x.value.startsWith('Jeddah Amanah|MREF-002-')));
   assert.ok(!o.some((x) => String(x.label.ar).includes('أمانة محافظة جدة')), 'the Amanah\'s own row is not an option');
   for (const bad of ['all', undefined, ['Jeddah Amanah', 'Riyadh Amanah'], 'Housing Sector', 'nope']) assert.deepEqual(municipalityFilterOptions(bad), []);
-  let mapped = 0; for (const a of AMANAHS) { const c = municipalityFilterOptions(a).filter((x) => x.kind === 'mapped').length; assert.equal(c, HIERARCHY_META.municipalitiesPerAmanah[a]); mapped += c; }
-  assert.equal(mapped, 267);
+  let mapped = 0; for (const a of AMANAHS) { const c = municipalityFilterOptions(a).filter((x) => x.kind === 'mapped').length; assert.equal(c, expectedUnits(a)); mapped += c; }
+  assert.equal(mapped, 271);
   assert.deepEqual(municipalityOptions('Jeddah Amanah').map((x) => x.value), o.map((x) => x.value));
 });
 ok('classification of source values: mapped · direct · not specified · unmapped · conflict — nothing inferred', () => {

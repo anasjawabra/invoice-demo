@@ -26,7 +26,7 @@ export function Kpis() {
       <h2 id="nc-kpi-h" className="nc-h nc-h--sm">{L('Amounts (SAR)', 'المبالغ (ريال)')}</h2>
       <div className="nc-kpis">
         {tiles.map((t) => (
-          <button key={t.key} type="button" className={`nc-kpi${t.tone ? ` nc-kpi--${t.tone}` : ''}`} onClick={() => openDrill(t.drill)} title={`${L('Show the invoices', 'عرض الفواتير')} — ${f.exact(t.amount)}`}>
+          <button key={t.key} type="button" className={`nc-kpi${t.tone ? ` nc-kpi--${t.tone}` : ''}`} onClick={() => openDrill(t.drill)} title={`${L('View invoices', 'عرض الفواتير')} — ${f.exact(t.amount)}`}>
             <span className="nc-kpi__l">{t.label}</span>
             <b className="nc-kpi__v" dir="ltr">{f.money(t.amount)}</b>
             <span className="nc-kpi__s">{invoices(t.count)}</span>
@@ -47,7 +47,7 @@ function PopulationTable() {
   const rows = [
     { k: 'issued', name: L('Invoices issued in the period', 'الفواتير الصادرة في الفترة'), def: L('Every invoice issued between the two dates, paid or not (the base of the analysis).', 'كل فاتورة صدرت بين التاريخين مسددة أو لا (أساس التحليل).'), n: P.issued.count, v: P.issued.gross, inc: 'base', incT: L('Base population — not an unpaid amount', 'أساس المجتمع — ليس مبلغا غير مسدد') },
     { k: 'gross', name: L('Gross unpaid', 'إجمالي غير المسدد'), def: L('The unpaid part of those invoices, excluded ones included.', 'الجزء غير المسدد من هذه الفواتير شاملا المستبعد.'), n: P.unpaidGross.count, v: P.unpaidGross.amount, inc: 'yes', incT: L('Yes — start of the bridge', 'نعم — بداية الجسر') },
-    { k: 'excl', name: L('Excluded unpaid', 'المستبعد غير المسدد'), def: L('The unpaid part covered by an approved exclusion rule.', 'الجزء غير المسدد المشمول بقاعدة استبعاد معتمدة.'), n: P.excludedUnpaid.count, v: P.excludedUnpaid.amount, inc: 'minus', incT: L('Deducted from the gross', 'يخصم من الإجمالي') },
+    { k: 'excl', name: L('Excluded unpaid amount', 'المستبعد غير المسدد'), def: L('The unpaid part covered by an approved exclusion rule.', 'الجزء غير المسدد المشمول بقاعدة استبعاد معتمدة.'), n: P.excludedUnpaid.count, v: P.excludedUnpaid.amount, inc: 'minus', incT: L('Deducted from the gross', 'يخصم من الإجمالي') },
     { k: 'net', name: L('Net unpaid', 'صافي غير المسدد'), def: L('Gross unpaid minus excluded. The total used throughout this report.', 'إجمالي غير المسدد ناقص المستبعد. الإجمالي المعتمد في هذا التقرير.'), n: P.netUnpaid.count, v: P.netUnpaid.amount, inc: 'yes', incT: L('Yes — this is the total', 'نعم — هو الإجمالي') },
     { k: 'stand', name: L('Standing balance at the reference date', 'الرصيد القائم في التاريخ المرجعي'), def: L('Every invoice issued up to the reference date, not only the period’s invoices.', 'يشمل جميع الفواتير الصادرة حتى التاريخ المرجعي، بما فيها فواتير الفترات السابقة.'), n: S.count, v: S.amount, inc: 'apart', incT: L('Different population — shown apart, never added or compared', 'مجتمع مختلف — يعرض منفصلا ولا يجمع ولا يقارن') },
     { k: 'um', name: L('Report-only records (no match)', 'سجلات التقرير فقط (بلا مطابقة)'), def: L('Records of the unpaid report with no match in the invoice-details report.', 'سجلات في تقرير غير المسدد بلا مقابل في بيان التفاصيل.'), n: U.count, v: U.amount, inc: 'no', incT: U.scopedOut ? L('No — not attributed to a narrower scope', 'لا — لا تنسب لنطاق أضيق') : L('No — outside every total', 'لا — خارج كل الإجماليات') }

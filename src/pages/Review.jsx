@@ -20,7 +20,7 @@ export default function Review({ decisionRoom = false }) {
     { key: 'high', label: L('البنود عالية الأولوية', 'High-priority items'), filter: { priority: 'high' },
       empty: L('لا توجد بنود عالية الأولوية في النطاق الحالي.', 'No high-priority items in this scope.') },
     { key: 'pending', label: L('بانتظار المتابعة', 'Awaiting follow-up'), filter: { flag: 'flagged' },
-      empty: L('لا توجد بنود بانتظار المتابعة. عند وضع علامة للمتابعة على بند، سيظهر هنا.', 'No items awaiting follow-up. Flag an item to see it here.') },
+      empty: L('لا توجد بنود بانتظار المتابعة. عند وضع علامة للمتابعة على بند، سيظهر هنا.', 'No items are awaiting follow-up. Flag an item for follow-up to see it here.') },
     { key: 'completed', label: L('تمت المتابعة', 'Followed up'), filter: { flag: 'followed_up' },
       empty: L('لم تسجل متابعة لأي بند في النطاق الحالي.', 'No follow-up has been recorded in this scope.') }
   ].map(queue => ({ ...queue, to: '/review?view=' + queue.key, items: filterItems(D.items, queue.filter) }));

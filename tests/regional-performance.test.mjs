@@ -88,11 +88,11 @@ await ok('the BANDS are ONE named constant = the documented PctScale: red < 40 �
 });
 
 await ok('exact caption: «القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر» / "Value: collected · Color: collection rate against net invoiced" — and the rate caption', () => {
-  const c = buildLegend('collected').caption; assert.equal(c.ar, 'القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر'); assert.equal(c.en, 'Value: collected · Color: collection rate against net invoiced');
-  const r = buildLegend('collectionRate').caption; assert.equal(r.ar, 'القيمة: نسبة التحصيل · اللون: نسبة التحصيل من صافي المفوتر'); assert.equal(r.en, 'Value: collection rate · Color: collection rate against net invoiced');
+  const c = buildLegend('collected').caption; assert.equal(c.ar, 'القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر'); assert.equal(c.en, 'Value: collected · Color: collection rate against net billed');
+  const r = buildLegend('collectionRate').caption; assert.equal(r.ar, 'القيمة: نسبة التحصيل · اللون: نسبة التحصيل من صافي المفوتر'); assert.equal(r.en, 'Value: collection rate · Color: collection rate against net billed');
   for (const id of REGIONAL_METRICS) { const cap = buildLegend(id).caption; assert.ok(/^القيمة: /.test(cap.ar) && /اللون: /.test(cap.ar) && /^Value: /.test(cap.en) && /Color: /.test(cap.en), id); }
   // the basis text states net invoiced = gross − exclusions, summed amounts, the same population in numerator and denominator
-  assert.ok(/صافي المفوتر = إجمالي المفوتر − الاستبعادات/.test(METRICS.collected.basis.ar) && /مجمعة من المبالغ/.test(METRICS.collected.basis.ar) && /net invoiced = gross invoiced − exclusions/.test(METRICS.collected.basis.en) && /SUMMED amounts/.test(METRICS.collected.basis.en));
+  assert.ok(/صافي المفوتر = إجمالي المفوتر − الاستبعادات/.test(METRICS.collected.basis.ar) && /مجمعة من المبالغ/.test(METRICS.collected.basis.ar) && /net billed = gross billed − exclusions/.test(METRICS.collected.basis.en) && /SUMMED amounts/.test(METRICS.collected.basis.en));
   assert.ok(/أحمر أقل من 40%/.test(METRICS.collectionRate.basis.ar) && /red below 40 %/.test(METRICS.collectionRate.basis.en));
 });
 
@@ -325,7 +325,7 @@ await ok('performance summary: at most THREE findings (change · gap · priority
   assert.ok(/^[+−]/.test(ch.figure.value.en.text) && ch.figure.secondary.value.en.text.includes('%'), 'amount AND %');
   const gap = S.findings[1]; assert.equal(gap.basis.kind, 'uncollected'); assert.equal(gap.subject.level, 'entity'); assert.equal(gap.title.ar, 'أكبر رصيد غير محصل');
   const top = ds.entities.slice().sort((a, b) => b.cur.uncollected - a.cur.uncollected)[0]; assert.equal(gap.subject.key, top.key, 'the largest uncollected balance'); assert.equal(gap.action.kind, 'select');
-  assert.ok(/الأساس: صافي المفوتر − المحصل على فواتير الفترة المختارة/.test(gap.sentence.ar) && /Basis: net invoiced − collected on the invoices of the selected period/.test(gap.sentence.en), 'the basis is stated');
+  assert.ok(/الأساس: صافي المفوتر − المحصل على فواتير الفترة المختارة/.test(gap.sentence.ar) && /Basis: net billed − collected on the invoices of the selected period/.test(gap.sentence.en), 'the basis is stated');
   assert.equal(gap.status.cls, BANDS.classifyRate(top.cur.collected / top.cur.net), 'the gap finding cites the entity’s collection-rate band (same classifier)');
   assert.equal(gap.figure.secondary.label.ar, 'نسبة التحصيل');
   const pr = S.findings[2]; assert.equal(pr.basis.kind, 'decision_room'); assert.equal(pr.basis.itemKey, 'overdue:Asir Amanah', 'the first NON-plan item of the existing prioritisation'); assert.ok(pr.action.target.to.startsWith('/decisions?item='));

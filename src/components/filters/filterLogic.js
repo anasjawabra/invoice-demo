@@ -21,12 +21,12 @@ export const SCOPE_DEFAULTS = { amanah: 'all', source: 'all', muni: 'all', statu
 export const SCOPE_FIELD = { amanah: 'amanah', municipality: 'muni', source: 'source', status: 'status', duePosition: 'status', invoiceOrigin: 'scopeType', product: 'product', mainClass: 'mainClass' };
 
 export const STATUS_LABELS = {
-  due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unknown' },
+  due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unavailable' },
   cancellation_review: { ar:'الإلغاء قيد المراجعة', en:'Cancellation under review' },
   payment_review: { ar:'السداد قيد المراجعة', en:'Payment under review' },
   paid_pending: { ar:'مدفوع بانتظار التسوية', en:'Paid, awaiting settlement' },
   collected: { ar: 'محصلة بالكامل', en: 'Collected in full' },
-  open: { ar: 'قائمة (غير مسددة)', en: 'Still owing (open)' },
+  open: { ar: 'قائمة (غير مسددة)', en: 'Open (unpaid)' },
   overdue: { ar: 'متأخرة', en: 'Overdue' },
   partial: { ar: 'محصلة جزئيا', en: 'Partially collected' },
   not_due: { ar: 'لم يحن استحقاقها', en: 'Not yet due' },
@@ -43,7 +43,7 @@ export const FIELD_LABELS = {
   municipality: { ar: 'البلدية', en: 'Municipality' },
   source: { ar: 'مصدر الإيراد', en: 'Revenue source' },
   status: { ar: 'حالة الفاتورة', en: 'Invoice status' },
-  duePosition: { ar: 'حالة الاستحقاق', en: 'Due position' },
+  duePosition: { ar: 'حالة الاستحقاق', en: 'Due date status' },
   invoiceOrigin: { ar: 'مصدر الفاتورة', en: 'Invoice origin' },
   product: { ar: 'المنتج (المنصة)', en: 'Product (platform)' },
   mainClass: { ar: 'تصنيف الإيراد الرئيسي', en: 'Main revenue class' },

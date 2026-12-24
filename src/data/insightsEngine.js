@@ -35,7 +35,7 @@ export function buildInsights({ snapshot, prev = null, comparison = null, foreca
       { k: bi('المحصل', 'Collected'), v: T.collected, fmt: 'money' }, { k: bi('غير المحصل', 'Uncollected'), v: T.outstanding, fmt: 'money' }, { k: bi('نسبة التحصيل', 'Collection rate'), v: rate.calculable ? rate.value : null, fmt: 'ratio' }
     ],
     basis: bi(`فواتير صادرة ${period}؛ التحصيل حتى ${snapshot.basis?.collectionsAsOf || snapshot.cutoff}`, `Invoices issued ${period}; collections up to ${snapshot.basis?.collectionsAsOf || snapshot.cutoff}`),
-    drill: { to: '/invoices', label: bi('عرض الفواتير', 'Open the invoices') }, caveat: demoNote
+    drill: { to: '/invoices', label: bi('عرض الفواتير', 'View invoices') }, caveat: demoNote
   };
 
   /* ---------- 2. collection-rate change vs the equivalent prior period ---------- */
@@ -114,7 +114,7 @@ export function buildInsights({ snapshot, prev = null, comparison = null, foreca
       body: bi(`${((old / tot) * 100).toFixed(0)}% من الرصيد القائم متأخر أكثر من 90 يوما. المتأخر ${(snapshot.stock.overdue / tot * 100).toFixed(0)}% من الرصيد؛ والباقي لم يحن استحقاقه.`, `${((old / tot) * 100).toFixed(0)}% of the standing balance is more than 90 days overdue. Overdue is ${(snapshot.stock.overdue / tot * 100).toFixed(0)}% of the balance; the rest is not yet due.`),
       evidence: [{ k: bi('الرصيد القائم', 'Standing balance'), v: tot, fmt: 'money' }, { k: bi('متأخر أكثر من 90 يوما', 'More than 90 days overdue'), v: old, fmt: 'money' }, { k: bi('متأخر', 'Overdue'), v: snapshot.stock.overdue, fmt: 'money' }, { k: bi('لم يحن', 'Not yet due'), v: snapshot.stock.notYetDue, fmt: 'money' }],
       basis: bi(`رصيد قائم في ${snapshot.cutoff} لكل ما صدر حتى ذلك التاريخ (لا يتأثر بفترة الإصدار)`, `Standing balance at ${snapshot.cutoff} for everything issued up to then (independent of the issue period)`),
-      drill: { to: '/collection', label: bi('قائمة الفواتير غير المحصلة', 'Uncollected invoices list') }, caveat: bi('لا تسجل البيانات سبب عدم السداد.', 'The data does not record why a payer has not paid.')
+      drill: { to: '/collection', label: bi('قائمة الفواتير غير المحصلة', 'Uncollected invoices') }, caveat: bi('لا تسجل البيانات سبب عدم السداد.', 'The data does not record why a payer has not paid.')
     });
   }
 
@@ -141,5 +141,5 @@ const SRC_AR = { investment: 'الاستثمار', fines: 'الغرامات وا
 const SRC_EN = { investment: 'Investment', fines: 'Fines & penalties', municipal_fees: 'Municipal fees', licenses: 'Licence fees', accommodation: 'Accommodation facilities', tobacco: 'Tobacco fee', white_lands: 'White-land fees', housing_sales: 'Residential sales' };
 export const sourceAr = (k) => SRC_AR[k] || k; export const sourceEn = (k) => SRC_EN[k] || k;
 const RS_AR = { cancelled: 'ملغاة في المصدر', 'DUP-1': 'فاتورة مكررة', 'CR-1': 'سجل تجاري مشطوب', 'NOC-1': 'بلا عقد', 'INC-1': 'بيانات غير مكتملة', 'EXE-1': 'منفذ ضده', 'EFA-1': 'خارج إيفاء', 'OBJ-1': 'قيد الاعتراض' };
-const RS_EN = { cancelled: 'Cancelled in the source', 'DUP-1': 'Duplicate invoice', 'CR-1': 'Struck-off registration', 'NOC-1': 'No contract', 'INC-1': 'Incomplete data', 'EXE-1': 'Executed against', 'EFA-1': 'Outside Efaa', 'OBJ-1': 'Under objection' };
+const RS_EN = { cancelled: 'Cancelled in the source', 'DUP-1': 'Duplicate invoice', 'CR-1': 'Struck-off registration', 'NOC-1': 'No contract', 'INC-1': 'Incomplete data', 'EXE-1': 'Subject to enforcement', 'EFA-1': 'Outside Efaa', 'OBJ-1': 'Under objection' };
 const reasonAr = (k) => RS_AR[k] || k; const reasonEn = (k) => RS_EN[k] || k;

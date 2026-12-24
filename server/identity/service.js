@@ -163,7 +163,7 @@ export function meOf(auth) { const u = getDb().users.find((x) => x.id === auth.u
 const COMMON = new Set(['12345678', '123456789', 'password', 'password1', 'qwertyui', '11111111', 'abcd1234']);
 export function checkPassword(password, username) {
   const errs = [];
-  if (typeof password !== 'string' || password.length < 8) errs.push(VERR('password', 'password_short', 'يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password must be at least 8 characters.'));
+  if (typeof password !== 'string' || password.length < 8) errs.push(VERR('password', 'password_short', 'يجب ألا تقل كلمة المرور عن 8 أحرف.', 'Your password must be at least 8 characters long.'));
   else if (password.length > 128) errs.push(VERR('password', 'password_long', 'كلمة المرور طويلة جدا.', 'The password is too long.'));
   else if (String(password).toLowerCase() === String(username).toLowerCase() || COMMON.has(String(password).toLowerCase())) errs.push(VERR('password', 'password_weak', 'كلمة المرور سهلة التخمين.', 'The password is too easy to guess.'));
   if (errs.length) throw validationError(errs);

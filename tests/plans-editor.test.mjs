@@ -12,10 +12,13 @@ import ValidationPanel from '../src/components/plans/editor/ValidationPanel.jsx'
 import { TEXT, tt } from '../src/components/plans/editor/editorText.js';
 import * as L from '../src/components/plans/editor/editorLogic.js';
 import { seedPlanContent } from '../src/data/plans/planDefaults.js';
-import { EQUAL_PROFILE_LABEL, NO_MUNICIPAL_TARGET_LABEL, UNALLOCATED_TO_MUNICIPALITIES_LABEL, emptyContent, municipalSummary, normalizeContent, maskPlanForViewer } from '../src/data/plans/planRules.js';
+import { saveChecks, NO_MUNICIPAL_TARGET_LABEL, UNALLOCATED_TO_MUNICIPALITIES_LABEL, emptyContent, municipalSummary, normalizeContent, maskPlanForViewer } from '../src/data/plans/planRules.js';
 import { ALL_SCOPE } from '../src/data/geoScope.js';
 import { municipalitiesOf } from '../src/data/amanahHierarchy.js';
-import { fiscalYearPeriod } from '../src/data/plans/planMath.js';
+import { parseTarget, targetCells, setTargetCells } from '../src/data/plans/monthlyTargets.js';
+import { readTargetRows, templateRows } from '../src/data/plans/targetWorkbook.js';
+import { settingsUrl, planViewUrl } from '../src/data/plans/revenuePeriods.js';
+import { fiscalYearPeriod, planMonthly, municipalMonthly } from '../src/data/plans/planMath.js';
 import { changeCoverage, coverageFigures } from '../src/data/plans/targetCoverage.js';
 
 let n = 0; const ok = (name, fn) => { try { fn(); n += 1; } catch (e) { console.error(`FAIL: ${name}\n  ${e.stack || e}`); process.exitCode = 1; } };
@@ -117,18 +120,20 @@ ok('a municipal-only viewer: only the municipalities they hold, no Amanah total,
 });
 
 /* ------------------------------------------------------------------ markup: the one table, both languages */
-ok('markup: Ministry view → entity title; Amanah view → «تخصيص المستهدف حسب البلدية», reconciliation, no-target message, highlighted municipality', () => {
+ok('markup: Ministry view → one monthly row per entity; Amanah view → «تخصيص المستهدف حسب البلدية», reconciliation, no-target message, highlighted municipality', () => {
   const c = withMunicipal(ministryContent());
   const a = render({ plan: PLAN, content: c, viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation' });
-  assert.ok(a.includes('تخصيص المستهدف حسب الجهة')); assert.ok(!a.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(a.includes('توزيع المتبقي')); assert.ok(a.includes('إعادة توزيع المستهدف كاملا')); assert.ok(!a.includes('توزيع المتبقي على البلديات'));
+  assert.ok(a.includes('class="mt-grid" data-no-stack=""'));
+  assert.equal((a.match(/class="mt-input"/g) || []).length, 18 * 12);
+  assert.ok(!a.includes('تخصيص المستهدف حسب البلدية</h3>') && !a.includes('توزيع المتبقي'));
   const b = render({ plan: PLAN, content: c, viewScope: { amanah: JED, muni: jedMunis[0].refId }, initialTab: 'allocation' });
   assert.ok(b.includes('تخصيص المستهدف حسب البلدية</h3>')); assert.ok(b.includes(UNALLOCATED_TO_MUNICIPALITIES_LABEL.ar)); assert.ok(b.includes(NO_MUNICIPAL_TARGET_LABEL.ar)); assert.ok(b.includes('توزيع المتبقي على البلديات'));
-  assert.ok(b.includes('للقراءة هنا'), 'the Amanah target is read-only here'); assert.ok(b.includes('البلدية المختارة'), 'the filter municipality is highlighted'); assert.ok(b.includes('المستهدف والتوزيع الشهري</button>'), 'one target tab includes the scoped municipal editor');
+  assert.ok(b.includes('للقراءة هنا'), 'the Amanah target is read-only here'); assert.ok(b.includes('البلدية المختارة'), 'the filter municipality is highlighted'); assert.ok(b.includes('التخصيص والتوزيع الشهري</button>'), 'one target tab includes the scoped municipal editor');
   assert.ok(b.includes(jedMunis[0].ar) && b.includes(jedMunis[2].ar)); assert.ok(!b.includes(riyMunis[0].ar), 'only the chosen Amanah\'s municipalities');
   assert.ok(b.includes('40 مليون ريال') || b.includes('40 مليون'), 'the Amanah\'s target is shown');
   const e = render({ plan: PLAN, content: c, viewScope: { amanah: JED, muni: 'all' }, initialTab: 'allocation' }, 'en');
   assert.ok(e.includes('Target allocation by municipality')); assert.ok(e.includes('Not distributed to municipalities')); assert.ok(e.includes('No target has been set for this municipality')); assert.ok(e.includes('Distribute the remainder to municipalities'));
-  assert.ok(render({ plan: PLAN, content: c, viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation' }, 'en').includes('Redistribute the whole target'));
+  assert.ok(render({ plan: PLAN, content: c, viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation' }, 'en').includes('Monthly targets by entity'));
 });
 ok('markup: the entity-plan difference from the reference plan is shown and never reconciled', () => {
   const ref = { ...ministryContent(), planId: 'plan-ref', referenceState: 'ok', name: 'المرجعية', versionId: 'plan-ref@v1', content: ministryContent() };
@@ -179,25 +184,26 @@ ok('monthly previews: equal and remaining, whole basis points, rounding remainde
   assert.equal(L.setMonthBp(ministryContent(), null, '2026-03', 500).distribution.profile, 'equal', 'month shares are only typed on a manual profile');
   const ov = L.setEntityOverride(ministryContent(), JED, true); assert.deepEqual(ov.entityDistributions[JED], { profile: 'equal' }); assert.equal(L.setEntityOverride(ov, JED, false).entityDistributions, undefined);
 });
-ok('markup: the monthly tab carries the explicit equal-assumption label (never silent); manual shows المجموع + المتبقي', () => {
-  const ar = render({ plan: PLAN, content: ministryContent(), viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'monthly' });
-  assert.ok(ar.includes(EQUAL_PROFILE_LABEL.ar)); assert.ok(render({ plan: PLAN, content: ministryContent(), initialTab: 'monthly' }, 'en').includes(EQUAL_PROFILE_LABEL.en));
-  const man = L.applyPreview('monthly_equal', L.setProfile(ministryContent(), null, 'manual'), L.buildPreview('monthly_equal', L.setProfile(ministryContent(), null, 'manual'), { months: ['2026-01', '2026-02'] })).content;
-  const h = render({ plan: PLAN, content: man, initialTab: 'monthly' }); assert.ok(h.includes('المجموع')); assert.ok(h.includes('المتبقي')); assert.ok(h.includes('لا يعاد تحجيم الأشهر'));
-  const none = render({ plan: PLAN, content: emptyContent({ name: 'x' }), initialTab: 'monthly' }); assert.ok(none.includes('لم يختر نمط التوزيع الشهري'));
+ok('the former monthly link opens the same SAR matrix without profile controls', () => {
+  const ar = render({ plan: PLAN, content: ministryContent(), initialTab: 'monthly' });
+  assert.ok(ar.includes('id="pe-tab-allocation"') && !ar.includes('id="pe-tab-monthly"'));
+  assert.ok(ar.includes('يناير') && ar.includes('ديسمبر') && ar.includes('الإجمالي') && ar.includes('ريال سعودي'));
+  assert.ok(ar.includes('class="mt-input"') && !ar.includes('pe-profile'));
+  const en = render({ plan: PLAN, content: ministryContent(), initialTab: 'monthly' }, 'en');
+  assert.ok(en.includes('Monthly targets by entity') && en.includes('SAR'));
 });
 
 /* ------------------------------------------------------------------ target / aid / advanced */
-ok('target tab: million-riyal input, exact riyals, the budget × coverage aid stores only a note and never edits rows', () => {
+ok('expense coverage stays separate from manual targets, with no suggestion transfer', () => {
   const c = ministryContent();
   const html = render({ plan: PLAN, content: c, initialTab: 'target' });
-  assert.ok(html.includes('id="pe-expenses"') && html.includes('id="pe-aid-budget"') && html.includes('id="pe-view-month"'));
-  assert.ok(!html.includes('id="pe-tab-allocation"') && !html.includes('id="pe-tab-monthly"'));
-  assert.ok(html.includes('value="100"')); assert.ok(html.includes('المبلغ بالريال: 100,000,000 ريال')); assert.ok(html.includes('استخدم هذا المبلغ')); assert.ok(html.includes('تغيير المستهدف لا يعدل صفوف التخصيص'));
-  const aid = { suggestion: 66_000_000, basis: { method: 'budget_x_coverage', coverage: 0.66, budget: 100_000_000, at: null } };
-  const next = L.applyBudgetAid(c, aid); assert.equal(next.target.amount, 66_000_000); assert.equal(next.target.basis.method, 'budget_x_coverage'); assert.deepEqual(next.allocations, c.allocations, 'rows untouched');
-  assert.deepEqual(L.setTargetAmount(c, 5).allocations, c.allocations); assert.equal(L.clearTargetBasis(next).target.basis, undefined);
-  assert.ok(render({ plan: PLAN, content: c, initialTab: 'target' }, 'en').includes('Use this amount'));
+  assert.ok(html.includes('id="pe-expenses"') && html.includes('id="pe-aid-budget"') && html.includes('id="pe-aid-cov"'));
+  assert.ok(html.includes('id="pe-tab-allocation"') && !html.includes('id="pe-tab-monthly"'));
+  assert.ok(!html.includes('mt-grid') && !html.includes('استخدم هذا المبلغ'));
+  const next = changeCoverage(c, null, 'bp', 6000);
+  assert.deepEqual(targetCells(next), targetCells(c));
+  assert.equal(next.target.amount, c.target.amount);
+  assert.ok(!render({ plan: PLAN, content: c, initialTab: 'target' }, 'en').includes('Use this amount'));
 });
 ok('advanced tab: collection rate + billing target, with the note that only the billing-sufficiency factor uses them', () => {
   const c = L.setAdvanced(L.setAdvanced(ministryContent(), { collectionRate: 0.68 }), { billingTarget: 120_000_000 });
@@ -224,7 +230,7 @@ ok('save validation: only unmet rules, as plain messages with the explicit fix a
   assert.equal(L.saveChecksOf(full, { access }).ok, true);
   const mex = L.saveChecksOf(L.setMuniAmount(withMunicipal(full), JED, jedMunis[2].refId, 900_000_000), { access }); assert.ok(mex.failed.includes('municipal_within_entity'));
   const html = render({ plan: PLAN, content: half, initialTab: 'allocation' });
-  assert.ok(html.includes('قبل الحفظ يلزم')); assert.ok(html.includes('class="pe-validation"')); assert.ok(html.includes('غير موزع 30 مليون ريال') || html.includes('غير موزع 30')); assert.ok(html.includes('توزيع المتبقي</button>'));
+  assert.ok(html.includes('قبل الحفظ يلزم')); assert.ok(html.includes('class="pe-validation"')); assert.ok(html.includes('غير موزع 30 مليون ريال') || html.includes('غير موزع 30')); assert.ok(html.includes('اذهب إلى جدول المستهدفات</button>'));
   assert.ok(!render({ plan: PLAN, content: full, initialTab: 'allocation' }).includes('class="pe-validation"'), 'nothing to say when every rule is met');
   for (const w of ['تفعيل', 'مسودة', 'فعالة', 'مؤرشفة', 'activat', 'draft', 'archiv']) assert.ok(!html.includes(w), `no «${w}»`);
   const sv = renderToStaticMarkup(React.createElement(ValidationPanel, { checks: [], serverValidation: { message: 'تعذّر الحفظ', errors: [{ ar: 'خطأ', en: 'err' }] }, tx: (k) => tt(k, 'ar'), lang: 'ar', canEdit: true, onGoto() {}, onAction() {} }));
@@ -238,15 +244,15 @@ ok('hard errors are listed in the footer (unknown entity, negative amount, month
 });
 
 /* ------------------------------------------------------------------ read-only / masked */
-ok('read-only: every control disabled with the reason shown; save-affecting buttons carry it as a tooltip', () => {
+ok('read-only: static amounts with the reason shown and editing controls disabled', () => {
   const reason = { ar: 'دورك للقراءة فقط', en: 'Your role is read-only' };
   const html = render({ plan: PLAN, content: ministryContent(), viewScope: { amanah: 'all', muni: 'all' }, initialTab: 'allocation', readOnlyReason: reason });
   assert.ok(html.includes('التعديل غير متاح لك')); assert.ok(html.includes('دورك للقراءة فقط'));
-  const inputs = html.match(/<input[^>]*class="input pe-amt__in"[^>]*>/g) || []; assert.ok(inputs.length > 10 && inputs.every((i) => i.includes('disabled')), 'every amount field is disabled');
-  const btns = html.match(/<button[^>]*>(?:توزيع المتبقي|إعادة توزيع المستهدف كاملا)<\/button>/g) || []; assert.equal(btns.length, 2); assert.ok(btns.every((b) => b.includes('disabled') && b.includes('دورك للقراءة فقط')));
+  assert.ok(html.includes('class="mt-grid"') && !html.includes('class="mt-input"'));
+  assert.ok(html.includes('40,000,000') && !html.includes('توزيع المتبقي'));
   assert.ok(!html.includes('class="pe-validation"'), 'a read-only person is not asked to fix anything');
   const en = render({ plan: PLAN, content: ministryContent(), initialTab: 'target', readOnlyReason: reason }, 'en'); assert.ok(en.includes('Editing is not available to you') && en.includes('Your role is read-only'));
-  const t = render({ plan: PLAN, content: ministryContent(), initialTab: 'target', readOnlyReason: reason }); assert.ok(/<input[^>]*id="pe-target"[^>]*disabled/.test(t));
+  const t = render({ plan: PLAN, content: ministryContent(), initialTab: 'target', readOnlyReason: reason }); assert.ok(/<input[^>]*id="pe-aid-cov"[^>]*disabled/.test(t));
   const b = render({ plan: PLAN, content: ministryContent(), initialTab: 'basics', readOnlyReason: reason }); assert.ok(/<fieldset[^>]*disabled/.test(b) && /<input[^>]*id="pe-name"[^>]*disabled/.test(b));
   assert.equal(L.effectiveEdit({ readOnlyReason: reason }).canEdit, false); assert.equal(L.effectiveEdit({}).canEdit, true);
 });
@@ -254,8 +260,8 @@ ok('changed-from-saved rows are marked when a saved base is given', () => {
   const saved = ministryContent(); const work = L.setEntityAmount(saved, JED, 41_000_000);
   const m = L.allocationTableModel({ content: work, baseContent: saved, viewScope: { amanah: 'all', muni: 'all' }, geoScope: ALL_SCOPE });
   assert.deepEqual(m.rows.filter((r) => r.changed).map((r) => r.key), [JED]); assert.equal(m.rows.find((r) => r.key === JED).baseAmount, 40_000_000);
-  assert.ok(render({ plan: PLAN, content: work, baseContent: saved, initialTab: 'allocation' }).includes('>معدل</span>'));
-  assert.ok(!render({ plan: PLAN, content: saved, baseContent: saved, initialTab: 'allocation' }).includes('>معدل</span>'));
+  assert.ok(render({ plan: PLAN, content: work, baseContent: saved, initialTab: 'allocation' }).includes('mt-edited'));
+  assert.ok(!render({ plan: PLAN, content: saved, baseContent: saved, initialTab: 'allocation' }).includes('mt-edited'));
 });
 ok('edits are immutable, origin-aware and blank-safe', () => {
   const c = deepFreeze(ministryContent());
@@ -342,6 +348,81 @@ ok('a custom period uses only its own spending, without prorating annual budgets
   assert.equal(read({start:'2026-01-01', end:'2026-01-31'}).applicable, null);
   assert.equal(read(period, { status:'ready', metrics:{expenseCoverage:{ expenses:900, denominatorPeriod:{from:period.start, to:'2026-02-25'} }} }).applicable, null);
   assert.equal(read().expenseSource, 'sum');
+});
+
+ok('monthly amounts survive save and an unrelated edit, including fractions, zero, and blanks', () => {
+  const c = emptyContent({ name: '2026', scope: { kind: 'ministry' }, period: fiscalYearPeriod(2026) });
+  const a = setTargetCells(c, [{key: RIY, ym:'2026-01', value:parseTarget('١٢٣٫٤٥')}, {key: RIY, ym:'2026-02', value:0}]);
+  const b = normalizeContent(setTargetCells(a, [{key:JED, ym:'2026-03', value:555}]));
+  const zero = setTargetCells(c, [{key:RIY,ym:'2026-01', value:0}]);
+  assert.deepEqual(saveChecks(zero, {actorScope: ALL_SCOPE}).failed, []);
+  assert.deepEqual(targetCells(b)[RIY], {'2026-01':12345, '2026-02':0});
+  assert.deepEqual(planMonthly(b, b.period).plan.slice(0,3), [123.45,0,5.55]);
+  assert.equal(b.target.amount, 129);
+  assert.deepEqual(saveChecks(b, { actorScope: ALL_SCOPE }).failed, []);
+  assert.ok(Number.isNaN(parseTarget('1.001')) && Number.isNaN(parseTarget('-1')));
+  const cleared = setTargetCells(b, [{key:RIY, ym:'2026-02', value:null}]);
+  assert.equal(targetCells(cleared)[RIY]['2026-02'], undefined);
+  const geo = { all:false, grants:[{amanah:RIY, municipalities:[riyMunis[0].refId], direct:false, notSpecified:false}], nonMunicipal:false };
+  const limited = maskPlanForViewer({ content:b }, [RIY], geo).content;
+  assert.equal(limited.entityDistributions?.[RIY], undefined);
+  assert.equal(limited.target.amount, null);
+});
+
+ok('planning and settings links preserve both the Amanah and its municipality, never an orphaned municipality', () => {
+  const scope = {amanah: RIY, muni: riyMunis[0].refId};
+  const suffix = 'amanah=Riyadh+Amanah&muni=' + scope.muni;
+  assert.equal(settingsUrl(2026, 'plan-a', scope), '/revenue-settings?year=2026&plan=plan-a&' + suffix);
+  assert.equal(planViewUrl('/planning/plan-a', scope), '/planning/plan-a?' + suffix);
+  assert.equal(settingsUrl(2026, 'plan-a', {...scope, amanah:'all'}), '/revenue-settings?year=2026&plan=plan-a');
+});
+
+ok('the visible municipal schedule matches the whole view without returning the Amanah amounts', () => {
+  const muniId = jedMunis[0].refId;
+  const content = setTargetCells(withMunicipal(ministryContent()), [{key:JED, ym:'2026-05', value:765432198}]);
+  const geo = { all:false, grants:[{amanah:JED, municipalities:[muniId], direct:false, notSpecified:false}], nonMunicipal:false };
+  const visible = maskPlanForViewer({content}, [JED], geo).content;
+  assert.deepEqual(visible.allocations, []);
+  assert.equal(visible.entityDistributions, undefined);
+  assert.equal(visible.municipalAllocations.length, 1);
+  assert.equal(visible.target.amount, 10000000);
+  const read = c => municipalMonthly(c, c.period, JED, muniId).amounts;
+  assert.deepEqual(read(visible), read(content));
+  assert.equal(Math.round(read(visible).reduce((a,v)=>a+v,0)*100), 1000000000);
+  assert.equal(JSON.stringify(visible).includes('765432198'), false);
+});
+
+ok('ministry, Diwan and Housing revenue entries share one monthly target, within the same permission boundary', () => {
+  const scope = {kind:'entities',entityKeys:[HOUSING]};
+  const opts = {year:2026, cadence:'monthly', slot:1, keys:[HOUSING]};
+  const rows = templateRows(scope, 2026, 'monthly', 1);
+  assert.equal(rows[2][0], 'الديوان العام للوزارة');
+  rows[2].push(10.25);
+  rows.push(['الوزارة',rows[2][1],5], ['قطاع الإسكان',rows[2][1],2.5]);
+  assert.deepEqual(readTargetRows(rows,opts).changes, [{key:HOUSING,ym:'2026-01',value:1775}]);
+  assert.throws(() => readTargetRows([...rows,['الديوان',rows[2][1],10.25]],opts));
+  assert.throws(() => readTargetRows(rows,{...opts,keys:[RIY]}));
+});
+
+ok('Excel targets sum items per month, restrict the selected period, and reject ambiguous data', () => {
+  const scope = {kind:'entities', entityKeys:[RIY]};
+  const rows = templateRows(scope, 2026, 'quarterly', 2);
+  const opts = {year:2026, cadence:'quarterly', slot:2, keys:[RIY]};
+  assert.equal(rows.length, 11);
+  rows[2].push(10.005, 0, 3);
+  rows[3].push(2, null, null);
+  const { changes } = readTargetRows(rows, opts);
+  assert.deepEqual(changes.map(x => [x.ym, x.value]), [['2026-04',1201],['2026-05',0],['2026-06',300]]);
+  assert.deepEqual(readTargetRows(rows, {...opts, cadence:'monthly', slot:5}).changes, [changes[1]]);
+  const before = targetCells(ministryContent());
+  const after = targetCells(setTargetCells(ministryContent(), changes));
+  assert.equal(after[RIY]['2026-03'], before[RIY]['2026-03']);
+  assert.equal(after[RIY]['2026-07'], before[RIY]['2026-07']);
+  assert.deepEqual(after[JED], before[JED]);
+  assert.throws(() => readTargetRows(rows, {...opts, keys:[JED]}));
+  assert.throws(() => readTargetRows(rows, {...opts, year:2027}));
+  assert.throws(() => readTargetRows([...rows, rows[2]], opts));
+  assert.throws(() => readTargetRows(templateRows(scope,2026,'annual',1), opts));
 });
 
 console.log(`plans-editor: ${n} tests passed`);

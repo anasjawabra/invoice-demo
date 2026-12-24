@@ -25,7 +25,7 @@ const feed = path.join(runtime,'tahseel-test.json');
 if (testTahseel) await writeFile(feed,JSON.stringify({
   version:'deployment-test',
   TAHSEEL:[{bill_number:'000101',account_id:'000202',sadad_biller_id:'177',creation_date:'2020-02-02',
-    bill_amount:'100',revenue_amount:'100',beneficiary_government_entity:'019004000000000000',
+    bill_amount:'100',revenue_amount:'100',beneficiary_government_entity:'019004101000000000',
     payment_state:'RECON',collected_amount:'100',payment_date:'2020-02-04',reconciliation_date:'2020-02-05'},
     {bill_number:'bad',sadad_biller_id:'177',creation_date:'2020-02-01',bill_amount:'12.50'}],
   sources:{BALADY_BILLS:[{bill_number:'000202',license_number:'LIC'}],FURAS:[{sadadnumber:'000101',contractnumber:'CT'}]}
@@ -120,10 +120,18 @@ try {
     const byContract=await post('/api/list',{filters:{tahseelContract:'CT'}});
     assert.equal(byContract.total,1);
     assert.equal(byContract.sums.collected,100);
+    const muni = 'Riyadh Amanah|MREF-001-001';
+    const local = await post('/api/snapshot',{scope:{...scope,amanah:'Riyadh Amanah',muni}});
+    assert.equal(local.totals.gross,100);
+    assert.equal(local.receivedInPeriod.byMunicipality[muni],100);
+    const sibling = await post('/api/list',{scope:{...scope,amanah:'Riyadh Amanah',muni:'Riyadh Amanah|MREF-001-002'}});
+    assert.equal(sibling.total,0);
     for (const id of ['000101','000202']) {
       const detail=await post('/api/invoice',{id});
       assert.equal(detail.rec.id,byContract.rows[0].id);
       assert.equal(detail.rec.tahseel.evidence.length,2);
+      assert.equal(detail.rec.municipalityKey,muni);
+      assert.equal(detail.rec.municipalitySourceSystem,'NCGR Tahseel');
       assert.equal(detail.derived.collected,100);
     }
     console.log('Tahseel HTTP passed with both direct keys and the contract filter.');

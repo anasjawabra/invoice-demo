@@ -461,7 +461,7 @@ function bulletChart(c) {
   const { b } = c; const L = Lx(c); const p = bulletPlan(b, c.lang); const ax = p.ax;
   const tl = (o) => (o == null ? '' : typeof o === 'string' ? o : L(o.ar, o.en)); const capOf = (x) => (x.caption == null ? null : tl(x.caption)); // optional, additive: a bilingual target name (b.targetLabel) and a per-row caption (x.caption) — a plan page names its OWN target (the plan-period target), never «approved»
   if (!p.rows.length) return c.noData();
-  const cap = p.hidden.length ? L(`صفوف بلا يوجد مستهدف معتمد — لم ترسم: ${p.hidden.map((x) => x.label).join('، ')}`, `Rows without an approved target are not drawn: ${p.hidden.map((x) => x.label).join(', ')}`) : null;
+  const cap = p.hidden.length ? L(`صفوف بلا مستهدف معتمد — لم ترسم: ${p.hidden.map((x) => x.label).join('، ')}`, `Rows without an approved target are not drawn: ${p.hidden.map((x) => x.label).join(', ')}`) : null;
   if (!p.drawn.length) return notice(c, L('لا توجد صفوف بمستهدف معتمد', 'No row has an approved target'), [cap, L('لا يرسم مخطط رصاصي دون مستهدف معتمد.', 'A bullet chart is not drawn without an approved target.')].filter(Boolean));
   const rows = p.drawn.slice(0, MAXROWS); const hiddenRows = p.drawn.length - rows.length; const [lo, hi] = rangeOf(p.vals); const sc = fixCount(niceScale(Math.min(0, lo), Math.max(0, hi)), ax);
   const bandNames = []; rows.forEach((x) => x.ranges.forEach((r, k) => { if (r.label && !bandNames.some((z) => z.label === r.label)) bandNames.push({ label: r.label, k, n: x.ranges.length }); }));

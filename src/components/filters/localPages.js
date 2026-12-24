@@ -21,7 +21,7 @@ export const REASONS = opts([['all', 'أي سبب', 'Any'], ['no_references', '�
 export const DOC_STATES = opts([['all', 'الكل', 'All'], ['complete', 'مقروء', 'Read'], ['incomplete', 'لم يقرأ', 'Not read'], ['no_document', 'لا مستند', 'No document']]);
 export const FIN_STATES = opts([['all', 'الكل', 'All'], ['reconciled', 'متطابقة', 'Reconciled'], ['difference', 'فرق', 'Gap'], ['no_confirmed', 'لا توجد فاتورة مرتبطة', 'No linked invoice']]);
 export const FLAG_OPTIONS = opts([['all', 'الكل', 'All'], ['conflicts', 'التقارير تختلف', 'Reports disagree'], ['damaged', 'معرف تالف أو مفتاح بديل', 'Damaged / alternate key']]);
-export const REFERRED_FILTER = opts([['all', 'سبقت إحالتها', 'Ever referred'], ['inexec', 'أمر غير مغلق', 'An order that is not closed'], ['closed', 'جميع الأوامر مغلقة', 'All orders closed']]);
+export const REFERRED_FILTER = opts([['all', 'سبقت إحالتها', 'Ever referred'], ['inexec', 'أمر غير مغلق', 'Open order'], ['closed', 'جميع الأوامر مغلقة', 'All orders closed']]);
 export const SORTS = {
   sanad: [['recent', 'الأحدث رفعا', 'Latest referral'], ['amount', 'الأعلى مبلغا', 'Highest amount'], ['request', 'رقم الطلب', 'Request number']],
   all: [['default', 'المصدر ثم المعرف', 'Source, then identifier'], ['amount', 'الأعلى مبلغا', 'Highest amount']],
@@ -60,7 +60,7 @@ export function enforcementFields(view, o = {}) {
   if (view === 'eefaa') {
     return [
       entity, status, review,
-      sel('ex', A('أساس التنفيذ', 'Execution basis'), o.executionBases || []),
+      sel('ex', A('أساس التنفيذ', 'Basis for enforcement'), o.executionBases || []),
       sel('mu', A('الربط بممتثل', 'Mumtathil link'), o.mumtathil || []),
       sel('rp', A('التقرير المصدري', 'Source report'), o.reports || []),
       { key: 'fl', type: 'select', label: A('حالات خاصة', 'Special cases'), options: FLAG_OPTIONS },
@@ -142,12 +142,12 @@ export const CONTRACT_DEFAULTS = { q: '', amanah: 'all', rental: 'all', type: 'a
 export function contractFields(o = {}) {
   const out = [
     { key: 'amanah', type: 'select', primary: true, label: A('الأمانة / الجهة (المصدر)', 'Amanah / entity (source)'), options: [allOption(), ...(o.amanahs || []).map((m) => ({ value: m.code, label: m.name }))] },
-    { key: 'rental', type: 'select', primary: true, label: A('حالة التنفيذ', 'Execution status'), options: [allOption(), ...(o.rentals || [])] }
+    { key: 'rental', type: 'select', primary: true, label: A('حالة التنفيذ', 'Contract execution status'), options: [allOption(), ...(o.rentals || [])] }
   ];
-  if (!o.scoped) out.push({ key: 'status', type: 'select', primary: true, label: A('حالة العقد (كما هي)', 'Contract status (as stored)'), options: [allOption(), ...(o.statuses || [])] });
+  if (!o.scoped) out.push({ key: 'status', type: 'select', primary: true, label: A('حالة العقد (كما هي)', 'Contract status (as recorded)'), options: [allOption(), ...(o.statuses || [])] });
   out.push({ key: 'type', type: 'select', label: A('نوع الخدمة', 'Service type'), options: [allOption(), ...(o.types || [])] });
-  out.push({ key: 'from', type: 'text', inputType: 'date', default: '', label: A('بداية العقد (كما هي مخزنة): من', 'Contract start date (as stored): from'), max: (v) => v.to || undefined, valueText: dateChip });
-  out.push({ key: 'to', type: 'text', inputType: 'date', default: '', label: A('بداية العقد (كما هي مخزنة): إلى', 'Contract start date (as stored): to'), min: (v) => v.from || undefined, valueText: dateChip });
+  out.push({ key: 'from', type: 'text', inputType: 'date', default: '', label: A('بداية العقد (كما هي مخزنة): من', 'Contract start date (as recorded): from'), max: (v) => v.to || undefined, valueText: dateChip });
+  out.push({ key: 'to', type: 'text', inputType: 'date', default: '', label: A('بداية العقد (كما هي مخزنة): إلى', 'Contract start date (as recorded): to'), min: (v) => v.from || undefined, valueText: dateChip });
   return out;
 }
 // filter values → the body filter of furas.contracts (defaults are left out)

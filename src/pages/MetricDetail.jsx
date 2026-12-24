@@ -20,7 +20,7 @@ export default function MetricDetail() {
   return (
     <div className="rv-page gl-detail">
       <nav className="rp-crumbs" aria-label={L('Breadcrumb', 'مسار التنقل')}><ol>
-        <li><Link to="/reference/metrics">{L('Metrics and Glossary Dictionary', 'قاموس المقاييس والمصطلحات')}</Link></li>
+        <li><Link to="/reference/metrics">{L('Metrics and glossary', 'قاموس المقاييس والمصطلحات')}</Link></li>
         {cat && <li><Link to={back}>{B(CATEGORIES[cat])}</Link></li>}
         <li><span aria-current="page">{B(e.name)}</span></li>
       </ol></nav>

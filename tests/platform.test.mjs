@@ -1883,7 +1883,7 @@ await test('Group A · «due — no invoice linked» is a proposed rule over the
   const R = buildItems_A({ today: TODAY, snapshot: sn, labels: { amanah: (k) => ({ ar: k, en: k }), source: (k) => ({ ar: k, en: k }) }, targetRate: () => 0.6, plan: null, contracts: { count: 3, arrears: 1, overdueInstallments: 1, futureNotInvoiced: 1, unlinkedInstallments: 4, unlinkedAmount: 9e5 }, noContractCount: 0, orders: null, matching: null });
   const it = R.items.find((x) => x.key === 'contracts:unlinked'); assert.ok(it, 'the item exists');
   const text = JSON.stringify([it.title, it.what, it.facts, it.unknown, it.proposed, it.calculated, it.missing]); // Decision Room redesign: the item contract (docs/decision-room-redesign.md)
-  assert.ok(text.includes(PR_A.en) && text.includes(PR_A.ar)); assert.match(text, /generated/i); for (const p of RULE_A.prerequisites) assert.ok(text.includes(p.en) && text.includes(p.ar), `Decision Room names «${p.key}»`);
+  assert.ok(text.includes(PR_A.en) && text.includes(PR_A.ar)); assert.match(text, /generated/i); for (const p of RULE_A.prerequisites) assert.ok(text.includes(p.en) && text.includes(p.ar), `Decision room names «${p.key}»`);
   assert.ok(it.verification === 'needs_verification' && !/found in the Furas extract/i.test(text), 'never presented as an extract finding');
   // the pages: no page prints the phrase without the candidate-rule wording (they all read it from contractRules)
   for (const f of ['src/data/decisionRoom.js', 'src/data/contracts.js']) {
@@ -1927,7 +1927,7 @@ await test('Data accuracy · «net invoiced due to date» = net (gross − exclu
   assert.ok(sawUnlinked && sawFuture && sawExcl, 'the fixture has unlinked, future and excluded installments');
   const ru = contractRollup_A(full); assert.equal(ru.unlinkedInstallments, full.reduce((t, c) => t + c.totals.unlinkedInstallments, 0));
   const prod = nodeFs.readFileSync('src/pages/ProductPage.jsx', 'utf8'); assert.ok(!/Receivables to date|المستحقات حتى تاريخه/.test(prod), 'the tile no longer calls a before-collections amount «receivables»');
-  assert.ok(prod.includes('Net invoiced and due to date (before collections)') && prod.includes('t.netDueToDate') && !/t\.dueToDate/.test(prod));
+  assert.ok(prod.includes('Net billed and due to date (before collections)') && prod.includes('t.netDueToDate') && !/t\.dueToDate/.test(prod));
   for (const f of ['src/data/dictionaryDocs.js', 'server/contracts.js']) assert.ok(!/\bdueToDate\b/.test(nodeFs.readFileSync(f, 'utf8').replace(/netDueToDate|collectedOfDueToDate/g, '')), `${f}: no stale dueToDate`);
 });
 await test('Data accuracy · API field rename: nothing reads or emits `candidateRules`, in the source or in the built outputs; `proposedRules` is on the card and the roll-up', () => {
@@ -2187,7 +2187,7 @@ await test('Furas UI · the task comes first: the list is one labelled table wit
   const list = nodeFs.readFileSync('src/pages/furas/FurasContracts.jsx', 'utf8'); const one = nodeFs.readFileSync('src/pages/furas/FurasContract.jsx', 'utf8'); const css = nodeFs.readFileSync('src/styles/furas.css', 'utf8'); const ui = nodeFs.readFileSync('src/components/furas/FurasUI.jsx', 'utf8');
   assert.ok(list.includes('role="table"') && list.includes('role="columnheader"') && !list.includes('<Tabs') && (list.includes('aria-live="polite"') || list.includes('resultCount=')) && list.includes('exportAll'), 'list: table semantics, no tabs, live result count, export');
   assert.ok(one.includes('fu-matrix') && one.includes('scope="col"') && one.includes('scope="row"') && one.includes('is-diff') && one.includes('differs between records'), 'details: a comparison matrix with accessible headers; differences marked in text as well as colour');
-  assert.ok(ui.includes('fu-sr') && ui.includes('NOT_AVAILABLE') && list.includes('= Not available in the current data') && one.includes('= Not available in the current data'), 'a dash always has the full wording for screen readers and a legend');
+  assert.ok(ui.includes('fu-sr') && ui.includes('NOT_AVAILABLE') && list.includes('= Unavailable in the current data') && one.includes('= Unavailable in the current data'), 'a dash always has the full wording for screen readers and a legend');
   assert.ok(css.includes('prefers-reduced-motion') && css.includes('inset-inline-start') && css.includes('@media (max-width: 860px)') && !/margin-left|margin-right|padding-left|padding-right|text-align:\s*(left|right)/.test(css), 'responsive, reduced-motion and RTL-safe (logical properties only)');
 });
 import { stored as stored_F, storedOption as storedOption_F, storedText as storedText_F, STORED_KINDS as STORED_KINDS_F } from '../src/data/furasLabels.js';
@@ -2226,7 +2226,7 @@ await test('Data Sources directory (/products): one card per source with its ser
   assert.equal(DS_MSG.en, 'Data will be displayed once the integration is connected.'); assert.equal(DS_MSG.ar, 'سيتم عرض البيانات عند الربط');
   const page = nodeFs.readFileSync('src/pages/Products.jsx', 'utf8'); assert.ok(!/ScopeBar|useRevenue|catalogTotals|Figures|<select|<input|navigate|<Link/.test(page), 'no filter bar, no figures, no navigation on this page');
   assert.ok(page.includes("L('Close', 'إغلاق')") && page.includes('showModal') && page.includes('<button type="button" className="ds-card"'), 'cards are buttons; the message dialog has a Close button');
-  const lay = nodeFs.readFileSync('src/components/Layout.jsx', 'utf8'); assert.ok(lay.includes("'مصادر البيانات'") && lay.includes("'Data Sources'") && !lay.includes('إدارة المنتجات'), 'navigation item renamed');
+  const lay = nodeFs.readFileSync('src/components/Layout.jsx', 'utf8'); assert.ok(lay.includes("'مصادر البيانات'") && lay.includes("'Data sources'") && !lay.includes('إدارة المنتجات'), 'navigation item renamed');
 });
 
 await test('Navigation: Finance shell preserves permission-filtered destinations and accessible mobile navigation', () => {
@@ -2236,7 +2236,7 @@ await test('Navigation: Finance shell preserves permission-filtered destinations
   const model = nodeFs.readFileSync('src/data/accessModel.js', 'utf8');
   const navSrc = model.slice(model.indexOf('export const NAV_GROUPS'), model.indexOf('export const SETTINGS_ROUTES'));
   const destinations = [...navSrc.matchAll(/to: '(\/[^']+)'/g)].map(m => m[1]);
-  assert.deepEqual(destinations, ['/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.deepEqual(destinations, ['/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products', '/revenue-targets']);
   assert.ok(lay.includes('filterNav(access.can)') && lay.includes('canOpenSettings(access.can)'));
   assert.ok(lay.includes('<WorkspaceNavigation') && workspace.includes('aria-current=') && workspace.includes('group.items.map'));
   assert.ok(header.includes('aria-expanded={menuOpen}') && header.includes('aria-controls="system-navigation"') && header.includes("e.key==='Escape'") && header.includes('menuButton.current?.focus()'));
@@ -2252,7 +2252,7 @@ await test('Metrics and Glossary Dictionary: every metric and term has a card an
   const ids = DIR_T.map((e) => e.id); assert.equal(new Set(ids).size, ids.length); for (const k of MK_T) assert.ok(ids.includes(k), `metric ${k} is in the directory`);
   for (const e of DIR_T) { assert.ok(e.name.ar && e.name.en && e.brief.ar && e.brief.en && e.definition.ar && e.definition.en, `${e.id}: bilingual name, brief and definition`); assert.ok(SS_T[e.schema.state], `${e.id}: a known schema state`); assert.equal(entryById_T(e.id), e); }
   for (const m of mEntries_T()) { const e = entryById_T(m.key); assert.deepEqual(e.definition, m.definition, `${m.key}: the approved definition is reused`); assert.deepEqual(e.formula, m.formula, `${m.key}: the approved formula is reused`); }
-  assert.equal(entryById_T('collectedOverNet').formula.en, 'Collected ÷ net billed × 100'); assert.equal(entryById_T('net').formula.en, 'Gross billed − exclusions = collected + paid pending settlement + under review + unpaid'); assert.equal(entryById_T('uncollected').formula.en, 'Net billed − receipts − payments awaiting settlement − payments under review');
+  assert.equal(entryById_T('collectedOverNet').formula.en, 'Collected ÷ net billed × 100'); assert.equal(entryById_T('net').formula.en, 'Gross billed − exclusions = collected + paid pending settlement + under review + uncollected'); assert.equal(entryById_T('uncollected').formula.en, 'Net billed − receipts − payments awaiting settlement − payments under review');
   assert.ok(/zero/i.test(entryById_T('collectedOverNet').notes.map((n) => n.en).join(' ')) && /denominator/i.test(entryById_T('collectedOverNet').notes.map((n) => n.en).join(' ')), 'zero-denominator handling and the denominator label are explained');
   for (const k of ['cutoff', 'grace', 'invoiceKey', 'dueDate', 'amanah']) assert.equal(entryById_T(k).type, 'term'); assert.equal(entryById_T('cutoff').formula, null, 'a glossary term gets no forced formula');
   // honesty about the schema: nothing is «verified» unless the specification marks a mapping Business-confirmed; an entry with no source column is «none»
@@ -2260,7 +2260,7 @@ await test('Metrics and Glossary Dictionary: every metric and term has a card an
   assert.equal(DS_SCHEMA_T.remainingToTarget.state, 'none'); assert.equal(entryById_T('budgetCh13').schema.state, 'none');
   const all = JSON.stringify([DIR_T.map((e) => e.sourceLabels), DIR_T.map((e) => e.schema.rows.map((r) => r.sources))]); assert.ok(!/makeen|incorta|databank|bayanat|بنك البيانات/i.test(all), 'no tool or technology is listed as a source system');
   const page = nodeFs.readFileSync('src/pages/Metrics.jsx', 'utf8'); assert.ok(!/ScopeBar|LocalFilterToolbar|useRevenue|snapshot|<select|type="date"|type="number"|DictionaryTabs/.test(page), 'no filters, no live snapshot values'); assert.equal((page.match(/<SearchBox\b/g) || []).length, 1, 'PD1: one shared dictionary text search (no financial filter)'); assert.equal((page.match(/<input\b/g) || []).length, 0, 'no additional inputs outside the shared SearchBox');
-  assert.ok(page.includes("'قاموس المقاييس والمصطلحات'") && page.includes("'Metrics and Glossary Dictionary'") && page.includes("'View details'") && page.includes("'عرض التفاصيل'"));
+  assert.ok(page.includes("'قاموس المقاييس والمصطلحات'") && page.includes("'Metrics and glossary'") && page.includes("'View details'") && page.includes("'عرض التفاصيل'"));
   const app = nodeFs.readFileSync('src/App.jsx', 'utf8'); assert.ok(app.includes("page('reference/metrics/:id'")); assert.ok(app.includes('path="settings/metrics/:id" element={<Redirect'), 'old dictionary detail links redirect');
   assert.ok(SS_T.none.ar === 'مخطط البيانات غير متاح حاليا' && SS_T.none.en === 'Data schema is not currently available');
 });
@@ -2399,7 +2399,7 @@ test('Exclusions register · the shared invoice list shows each excluded invoice
   assert.equal(n, all.total, 'no invoice is listed under two reasons'); assert.ok(Math.abs(amt - exclTotal) < 1, 'no amount is excluded twice');
   const multi = all.rows.filter((r) => r.exclusionReasons.length > 1);
   for (const r of multi) assert.equal(new Set(r.exclusionReasons.map((x) => x.ruleId)).size, r.exclusionReasons.length, 'a reason is listed once on a row');
-  for (const r of all.rows) { assert.ok(r.exclusionAmount <= r.gross + 0.01, 'the excluded amount never exceeds the invoice amount'); assert.equal(r.outstanding, 0); assert.ok(['partial', 'overdue', 'not_due'].includes(r.payStatus), 'the payment status stays as the source states it (an exclusion does not change it)'); assert.equal(r.payStatus === 'partial', r.received > 0, 'partly paid only when money was received'); }
+  for (const r of all.rows) { assert.ok(r.exclusionAmount <= r.gross + 0.01, 'the excluded amount never exceeds the invoice amount'); assert.equal(r.outstanding, 0); assert.ok(['partial', 'overdue', 'not_due'].includes(r.payStatus), 'the payment status stays as the source states it (an exclusion does not change it)'); assert.equal(r.payStatus === 'partial', r.received > 0, 'partially paid only when money was received'); }
   const sorted = all.rows.map((r) => r.exclusionAmount); assert.deepEqual(sorted, [...sorted].sort((a, b) => b - a), 'sorted by the excluded amount');
   const keys = new Set(all.rows.map((r) => r.compositeKey || r.id)); assert.equal(keys.size, all.rows.length, 'each excluded invoice appears once (by its composite identity)');
 });

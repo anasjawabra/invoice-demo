@@ -66,7 +66,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
 
         <div className="ins-figs">
           <Fig label={L('المحصل (فواتير الفترة)', 'Collected (period invoices)')}><Val text={M(f.collected)} lang={lang} /></Fig>
-          <Fig label={L('صافي المفوتر', 'Net invoiced')}><Val text={M(f.net)} lang={lang} /></Fig>
+          <Fig label={L('صافي المفوتر', 'Net billed')}><Val text={M(f.net)} lang={lang} /></Fig>
           <Fig label={L('غير المحصل', 'Uncollected')}><Val text={M(f.uncollected)} lang={lang} /></Fig>
           <Fig label={L('نسبة التحصيل', 'Collection rate')}>{f.rate == null ? <Val lang={lang} text={null} /> : <Val text={P(f.rate)} lang={lang} />}<StatusChip status={ST.rate} lang={lang} size="sm" /></Fig>
           <Fig label={L(`التغير في المحصل عن ${compareLbl} (%)`, `Change in collected vs ${compareLbl} (%)`)}>{comparable && f.changePct != null ? <Val text={C(f.changePct)} lang={lang} /> : <Val text={null} lang={lang} reason={comparable ? L('جديد', 'new') : L('لا مقارنة', 'no comparison')} />}<StatusChip status={ST.changeCollected} lang={lang} size="sm" /></Fig>
@@ -84,12 +84,12 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
                     <summary><span className="ins-ent__n">{pick(e.label, lang)}</span><span className="ins-ent__v"><Val text={M(ef.collected)} lang={lang} /> <small className="muted">· <Val text={ef.rate == null ? null : P(ef.rate)} lang={lang} /></small></span></summary>
                     <div className="ins-ent__body">
                       <table className="rv-table ins-mini" aria-label={`${L('مصادر الإيراد', 'Revenue sources')}: ${pick(e.label, lang)}`}>
-                        <thead><tr><th scope="col">{L('المصدر', 'Source')}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Rate')}</th></tr></thead>
+                        <thead><tr><th scope="col">{L('المصدر', 'Source')}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Collection rate')}</th></tr></thead>
                         <tbody>{e.sources.filter((s) => s.cur.count > 0).map((s) => <tr key={s.key}><th scope="row">{pick(s.label, lang)}</th><td className="num"><Val text={M(s.cur.collected)} lang={lang} /></td><td className="num"><Val text={s.cur.net > 0 ? P(s.cur.rate) : null} lang={lang} /></td></tr>)}</tbody>
                       </table>
                       {e.municipalities.length ? (
                         <table className="rv-table ins-mini" aria-label={`${L('البلديات', 'Municipalities')}: ${pick(e.label, lang)}`}>
-                          <thead><tr><th scope="col">{pick(LEVEL_LABELS.municipality, lang)}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Rate')}</th></tr></thead>
+                          <thead><tr><th scope="col">{pick(LEVEL_LABELS.municipality, lang)}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Collection rate')}</th></tr></thead>
                           <tbody>{e.municipalities.map((m) => <tr key={m.key}><th scope="row">{pick(m.label, lang)}</th><td className="num"><Val text={M(m.cur.collected)} lang={lang} /></td><td className="num"><Val text={m.cur.net > 0 ? P(m.cur.rate) : null} lang={lang} /></td></tr>)}</tbody>
                         </table>
                       ) : null}
@@ -109,7 +109,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
             <h3>{eff.level === 'entity' ? L('مصادر الإيراد', 'Revenue sources') : L('مصادر الإيراد (مجمعة)', 'Revenue sources (combined)')}</h3>
             <div className="rv-table-wrap" tabIndex={0}>
               <table className="rv-table ins-mini" aria-label={L('مصادر الإيراد', 'Revenue sources')}>
-                <thead><tr><th scope="col">{L('المصدر', 'Source')}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('الحصة', 'Share')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Rate')}</th><th scope="col" className="num">{L('التغير', 'Change')}</th></tr></thead>
+                <thead><tr><th scope="col">{L('المصدر', 'Source')}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('الحصة', 'Share')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Collection rate')}</th><th scope="col" className="num">{L('التغير', 'Change')}</th></tr></thead>
                 <tbody>{d.sources.map((s) => (<tr key={s.key}><th scope="row">{pick(s.label, lang)}</th><td className="num"><Val text={M(s.cur.collected)} lang={lang} /></td><td className="num"><Val text={s.share == null ? null : P(s.share)} lang={lang} /></td><td className="num"><Val text={s.cur.net > 0 && s.cur.count > 0 ? P(s.cur.rate) : null} lang={lang} /></td><td className="num">{s.isNew ? <span className="ins-na">{L('جديد', 'new')}</span> : <Val text={s.change == null ? null : S(s.change)} lang={lang} />}</td></tr>))}</tbody>
               </table>
             </div>
@@ -121,7 +121,7 @@ export default function RegionDetailPanel({ dataset, sel, onSelect, onClose, inv
             <h3>{L('البلديات', 'Municipalities')}</h3>
             <div className="rv-table-wrap" tabIndex={0}>
               <table className="rv-table ins-mini" aria-label={L('البلديات', 'Municipalities')}>
-                <thead><tr><th scope="col">{pick(LEVEL_LABELS.municipality, lang)}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Rate')}</th></tr></thead>
+                <thead><tr><th scope="col">{pick(LEVEL_LABELS.municipality, lang)}</th><th scope="col" className="num">{L('المحصل', 'Collected')}</th><th scope="col" className="num">{L('نسبة التحصيل', 'Collection rate')}</th></tr></thead>
                 <tbody>{d.municipalities.map((m) => <tr key={m.key}><th scope="row">{pick(m.label, lang)}</th><td className="num"><Val text={M(m.cur.collected)} lang={lang} /></td><td className="num"><Val text={m.cur.net > 0 ? P(m.cur.rate) : null} lang={lang} /></td></tr>)}</tbody>
               </table>
             </div>

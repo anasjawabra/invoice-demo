@@ -53,9 +53,9 @@ function LayoutInner() {
   const groups = useMemo(() => {
     const labels = {
       '/insights-2': t('nav_insights'), '/decisions': lang === 'ar' ? 'غرفة القرارات' : 'Decision room',
-      '/collection': t('nav_collection_worklist'), '/invoices': t('invoices'), '/enforcement': lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement orders management',
-      '/exclusions': lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusions management', '/contracts': t('nav_contracts'),
-      '/planning': t('nav_planning'), '/smart-reports': lang === 'ar' ? 'التقارير الذكية' : 'Smart reports', '/products': lang === 'ar' ? 'مصادر البيانات' : 'Data Sources', '/reference/metrics': t('nav_metrics')
+      '/collection': t('nav_collection_worklist'), '/invoices': t('invoices'), '/enforcement': lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement order management',
+      '/exclusions': lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusion management', '/contracts': t('nav_contracts'),
+      '/planning': t('nav_planning'), '/smart-reports': lang === 'ar' ? 'التقارير الذكية' : 'Smart reports', '/revenue-targets': lang === 'ar' ? 'رفع المستهدفات' : 'Target uploads', '/products': lang === 'ar' ? 'مصادر البيانات' : 'Data sources', '/reference/metrics': t('nav_metrics')
     };
     return filterNav(access.can).map((g) => ({ key: g.key, label: lang === 'ar' ? g.ar : g.en, items: g.items.map((it) => ({ to: it.to, icon: it.icon, label: labels[it.to] || it.to })) }));
   }, [t, lang, access.can]);
@@ -103,14 +103,15 @@ function LayoutInner() {
     if (p.startsWith('/contracts')) return t('nav_contracts');
     if (p.startsWith('/invoices')) return t('invoices');
     if (p.startsWith('/collection')) return t('nav_collection_worklist');
-    if (p.startsWith('/exclusions')) return lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusions management';
+    if (p.startsWith('/exclusions')) return lang === 'ar' ? 'إدارة الاستبعادات' : 'Exclusion management';
+    if (p === '/revenue-targets') return lang === 'ar' ? 'رفع المستهدفات' : 'Target uploads';
     if (p.startsWith('/products')) return lang === 'ar' ? 'مركز البيانات' : 'Data center';
     if (p.startsWith('/decisions')) return lang === 'ar' ? 'غرفة القرارات' : 'Decision room';
     if (p.startsWith('/assistant')) return lang === 'ar' ? 'مساعد إدارة الفواتير والتحصيل' : 'Invoice and Collection Management Assistant';
     if (p.startsWith('/smart-reports')) return lang === 'ar' ? 'التقارير الذكية' : 'Smart reports';
     if (p === '/revenue-settings') return lang === 'ar' ? 'إعدادات الإيرادات' : 'Revenue settings';
     if (p.startsWith('/planning')) return t('nav_planning');
-    if (p.startsWith('/enforcement')) return lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement orders management';
+    if (p.startsWith('/enforcement')) return lang === 'ar' ? 'إدارة أوامر التنفيذ' : 'Enforcement order management';
     if (p.startsWith('/analysis')) return lang === 'ar' ? 'نتيجة التحليل' : 'Analysis result';
     return 'INTELLIBILL';
   }, [pagePath, t, lang, workspaceTab.label, currentCard?.label]);

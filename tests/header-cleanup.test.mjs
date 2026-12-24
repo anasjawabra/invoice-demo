@@ -94,7 +94,7 @@ await ok('user menu: demo / auditor / admin / restricted — each shows its OWN 
     assert.ok(ar.includes(`>${nameAr}<`) && ar.includes(`>${roleAr}<`), `${me.username} ar: ${text(ar)}`);
     assert.ok(en.includes(`>${nameEn}<`) && en.includes(`>${roleEn}<`), `${me.username} en: ${text(en)}`);
     assert.ok(ar.includes(`aria-label="قائمة المستخدم: ${nameAr}, ${roleAr}"`) && en.includes(`aria-label="User menu: ${nameEn}, ${roleEn}"`));
-    const sheet = render(E(UserBlock), 'en'); assert.ok(sheet.includes('Log out') && sheet.includes(nameEn) && sheet.includes(roleEn));
+    const sheet = render(E(UserBlock), 'en'); assert.ok(sheet.includes('Sign out') && sheet.includes(nameEn) && sheet.includes(roleEn));
   }
 });
 await ok('signed out: no identity is invented (no persona fallback)', () => {

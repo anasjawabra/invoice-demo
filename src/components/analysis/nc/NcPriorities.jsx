@@ -30,7 +30,7 @@ function GroupCard({ g, rank }) {
         <div><dt>{L('Owner · deadline', 'المالك · الموعد')}</dt><dd dir="auto">{(ar ? g.suggestedOwner.ar : g.suggestedOwner.en).replace(/\s*\((suggested|مقترح)\)\s*$/, '')} <span className="nc-sug">{L('suggested', 'مقترح')}</span> · {L('deadline set when a person takes it on', 'الموعد يحدده من يتولى المتابعة')} <span className="nc-sug">{L('suggested', 'مقترح')}</span></dd></div>
       </dl>
       <footer className="nc-gcard__f">
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => openDrill(groupDrill(g, ar))}>{L('Show invoices', 'عرض الفواتير')}</button>
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => openDrill(groupDrill(g, ar))}>{L('View invoices', 'عرض الفواتير')}</button>
         {g.nonAdditiveTags.count > g.count && <span className="nc-fine">{L(`Also applies, as a secondary tag, to ${invoices(g.nonAdditiveTags.count)} in total (not added to the figures above).`, `ينطبق أيضا كوسم ثانوي على ${f.count(g.nonAdditiveTags.count)} فاتورة في المجموع (لا يجمع مع الأرقام أعلاه).`)}</span>}
       </footer>
     </article>

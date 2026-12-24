@@ -5,7 +5,7 @@ import * as rules from '../../data/plans/planRules';
 import { isCalendarYear } from '../../data/plans/planMath';
 import { mutateDecision } from '../../data/plans/planAccess';
 const { normalizeContent } = rules;
-import { ENTITIES } from '../../data/catalog';
+import { targetEntityLabel } from '../../data/plans/monthlyTargets';
 import { HQ_KEY } from '../../data/appropriations';
 
 export const bi = (ar, en) => ({ ar, en });
@@ -26,7 +26,7 @@ export const UNSAVED = bi('تغييرات غير محفوظة', 'Unsaved changes
 /** the bilingual name of an entity key (the catalog's own names; the headquarters row has its own label) */
 export function entityNameOf(key) {
   if (key === HQ_KEY) return bi('ديوان عام الوزارة (المقر)', 'Ministry headquarters');
-  const e = ENTITIES.find((x) => x.en === key); return e ? bi(e.ar, e.en) : bi(String(key), String(key));
+  return targetEntityLabel(key);
 }
 
 /* ------------------------------------------------------------------------------------------------ people */

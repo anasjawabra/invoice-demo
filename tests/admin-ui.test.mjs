@@ -66,10 +66,10 @@ ok('setup: sign in as the seeded administrator; the catalog carries the 14 modul
 
 /* ------------------------------------------------------------------ 1. the 14 module rows */
 const S1 = [
-  ['dashboard', 'قمرة القيادة', 'Leadership cockpit'], ['invoices_collected', 'الفواتير المحصلة', 'Collected Invoices'], ['invoices_uncollected', 'الفواتير غير المحصلة', 'Uncollected Invoices'],
-  ['enforcement', 'إدارة أوامر التنفيذ', 'Enforcement Management'], ['exclusions', 'إدارة الاستبعادات', 'Exclusions Management'], ['contracts', 'العقود الاستثمارية', 'Investment Contracts'],
-  ['planning', 'تخطيط التحصيل', 'Collection Planning'], ['smart_reports', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant'], ['decisions', 'غرفة القرارات', 'Decision Room'],
-  ['data_sources', 'مصادر البيانات', 'Data Sources'], ['metrics', 'قاموس المقاييس', 'Metrics Dictionary'], ['users', 'إدارة المستخدمين', 'User Management'], ['roles', 'الأدوار والصلاحيات', 'Roles and Permissions'],
+  ['dashboard', 'قمرة القيادة', 'Executive dashboard'], ['invoices_collected', 'الفواتير المحصلة', 'Collected invoices'], ['invoices_uncollected', 'الفواتير غير المحصلة', 'Uncollected invoices'],
+  ['enforcement', 'إدارة أوامر التنفيذ', 'Enforcement order management'], ['exclusions', 'إدارة الاستبعادات', 'Exclusion management'], ['contracts', 'العقود الاستثمارية', 'Investment contracts'],
+  ['planning', 'تخطيط التحصيل', 'Collection Planning'], ['smart_reports', 'مساعد إدارة الفواتير والتحصيل', 'Invoice and Collection Management Assistant'], ['decisions', 'غرفة القرارات', 'Decision room'],
+  ['data_sources', 'مصادر البيانات', 'Data sources'], ['metrics', 'قاموس المقاييس', 'Metrics Dictionary'], ['users', 'إدارة المستخدمين', 'User management'], ['roles', 'الأدوار والصلاحيات', 'Roles and permissions'],
   ['system_settings', 'إعدادات الدخول والأمان', 'Sign-in and security settings']
 ];
 function html(el, lang = 'ar') {
@@ -217,8 +217,8 @@ ok('geographic access markup: three radios; option 2 = searchable Amanah list; o
     assert.ok(h3.includes(esc(L.accessSummary(m3, lang, hier)))); assert.ok(h3.includes(esc(hier.map.get(JED)[lang === 'ar' ? 'nameAr' : 'nameEn']))); assert.ok(!h3.includes('⟦'));
     const bad = html(React.createElement(GeoAccess, { value: L.toggleAmanah(L.setOption(L.emptyAccess(), 'municipal'), JED, true, hier), onChange: noop, hier }), lang); assert.ok(bad.includes('role="alert"'), 'validation message shown');
   }
-  assert.equal(tt('geo.include', 'ar'), 'تضمين سجلات الأمانة المباشرة والبلدية غير المحددة'); assert.equal(tt('geo.include', 'en'), 'Include Amanah-level and unspecified-municipality records');
-  assert.equal(tt('geo.opt.all', 'ar'), 'كل الكيانات والبلديات'); assert.equal(tt('geo.opt.amanahs', 'en'), 'Selected Amanahs — all their municipalities'); assert.equal(tt('geo.opt.municipal', 'ar'), 'بلديات محددة ضمن أمانات محددة');
+  assert.equal(tt('geo.include', 'ar'), 'تضمين سجلات الأمانة المباشرة والبلدية غير المحددة'); assert.equal(tt('geo.include', 'en'), 'Include Amanah records and records with no municipality specified');
+  assert.equal(tt('geo.opt.all', 'ar'), 'كل الكيانات والبلديات'); assert.equal(tt('geo.opt.amanahs', 'en'), 'Selected Amanahs and all their municipalities'); assert.equal(tt('geo.opt.municipal', 'ar'), 'بلديات محددة ضمن أمانات محددة');
 });
 
 /* ------------------------------------------------------------------ 4. summaries, user form, table */

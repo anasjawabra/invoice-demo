@@ -82,7 +82,7 @@ export function buildProtocolAnswer(intent, out, ctx) {
       `${scopeTxt}. الرصيد القائم ${M(S.netUncollected)} عند ${snap.cutoff} (رصيد قائم لكل ما صدر حتى القطع بغض النظر عن فترة الإصدار المحددة): متأخر ${M(S.overdue)} ولم يحن استحقاقه ${M(S.notYetDue)}${S.dueUnknown ? ` وتاريخ الاستحقاق غير متاح ${M(S.dueUnknown)}` : ''} (الأقساط المستقبلية ليست متأخرات). الجسر — ${lines.join(' ← ')}. حسب العمر (من تاريخ الاستحقاق): ${aging || '—'}. حسب الأمانة: ${am || '—'}. حسب مصدر الإيراد: ${src || '—'}.`
     );
     facts.length = 0;
-    facts.push(netU, { k: L('Overdue', 'متأخر'), v: M(S.overdue) }, { k: L('Not yet due', 'لم يحن'), v: M(S.notYetDue) }, ...(S.dueUnknown ? [{k:L('Due date unknown','تاريخ الاستحقاق غير متاح'),v:M(S.dueUnknown)}] : []), { k: L('Cancelled', 'الملغى'), v: M(T.cancelled) }, { k: L('Rule-excluded', 'المستبعد بقواعد'), v: M(T.exclusionsRules) });
+    facts.push(netU, { k: L('Overdue', 'متأخر'), v: M(S.overdue) }, { k: L('Not yet due', 'لم يحن'), v: M(S.notYetDue) }, ...(S.dueUnknown ? [{k:L('Due date unavailable','تاريخ الاستحقاق غير متاح'),v:M(S.dueUnknown)}] : []), { k: L('Cancelled', 'الملغى'), v: M(T.cancelled) }, { k: L('Rule-excluded', 'المستبعد بقواعد'), v: M(T.exclusionsRules) });
   } else if (intent === 'why_decline') {
     const ex = out.explanation;
     if (!ex) {

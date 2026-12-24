@@ -32,8 +32,8 @@ import { DEFAULT_PAGE_SIZE, PAGE_SIZES, UNCOLLECTED_WORDS, dueLabel, invoiceCoun
 // The due position control of the toolbar is the shared scope status; the due-position bar is a chart selection (filters.dueState) that narrows the same list.
 const FACETS = ['source', 'due']; // unpaid by REVENUE SOURCE + due position (no product breakdown)
 const SORT_OPTIONS = [
-  { value: 'priority:desc', ar: 'الأولوية: الأعلى أولا', en: 'Priority: highest first' }, { value: 'uncollected:desc', ar: 'غير المحصل: الأعلى أولا', en: 'Unpaid: highest first' }, { value: 'uncollected:asc', ar: 'غير المحصل: الأقل أولا', en: 'Unpaid: lowest first' },
-  { value: 'daysOverdue:desc', ar: 'أيام التأخر: الأكثر أولا', en: 'Days overdue: most first' }, { value: 'issue:desc', ar: 'الأحدث إصدارا', en: 'Newest issued' }, { value: 'id:asc', ar: 'رقم الفاتورة', en: 'Invoice number' }
+  { value: 'priority:desc', ar: 'الأولوية: الأعلى أولا', en: 'Priority: highest first' }, { value: 'uncollected:desc', ar: 'غير المحصل: الأعلى أولا', en: 'Uncollected: highest first' }, { value: 'uncollected:asc', ar: 'غير المحصل: الأقل أولا', en: 'Uncollected: lowest first' },
+  { value: 'daysOverdue:desc', ar: 'أيام التأخر: الأكثر أولا', en: 'Days overdue: longest first' }, { value: 'issue:desc', ar: 'الأحدث إصدارا', en: 'Issue date: newest first' }, { value: 'id:asc', ar: 'رقم الفاتورة', en: 'Invoice number' }
 ];
 function useDebounced(value, ms) {
   const [v, setV] = useState(value);
@@ -46,7 +46,7 @@ export default function Collection({ backgroundParams }) {
   const [chartView, onChartView] = usePageChartView('collection');
   const nav = useNavigate();
   const { lang } = useI18n();
-  const { L, ar, short, count, sar } = useL();
+  const { L, ar, short, count, sar, invoices } = useL();
   const restore = useShouldRestore(); const mem = useMemo(() => readListMemory('collection', restore) || {}, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [routeParams, setSearchParams] = useSearchParams();
   const searchParams = backgroundParams || routeParams;
@@ -114,19 +114,19 @@ export default function Collection({ backgroundParams }) {
   const clearAll = () => { rev.resetScope(); clearLocal(); };
   const dropSel = (dim) => () => setSel((s) => ({ ...s, [dim]: undefined }));
   const extraChips = [
-    ...(planLine ? [{ key: 'plan-line', label: L('Planning line', 'سطر التخطيط'), value: planLineText(planLine, ar ? 'ar' : 'en'), onRemove: () => setPlanLine(null) }] : []),
-    ...(sel.dueState ? [{ key: 'sel-due', label: L('Due position (chart)', 'حالة الاستحقاق (الرسم)'), value: dueLabel(sel.dueState, ar), onRemove: dropSel('dueState') }] : [])
+    ...(planLine ? [{ key: 'plan-line', label: L('Plan item', 'سطر التخطيط'), value: planLineText(planLine, ar ? 'ar' : 'en'), onRemove: () => setPlanLine(null) }] : []),
+    ...(sel.dueState ? [{ key: 'sel-due', label: L('Due date status (chart)', 'حالة الاستحقاق (الرسم)'), value: dueLabel(sel.dueState, ar), onRemove: dropSel('dueState') }] : [])
   ];
   const filtered = narrowing({ scopeActive: !scopeIsDefault(rev.scope, rev.cfg.cutoff), local, values: localValues, search: debouncedSearch, extra: selectionCount(sel) + (planLine ? 1 : 0) });
   const srcSel = rev.scopeEff.source && rev.scopeEff.source !== 'all' && typeof rev.scopeEff.source === 'string' ? rev.scopeEff.source : null;
 
   const W = UNCOLLECTED_WORDS; const w = (o) => (ar ? o.ar : o.en);
   const kpiItems = [
-    { key: 'total', label: w(W.total), value: kpi ? short(kpi.totalUnpaid) : null, title: kpi ? sar(kpi.totalUnpaid) : undefined, sub: kpi ? L(`${count(kpi.count)} invoices`, invoiceCountAr(kpi.count, count)) : null, def: w(W.totalDef) },
-    { key: 'excl', label: w(W.excluded), value: kpi ? short(kpi.excludedUnpaid) : null, title: kpi ? sar(kpi.excludedUnpaid) : undefined, sub: kpi ? L(`${count(kpi.excludedCount)} invoices`, invoiceCountAr(kpi.excludedCount, count)) : null, def: w(W.excludedDef), action: { label: L('Open exclusions management', 'فتح إدارة الاستبعادات'), onClick: () => nav('/exclusions') } },
-    { key: 'net', label: w(W.net), value: kpi ? short(kpi.netUnpaid) : null, title: kpi ? sar(kpi.netUnpaid) : undefined, sub: kpi ? L(`${count(kpi.openCount)} invoices`, invoiceCountAr(kpi.openCount, count)) : null, def: w(W.netDef), tone: 'unpaid' }
+    { key: 'total', label: w(W.total), value: kpi ? short(kpi.totalUnpaid) : null, title: kpi ? sar(kpi.totalUnpaid) : undefined, sub: kpi ? L(invoices(kpi.count), invoiceCountAr(kpi.count, count)) : null, def: w(W.totalDef) },
+    { key: 'excl', label: w(W.excluded), value: kpi ? short(kpi.excludedUnpaid) : null, title: kpi ? sar(kpi.excludedUnpaid) : undefined, sub: kpi ? L(invoices(kpi.excludedCount), invoiceCountAr(kpi.excludedCount, count)) : null, def: w(W.excludedDef), action: { label: L('Open exclusion management', 'فتح إدارة الاستبعادات'), onClick: () => nav('/exclusions') } },
+    { key: 'net', label: w(W.net), value: kpi ? short(kpi.netUnpaid) : null, title: kpi ? sar(kpi.netUnpaid) : undefined, sub: kpi ? L(invoices(kpi.openCount), invoiceCountAr(kpi.openCount, count)) : null, def: w(W.netDef), tone: 'unpaid' }
   ];
-  const valueTitle = L('Net unpaid', 'صافي غير المحصل');
+  const valueTitle = L('Net uncollected', 'صافي غير المحصل');
   return (
     <div className="il-page">
       <div className="page-head">
@@ -134,40 +134,40 @@ export default function Collection({ backgroundParams }) {
           {L('View uncollected invoices, follow-up priorities and reasons for exclusion.', 'استعرض الفواتير غير المحصلة وأولويات المتابعة وأسباب الاستبعاد.')}
         </InvoicePickerHeading>
         <div className="il-head-act">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => rev.startAnalysis('noncollection', {}, { origin: 'collection' })}>{L('Analyze reasons for noncollection', 'تحليل أسباب عدم التحصيل')}</button>
-          <Link className="il-head-link" to={rev.canDo.planningUpdate ? '/revenue-settings?year=' + rev.scopeEff.to.slice(0, 4) : '/planning?year=' + rev.scopeEff.to.slice(0, 4)}>{L('Collection goal', 'مستهدف التحصيل السنوي')} <span aria-hidden="true">{ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</span></Link>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => rev.startAnalysis('noncollection', {}, { origin: 'collection' })}>{L('Analyze reasons for non-collection', 'تحليل أسباب عدم التحصيل')}</button>
+          <Link className="il-head-link" to={rev.canDo.planningUpdate ? '/revenue-settings?year=' + rev.scopeEff.to.slice(0, 4) : '/planning?year=' + rev.scopeEff.to.slice(0, 4)}>{L('Annual collection target', 'مستهدف التحصيل السنوي')} <span aria-hidden="true">{ar ? <GlyphIcon glyph="←" /> : <GlyphIcon glyph="→" />}</span></Link>
         </div>
       </div>
 
       <ScopeFilters {...FILTER_PAGES.uncollected} local={{ ...local, values: localValues, onChange: onLocalChange }} extraChips={extraChips} onClearLocal={clearLocal} onChange={() => setPage(0)}
         trailing={<SortField value={`${sort.key}:${sort.dir}`} onChange={sortValue} options={SORT_OPTIONS} />}
-        search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري أو دافع', en: 'Invoice, SADAD, subscription, violation, CR or payer' } }} />
+        search={{ value: search, onChange: setSearch, label: { ar: 'بحث', en: 'Search' }, placeholder: { ar: 'فاتورة، سداد، اشتراك، مخالفة، سجل تجاري أو دافع', en: 'Invoice, SADAD number, subscription, violation, commercial registration or payer' } }} />
 
       {!picking && <>
-      <KpiStrip compact items={kpiItems} loading={loading} label={L('The three populations of unpaid money', 'تفاصيل المبالغ غير المحصلة')} />
+      <KpiStrip compact items={kpiItems} loading={loading} label={L('Breakdown of uncollected amounts', 'تفاصيل المبالغ غير المحصلة')} />
       </>}
       <ListPanel className="il-listcard" id="uncollected-list">
-        {error && <div className="rv-callout rv-callout--bad" role="alert">{L('The data service could not load this page.', 'تعذر تحميل بيانات الصفحة. حاول مرة أخرى.')} {String(error.message || '')}</div>}
+        {error && <div className="rv-callout rv-callout--bad" role="alert">{L('Unable to load the page data. Please try again.', 'تعذر تحميل بيانات الصفحة. حاول مرة أخرى.')} {String(error.message || '')}</div>}
         {!error && (
           <ListTools
-            heading={loading && !res ? <span className="muted">{L('Loading…', 'جار التحميل…')}</span> : <b>{L(`${count(total)} uncollected invoices`, `الفواتير غير المحصلة (${count(total)})`)}</b>}
-            sub={kpi && total > 0 ? L(`${count(kpi.openCount)} open + ${count(kpi.excludedCount)} excluded`, `المفتوحة (${count(kpi.openCount)}) · المستبعدة (${count(kpi.excludedCount)})`) : null}
+            heading={loading && !res ? <span className="muted">{L('Loading…', 'جار التحميل…')}</span> : <b>{L(`Uncollected invoices (${count(total)})`, `الفواتير غير المحصلة (${count(total)})`)}</b>}
+            sub={kpi && total > 0 ? L(`Open (${count(kpi.openCount)}) · Excluded (${count(kpi.excludedCount)})`, `المفتوحة (${count(kpi.openCount)}) · المستبعدة (${count(kpi.excludedCount)})`) : null}
             charts={!picking}
             showSort={false} sortOptions={SORT_OPTIONS} sort={sort} onSortValue={sortValue} pageSize={pageSize} onPageSize={setPageSize} exportHref={exportHref} exportDenied={exportGateX.allowed ? null : exportGateX.reason} total={total} loading={loading} />
         )}
         {!loading && !error && total === 0 && filtered
-          ? <NoResults lang={lang} title={L('No uncollected invoices match these filters', 'لا توجد فواتير غير محصلة مطابقة لهذه التصفية')} hint={L('The list was not widened. Clear the filters to see every uncollected invoice of the default period.', 'امسح التصفية لعرض جميع الفواتير غير المحصلة في الفترة الافتراضية.')} onReset={clearAll} />
+          ? <NoResults lang={lang} title={L('No uncollected invoices match these filters', 'لا توجد فواتير غير محصلة مطابقة لهذه التصفية')} hint={L('Clear the filters to see all uncollected invoices for the default period.', 'امسح التصفية لعرض جميع الفواتير غير المحصلة في الفترة الافتراضية.')} onReset={clearAll} />
           : <InvoiceListTable mode="uncollected" ariaLabel={L('Uncollected invoices', 'الفواتير غير المحصلة')} rows={rows} loading={loading} sort={sort} onSort={toggleSort} onOpen={openDetail} />}
         <Pager page={page} total={total} size={pageSize} onPage={setPage} />
-        <p className="muted il-foot">{L('Collected invoices never appear here. An excluded invoice shows its reason in the details; the exclusion applies to the uncollected part only and never changes the payment status.', 'لا تظهر هنا الفواتير المحصلة. وتظهر المستبعدة وسببها في التفاصيل؛ والاستبعاد يخص الجزء غير المحصل فقط ولا يغير حالة السداد.')}</p>
+        <p className="muted il-foot">{L('This list shows only uncollected invoices. Open an excluded invoice to see the reason. Exclusions apply only to the uncollected amount and do not change the payment status.', 'لا تظهر هنا الفواتير المحصلة. وتظهر المستبعدة وسببها في التفاصيل؛ والاستبعاد يخص الجزء غير المحصل فقط ولا يغير حالة السداد.')}</p>
       </ListPanel>
       {!picking && (
         <div id="invoice-charts" tabIndex={-1} className="il-viz">
-          <RankedBars id="source" dim="source" title={L('Unpaid by revenue source', 'غير المحصل حسب مصدر الإيراد')} valueTitle={valueTitle}
-            caption={L('Net unpaid after approved exclusions — excluded invoices are not counted here. Revenue source = the type of revenue, not the supplying system. Click a bar to filter the list.', 'يعرض الرسم صافي المبلغ غير المحصل بعد الاستبعاد المعتمد، حسب نوع الإيراد لا حسب النظام الذي وفر البيانات. اختر شريطا لتصفية القائمة.')}
+          <RankedBars id="source" dim="source" title={L('Uncollected by revenue source', 'غير المحصل حسب مصدر الإيراد')} valueTitle={valueTitle}
+            caption={L('The chart shows the net uncollected amount after approved exclusions, grouped by type of revenue rather than by source system. Select a bar to filter the list.', 'يعرض الرسم صافي المبلغ غير المحصل بعد الاستبعاد المعتمد، حسب نوع الإيراد لا حسب النظام الذي وفر البيانات. اختر شريطا لتصفية القائمة.')}
             items={facets?.source} measure="outstanding" role="uncollected" chartView={chartView} onChartView={onChartView} selectedKey={srcSel} onSelect={(k) => rev.setSource(srcSel === String(k) ? 'all' : String(k))} onReset={() => rev.setSource('all')} loading={loading} />
-          <DueBar title={L('Due position of the net unpaid', 'حالة الاستحقاق لصافي غير المحصل')} due={facets?.due} selected={sel.dueState ?? null} loading={loading}
-            caption={L('The bar shows the net unpaid. Choosing a segment lists its invoices plus the excluded ones whose own due date gives the same position (“+N excluded”).', 'يمثل الشريط صافي المبلغ غير المحصل. اختر جزءا منه لعرض فواتيره والفواتير المستبعدة التي تنطبق عليها حالة الاستحقاق نفسها.')}
+          <DueBar title={L('Net uncollected amount by due date status', 'حالة الاستحقاق لصافي غير المحصل')} due={facets?.due} selected={sel.dueState ?? null} loading={loading}
+            caption={L('The bar shows the net uncollected amount. Select a segment to see its invoices, including excluded invoices with the same due date status.', 'يمثل الشريط صافي المبلغ غير المحصل. اختر جزءا منه لعرض فواتيره والفواتير المستبعدة التي تنطبق عليها حالة الاستحقاق نفسها.')}
             onSelect={(k) => setSel((s) => ({ ...s, dueState: k }))} onReset={dropSel('dueState')} />
         </div>
       )}

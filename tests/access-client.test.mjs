@@ -144,7 +144,7 @@ ok('route → module table (S1)', () => {
   assert.deepEqual(need('/exclusions'), ['exclusions']); assert.deepEqual(need('/contracts'), ['contracts']); assert.deepEqual(need('/contracts/12'), ['contracts']);
   assert.deepEqual(need('/enforcement'), ['enforcement']); assert.deepEqual(need('/enforcement/violations/k'), ['enforcement']); assert.deepEqual(need('/enforcement-orders/55'), ['enforcement']);
   assert.deepEqual(need('/planning'), ['planning']); assert.deepEqual(need('/decisions'), ['decisions']); assert.deepEqual(need('/smart-reports'), ['smart_reports']);
-  assert.deepEqual(need('/products'), ['data_sources']); assert.deepEqual(need('/products/foras'), ['data_sources']);
+  assert.deepEqual(need('/revenue-targets'), ['data_sources']); assert.deepEqual(need('/products'), ['data_sources']); assert.deepEqual(need('/products/foras'), ['data_sources']);
   assert.deepEqual(need('/reference/metrics'), ['metrics']); assert.deepEqual(need('/reference/metrics/x'), ['metrics']);
   assert.deepEqual(need('/settings/users'), ['users']); assert.deepEqual(need('/settings/roles'), ['roles']);
   // the invoice page opens for any module that lists invoice rows (the service's /invoice answers the same four)
@@ -177,7 +177,7 @@ ok('the landing route is the first page the user may open', () => {
 /* ------------------------------------------------------------------ 2. navigation */
 ok('navigation shows only the modules the user holds; empty groups disappear', () => {
   const flat = (me) => filterNav(canOf(me)).flatMap((g) => g.items.map((i) => i.to));
-  assert.deepEqual(flat(ADMIN), ['/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products']);
+  assert.deepEqual(flat(ADMIN), ['/insights-2', '/decisions', '/collection', '/invoices', '/enforcement', '/exclusions', '/contracts', '/planning', '/reference/metrics', '/products', '/revenue-targets']);
   assert.ok(!flat(ADMIN).includes('/insights'));
   assert.ok(!flat(meOf(['dashboard'])).includes('/decisions'));
   assert.ok(canOpenRoute('/workspaces', canOf(ADMIN)));
@@ -189,7 +189,8 @@ ok('navigation shows only the modules the user holds; empty groups disappear', (
   assert.deepEqual(flat(ENFORCER), ['/decisions', '/collection', '/invoices', '/enforcement', '/contracts', '/reference/metrics']);
   // The cockpit and Decision Room have independent permissions.
   for (const [m, to] of [['dashboard', '/insights-2'], ['decisions', '/decisions'], ['invoices_collected', '/invoices'], ['invoices_uncollected', '/collection'], ['exclusions', '/exclusions'], ['contracts', '/contracts'], ['enforcement', '/enforcement'], ['planning', '/planning'], ['data_sources', '/products']]) {
-    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - 1, m);
+    const f = flat(meOf(MODULE_IDS.filter((x) => x !== m))); assert.ok(!f.includes(to), `${m} off still lists ${to}`); assert.equal(f.length, flat(ADMIN).length - (m === 'data_sources' ? 2 : 1), m);
+    if (m === 'data_sources') assert.ok(!f.includes('/revenue-targets'));
     if (m === 'dashboard') assert.ok(!f.includes('/insights-2'));
   }
   assert.equal(canOpenRoute('/assistant', canOf(ADMIN)), true);
@@ -288,7 +289,7 @@ ok('gates: administrator / read-only auditor / collection officer / enforcement 
   const C = g(COLLECTOR);
   assert.equal(C['decision.followup'].allowed, true); assert.equal(C['invoice.note'].allowed, true); assert.equal(C['export.invoices'].allowed, true); assert.equal(C['export.collection'].allowed, true); assert.equal(C['export.dashboard'].allowed, true);
   assert.equal(C['exclusion.upload'].allowed, false); assert.equal(C['planning.update'].allowed, false); assert.equal(C['export.exclusions'].allowed, false); assert.equal(C['enforcement.review'].allowed, false); assert.equal(C['data.upload'].allowed, false);
-  assert.ok(C['exclusion.upload'].reason.ar.includes('إدارة الاستبعادات') && C['exclusion.upload'].reason.en.includes('Exclusions Management'), 'a missing module is named in the reason');
+  assert.ok(C['exclusion.upload'].reason.ar.includes('إدارة الاستبعادات') && C['exclusion.upload'].reason.en.includes('Exclusion management'), 'a missing module is named in the reason');
   assert.equal(C['exclusion.upload'].readOnly, false);
   const E = g(ENFORCER); assert.equal(E['enforcement.review'].allowed, true); assert.equal(E['enforcement.upload'].allowed, true); assert.equal(E['export.enforcement'].allowed, true); assert.equal(E['decision.followup'].allowed, true); assert.equal(E['export.dashboard'].allowed, false); assert.equal(E['exclusion.manage'].allowed, false);
   const N = g(NOBODY); for (const k of Object.keys(ACTIONS)) { assert.equal(N[k].allowed, false); assert.ok(N[k].reason.ar && N[k].reason.en); }

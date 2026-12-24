@@ -47,7 +47,7 @@ const amanahNames = (k) => { const e = ENTITIES.find((x) => x.en === k); return 
 ok('«all municipalities» means all AUTHORIZED ones: the reading, the labels and the covered scope', () => {
   const sel = RUN('تقرير أمانة جدة جميع البلديات', null, { access: S_SEL }); assert.equal(sel.kind, 'report'); assert.equal(sel.spec.scope.amanah, JD); assert.equal(sel.spec.scope.muni, 'all');
   assert.equal(sel.interpretation.access.restricted, true);
-  assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'ar'), 'جميع البلديات ضمن صلاحيتك'); assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'en'), 'All municipalities within your access');
+  assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'ar'), 'جميع البلديات ضمن صلاحيتك'); assert.equal(allMunicipalitiesLabel(S_SEL, JD, 'en'), 'All municipalities you can access');
   assert.equal(allMunicipalitiesLabel(S_ALL, JD, 'ar'), 'جميع البلديات'); assert.equal(allMunicipalitiesLabel(S_RY, RY, 'en'), 'All municipalities', 'an entire grant: plain wording');
   // the covered scope is the request ∩ the access: ONLY the two granted Jeddah municipalities — never the whole Amanah, never a direct / not-specified group
   const cov = coverageGeo(sel.spec, S_SEL); assert.deepEqual(cov.grants, [mapped(JD, [QOUZ.refId, RABIGH.refId].sort())]);
@@ -56,7 +56,7 @@ ok('«all municipalities» means all AUTHORIZED ones: the reading, the labels an
   const allA = RUN('تقرير جميع الأمانات', null, { access: S_SEL }); assert.equal(allA.kind, 'report'); assert.equal(allA.spec.scope.amanah, 'all'); assert.deepEqual(coverageGeo(allA.spec, S_SEL), S_SEL);
   assert.match(allAuthorizedLabel(S_SEL, 'ar'), /^كل ما تتيحه صلاحيتك/); assert.match(allAuthorizedLabel(S_SEL, 'en'), /^Everything your access allows/); assert.equal(allAuthorizedLabel(S_ALL, 'en'), 'All Amanahs and entities');
   const lbl = describeChange({ key: 'amanah', value: 'all' }, 'ar', { access: S_SEL }); assert.match(lbl, /كل ما تتيحه صلاحيتك/);
-  const lblM = describeChange({ key: 'muni', value: 'all' }, 'en', { access: S_SEL, spec: sel.spec }); assert.match(lblM, /within your access/);
+  const lblM = describeChange({ key: 'muni', value: 'all' }, 'en', { access: S_SEL, spec: sel.spec }); assert.match(lblM, /All municipalities you can access/);
   assert.match(describeChange({ key: 'amanah', value: 'all' }, 'en', { access: S_ALL }), /All Amanahs/, 'unrestricted wording is unchanged');
   // an open request under an unrestricted access reads exactly as before
   const open = RUN('تقرير أمانة جدة جميع البلديات', null, { access: S_ALL }); assert.equal(open.kind, 'report'); assert.equal(open.interpretation.access, undefined);

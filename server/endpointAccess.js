@@ -47,7 +47,7 @@ export const ENDPOINTS = [
   ['POST', '/auth/activate', () => ({ kind: 'public' })],
   ['GET', '/auth/me', () => ({ kind: 'identity' })],
   ['POST', '/auth/logout', () => ({ kind: 'identity' })],
-  ['GET', '/meta', () => ({ kind: 'auth', note: 'labels, dates and figures counted over the user\'s own geographic access' })],
+  ['GET', '/meta', () => ({ kind: 'auth', note: 'labels, dates and figures counted over the user\'s own geographic scope' })],
   ['POST', '/snapshot', () => P(DATA_MODULES, 'any data module that reads the metric layer; scope = the user\'s scope')],
   ['POST', '/series', () => P(DATA_MODULES, 'same as /snapshot')],
   ['POST', '/bridge', () => P(DATA_MODULES, 'same as /snapshot')],

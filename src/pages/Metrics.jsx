@@ -52,7 +52,7 @@ export default function Metrics() {
     <div className="rv-page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">{L('Metrics and Glossary Dictionary', 'قاموس المقاييس والمصطلحات')}</h1>
+          <h1 className="page-title">{L('Metrics and glossary', 'قاموس المقاييس والمصطلحات')}</h1>
           <div className="page-sub">{L('What each metric and term means, how it is calculated and where its data comes from. Reference only: no live figures.', 'ما يعنيه كل مقياس ومصطلح، وكيف يحسب، ومن أين تأتي بياناته. مرجع فقط: دون أرقام حية.')}</div>
         </div>
       </div>

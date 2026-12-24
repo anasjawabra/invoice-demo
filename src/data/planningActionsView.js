@@ -19,7 +19,7 @@ const cellKey = (x) => `${x.entity.key}|${x.municipality?.key || ''}|${x.source.
 export function reasonOf(line, { money, count, lang = 'ar' }) {
   const n = (c) => count(c);
   if (line.class === 'B') {
-    const part = line.partial?.count ? (lang === 'ar' ? `؛ منها ${n(line.partial.count)} جزئية السداد` : `; ${n(line.partial.count)} partly paid`) : '';
+    const part = line.partial?.count ? (lang === 'ar' ? `؛ منها ${n(line.partial.count)} جزئية السداد` : `; ${n(line.partial.count)} partially paid`) : '';
     return lang === 'ar' ? `متأخر حتى 180 يوما: ${money(line.remaining)} في ${n(line.count)} فاتورة (أقدمها ${n(line.oldestDaysOverdue)} يوما)${part}` : `Overdue up to 180 days: ${money(line.remaining)} in ${n(line.count)} invoices (oldest ${n(line.oldestDaysOverdue)} days)${part}`;
   }
   if (line.class === 'C') return lang === 'ar' ? `يستحق قبل نهاية السنة: ${money(line.remaining)} في ${n(line.count)} فاتورة` : `Falls due by year-end: ${money(line.remaining)} in ${n(line.count)} invoices`;

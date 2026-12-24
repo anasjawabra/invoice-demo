@@ -125,7 +125,7 @@ ok('chips: a secondary selection gets a readable chip, a default gets none, a pr
   const l = exclusionsLocal(); const defs = [...buildScopeDefs(['period', 'amanah', 'municipality'], { today: TODAY }), ...l.defs];
   const vals = { ...scopeToValues(scope()), reason: EXCLUSION_REASONS[0].ruleId, pay: 'partial' };
   const chips = deriveChips(defs, vals, { lang: 'en', exclude: ['period', 'amanah', ...l.primary], valueText: (d, v) => defaultValueText(d, v, 'en') });
-  assert.deepEqual(chips.map((c) => c.key), ['pay']); assert.equal(chips[0].value, 'Partly paid');
+  assert.deepEqual(chips.map((c) => c.key), ['pay']); assert.equal(chips[0].value, 'Partially paid');
   assert.deepEqual(deriveChips(defs, { ...scopeToValues(scope()), reason: 'all', pay: 'all' }, { lang: 'ar', exclude: [] }), [], 'no «All» chips at all');
   assert.ok(activeKeys(defs, vals, { today: TODAY }).includes('reason'), 'the reason still counts as an active filter (clear button, drawer count)');
 });

@@ -43,7 +43,7 @@ export default function OrderDocuments({ order, rev, onMessage, focus = null, ti
     const r = rev.enforcement.recordSupplement(order.enforceNum, d.id, ex);
     if (!r.ok) { say(false, L('Could not record the text.', 'تعذر تسجيل النص.')); return; }
     setSup((m) => ({ ...m, [d.id]: { ...s, text: '' } })); onChanged?.();
-    say(true, L(`Recorded ${ex.refs.length} invoice reference(s) from page(s) ${ex.pages.map((p) => p.page).join(', ')} — ${B(METHOD_NOTE[mode])}.`, `سجل ${ex.refs.length} مرجع فاتورة من الصفحة/الصفحات ${ex.pages.map((p) => p.page).join('، ')} — ${B(METHOD_NOTE[mode])}.`));
+    say(true, L(`Invoice references recorded: ${ex.refs.length} · Pages: ${ex.pages.map((p) => p.page).join(', ')} — ${B(METHOD_NOTE[mode])}.`, `سجل ${ex.refs.length} مرجع فاتورة من الصفحة/الصفحات ${ex.pages.map((p) => p.page).join('، ')} — ${B(METHOD_NOTE[mode])}.`));
   };
 
   if (!d) return <div className="muted">{L('No document yet. Add one in step 1.', 'لا مستند بعد. أضف مستندا في الخطوة 1.')}</div>;
@@ -61,7 +61,7 @@ export default function OrderDocuments({ order, rev, onMessage, focus = null, ti
           <div><PdfPreview doc={d} page={page} tick={tick} onRestored={(name) => { rev.enforcement.restoreFile(order.enforceNum, d.id, name); onChanged?.(); }} /></div>
           <div className="rp-ev">
             <div className="muted" style={{ fontSize: 12 }}><span dir="ltr">{d.name}</span> · {B(FORMAT_LABEL[ex?.format || d.format || 'pdf'] || FORMAT_LABEL.unknown)} · {(d.size / 1024).toFixed(1)} KB · {L('added', 'أضيف')} {fmtRiyadh(d.addedAt)} · SHA-256 <span dir="ltr">{String(d.id).slice(0, 12)}…</span>{files[d.id] === false && <> · <b className="rp-warn">{L('original file unavailable — only the extracted evidence remains', 'الملف الأصلي غير متاح — بقي الدليل المستخرج فقط')}</b></>}{d.fileRestoredAt && <> · {L('file restored', 'استعيد الملف')} {fmtRiyadh(d.fileRestoredAt)}</>}</div>
-            {!ex && <div className="rp-limit rp-limit--warn">{L('Not analysed yet — press «Analyse and link invoices».', 'لم يحلل بعد — اضغط «تحليل وربط الفواتير».')}</div>}
+            {!ex && <div className="rp-limit rp-limit--warn">{L('Select “Analyze and link invoices” to start the analysis.', 'لم يحلل بعد — اضغط «تحليل وربط الفواتير».')}</div>}
             {ex && ex.pages.length > 0 && ex.pages.every((p) => p.needsOcr) && !(d.ocrCovered || []).length && <div className="rp-limit rp-limit--warn"><b>{L('Nothing was read from this file.', 'لم يقرأ شيء من هذا الملف.')}</b> {L('No method applies: it is kept as the original, and no reference is attributed to it.', 'لا تنطبق أي طريقة: يحفظ الأصل ولا ينسب إليه أي مرجع.')}</div>}
             {SHOW_INTERNAL_NOTES && ex && !(ex.pages.length > 0 && ex.pages.every((p) => p.needsOcr) && !(d.ocrCovered || []).length) && <div className="rp-limit"><b>{L('Method', 'الطريقة')}:</b> {B(METHOD_NOTE[method] || { en: method, ar: method })}{method === 'ocr_simulated' && <> <span className="rv-tag rv-tag--warn">{B(SIM_LABEL)}</span></>}</div>}
             {ex && (
@@ -80,7 +80,7 @@ export default function OrderDocuments({ order, rev, onMessage, focus = null, ti
                 })}</tbody>
               </table></div>
             )}
-            {ex && <div className="muted" style={{ fontSize: 12 }}>{L(`${ex.refs?.length || 0} invoice reference(s) in this document`, `${ex.refs?.length || 0} مرجع فاتورة في هذا المستند`)}{ex.statedAmount != null && <> · {L('the document states a total of', 'يذكر المستند إجماليا')} <span dir="ltr">{ex.statedAmount.toLocaleString('en-US')}</span>{Math.abs(ex.statedAmount - order.amount) > 1 && <span className="rv-tag rv-tag--bad"> {L('differs from the order amount in Sanad', 'يختلف عن مبلغ الأمر في سند')}</span>}</>}</div>}
+            {ex && <div className="muted" style={{ fontSize: 12 }}>{L(`Invoice references in this document: ${ex.refs?.length || 0}`, `${ex.refs?.length || 0} مرجع فاتورة في هذا المستند`)}{ex.statedAmount != null && <> · {L('the document states a total of', 'يذكر المستند إجماليا')} <span dir="ltr">{ex.statedAmount.toLocaleString('en-US')}</span>{Math.abs(ex.statedAmount - order.amount) > 1 && <span className="rv-tag rv-tag--bad"> {L('differs from the order amount in Sanad', 'يختلف عن مبلغ الأمر في سند')}</span>}</>}</div>}
             {ex && (ex.refs || []).length > 0 && (
               <div className="rp-tablewrap" tabIndex={0}><table aria-label={L('References and where they were found', 'المراجع وموضعها في المستند')}>
                 <thead><tr><th>{L('Reference', 'المرجع')}</th><th>{L('Page', 'الصفحة')}</th><th>{L('Passage it was read from', 'المقطع الذي قرئ منه')}</th></tr></thead>
@@ -93,7 +93,7 @@ export default function OrderDocuments({ order, rev, onMessage, focus = null, ti
               </table></div>
             )}
             {ex?.orderNumberMismatch && <div className="rp-limit rp-limit--warn" role="alert"><b>{L('This document names a different order', 'يذكر هذا المستند أمرا مختلفا')}</b> ({(ex.orderNumbersInDocument || []).join(', ')}). {L('A link found only in it cannot be confirmed.', 'ولا يمكن تأكيد رابط ورد فيه وحده.')}</div>}
-            {unread.length > 0 && <div className="rp-limit rp-limit--warn" role="alert"><b>{exact ? L(`${unread.length} page(s) not read: ${unread.map((p) => p.page).join(', ')}`, `${unread.length} صفحة لم تقرأ: ${unread.map((p) => p.page).join('، ')}`) : L('The file was not read', 'لم يقرأ الملف')}</b></div>}
+            {unread.length > 0 && <div className="rp-limit rp-limit--warn" role="alert"><b>{exact ? L(`Unread pages (${unread.length}): ${unread.map((p) => p.page).join(', ')}`, `${unread.length} صفحة لم تقرأ: ${unread.map((p) => p.page).join('، ')}`) : L('The file was not read', 'لم يقرأ الملف')}</b></div>}
             {canReview && unread.length > 0 && (
               <Section id="supply" secondary title={L('Supply text for unread pages', 'تزويد نص للصفحات غير المقروءة')}>
                 <div className="rv-form">

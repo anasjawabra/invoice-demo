@@ -274,7 +274,7 @@ await ok('review priorities: at most THREE cases (title · entity · ONE measure
   const denied = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS, canSeeDecisions: false }) })); assert.equal(denied, '', 'no module → nothing rendered, no link'); assert.equal(render(E(ReviewPriorities, { review: null })), '');
   const empty = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: [], canSeeDecisions: true }) })); assert.ok(text(empty).includes('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق') && !/ins-rev__list/.test(empty));
   const onlyPlan = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS.slice(0, 3), canSeeDecisions: true }) })); assert.ok(text(onlyPlan).includes('لا توجد بيانات كافية لعرض بنود ضمن هذا النطاق') && !/ins-rev__list/.test(onlyPlan), 'a feed of plan items only ⇒ the empty state');
-  const en = render(E(ReviewPriorities, { review: R }), 'en'); assert.ok(text(en).includes('Top findings to review') && text(en).includes('Inspect') && text(en).includes('View all cases in the Decision Room'));
+  const en = render(E(ReviewPriorities, { review: R }), 'en'); assert.ok(text(en).includes('Top findings to review') && text(en).includes('Inspect') && text(en).includes('View all cases in the Decision room'));
 });
 
 /* ================================================================================================ 4. the ONE details panel */
@@ -347,7 +347,7 @@ await ok('a restricted viewer: NO unauthorised entity (or region, or the Housing
   assert.ok(text(map).includes('الرياض') || /الرياض/.test(map));
   // no Decision Room link without the module
   const denied = render(E(ReviewPriorities, { review: buildReviewPriorities({ items: ITEMS, canSeeDecisions: false }) })); assert.ok(!/\/decisions/.test(denied + render(E(PerformanceSummary, { summary: buildPerformanceSummary({ dataset: DS_R, items: ITEMS, canSeeDecisions: false }), onSelect: noop, onOpenFull: noop }))));
-  const src = read('src/components/insights/InsightsDashboard.jsx'); assert.ok(/access\.can\('decisions'\)/.test(src) && /canDecide \? <FeedBoundary[^>]*><DecisionsFeed>/.test(src) && /componentDidCatch/.test(src), 'the Decision Room hook is mounted only for the module, behind an error boundary (a failure removes only the decision cases)');
+  const src = read('src/components/insights/InsightsDashboard.jsx'); assert.ok(/access\.can\('decisions'\)/.test(src) && /canDecide \? <FeedBoundary[^>]*><DecisionsFeed>/.test(src) && /componentDidCatch/.test(src), 'the Decision room hook is mounted only for the module, behind an error boundary (a failure removes only the decision cases)');
   assert.ok(/authorisedEntityKeys\(/.test(src) && /geoScope: dashScope/.test(src) && /loadRegionalDataset\(rev, \{ authorisedKeys \}/.test(src), 'every section reads the authorised entity scope');
   assert.ok(/access\.can\('invoices_collected'\)/.test(src), 'the invoices link needs the invoices module');
 });
@@ -414,7 +414,7 @@ const AR_PAGE_PARTS = () => {
 
 await ok('default «المحصل» view: value = the collected amount, colour = the collection rate; the caption is printed EXACTLY in both languages with the «نطاقات أداء التحصيل» bands legend (glyph + name + range per band, + unavailable)', () => {
   const ar = reg({ initialMetric: 'collected' }); const en = reg({ initialMetric: 'collected' }, 'en');
-  assert.ok(text(ar).includes('القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر')); assert.ok(text(en).includes('Value: collected · Color: collection rate against net invoiced'));
+  assert.ok(text(ar).includes('القيمة: المحصل · اللون: نسبة التحصيل من صافي المفوتر')); assert.ok(text(en).includes('Value: collected · Color: collection rate against net billed'));
   assert.ok(text(ar).includes('نطاقات أداء التحصيل') && text(en).includes('Collection-performance bands'));
   for (const [h, lang] of [[ar, 'ar'], [en, 'en']]) {
     const lg = h.slice(h.indexOf('class="ins-legend"'), h.indexOf('</ul>', h.indexOf('class="ins-legend"'))); const t = text(lg);

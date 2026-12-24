@@ -264,7 +264,7 @@ function indicator(label, value, kind = 'calculated', note = null) {
 }
 
 export function describeScope(scope, lang = 'en') {
-  const a = scope.amanah === 'all' ? (lang === 'ar' ? 'جميع الأمانات والجهات' : 'All Amanahs') : Array.isArray(scope.amanah) ? scope.amanah.join(', ') : scope.amanah;
+  const a = scope.amanah === 'all' ? (lang === 'ar' ? 'جميع الأمانات والجهات' : 'All Amanahs and entities') : Array.isArray(scope.amanah) ? scope.amanah.join(', ') : scope.amanah;
   const s = scope.source === 'all' ? (lang === 'ar' ? 'جميع مصادر الإيراد' : 'All revenue sources') : (REVENUE_SOURCES[scope.source]?.[lang === 'ar' ? 'ar' : 'en'] || scope.source);
   const ar = lang === 'ar';
   const extra = [];
@@ -325,7 +325,7 @@ export function buildAnalysisResult(kind, { snapshot, bridge = null, references 
     const rep = step('report'); const rec = step('reconciliation'); const can = step('cancelled'); const exc = step('excluded');
     out.bridge = bridge;
     out.confirmed.push({ kind: 'calculated', text: bi(
-      `Net-uncollected bridge: unpaid report ${money(rep.amount)} → reconciliation differences ${money(rec.amount)} → cancelled ${money(can.amount)} → excluded (non-overlapping) ${money(exc.amount)}${step('newInvoices').amount ? ` → issued after the report +${money(step('newInvoices').amount)}` : ''}${step('internal').amount ? ` → internal scope +${money(step('internal').amount)}` : ''} = ${money(bridge.net)}.`,
+      `Outstanding balance reconciliation: unpaid invoice report ${money(rep.amount)} → reconciliation differences ${money(rec.amount)} → cancelled ${money(can.amount)} → excluded (non-overlapping) ${money(exc.amount)}${step('newInvoices').amount ? ` → issued after the report +${money(step('newInvoices').amount)}` : ''}${step('internal').amount ? ` → internal scope +${money(step('internal').amount)}` : ''} = ${money(bridge.net)}.`,
       `جسر الرصيد القائم: تقرير غير المسدد ${mAr(rep.amount)} ← فروقات المطابقة ${mAr(rec.amount)} ← الملغى ${mAr(can.amount)} ← المستبعد (دون تداخل) ${mAr(exc.amount)}${step('newInvoices').amount ? ` ← صادر بعد التقرير +${mAr(step('newInvoices').amount)}` : ''}${step('internal').amount ? ` ← النطاق الداخلي +${mAr(step('internal').amount)}` : ''} = ${mAr(bridge.net)}.`), invoices: [] });
     if (can.detail?.overlapCount) out.confirmed.push({ kind: 'calculated', text: bi(`${cnt(can.detail.overlapCount)} cancelled invoice(s) also carry an exclusion reason (${money(can.detail.overlapNotDeductedAgain)}): deducted once, as cancelled.`, `${cnt(can.detail.overlapCount)} فاتورة ملغاة لها سبب استبعاد أيضا (${mAr(can.detail.overlapNotDeductedAgain)}): تخصم مرة واحدة كملغاة.`), invoices: [] });
     if (bridge.unmatched.count) out.missing.push({ kind: 'fact', text: bi(`${cnt(bridge.unmatched.count)} unpaid-report invoice(s) worth ${money(bridge.unmatched.amount)} could not be matched to the details report. They are listed apart and are neither deducted nor added to the net.`, `${cnt(bridge.unmatched.count)} فاتورة في تقرير غير المسدد بقيمة ${mAr(bridge.unmatched.amount)} لم تطابق مع بيان التفاصيل. تعرض منفصلة ولا تخصم ولا تضاف إلى الصافي.`), invoices: [] });
@@ -368,7 +368,7 @@ export function buildAnalysisResult(kind, { snapshot, bridge = null, references 
   }
   if (achievement) out.indicators.push(indicator(bi('Achievement against the plan to date (receipts YTD ÷ planned to date)', 'نسبة الإنجاز مقابل المخطط حتى تاريخه (الإيرادات المحصلة ÷ المخطط حتى تاريخه)'), achievement.unavailable ? 'غير متاح · Unavailable' : formatRatio(achievement.achievement), achievement.unavailable ? 'fact' : 'calculated', achievement.unavailable ? achievement.unavailableText : achievement.sourceLine || undefined));
 
-  out.links = [{ to: '/collection', label: bi('Uncollected invoices list', 'قائمة الفواتير غير المحصلة') }, { to: '/invoices', label: bi('Invoice library', 'قائمة الفواتير المحصلة') }];
+  out.links = [{ to: '/collection', label: bi('Uncollected invoices', 'قائمة الفواتير غير المحصلة') }, { to: '/invoices', label: bi('Invoice library', 'قائمة الفواتير المحصلة') }];
   if (invoiceId) out.links.unshift({ to: `/invoices/${encodeURIComponent(invoiceId)}`, label: bi(`Invoice ${invoiceId}`, `الفاتورة ${invoiceId}`) });
   return out;
 }

@@ -85,7 +85,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
 
   const run = async () => {
     onMessage(null); const out = await work.analyze();
-    if (out) { setRan(true); setTick((x) => x + 1); if (out.missing) onMessage({ ok: false, text: L(`${out.missing} document(s) have no original file in this browser and could not be analysed: restore the file first.`, `${out.missing} مستند بلا ملف أصلي في هذا المتصفح فلم يحلل: استعد الملف أولا.`) }); }
+    if (out) { setRan(true); setTick((x) => x + 1); if (out.missing) onMessage({ ok: false, text: L(`Documents that could not be analyzed: ${out.missing}. Restore the missing original files in this browser first.`, `${out.missing} مستند بلا ملف أصلي في هذا المتصفح فلم يحلل: استعد الملف أولا.`) }); }
   };
   const confirmSelected = () => {
     if (!can.ok) return;
@@ -95,7 +95,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
       if (r.ok) ok.push(candidate); else { fails += 1; lastErr = r.error; }
     }
     setOv({}); setDone(ok); setAck({ acknowledged: false, reason: '' });
-    onMessage(fails ? { ok: false, text: lastErr === 'amount_ack_required' ? L('A difference needs your acknowledgment and a reason before confirming.', 'الفرق يتطلب إقرارك وتوضيح السبب قبل التأكيد.') : L(`${fails} link(s) could not be recorded.`, `تعذر تسجيل ${fails} رابط.`) } : null);
+    onMessage(fails ? { ok: false, text: lastErr === 'amount_ack_required' ? L('A difference needs your acknowledgment and a reason before confirming.', 'الفرق يتطلب إقرارك وتوضيح السبب قبل التأكيد.') : L(`Links that could not be saved: ${fails}.`, `تعذر تسجيل ${fails} رابط.`) } : null);
   };
   const toggle = (id, on) => setOv((m) => ({ ...m, [id]: on }));
   const noLinkNote = L('Confirming links the invoice to the enforcement order, and the exclusion rules then apply to it (linked to a confirmed enforcement order). It does not approve legal action or mark the invoice paid.', 'التأكيد يربط الفاتورة بأمر التنفيذ، وتطبق عليها بعد ذلك قواعد الاستبعاد (مرتبطة بأمر تنفيذ مؤكد). ولا يعتمد إجراء قانونيا ولا يجعل الفاتورة مسددة.');
@@ -173,23 +173,23 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
               <b dir="ltr">{d.kind === 'manual' ? L('Typed references', 'مراجع مدخلة') : d.name}</b>
               {d.kind !== 'manual' && <span className="muted">{B(FORMAT_LABEL[ex?.format || d.format || 'pdf'] || FORMAT_LABEL.unknown)}</span>}
               {d.kind === 'prepared_sample' && <span className="rv-tag rv-tag--warn">{L('prepared sample', 'عينة معدة')}</span>}
-              {!ex && d.kind !== 'manual' && <span className="rv-tag">{L('ready to analyse', 'جاهز للتحليل')}</span>}
-              {ex && !nothingRead(ex) && <span className="rv-tag rv-tag--ok">{L(`analysed · ${ex.refs.length} reference(s)`, `حلل · ${ex.refs.length} مرجع`)}</span>}
+              {!ex && d.kind !== 'manual' && <span className="rv-tag">{L('Ready to analyze', 'جاهز للتحليل')}</span>}
+              {ex && !nothingRead(ex) && <span className="rv-tag rv-tag--ok">{L(`Analyzed · References: ${ex.refs.length}`, `حلل · ${ex.refs.length} مرجع`)}</span>}
               {ex && nothingRead(ex) && <span className="rv-tag rv-tag--bad">{L('nothing could be read', 'لم يقرأ منه شيء')}</span>}
               {ex && !nothingRead(ex) && <span className="muted" style={{ fontSize: 12 }}>{B(METHOD_NOTE[ex.method] || { en: ex.method, ar: ex.method })}</span>}
               {unreadN > 0 && <span className="rv-tag rv-tag--bad">{unreadN === 1 ? L('1 page not read', 'صفحة واحدة لم تقرأ') : L(`${unreadN} pages not read`, `${unreadN} صفحات لم تقرأ`)}</span>}
             </li>); })}</ul>
         )}
         {badDocs.length > 0 && (
-          <div className="rp-limit rp-limit--warn" role="alert"><b>{L('A document could not be read', 'تعذرت قراءة مستند')}:</b> {badDocs.map((d) => <div key={d.id}><span dir="ltr">{d.name}</span> — {B(UNREAD_REASON[d.extraction.pages[0].reason || 'no_text_layer'])}</div>)}{L('Nothing was read from it and nothing is attributed to it. Options: ', 'لم يقرأ منه شيء ولا ينسب إليه شيء. الخيارات: ')}{ownSamples.length > 0 && L('choose a prepared sample (recorded separately from your file), ', 'اختر عينة معدة (تسجل منفصلة عن ملفك)، ')}{L('type the numbers by hand, or supply external OCR text in the details below.', 'أو أدخل الأرقام يدويا، أو زود نص OCR خارجيا في التفاصيل أدناه.')}</div>
+          <div className="rp-limit rp-limit--warn" role="alert"><b>{L('A document could not be read', 'تعذرت قراءة مستند')}:</b> {badDocs.map((d) => <div key={d.id}><span dir="ltr">{d.name}</span> — {B(UNREAD_REASON[d.extraction.pages[0].reason || 'no_text_layer'])}</div>)}{L('No data was extracted or attributed to this document. Available options: ', 'لم يقرأ منه شيء ولا ينسب إليه شيء. الخيارات: ')}{ownSamples.length > 0 && L('choose a prepared sample (recorded separately from your file), ', 'اختر عينة معدة (تسجل منفصلة عن ملفك)، ')}{L('type the numbers by hand, or supply external OCR text in the details below.', 'أو أدخل الأرقام يدويا، أو زود نص OCR خارجيا في التفاصيل أدناه.')}</div>
         )}
       </div>
 
       {/* 2 · analyse */}
       <div className="oj-panel">
-        <h3>{L('Analyse the fields, the description and the added documents', 'تحليل الحقول والوصف والمستندات المضافة')}</h3>
+        <h3>{L('Analyze the fields, the description and the added documents', 'تحليل الحقول والوصف والمستندات المضافة')}</h3>
         <div className="oj-row">
-          <button type="button" className="btn btn-primary oj-primary" disabled={!canUpload || work.busy} onClick={run} title={canUpload ? undefined : L(rev.gates['enforcement.upload'].reason.en, rev.gates['enforcement.upload'].reason.ar)}>{work.busy ? L('Analysing…', 'جار التحليل…') : L('Analyse and link invoices', 'تحليل وربط الفواتير')}</button>
+          <button type="button" className="btn btn-primary oj-primary" disabled={!canUpload || work.busy} onClick={run} title={canUpload ? undefined : L(rev.gates['enforcement.upload'].reason.en, rev.gates['enforcement.upload'].reason.ar)}>{work.busy ? L('Analysing…', 'جار التحليل…') : L('Analyze and link invoices', 'تحليل وربط الفواتير')}</button>
           {SHOW_INTERNAL_NOTES && <span className="muted" style={{ fontSize: 13 }}>{L('Combines the references in the fields, the description, the notes and every document, then matches each one.', 'يجمع المراجع من الحقول والوصف والملاحظات وكل مستند، ثم يطابق كل مرجع.')}</span>}
         </div>
         {work.progress && (
@@ -313,12 +313,12 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
               })}</tbody>
             </table></div>
             <div className="oj-total" role="group" aria-label={L('Selected total', 'إجمالي المحدد')}>
-              <span>{L('Selected now', 'المحدد الآن')}: <b>{selected.length}</b> {L('invoice(s)', 'فاتورة')} · <b dir="ltr">{sar(totals.selectedTotal)}</b></span>
+              <span>{L('Selected now', 'المحدد الآن')}: <b>{selected.length}</b> {L(selected.length === 1 ? 'invoice' : 'invoices', 'فاتورة')} · <b dir="ltr">{sar(totals.selectedTotal)}</b></span>
               <span>{L('Already linked', 'المرتبط سابقا')}: <b>{totals.confirmedCount}</b> · <b dir="ltr">{totals.confirmedTotal == null ? '—' : sar(totals.confirmedTotal)}</b></span>
               <span>{L('Order amount', 'مبلغ الأمر')}: <b dir="ltr">{sar(totals.orderAmount)}</b></span>
               <span className={totals.difference != null && Math.abs(totals.difference) > 1 ? 'rp-warn' : 'rp-ok'}>{L('Difference', 'الفرق')}: <b dir="ltr">{totals.difference == null ? '—' : sar(totals.difference)}</b></span>
             </div>
-            {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('Amount basis: the invoice gross (before exclusions and payments), each invoice counted once. A difference does not prevent confirming valid links, and equal amounts would not prove every invoice was identified.', 'أساس المبلغ: إجمالي الفاتورة (قبل الاستبعاد والمدفوعات)، وكل فاتورة تحتسب مرة. والفرق لا يمنع تأكيد الروابط الصحيحة، وتساوي المبلغ لا يثبت أن جميع الفواتير حددت.')} {noLinkNote}</div>}
+            {SHOW_INTERNAL_NOTES && <div className="rp-limit">{L('The calculation uses the gross invoice amount before exclusions and payments. Each invoice is counted once. A difference does not prevent you from confirming valid links. Matching totals do not prove all invoices were found.', 'أساس المبلغ: إجمالي الفاتورة (قبل الاستبعاد والمدفوعات)، وكل فاتورة تحتسب مرة. والفرق لا يمنع تأكيد الروابط الصحيحة، وتساوي المبلغ لا يثبت أن جميع الفواتير حددت.')} {noLinkNote}</div>}
             </>
         )}
       </div>
@@ -327,7 +327,7 @@ export default function OrderJourney({ c, rev, rows: rowsIn, results = [], loadi
           {confirmedN > 0 && pendingRows.length > 0 && <span className="rv-tag rv-tag--warn">{L('Partial confirmation', 'تأكيد جزئي')}</span>}
           {confirmedN > 0 && pendingRows.length === 0 && !(totals.difference != null && Math.abs(totals.difference) > 1) && <span className="rv-tag rv-tag--ok">{L('All references decided', 'كل المراجع محسومة')}</span>}
           {confirmedN > 0 && pendingRows.length === 0 && totals.difference != null && Math.abs(totals.difference) > 1 && <span className="rv-tag rv-tag--warn">{L(`Confirmed total differs from the order amount by ${sar(Math.abs(totals.difference))}`, `يختلف المبلغ المؤكد عن مبلغ الأمر بمقدار ${sar(Math.abs(totals.difference))}`)}</span>}</div>
-        {visible.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{L('Nothing to confirm yet: the matches appear above once references are read.', 'لا شيء للتأكيد بعد: تظهر المطابقات أعلاه عند قراءة المراجع.')}</div>}
+        {visible.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{L('Nothing to confirm yet. Matches will appear above once the references have been read.', 'لا شيء للتأكيد بعد: تظهر المطابقات أعلاه عند قراءة المراجع.')}</div>}
         {visible.length > 0 && (
           <>
             <ConfirmSummary summary={summary} rows={rows} pendingN={pendingRows.length} confirmedN={confirmedN} ack={ack} setAck={setAck} />

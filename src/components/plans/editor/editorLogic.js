@@ -8,7 +8,7 @@ import {
 } from '../../../data/plans/planRules.js';
 import { municipalCoverage, mutateDecision, scopeEntityKeys, viewScopeOf } from '../../../data/plans/planAccess.js';
 import { BP_TOTAL, fiscalYearPeriod, monthRows } from '../../../data/plans/planMath.js';
-import { ENTITIES } from '../../../data/catalog.js';
+import { targetEntityName } from '../../../data/plans/monthlyTargets.js';
 import { municipalitiesOf } from '../../../data/amanahHierarchy.js';
 import { UNITS, scaled } from '../../../utils/money.js';
 
@@ -18,9 +18,8 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 // ---- names ------------------------------------------------------------------------------------------------------------------------------------------------------
-const ENTITY_BY_KEY = new Map(ENTITIES.map((e) => [e.en, e]));
 /** the display name of an entity key (Arabic / English) */
-export const entityName = (key, lang = 'ar') => { const e = ENTITY_BY_KEY.get(key); return e ? (lang === 'en' ? e.en : e.ar) : String(key ?? ''); };
+export const entityName = targetEntityName;
 export const muniName = (m, lang = 'ar') => (m ? (lang === 'en' ? m.en || m.ar : m.ar || m.en) : '');
 /** a stored user reference {userId, name, nameEn?, currentName?:{ar,en}} → the name to show; null/absent = unknown legacy record */
 export function userName(ref, lang = 'ar') {
@@ -274,11 +273,11 @@ export function saveChecksOf(content, { plan = null, access = {} } = {}) {
 }
 /** where each failing rule is fixed: the tab to go to and the explicit action (if any) that fixes it */
 export const CHECK_FIX = {
-  target_positive: { tab: 'target' },
-  allocation_complete: { tab: 'allocation', action: 'entity_remainder' },
+  target_positive: { tab: 'allocation' },
+  allocation_complete: { tab: 'allocation' },
   allocations_in_scope: { tab: 'basics' },
-  profile_explicit: { tab: 'monthly' },
-  months_complete: { tab: 'monthly', action: 'monthly_remaining' },
+  profile_explicit: { tab: 'allocation' },
+  months_complete: { tab: 'allocation' },
   actor_authorised: { tab: null },
   municipal_within_entity: { tab: 'allocation' }
 };

@@ -45,7 +45,7 @@ test('user menu: Log out lives in the menu (both languages), flagged as the dest
   assert.deepEqual(userMenuItems('ar', true).map(i => i.label), ['إدارة النظام', 'تسجيل الخروج']);
   assert.deepEqual(userMenuItems('en', true).map(i => i.id), ['settings', 'logout']);
   assert.deepEqual(userMenuItems('en', false).map(i => i.id), ['logout']);
-  assert.deepEqual(userMenuItems('en').map((i) => i.label), ['Log out']); assert.deepEqual(userMenuItems('ar').map((i) => i.label), ['تسجيل الخروج']);
+  assert.deepEqual(userMenuItems('en').map((i) => i.label), ['Sign out']); assert.deepEqual(userMenuItems('ar').map((i) => i.label), ['تسجيل الخروج']);
   assert.equal(userMenuItems('zh')[0].label, 'تسجيل الخروج'); assert.ok(userMenuItems('en')[0].danger);
   assert.equal(userMenuItems('en')[0].id, 'logout');
 });

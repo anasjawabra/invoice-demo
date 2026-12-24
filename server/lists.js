@@ -252,7 +252,7 @@ const POPULATIONS = {
   all: { ar: 'جميع الفواتير في النطاق', en: 'Every invoice in scope', includes: ['collected', 'partial', 'open', 'excluded', 'cancelled'] },
   paid: { ar: 'فواتير سددت كليا أو جزئيا (كليا أو جزئيا)', en: 'Invoices with money collected (in full or in part)', includes: ['collected', 'partial'] },
   collected: { ar: 'فواتير مسددة بالكامل', en: 'Fully paid invoices', includes: ['collected'] },
-  partial: { ar: 'فواتير مسددة جزئيا', en: 'Partly paid invoices', includes: ['partial'] },
+  partial: { ar: 'فواتير مسددة جزئيا', en: 'Partially paid invoices', includes: ['partial'] },
   uncollected: { ar: 'جميع الفواتير غير المحصلة (يشمل المستبعد)', en: 'Every uncollected invoice (excluded included)', includes: ['open', 'partial', 'excluded'] },
   open: { ar: 'فواتير عليها رصيد غير مسدد (دون المستبعد)', en: 'Invoices with an unpaid balance (excluded not included)', includes: ['open', 'partial'] },
   noncollected: { ar: 'جميع الفواتير غير المحصلة بالكامل', en: 'Every invoice not fully collected', includes: ['open', 'partial', 'excluded', 'cancelled'] }
@@ -376,9 +376,9 @@ function whyOf(p) {
   const A = AMT_WORD[p.amt]; const G = AGE_WORD[p.age];
   switch (p.code) {
     case 'excluded': return { ar: 'مستبعدة — لا إجراء تحصيل عليها', en: 'Excluded — no collection action' };
-    case 'unknown': return { ar: `${A.ar}، وتاريخ الاستحقاق غير متاح فلا يمكن تقدير التأخر`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}; the due date is unavailable, so lateness cannot be assessed` };
+    case 'unknown': return { ar: `${A.ar}، وتاريخ الاستحقاق غير متاح فلا يمكن تقدير التأخر`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}. The due date is unavailable, so the system cannot determine whether the invoice is overdue.` };
     case 'not_due': return { ar: 'لم يحن موعد الاستحقاق بعد', en: 'Not yet due' };
-    case 'cap_evidence': return { ar: `${A.ar} و${G.ar}، لكن الدليل ناقص — تحسم البيانات أولا`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but the evidence is incomplete — settle the data first` };
+    case 'cap_evidence': return { ar: `${A.ar} و${G.ar}، لكن الدليل ناقص — تحسم البيانات أولا`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}. The evidence is incomplete. Verify the data first.` };
     case 'cap_objection': return { ar: `${A.ar} و${G.ar}، لكن عليها اعتراض قيد المراجعة`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)} and ${G.en}, but an objection is under review` };
     default: return { ar: `${A.ar} و${G.ar}`, en: `${A.en[0].toUpperCase()}${A.en.slice(1)}, ${G.en}` };
   }
@@ -390,7 +390,7 @@ function priorityRow(st, i, D, thr, nco) {
   const ev = evidenceQuality(st, i, D);
   const factors = [
     { label: { ar: 'المبلغ غير المسدد', en: 'Unpaid amount' }, value: { ar: `${AMT_WORD[p.amt].ar.replace('مبلغ ', '')} (${AMT_RULE[p.amt].ar})`, en: `${['Small', 'Medium', 'Large'][p.amt]} (${AMT_RULE[p.amt].en})` } },
-    { label: { ar: 'حالة الاستحقاق', en: 'Due position' }, value: p.code === 'unknown' ? { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' } : p.age ? AGE_WORD[p.age] : { ar: 'لم يحن بعد', en: 'Not yet due' } },
+    { label: { ar: 'حالة الاستحقاق', en: 'Due date status' }, value: p.code === 'unknown' ? { ar: 'تاريخ الاستحقاق غير متاح', en: 'Due date unavailable' } : p.age ? AGE_WORD[p.age] : { ar: 'لم يحن بعد', en: 'Not yet due' } },
     { label: { ar: 'اكتمال الدليل', en: 'Evidence' }, value: ev >= PRIORITY_RULES.evidenceMin ? { ar: 'مكتمل', en: 'Complete' } : { ar: 'ناقص', en: 'Incomplete' } }
   ];
   if (D.excluded) factors.push({ label: { ar: 'الاستبعاد', en: 'Exclusion' }, value: { ar: 'مستبعدة', en: 'Excluded' } });

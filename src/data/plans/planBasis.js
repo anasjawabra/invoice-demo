@@ -27,7 +27,7 @@
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 import { monthRows, planMonthly, monthAmounts, plannedTo, periodValid, isISODate, daysInclusive, addDays, monthEnd, isCalendarYear, municipalMonthlyBreakdown } from './planMath';
 import { municipalitiesOf, municipalityByRef } from '../amanahHierarchy';
-import { ENTITIES } from '../catalog';
+import { targetEntityLabel as entLabel } from './monthlyTargets.js';
 import { appropriationKeys, HQ_KEY } from '../appropriations';
 import { fmtMoney } from '../../utils/money';
 
@@ -54,7 +54,7 @@ export const PLAN_STATE_TEXT = {
   no_target: bi('لا مستهدف لهذه الخطة: لا نسبة تحقق ولا انحراف ولا فجوة', 'This plan has no target: no achievement, no deviation, no gap'),
   no_data: bi('لا تتوفر بيانات فعلية لهذه الفترة بعد', 'No actual data for this period yet'),
   incompatible_input: bi('مدخلات البيانات لا تخص هذه الخطة/الإصدار/النطاق/الفترة: لا تعرض أرقام', 'The data input does not belong to this plan / version / scope / period: no figures are shown'),
-  stale_input: bi('مدخلات البيانات محسوبة لتاريخ إغلاق مختلف: لا تعرض أرقام', 'The data input was computed for a different cut-off date: no figures are shown'),
+  stale_input: bi('مدخلات البيانات محسوبة لتاريخ إغلاق مختلف: لا تعرض أرقام', 'The data input was computed for a different cutoff date: no figures are shown'),
   invalid_period: bi('فترة الخطة غير صالحة', 'The plan period is not valid'),
   no_municipal_target: NO_MUNICIPAL_TARGET,
   invalid_view_scope: bi('نطاق العرض غير صالح: الأمانة أو البلدية غير متاحة أو غير متطابقة', 'The view scope is not valid: the Amanah or municipality is unavailable or does not match'),
@@ -74,7 +74,6 @@ export const planScopeKey = (scope, entityKeys = null) => planScope(scope, entit
 
 /* ------------------------------------------------------------------------------------------------ VIEW SCOPE (spec §9) — a filter, never part of the plan */
 export const DEFAULT_VIEW_SCOPE = Object.freeze({ amanah: 'all', muni: 'all' });
-const entLabel = (key) => { const e = ENTITIES.find((x) => x.en === key); return e ? bi(e.ar, e.en) : bi(key, key); };
 /** { amanah: 'all'|key, muni: 'all'|refId } — anything else collapses to 'all' */
 export function normalizeViewScope(vs) {
   const t = (x) => (typeof x === 'string' && x && x !== 'all' ? x : 'all');
@@ -205,7 +204,7 @@ export function planningBasisFromPlan({ view, today = null, latestDataDate = nul
     const A = rv.amanah; const arow = (content.allocations || []).find((a) => a.entityKey === A);
     const hidden = (Array.isArray(content.maskedAmanahKeys) && content.maskedAmanahKeys.includes(A)) || (masked && !(arow && fin(arow.amount))); // the Amanah's own amount is withheld from a municipal-only viewer
     const parts = municipalAllocationsOf(content, A); const sumM = sum(parts, (p) => p.amount);
-    const AM = hidden ? null : (arow && fin(arow.amount) ? Math.round(arow.amount) : 0);
+    const AM = hidden ? null : (arow && fin(arow.amount) ? arow.amount : 0);
     // planMath.municipalMonthlyBreakdown (agent A2): each municipality is apportioned over the REMAINING monthly capacity of the Amanah ⇒ Σ municipalities + unallocated = the Amanah's months to the riyal
     // (an excess, or a masked municipal-only content with no Amanah row, apportions each municipality on its own: totals identical, ≤ 1 riyal per month apart)
     const mm = municipalMonthlyBreakdown(content, period, A);
@@ -231,17 +230,17 @@ export function planningBasisFromPlan({ view, today = null, latestDataDate = nul
     }
   } else {
     allocs = (content.allocations || []).filter((a) => !restrictedLike || sc.visible.includes(a.entityKey));
-    allocated = sum(allocs, (a) => Math.round(Number(a.amount) || 0));
+    allocated = sum(allocs, (a) => Math.round((Number(a.amount) || 0) * 100)) / 100;
     const rawTarget = content.target?.amount;
     targetSet = fin(rawTarget);
-    T = restrictedLike ? allocated : (targetSet ? Math.round(rawTarget) : null);
+    T = restrictedLike ? allocated : (targetSet ? rawTarget : null);
     const planContent = { ...content, allocations: allocs, target: { ...(content.target || {}), amount: T } };
     pm = planMonthly(planContent, period);
     const rounding = roundingOf(allocs);
     allocation = { allocated, unallocated: T != null ? Math.max(T - allocated, 0) : null, excess: T != null ? Math.max(allocated - T, 0) : null, complete: restrictedLike ? allocs.length > 0 : pm.complete, rows: allocs.length, rounding: { units: sum(rounding, (r) => r.units), byEntity: rounding.filter((r) => r.units > 0) } };
   }
   const dist = content.distribution || null;
-  const profile = { kind: dist?.profile ?? null, assumption: dist?.profile === 'equal', label: dist?.profile === 'equal' ? EQUAL_ASSUMPTION : dist?.profile === 'manual' ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يحدد توزيع شهري', 'No monthly distribution chosen') };
+  const profile = { kind: dist?.profile ?? null, assumption: dist?.profile === 'equal', label: dist?.profile === 'equal' ? EQUAL_ASSUMPTION : ['manual', 'amounts'].includes(dist?.profile) ? bi('توزيع شهري يدوي', 'Manual monthly distribution') : bi('لم يحدد توزيع شهري', 'No monthly distribution chosen') };
   const target = { value: T, basis: viewMode === 'none' ? (content.target?.basis ?? null) : null, restricted: rv.viewer.restricted || !!mp?.hidden, ...(mp?.hidden ? { label: RESTRICTED_LABEL } : {}) };
 
   // ---- the dates
@@ -324,7 +323,7 @@ export function planningBasisFromPlan({ view, today = null, latestDataDate = nul
     remainder = byM && !mp.hidden && actualToDate != null ? actualToDate - sum(entities, (e) => e.actual || 0) : null;
   } else if (viewMode === 'municipality') { entities = []; remainder = null; }
   else {
-    entities = allocs.map((a) => { const t = Math.round(Number(a.amount) || 0); return rowOf(a.entityKey, { rowKind: 'entity', origin: a.origin ?? null, note: a.note ?? null }, t, pm.entities[a.entityKey], byEntity ? (byEntity[a.entityKey] || 0) : null); });
+    entities = allocs.map((a) => { const t = Number(a.amount) || 0; return rowOf(a.entityKey, { rowKind: 'entity', origin: a.origin ?? null, note: a.note ?? null }, t, pm.entities[a.entityKey], byEntity ? (byEntity[a.entityKey] || 0) : null); });
     remainder = byEntity && !restrictedLike && actualToDate != null ? actualToDate - sum(entities, (e) => e.actual || 0) : null;
   }
 

@@ -51,19 +51,19 @@ export default function FurasContracts({ backgroundParams }) {
   const qChip = f.q.trim() ? [{ key: 'q', label: L('Search', 'بحث'), value: f.q.trim(), onRemove: () => setF({ q: '' }) }] : [];
   if (furasUnavailable(sErr) || furasUnavailable(error)) return <FurasUnavailable />;
   const sub = S?.dataset.subset;
-  const money = (x) => (x.state === 'single' ? <span dir="ltr">{sar(x.value)}</span> : x.state === 'conflict' ? <Chip tone="warn" icon="alert" title={L('The records of this number disagree; no value is chosen', 'تتعارض السجلات التي تحمل هذا الرقم، لذا لا تعرض قيمة')}>{L('Records differ', 'سجلات متعارضة')}</Chip> : <NaCell />);
-  const date = (x) => (x.state === 'single' ? <><span dir="ltr">{x.value}</span>{x.flag && <> <Chip tone="warn" icon="alert" title={L('Shown as stored; the year looks implausible and is to be validated (nothing is converted)', 'يعرض التاريخ كما ورد في المصدر دون تحويل. يرجى التحقق من السنة.')}>{L('to validate', 'للتحقق')}</Chip></>}</> : x.state === 'differs' ? <Chip tone="warn" icon="alert" title={L('The records of this number disagree', 'سجلات هذا الرقم متعارضة')}>{L('Records differ', 'سجلات متعارضة')}</Chip> : <NaCell />);
+  const money = (x) => (x.state === 'single' ? <span dir="ltr">{sar(x.value)}</span> : x.state === 'conflict' ? <Chip tone="warn" icon="alert" title={L('Records for this contract number conflict, so no value is displayed.', 'تتعارض السجلات التي تحمل هذا الرقم، لذا لا تعرض قيمة')}>{L('Records differ', 'سجلات متعارضة')}</Chip> : <NaCell />);
+  const date = (x) => (x.state === 'single' ? <><span dir="ltr">{x.value}</span>{x.flag && <> <Chip tone="warn" icon="alert" title={L('The date is shown as recorded, without conversion. Please verify the year.', 'يعرض التاريخ كما ورد في المصدر دون تحويل. يرجى التحقق من السنة.')}>{L('to validate', 'للتحقق')}</Chip></>}</> : x.state === 'differs' ? <Chip tone="warn" icon="alert" title={L('Records for this contract number conflict', 'سجلات هذا الرقم متعارضة')}>{L('Records differ', 'سجلات متعارضة')}</Chip> : <NaCell />);
   return (
     <div className="fu-page">
       <header className="fu-head"><div>
         <h1 className="fu-title">{L('Investment contracts', 'العقود الاستثمارية')}{sub && <Chip tone="warn" icon="alert" title={L(`A scenario subset of ${sub.contracts} contract numbers chosen to cover cases, not a sample of Furas: counts and values describe only these contracts.`, `عينة سيناريوهات من ${sub.contracts} رقم عقد لتغطية الحالات، وليست عينة ممثلة لفرص: الأعداد والقيم تخص هذه العقود فقط.`)}>{L('Scenario subset', 'عينة سيناريوهات')}</Chip>}</h1>
-        <p className="fu-sub">{L('Approved contracts, one row per contract number. Open a contract to see its investor and installments.', 'العقود المعتمدة، صف لكل رقم عقد. افتح العقد لعرض المستثمر والدفعات.')}</p>
+        <p className="fu-sub">{L('Approved contracts are listed by contract number. Open a contract to view the investor and installment schedule.', 'العقود المعتمدة، صف لكل رقم عقد. افتح العقد لعرض المستثمر والدفعات.')}</p>
       </div></header>
       <ContractDemoNotice dataset={S?.dataset} />
       {(sErr || error) && <RecordState error={sErr || error} onRetry={() => setReload((v) => v + 1)} kind={L('Contracts', 'العقود')} />}
 
       <LocalFilterToolbar fields={fields} values={f} onChange={setF} onClear={() => { url.setValues(CONTRACT_DEFAULTS); setPage(0); }} extraChips={qChip} label={L('Filters', 'التصفية')}
-        search={{ value: f.q, onChange: (x) => setF({ q: x }), label: L('Search', 'بحث'), placeholder: L('Contract no., opportunity no. or name', 'رقم العقد أو الفرصة أو الاسم') }}
+        search={{ value: f.q, onChange: (x) => setF({ q: x }), label: L('Search', 'بحث'), placeholder: L('Contract number, opportunity number or name', 'رقم العقد أو الفرصة أو الاسم') }}
         actions={<button type="button" className="btn fu-toggle" onClick={exportAll} disabled={!list?.total || !xg.allowed} title={xg.reason || undefined}><Icon name="table" /> {L('Export CSV', 'تصدير CSV')}</button>}
         resultCount={<><b>{list ? count(list.total) : '…'}</b> {L('contracts', 'عقد')}</>} />
 
@@ -90,8 +90,8 @@ export default function FurasContracts({ backgroundParams }) {
               {r.annualValue.state !== 'none' && <small>{L('Annual', 'سنويا')} {r.annualValue.state === 'single' ? sar(r.annualValue.value) : L('records differ', 'سجلات متعارضة')}</small>}
               {r.valueWithVat.state !== 'none' && <small>{L('Incl. VAT', 'شاملة الضريبة')} {r.valueWithVat.state === 'single' ? sar(r.valueWithVat.value) : L('records differ', 'سجلات متعارضة')}</small>}</div>
           </div>))}
-        {list && !list.rows.length && <div className="fu-empty"><b>{L('No contract matches.', 'لا عقد مطابق.')}</b><div>{L('Try fewer filters or a shorter search.', 'قلل خيارات التصفية أو استخدم عبارة بحث أقصر.')}</div><button type="button" className="fu-link" onClick={() => { url.setValues(CONTRACT_DEFAULTS); setPage(0); }}>{L('Clear filters', 'مسح التصفية')}</button></div>}
-        <div className="fu-legend"><NaCell /> {L('= Not available in the current data. Contract value is the stored total (its VAT basis is not stated); the annual value and the value including VAT are separate stored fields and are not added to it. When the records of a number disagree, no value is chosen.', '= غير متاح في البيانات الحالية. قيمة العقد هي الإجمالي المخزن (أساس الضريبة غير محدد)، والقيمة السنوية والقيمة شاملة الضريبة حقلان مخزنان منفصلان ولا تضافان إليه. عند تعارض سجلات الرقم لا تختار قيمة.')}</div>
+        {list && !list.rows.length && <div className="fu-empty"><b>{L('No contracts match these filters.', 'لا عقد مطابق.')}</b><div>{L('Try fewer filters or a shorter search.', 'قلل خيارات التصفية أو استخدم عبارة بحث أقصر.')}</div><button type="button" className="fu-link" onClick={() => { url.setValues(CONTRACT_DEFAULTS); setPage(0); }}>{L('Clear filters', 'مسح التصفية')}</button></div>}
+        <div className="fu-legend"><NaCell /> {L('= Unavailable in the current data. Contract value is the recorded total. The source does not specify whether it includes VAT. Annual value and VAT-inclusive value are separate fields and are not added to the total. No value is shown when records for the same contract number conflict.', '= غير متاح في البيانات الحالية. قيمة العقد هي الإجمالي المخزن (أساس الضريبة غير محدد)، والقيمة السنوية والقيمة شاملة الضريبة حقلان مخزنان منفصلان ولا تضافان إليه. عند تعارض سجلات الرقم لا تختار قيمة.')}</div>
       </div>
       <Pager page={page} total={list?.total || 0} size={PS} onPage={setPage} />
       </ListPanel>

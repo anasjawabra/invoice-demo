@@ -33,6 +33,7 @@ export const ROUTE_PERMISSIONS = [
   { pattern: 'workspaces', kind: 'page', any: ['decisions', 'invoices_uncollected', 'invoices_collected', 'exclusions', 'contracts', 'enforcement', 'planning'] },
   { pattern: 'planning', kind: 'page', any: ['planning'] },
   { pattern: 'revenue-settings', kind: 'page', any: ['planning'] },
+  { pattern: 'revenue-targets', kind: 'page', any: ['data_sources'] },
   { pattern: 'planning/:planId', kind: 'page', any: ['planning'] },
   { pattern: 'smart-reports', kind: 'redirect', any: ['smart_reports'] },
   { pattern: 'assistant', kind: 'page', any: ['smart_reports'] },
@@ -118,7 +119,7 @@ export const NAV_GROUPS = [
   { key: 'overview', ar: 'القيادة والقرارات', en: 'Leadership and decisions', items: [{ to: '/insights-2', icon: 'dashboard' }, { to: '/decisions', icon: 'decision-room' }] },
   { key: 'collection', ar: 'إدارة التحصيل', en: 'Collection management', items: [{ to: '/collection', icon: 'invoice-open' }, { to: '/invoices', icon: 'invoice-paid' }, { to: '/enforcement', icon: 'enforcement' }, { to: '/exclusions', icon: 'risk' }, { to: '/contracts', icon: 'contracts' }] },
   { key: 'planning', ar: 'التخطيط', en: 'Planning', items: [{ to: '/planning', icon: 'decision-room' }] },
-  { key: 'data', ar: 'مركز البيانات', en: 'Data center', items: [{ to: '/reference/metrics', icon: 'data-sources' }, { to: '/products', icon: 'data-sources' }] }
+  { key: 'data', ar: 'مركز البيانات', en: 'Data center', items: [{ to: '/reference/metrics', icon: 'data-sources' }, { to: '/products', icon: 'data-sources' }, { to: '/revenue-targets', icon: 'data-sources' }] }
 ];
 /** the «إعدادات النظام» pages (SettingsNav) */
 export const SETTINGS_ROUTES = ['/settings/security', '/settings/users', '/settings/roles'];
@@ -260,22 +261,22 @@ export function authErrorText(code, lang = 'ar') {
   const ar = lang !== 'en';
   const M = {
     'try-later': ['محاولات كثيرة. حاول بعد 15 دقيقة.', 'Too many attempts. Try again in 15 minutes.'],
-    'invalid-code': ['الرمز غير صحيح أو انتهت صلاحيته.', 'The code is invalid or expired.'],
+    'invalid-code': ['الرمز غير صحيح أو انتهت صلاحيته.', 'The code is invalid or has expired.'],
     'resend-too-soon': ['انتظر قبل طلب رمز جديد.', 'Wait before requesting another code.'],
     'mail-delivery-failed': ['تعذر إرسال الرمز. تواصل مع مدير النظام.', 'Could not send the code. Contact your administrator.'],
     'captcha-required': ['أكمل التحقق أولا.', 'Complete verification first.'],
     'captcha-failed': ['لم ينجح التحقق. أعد المحاولة.', 'Verification failed. Please retry.'],
     'reset-disabled': ['استعادة كلمة المرور غير مفعلة.', 'Password recovery is not enabled.'],
-    'totp-not-enrolled': ['يجب ربط تطبيق المصادقة. تواصل مع مدير النظام.', 'An authenticator must be linked. Contact your administrator.'],
-    invalid_credentials: ['تحقق من اسم المستخدم وكلمة المرور وحاول مرة أخرى.', 'The username or password is incorrect.'],
+    'totp-not-enrolled': ['يجب ربط تطبيق المصادقة. تواصل مع مدير النظام.', 'You need to link an authenticator app. Contact your administrator.'],
+    invalid_credentials: ['تحقق من اسم المستخدم وكلمة المرور وحاول مرة أخرى.', 'Check your username and password and try again.'],
     account_inactive: ['هذا الحساب موقوف. تواصل مع مدير النظام.', 'This account is deactivated. Contact the system administrator.'],
     account_not_activated: ['لم يفعل هذا الحساب بعد. استخدم رمز التفعيل الذي أعطاك إياه مدير النظام.', 'This account is not activated yet. Use the activation code your administrator gave you.'],
     too_many_attempts: ['محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.', 'Too many attempts. Wait a minute and try again.'],
     invalid_activation_code: ['رمز التفعيل غير صالح أو منته أو مستخدم من قبل. اطلب رمزا جديدا من مدير النظام.', 'The activation code is invalid, expired or already used. Ask the administrator for a new one.'],
     activation_expired: ['انتهت صلاحية رمز التفعيل. اطلب رمزا جديدا من مدير النظام.', 'The activation code has expired. Ask the administrator for a new one.'],
-    validation_error: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password does not meet the rules: at least eight characters.'],
-    weak_password: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password is too short: at least eight characters.'],
-    password_mismatch: ['كلمتا المرور غير متطابقتين.', 'The two passwords do not match.'],
+    validation_error: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'Your password must be at least 8 characters long.'],
+    weak_password: ['يجب ألا تقل كلمة المرور عن 8 أحرف.', 'Your password must be at least 8 characters long.'],
+    password_mismatch: ['كلمتا المرور غير متطابقتين.', 'Passwords do not match.'],
     unauthenticated: ['انتهت الجلسة. سجل الدخول من جديد.', 'Your session ended. Please sign in again.'],
     network: ['تعذر الوصول إلى الخدمة. حاول مرة أخرى.', 'The service could not be reached. Try again.']
   };

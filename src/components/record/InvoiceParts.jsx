@@ -51,7 +51,7 @@ export function ExclusionBanner({ der, im, reasons, uploadedFile, sar, L, ar }) 
       <div className="ex-banner__note">{L('The exclusion does not change the payment status; the invoice stays as the source states it.', 'الاستبعاد لا يغير حالة السداد؛ وتبقى الفاتورة كما يذكرها المصدر.')}</div>
       {others.length > 0 && (
         <details className="ex-more">
-          <summary>{L(`${others.length} other applicable reason(s)`, `${others.length} سبب آخر منطبق`)}</summary>
+          <summary>{L(`Other applicable reasons: ${others.length}`, `${others.length} سبب آخر منطبق`)}</summary>
           <ul>{others.map((r) => <li key={r.ruleId}>{ar ? r.ar : r.en}</li>)}</ul>
           <div className="muted" style={{ fontSize: 12 }}>{L('The amount is excluded once, under the effective reason above.', 'يستبعد المبلغ مرة واحدة تحت السبب الفعلي أعلاه.')}</div>
         </details>

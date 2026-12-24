@@ -20,11 +20,11 @@ export const PROCESS_STATES = ['objection', 'linkage_unresolved', 'ineligible_re
 export const PROCESS_LABELS = Object.fromEntries(PROCESS_STATES.map((k) => [k, bi(CATEGORY_LABELS[k])]));
 // the PAYMENT status of an unpaid invoice (engine `payStatus`, from the source's own amounts — independent of any exclusion)
 export const PAY_STATUS_KEYS = ['overdue', 'partial', 'not_due', 'due_unknown'];
-export const PAY_STATUS_LABELS = { due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unknown' }, overdue: { ar: 'متأخرة', en: 'Overdue' }, partial: { ar: 'مسددة جزئيا', en: 'Partly paid' }, not_due: { ar: 'لم يحن استحقاقها', en: 'Not yet due' } };
+export const PAY_STATUS_LABELS = { due_unknown: { ar:'تاريخ الاستحقاق غير متاح', en:'Due date unavailable' }, overdue: { ar: 'متأخرة', en: 'Overdue' }, partial: { ar: 'مسددة جزئيا', en: 'Partially paid' }, not_due: { ar: 'لم يحن استحقاقها', en: 'Not yet due' } };
 // the enforcement dimension (existing `filters.exec` of the data service; confirmed links only)
 export const EXEC_KEYS = ['none', 'inexec', 'suspended', 'closed', 'ever'];
 export const EXEC_LABELS = {
-  none: { ar: 'لم تحل إلى التنفيذ', en: 'Never referred' }, inexec: { ar: 'أمر قيد التنفيذ', en: 'An order in execution' }, suspended: { ar: 'أمر معلق', en: 'A suspended order' },
+  none: { ar: 'لم تحل إلى التنفيذ', en: 'Never referred' }, inexec: { ar: 'أمر قيد التنفيذ', en: 'Enforcement in progress' }, suspended: { ar: 'أمر معلق', en: 'Suspended order' },
   closed: { ar: 'جميع الأوامر مغلقة', en: 'All orders closed' }, ever: { ar: 'سبقت إحالتها (أي أمر)', en: 'Ever referred (any order)' }
 };
 export const KIND_LABELS = { occupancy: { ar: 'إشغالات (إفصاح من المكلف)', en: 'Occupancy (declared by the taxpayer)' }, differences: { ar: 'فروقات (ناتجة عن التدقيق)', en: 'Differences (from the audit)' } };
@@ -40,7 +40,7 @@ const kindDef = () => ({ key: 'kind', type: 'select', group: 'invoice', label: {
 
 // Collected invoices: how much of the invoice was collected (the list holds invoices with money collected, in full or in part) + the invoice type where it exists
 export function collectedLocal({ product } = {}) {
-  const defs = [{ key: 'collection', type: 'select', group: 'invoice', label: { ar: 'حالة التحصيل', en: 'Collection state' }, options: [{ value: 'all', label: { ar: 'جميع الفواتير المحصلة كليا أو جزئيا', en: 'All collected (in full or in part)' } }, { value: 'collected', label: COLLECTION_LABELS.collected }, { value: 'partial', label: COLLECTION_LABELS.partial }] }];
+  const defs = [{ key: 'collection', type: 'select', group: 'invoice', label: { ar: 'حالة التحصيل', en: 'Collection status' }, options: [{ value: 'all', label: { ar: 'جميع الفواتير المحصلة كليا أو جزئيا', en: 'All fully and partially collected invoices' } }, { value: 'collected', label: COLLECTION_LABELS.collected }, { value: 'partial', label: COLLECTION_LABELS.partial }] }];
   if (kindVisible(product)) defs.push(kindDef());
   return { defs, primary: [], secondary: defs.map((d) => d.key) };
 }
@@ -49,15 +49,15 @@ export function uncollectedLocal({ product, reasonCount = () => '' } = {}) {
   const hasRule = (v) => isRule(v.reason);
   const defs = [
     { key: 'reason', type: 'select', group: 'invoice', label: { ar: 'سبب الاستبعاد', en: 'Exclusion reason' }, dependsOn: 'duePosition',
-      options: (v) => ((v.duePosition && v.duePosition !== 'all') || (v.processStatus && v.processStatus !== 'all') ? [{ value: 'all', label: { ar: 'الكل (مستبعدة وغير مستبعدة)', en: 'All (excluded and not)' } }, { value: 'none', label: { ar: 'غير مستبعدة', en: 'Not excluded' } }]
-        : [{ value: 'all', label: { ar: 'الكل (مستبعدة وغير مستبعدة)', en: 'All (excluded and not)' } }, { value: 'none', label: { ar: 'غير مستبعدة', en: 'Not excluded' } }, ...EXCLUSION_REASONS.map((r) => ({ value: r.ruleId, label: { ar: `${r.ar}${reasonCount(r.ruleId)}`, en: `${r.en}${reasonCount(r.ruleId)}` } }))]),
-      clearedNotice: { ar: 'أزيل سبب الاستبعاد لأن تصفية حالة الاستحقاق لا تشمل الفواتير المستبعدة', en: 'The exclusion reason was cleared: excluded invoices have no due position' },
-      hint: { ar: 'ينطبق السبب على الفواتير المستبعدة فقط. اختر «جميع حالات الاستحقاق» وألغ تحديد الحالة الإجرائية قبل اختيار السبب', en: 'A reason applies to excluded invoices: set the due position and processing status to “All” to pick one' } },
+      options: (v) => ((v.duePosition && v.duePosition !== 'all') || (v.processStatus && v.processStatus !== 'all') ? [{ value: 'all', label: { ar: 'الكل (مستبعدة وغير مستبعدة)', en: 'All invoices, including excluded invoices' } }, { value: 'none', label: { ar: 'غير مستبعدة', en: 'Not excluded' } }]
+        : [{ value: 'all', label: { ar: 'الكل (مستبعدة وغير مستبعدة)', en: 'All invoices, including excluded invoices' } }, { value: 'none', label: { ar: 'غير مستبعدة', en: 'Not excluded' } }, ...EXCLUSION_REASONS.map((r) => ({ value: r.ruleId, label: { ar: `${r.ar}${reasonCount(r.ruleId)}`, en: `${r.en}${reasonCount(r.ruleId)}` } }))]),
+      clearedNotice: { ar: 'أزيل سبب الاستبعاد لأن تصفية حالة الاستحقاق لا تشمل الفواتير المستبعدة', en: 'The exclusion reason was cleared because the due date status filter omits excluded invoices.' },
+      hint: { ar: 'ينطبق السبب على الفواتير المستبعدة فقط. اختر «جميع حالات الاستحقاق» وألغ تحديد الحالة الإجرائية قبل اختيار السبب', en: 'Only excluded invoices have an exclusion reason. Select “All due date statuses” and clear the processing status before choosing a reason.' } },
     { key: 'processStatus', type: 'select', group: 'invoice', label: { ar: 'الحالة الإجرائية', en: 'Processing status' }, dependsOn: 'duePosition',
-      options: (v) => (v.duePosition && v.duePosition !== 'all' ? [{ value: 'all', label: ALL }] : opts(PROCESS_STATES, PROCESS_LABELS, { ar: 'جميع الحالات الإجرائية', en: 'All processing states' })),
+      options: (v) => (v.duePosition && v.duePosition !== 'all' ? [{ value: 'all', label: ALL }] : opts(PROCESS_STATES, PROCESS_LABELS, { ar: 'جميع الحالات الإجرائية', en: 'All processing statuses' })),
       disabled: (v) => (v.duePosition && v.duePosition !== 'all') || hasRule(v),
-      hint: { ar: 'لا يمكن الجمع بينها وبين حالة الاستحقاق أو سبب الاستبعاد. اختر «جميع حالات الاستحقاق» وألغ تحديد السبب أولا', en: 'It cannot be combined with a due position or an exclusion reason: set those to “All” first' },
-      clearedNotice: { ar: 'أزيلت الحالة الإجرائية بسبب تغير حالة الاستحقاق', en: 'The processing status was cleared because the due position changed' } },
+      hint: { ar: 'لا يمكن الجمع بينها وبين حالة الاستحقاق أو سبب الاستبعاد. اختر «جميع حالات الاستحقاق» وألغ تحديد السبب أولا', en: 'You cannot combine this filter with a due date status or exclusion reason. Select “All due date statuses” and clear the exclusion reason first.' },
+      clearedNotice: { ar: 'أزيلت الحالة الإجرائية بسبب تغير حالة الاستحقاق', en: 'The processing status was cleared because the due date status changed' } },
     { key: 'payStatus', type: 'select', group: 'invoice', label: { ar: 'حالة السداد (مستقلة عن الاستبعاد)', en: 'Payment status (independent of exclusion)' }, options: opts(PAY_STATUS_KEYS, PAY_STATUS_LABELS, { ar: 'جميع حالات السداد', en: 'All payment statuses' }) },
     { key: 'exec', type: 'select', group: 'invoice', label: { ar: 'حالة التنفيذ', en: 'Enforcement status' }, options: opts(EXEC_KEYS, EXEC_LABELS, { ar: 'جميع حالات التنفيذ', en: 'All enforcement statuses' }) }
   ];

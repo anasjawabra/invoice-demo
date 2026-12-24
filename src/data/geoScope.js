@@ -194,7 +194,7 @@ export function describeGeoScope(scope, lang = 'ar', hierarchy = GEO_HIERARCHY) 
   if (n.grants.some((g) => g.direct)) suffix.push(ar ? 'مباشر' : 'direct');
   if (n.grants.some((g) => g.notSpecified)) suffix.push(ar ? 'غير محددة' : 'not specified');
   if (n.nonMunicipal) suffix.push(ar ? 'جهات غير بلدية' : 'non-municipal entities');
-  if (!n.grants.length) return n.nonMunicipal ? (ar ? 'الجهات غير البلدية فقط' : 'Non-municipal entities only') : (ar ? 'بلا نطاق جغرافي' : 'No geographic access');
+  if (!n.grants.length) return n.nonMunicipal ? (ar ? 'الجهات غير البلدية فقط' : 'Non-municipal entities only') : (ar ? 'بلا نطاق جغرافي' : 'No geographic scope');
   let base = amanahsText(n.grants.length, lang);
   const withMunis = n.grants.filter((g) => g.municipalities === 'all' || g.municipalities.length > 0);
   if (withMunis.length) base += ` · ${n.grants.every((g) => g.municipalities === 'all') ? (ar ? 'جميع البلديات' : 'all municipalities') : munisText(geoScopeMunicipalityCount(n, hierarchy), lang)}`;

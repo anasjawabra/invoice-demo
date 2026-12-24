@@ -9,14 +9,15 @@ import { Icon, Notice, Overlay, useTx } from './editorBits';
 import { TAB_IDS, effectiveEdit, entityName, hardErrors, muniName, saveChecksOf, setEntityAmount, setMuniAmount, workingCopy } from './editorLogic';
 import TabBasics from './TabBasics';
 import TabTarget from './TabTarget';
+import MonthlyTargetGrid from './MonthlyTargetGrid';
 import TabAdvanced from './TabAdvanced';
 import PreviewDialog from './PreviewDialog';
 import ValidationPanel from './ValidationPanel';
 import './planEditor.css';
 
-const TABS = { basics: TabBasics, target: TabTarget, advanced: TabAdvanced };
+const TABS = { basics: TabBasics, target: TabTarget, allocation: MonthlyTargetGrid, advanced: TabAdvanced };
 const visibleTabs = TAB_IDS.filter(id => TABS[id]);
-const combined = id => id === 'monthly' || id === 'allocation';
+const normalizeTab = id => id === 'monthly' ? 'allocation' : visibleTabs.includes(id) ? id : 'basics';
 
 /**
  * The revenue-plan EDITOR (side panel on desktop, full sheet on mobile) — spec §10: it edits a CLIENT WORKING COPY only and never talks to the server. The page (D1) owns saving, naming, the unsaved bar and every API call.
@@ -32,19 +33,15 @@ function InlineEditor({ children, footer }) {
   return <div className="rs-editor">{children}{footer}</div>;
 }
 
-export function EditorShell({ inline = false, scopePicker, plan = null, creating = false, onPreview, content: contentProp, baseContent = null, onContentChange, viewScope, initialTab = 'basics', readOnlyReason = null, onClose, access: accessProp, referenceView: refProp, validation = null }) {
+export function EditorShell({ inline = false, scopePicker, onTabChange, plan = null, creating = false, onPreview, content: contentProp, baseContent = null, onContentChange, viewScope, initialTab = 'basics', readOnlyReason = null, onClose, access: accessProp, referenceView: refProp, validation = null }) {
   const { tx, lang, ar } = useTx();
   const acc = useAccess();
   const access = useMemo(() => accessProp || { geoScope: acc.effectiveScope ? acc.effectiveScope('planning') : acc.geoScope, readOnly: !!acc.readOnly }, [accessProp, acc]);
   const content = useMemo(() => workingCopy(contentProp), [contentProp]);
   const canPreview = hasPlanPreviewInputs(content);
   const ref = useRef(content); ref.current = content;
-  const [tab, setTab] = useState(combined(initialTab) ? 'target' : visibleTabs.includes(initialTab) ? initialTab : 'basics');
-  const [jump, setJump] = useState(combined(initialTab) ? { tab: initialTab } : null);
-  const goTab = id => {
-    setTab(combined(id) ? 'target' : id);
-    setJump(combined(id) ? { tab: id } : null);
-  };
+  const [tab, setTab] = useState(normalizeTab(initialTab));
+  const goTab = id => { setTab(normalizeTab(id)); onTabChange?.(normalizeTab(id)); };
   const [dialog, setDialog] = useState(null); // { kind, entityKey }
   const tabRefs = useRef({});
 
@@ -64,7 +61,7 @@ export function EditorShell({ inline = false, scopePicker, plan = null, creating
   const referenceView = refProp !== undefined ? refProp : (year ? safeReference(year) : null);
   const vs = viewScopeOf(viewScope, { geoScope: access.geoScope });
   const openPreview = (kind, extra = {}) => setDialog({ kind, entityKey: extra.entityKey || (kind === 'municipal_remainder' ? vs.amanah : null) });
-  const goAction = (kind) => { goTab(kind.startsWith('monthly') ? 'monthly' : 'allocation'); openPreview(kind, { entityKey: kind === 'municipal_remainder' ? vs.amanah : null }); };
+  const goAction = () => goTab('allocation');
 
   const ctx = { tx, lang, ar, plan, content, baseContent, update, canEdit, reason, access, viewScope, openPreview, referenceView, edits };
   const Active = TABS[tab] || TabBasics;
@@ -74,7 +71,8 @@ export function EditorShell({ inline = false, scopePicker, plan = null, creating
     if (e.key === 'ArrowRight') n = i + (rtl ? -1 : 1); else if (e.key === 'ArrowLeft') n = i + (rtl ? 1 : -1); else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = visibleTabs.length - 1;
     if (n === null) return; e.preventDefault(); const id = visibleTabs[(n + visibleTabs.length) % visibleTabs.length]; goTab(id); tabRefs.current[id]?.focus();
   };
-  const tabLabel = id => id === 'target' ? (ar ? 'المستهدف والتوزيع الشهري' : 'Targets and monthly allocation') : tx(`tab.${id}`);
+  const tabLabel = id => id === 'target' ? (ar ? 'تغطية النفقات' : 'Expense coverage')
+    : id === 'allocation' ? (ar ? 'التخصيص والتوزيع الشهري' : 'Monthly targets by entity') : tx(`tab.${id}`);
   const muniLabel = vs.muni !== 'all' ? muniName(municipalitiesOf(vs.amanah).find((m) => m.refId === vs.muni), lang) : tx('editor.allMunis');
 
   return (
@@ -96,14 +94,14 @@ export function EditorShell({ inline = false, scopePicker, plan = null, creating
         )}>
         {!canEdit && <Notice kind="warn" title={tx('editor.readOnlyTitle')} className="pe-banner"><Icon name="lock" size={14} /> {reason}</Notice>}
         {!inline && !vs.isDefault && <Notice kind="info" className="pe-banner">{tx('editor.viewScope', { amanah: entityName(vs.amanah, lang), muni: muniLabel })}</Notice>}
-        {(!creating || canPreview) && (canEdit || validation) && <ValidationPanel checks={canEdit ? checks.checks : []} serverValidation={validation} tx={tx} lang={lang} canEdit={canEdit} onGoto={goTab} onAction={goAction} />}
+        {!inline && (!creating || canPreview) && (canEdit || validation) && <ValidationPanel checks={canEdit ? checks.checks : []} serverValidation={validation} tx={tx} lang={lang} canEdit={canEdit} onGoto={goTab} onAction={goAction} />}
         <div className="pe-tabs" role="tablist" aria-label={tx('editor.tabs')} onKeyDown={onTabKey}>
           {visibleTabs.map((id) => (
             <button key={id} ref={(el) => { tabRefs.current[id] = el; }} type="button" role="tab" id={`pe-tab-${id}`} aria-selected={tab === id ? 'true' : 'false'} aria-controls={`pe-panel-${id}`} tabIndex={tab === id ? 0 : -1} data-autofocus={tab === id ? '' : undefined}
               className={`pe-tab-btn${tab === id ? ' is-active' : ''}`} onClick={() => goTab(id)}>{tabLabel(id)}</button>
           ))}
         </div>
-        <div role="tabpanel" id={`pe-panel-${tab}`} aria-labelledby={`pe-tab-${tab}`} className="pe-tabpanel"><Active ctx={ctx} scopePicker={scopePicker} jump={jump} /></div>
+        <div role="tabpanel" id={`pe-panel-${tab}`} aria-labelledby={`pe-tab-${tab}`} className="pe-tabpanel"><Active ctx={ctx} scopePicker={scopePicker} /></div>
       </Frame>
       {dialog && <PreviewDialog kind={dialog.kind} entityKey={dialog.entityKey} content={content} tx={tx} lang={lang} onClose={() => setDialog(null)} onApply={(next) => { update(() => next); setDialog(null); }} />}
     </>

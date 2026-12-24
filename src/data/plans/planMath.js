@@ -1,5 +1,5 @@
 // PLAN MATH — the shared pure primitives of revenue plans (dates, month rows, integer apportionment, planned-to-date). No I/O, no React; used by the server, the client and the tests.
-// Money: whole riyals (integers). Every split of an amount uses LARGEST-REMAINDER apportionment, so the parts always add up to the whole to the riyal and the rounding remainder is returned, never hidden.
+// Manual targets use integer halalas, legacy splits use whole riyals. Every split of an amount uses LARGEST-REMAINDER apportionment, so the parts always add up to the whole to the riyal and the rounding remainder is returned, never hidden.
 // Dates: 'YYYY-MM-DD' strings in UTC arithmetic. Months: 'YYYY-MM'.
 export const pad2 = (n) => String(n).padStart(2, '0');
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,7 +68,15 @@ export function weightsTotal(distribution, rows) {
   return { total, remaining: BP_TOTAL - total, complete: total === BP_TOTAL };
 }
 /** whole-riyal amount of each month row for ONE amount under a distribution */
-export function monthAmounts(amount, distribution, rows) { return apportion(amount, distributionWeights(distribution, rows)); }
+export function monthAmounts(amount, distribution, rows) {
+  if (distribution?.profile === 'amounts') {
+    const cents = rows.map(r => distribution.halalas?.[r.ym] ?? 0);
+    // Direct amounts are never renormalized or represented as percentages.
+    return { amounts: cents.map(n => n / 100), remainder: { units: 0, rows: [] },
+      ok: cents.reduce((s, n) => s + n, 0) === Math.round(amount * 100) };
+  }
+  return apportion(amount, distributionWeights(distribution, rows));
+}
 
 /**
  * Entity month amounts of a plan content: each allocation is apportioned over the months with its own override distribution when it has one, else the plan's.
@@ -79,9 +87,9 @@ export function monthAmounts(amount, distribution, rows) { return apportion(amou
 export function planMonthly(content, period) {
   const rows = monthRows(period); const alloc = content?.allocations || []; const entities = {};
   for (const a of alloc) entities[a.entityKey] = monthAmounts(a.amount || 0, content.entityDistributions?.[a.entityKey] || content.distribution, rows).amounts;
-  const allocated = alloc.reduce((t, a) => t + (Math.round(a.amount) || 0), 0);
-  const plan = alloc.length ? rows.map((_, i) => alloc.reduce((t, a) => t + entities[a.entityKey][i], 0)) : monthAmounts(content?.target?.amount || 0, content?.distribution, rows).amounts;
-  return { rows, entities, plan, allocated, complete: alloc.length > 0 && allocated === Math.round(content?.target?.amount || 0) };
+  const allocated = alloc.reduce((t, a) => t + Math.round((a.amount || 0) * 100), 0) / 100;
+  const plan = alloc.length ? rows.map((_, i) => alloc.reduce((t, a) => t + Math.round(entities[a.entityKey][i] * 100), 0) / 100) : monthAmounts(content?.target?.amount || 0, content?.distribution, rows).amounts;
+  return { rows, entities, plan, allocated, complete: alloc.length > 0 && allocated === (content?.target?.amount || 0) };
 }
 
 /**
@@ -96,22 +104,29 @@ export function planMonthly(content, period) {
 export function municipalMonthlyBreakdown(content, period, entityKey) {
   const rows = monthRows(period); const c = content || {};
   const dist = c.entityDistributions?.[entityKey] || c.distribution;
-  const amanahAmount = Math.round(Number((c.allocations || []).find((a) => a.entityKey === entityKey)?.amount) || 0);
+  const amanahAmount = Number((c.allocations || []).find((a) => a.entityKey === entityKey)?.amount) || 0;
   const by = new Map();
   for (const m of c.municipalAllocations || []) if (m && m.entityKey === entityKey && typeof m.muniId === 'string') by.set(m.muniId, (by.get(m.muniId) || 0) + (Math.round(Number(m.amount)) || 0));
   const ids = [...by.keys()].sort();
   const allocated = ids.reduce((t, id) => t + by.get(id), 0); const excess = Math.max(0, allocated - amanahAmount);
   const amanah = monthAmounts(amanahAmount, dist, rows).amounts;
+  const scale = dist?.profile === 'amounts' ? 100 : 1;
   const municipalities = {}; let unallocated;
   if (!excess) {
-    let cap = amanah.slice();
-    for (const id of ids) { const x = by.get(id) > 0 ? apportion(by.get(id), cap).amounts : cap.map(() => 0); municipalities[id] = x; cap = cap.map((v, i) => v - x[i]); }
-    unallocated = cap;
+    let cap = amanah.map(x => Math.round(x * scale));
+    for (const id of ids) { const x = by.get(id) > 0 ? apportion(by.get(id) * scale, cap).amounts : cap.map(() => 0); municipalities[id] = x.map(v => v / scale); cap = cap.map((v, i) => v - x[i]); }
+    unallocated = cap.map(v => v / scale);
   } else {
-    for (const id of ids) municipalities[id] = monthAmounts(by.get(id), dist, rows).amounts;
+    const visible = c.maskedAmanahKeys?.includes(entityKey)
+      ? new Map((c.municipalAllocations || []).filter(m => m.entityKey === entityKey).map(m => [m.muniId, m.monthlyHalalas])) : null;
+    for (const id of ids) {
+      const schedule = visible?.get(id);
+      if (schedule) municipalities[id] = rows.map(r => (schedule[r.ym] ?? 0) / 100);
+      else municipalities[id] = scale === 100 ? apportion(by.get(id) * scale, amanah).amounts.map(v => v / scale) : monthAmounts(by.get(id), dist, rows).amounts;
+    }
     unallocated = rows.map(() => 0);
   }
-  const reconciles = !excess && rows.every((_, i) => ids.reduce((t, id) => t + municipalities[id][i], 0) + unallocated[i] === amanah[i]);
+  const reconciles = !excess && rows.every((_, i) => Math.round((ids.reduce((t, id) => t + municipalities[id][i], 0) + unallocated[i]) * scale) === Math.round(amanah[i] * scale));
   return { rows, entityKey, amanah, municipalities, unallocated, amanahAmount, allocated, unallocatedAmount: Math.max(0, amanahAmount - allocated), excess, reconciles };
 }
 /**

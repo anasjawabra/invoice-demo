@@ -15,7 +15,7 @@
 // Filter VALUES are stable keys, never names:  'all' | '<Amanah key>|<MREF-…>' (a reference municipality) | '<Amanah key>|NOT_SPECIFIED' | '<Amanah key>|DIRECT' | '<Amanah key>|UNRESOLVED' (unmapped + conflict).
 // The internal reference ids (MREF-…) are NOT official codes. The composite invoice key's optional `mu` component keeps reading the LEGACY demo field (see invoiceIdentity.demoMunicipalityId): keys never move.
 import { LEDGER_ENTITIES as ENTITIES, N_AMANAH, ENTITY_INDEX, SOURCES } from './catalog';
-import { municipalitiesOf, municipalityByKey, municipalityByRef, municipalityCountOf, amanahSelfOf, findMunicipality, MUNICIPALITY_NOT_SPECIFIED, MAX_MUNICIPALITIES } from './amanahHierarchy';
+import { HIERARCHY_META, municipalitiesOf, municipalityByKey, municipalityByRef, municipalityCountOf, amanahSelfOf, findMunicipality, MUNICIPALITY_NOT_SPECIFIED, MAX_MUNICIPALITIES } from './amanahHierarchy';
 import { looseKey } from './textNorm';
 
 export { MUNICIPALITY_NOT_SPECIFIED };
@@ -51,10 +51,16 @@ export function statusOfCode(ent, code) {
 }
 /** the reference municipality of a stored code (null unless the status is mapped) */
 export const municipalityOfCode = (ent, code) => (statusOfCode(ent, code) === 'mapped' ? municipalitiesOf(ENTITIES[ent].en)[code - MCODE.FIRST_MAPPED] : null);
+// Build each parent's index once, including the appended Tahseel registrations.
+const codesByParent = new Map();
 /** the stored code of a reference municipality (by MREF id) inside an Amanah; null when it is not under that Amanah */
 export function codeOfRef(ent, refId) {
-  if (!isAmanah(ent)) return null; const i = municipalitiesOf(ENTITIES[ent].en).findIndex((m) => m.refId === refId);
-  return i < 0 ? null : MCODE.FIRST_MAPPED + i;
+  if (!isAmanah(ent)) return null;
+  if (!codesByParent.has(ent)) {
+    const entries = municipalitiesOf(ENTITIES[ent].en).map((m, i) => [m.refId, MCODE.FIRST_MAPPED + i]);
+    codesByParent.set(ent, new Map(entries));
+  }
+  return codesByParent.get(ent).get(refId) ?? null;
 }
 
 /* ---------- filter keys ---------- */
@@ -115,7 +121,8 @@ const mix = (n) => { let h = Math.imul((Math.abs(n) % 2147483629) | 0, 0x9e3779b
 export function demoMunicipalityCode(ent, seed, sourceKey) {
   if (!isAmanah(ent)) return MCODE.DIRECT;
   if (sourceKey === 'white_lands') return MCODE.NOT_SPECIFIED;
-  const n = municipalityCountOf(ENTITIES[ent].en); const h = mix(seed * 31 + ent); const r = h % 100;
+  // Keep generated records on the original reference population across Tahseel updates.
+  const n = HIERARCHY_META.municipalitiesPerAmanah[ENTITIES[ent].en]; const h = mix(seed * 31 + ent); const r = h % 100;
   if (r < DEMO_SHARE.direct_amanah) return MCODE.DIRECT;
   if (r < DEMO_SHARE.direct_amanah + DEMO_SHARE.not_specified || n === 0) return MCODE.NOT_SPECIFIED;
   return MCODE.FIRST_MAPPED + (mix(seed * 17 + ent * 7 + 3) % n);

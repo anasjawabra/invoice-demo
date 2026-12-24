@@ -7,17 +7,17 @@ import { PLANNING_METRICS } from './planningMetricDocs';
 
 const BI = (ar, en) => ({ ar, en });
 const P = {
-  dash: { to: '/insights-2', label: BI('قمرة القيادة', 'Leadership cockpit') },
-  coll: { to: '/collection', label: BI('قائمة الفواتير غير المحصلة', 'Uncollected invoices list') },
-  inv: { to: '/invoices', label: BI('قائمة الفواتير المحصلة', 'Collected invoices list') },
-  plan: { to: '/planning', label: BI('تخطيط إيرادات التحصيل', 'Collection Revenue Planning') },
+  dash: { to: '/insights-2', label: BI('قمرة القيادة', 'Executive dashboard') },
+  coll: { to: '/collection', label: BI('قائمة الفواتير غير المحصلة', 'Uncollected invoices') },
+  inv: { to: '/invoices', label: BI('قائمة الفواتير المحصلة', 'Collected invoices') },
+  plan: { to: '/planning', label: BI('تخطيط إيرادات التحصيل', 'Collection revenue planning') },
   smart: { to: '/smart-reports', label: BI('التقارير الذكية', 'Smart reports') },
-  excl: { to: '/exclusions', label: BI('إدارة الاستبعادات', 'Exclusions management') }
+  excl: { to: '/exclusions', label: BI('إدارة الاستبعادات', 'Exclusion management') }
 };
 // the role of each source system for a metric (what it contributes) — generic roles; the schema table below lists the columns
 export const SOURCE_ROLE = {
   tahseel: BI('الفواتير والمبالغ وحالات الدفع والإلغاء', 'Invoices, amounts, payment and cancellation status'),
-  sadad: BI('أرقام السداد وتأكيد الدفع', 'SADAD bill numbers and payment confirmation'),
+  sadad: BI('أرقام السداد وتأكيد الدفع', 'SADAD invoice numbers and payment confirmation'),
   efaa: BI('حالة الغرامات والإحالة للتنفيذ', 'Fines status and enforcement referral'),
   'cr-view': BI('حالة السجل التجاري (المشطوب)', 'Commercial register status (struck off)'),
   furas: BI('عقود الاستثمار والدفعات', 'Investment contracts and installments')
@@ -51,7 +51,7 @@ const D = {
     inputs: [[BI('إجمالي المفوتر', 'Gross billed'), BI('المقياس الأول', 'The first metric')], [BI('الاستبعادات', 'Exclusions'), BI('تخصم مرة واحدة', 'Deducted once')]],
     steps: [BI('احسب إجمالي المفوتر للفترة.', 'Compute gross billed for the period.'), BI('اخصم الاستبعادات (الملغاة + المستبعدة).', 'Subtract exclusions (cancelled + rule-excluded).'), BI('تحقق: الصافي = المحصل + غير المحصل.', 'Check: net = collected + uncollected.')],
     aggregation: BI('قابل للجمع عبر الفترات والجهات؛ لا يتوسط.', 'Additive across periods and entities; never averaged.'),
-    notes: [BI('صافي المفوتر ليس الرصيد القائم: الأول تدفق لفترة إصدار والثاني رصيد قائم في تاريخ القطع.', 'Net billed is not the standing balance: the first is a flow for an issue period, the second a balance at the cutoff.')], used: [P.dash, P.smart], schemaNote: null },
+    notes: [BI('صافي المفوتر ليس الرصيد القائم: الأول تدفق لفترة إصدار والثاني رصيد قائم في تاريخ القطع.', 'Net billed measures invoicing during the issue period. The outstanding balance is the amount still due on the cutoff date.')], used: [P.dash, P.smart], schemaNote: null },
   collected: { brief: BI('المبلغ المحصل ضمن صافي المفوتر على فواتير الفترة حتى التاريخ المرجعي.', 'Amount collected within net billed on the period\'s invoices up to the reference date.'),
     inputs: [[BI('تاريخ التسوية','Reconciliation date'),BI('المبلغ المسوى للوزارة','Settled ministry share')]],
     steps: [BI('احسب المبالغ المسواة حتى تاريخ القطع على فواتير الفترة.', 'Count reconciled amounts through the cutoff on the issue cohort.')],

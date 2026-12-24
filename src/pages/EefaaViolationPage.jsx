@@ -18,12 +18,12 @@ import SectionNav, { Info } from '../components/revenue/SectionNav';
 import InvoiceDetailsTable from '../components/revenue/InvoiceDetailsTable';
 import '../styles/enforcement-details.css';
 
-const CMP_LABEL = { sadadNo: { ar: 'رقم السداد', en: 'Sadad number' }, amount: { ar: 'المبلغ', en: 'Amount' }, amanah: { ar: 'الأمانة', en: 'Amanah' } };
+const CMP_LABEL = { sadadNo: { ar: 'رقم السداد', en: 'SADAD number' }, amount: { ar: 'المبلغ', en: 'Amount' }, amanah: { ar: 'الأمانة', en: 'Amanah' } };
 const FIELD_LABEL = { violationNo: { ar: 'رقم المخالفة (مرشح)', en: 'Violation number (candidate)' }, serialNo: { ar: 'الرقم التسلسلي', en: 'Serial number' }, entity: { ar: 'الجهة', en: 'Entity' }, amanah: { ar: 'الأمانة', en: 'Amanah' }, city: { ar: 'المدينة', en: 'City' },
   category: { ar: 'تصنيف المخالفة', en: 'Violation category' }, amount: { ar: 'قيمة المخالفة', en: 'Violation amount' }, violationDate: { ar: 'تاريخ المخالفة', en: 'Violation date' }, claimNoticeDate: { ar: 'تاريخ استلام رسالة المطالبة', en: 'Claim notice received' },
   completionStatus: { ar: 'حالة الاكتمال', en: 'Completion status' }, executionRequestStatus: { ar: 'حالة طلب التنفيذ', en: 'Execution request status' }, executionNo: { ar: 'رقم التنفيذ (كما سمي في المصدر)', en: 'Execution number (as labelled in the source)' },
-  referralDate: { ar: 'تاريخ الرفع للتنفيذ', en: 'Referred to execution' }, executionDate: { ar: 'تاريخ التنفيذ', en: 'Execution date' }, sadadNo: { ar: 'رقم السداد', en: 'Sadad number' }, invoiceStatus: { ar: 'حالة الفاتورة', en: 'Invoice status' },
-  efaaStatus: { ar: 'حالة إيفاء', en: 'Eefaa status' }, sadadStatus: { ar: 'حالة سداد', en: 'Sadad status' }, sadadAmount: { ar: 'مبلغ سداد', en: 'Sadad amount' }, businessRef: { ar: 'المرجع التجاري', en: 'Business reference' }, resolutionRef: { ar: 'مرجع القرار', en: 'Resolution reference' },
+  referralDate: { ar: 'تاريخ الرفع للتنفيذ', en: 'Referred for enforcement' }, executionDate: { ar: 'تاريخ التنفيذ', en: 'Enforcement date' }, sadadNo: { ar: 'رقم السداد', en: 'SADAD number' }, invoiceStatus: { ar: 'حالة الفاتورة', en: 'Invoice status' },
+  efaaStatus: { ar: 'حالة إيفاء', en: 'Efaa status' }, sadadStatus: { ar: 'حالة سداد', en: 'Sadad status' }, sadadAmount: { ar: 'مبلغ سداد', en: 'Sadad amount' }, businessRef: { ar: 'المرجع التجاري', en: 'Business reference' }, resolutionRef: { ar: 'مرجع القرار', en: 'Resolution reference' },
   bookingType: { ar: 'نوع الحجز', en: 'Booking type' }, fineDescription: { ar: 'وصف الغرامة', en: 'Fine description' }, periodCount: { ar: 'عدد أو فترة', en: 'Count or period' }, createdDate: { ar: 'تاريخ الإنشاء', en: 'Created' }, paymentDate: { ar: 'تاريخ السداد', en: 'Payment date' },
   cancellationDate: { ar: 'تاريخ الإلغاء', en: 'Cancellation date' }, identityNo: { ar: 'رقم الهوية', en: 'Identity number' }, violatorId: { ar: 'هوية المخالف', en: 'Violator id' }, ownerId: { ar: 'معرف المالك', en: 'Owner id' }, fullName: { ar: 'الاسم الكامل', en: 'Full name' }, violatorName: { ar: 'اسم المخالف', en: 'Violator name' }, violationTypeId: { ar: 'معرف نوع المخالفة', en: 'Violation type id' }, inspectionType: { ar: 'نوع التفتيش', en: 'Inspection type' }, insertDate: { ar: 'تاريخ الإدخال', en: 'Inserted' }, referenceId: { ar: 'الرقم المرجعي', en: 'Reference id' } };
 
@@ -49,7 +49,7 @@ function DetailsSection({ g, L, B, sar }) {
       </ul>
       <Info>
         {g.grouping === 'candidate_violation_number' && <p style={{ margin: "0 0 8px" }}>{L('The report rows below are grouped because they carry an EQUAL candidate violation number. That equality is not a confirmed identity: the data owner has not confirmed that «رقم المخالفة», «Finenumber» and «رقم الغرامة» are the same identifier or that it is unique.', 'جمعت صفوف التقارير أدناه لأنها تحمل رقم مخالفة مرشحا متساويا. وهذا التساوي ليس هوية مؤكدة: لم يؤكد مالك البيانات أن «رقم المخالفة» و«Finenumber» و«رقم الغرامة» معرف واحد وأنه فريد.')}</p>}
-        <p style={{ margin: 0 }}>{L('Everything the imported Eefaa reports say about this violation, grouped. Each value is numbered with the report it came from; where reports disagree both values are kept. A blank means no imported report carries the field — not that the violation lacks it.', 'كل ما تقوله تقارير إيفاء المستوردة عن هذه المخالفة، مجمعا. وترقم كل قيمة برقم التقرير الذي جاءت منه؛ وعند اختلاف التقارير تحفظ القيمتان. ويعني الفراغ أن التقارير المستوردة لا تتضمن هذا الحقل، وقد تكون له قيمة في سجل المخالفة.')}</p>
+        <p style={{ margin: 0 }}>{L('Everything the imported Efaa reports say about this violation, grouped. Each value is numbered with the report it came from; where reports disagree both values are kept. A blank means no imported report carries the field — not that the violation lacks it.', 'كل ما تقوله تقارير إيفاء المستوردة عن هذه المخالفة، مجمعا. وترقم كل قيمة برقم التقرير الذي جاءت منه؛ وعند اختلاف التقارير تحفظ القيمتان. ويعني الفراغ أن التقارير المستوردة لا تتضمن هذا الحقل، وقد تكون له قيمة في سجل المخالفة.')}</p>
       </Info>
       {SUMMARY.map(([key, title, names]) => { const list = names.map((n) => g.fields[n]).filter((f) => f && (f.value != null || f.sources.length || f.flags.length)); const missing = names.filter((n) => !g.fields[n] || (g.fields[n].value == null && !g.fields[n].sources.length && !g.fields[n].flags.length)); return (
         <div key={key} className="ed-group">
@@ -65,15 +65,15 @@ function DetailsSection({ g, L, B, sar }) {
 export default function EefaaViolationPage() {
   const { key = '' } = useParams();
   const rev = useRevenue(); const sr = useSourceRecords(); const { L, B, ar, sar } = useL();
-  const ret = useReturnTarget({ path: '/enforcement?view=eefaa', label: L('Enforcement orders management', 'إدارة أوامر التنفيذ') });
+  const ret = useReturnTarget({ path: '/enforcement?view=eefaa', label: L('Enforcement order management', 'إدارة أوامر التنفيذ') });
   const g = sr.groups.find((x) => x.key === key); const rel = sr.relations.byGroup.get(key);
   const [note, setNote] = useState({}); const [msg, setMsg] = useState(null);
   const asked = useMemo(() => (g ? g.sadadNumbers.map((v) => ({ kind: 'sadad_no', value: String(v) })) : []), [g]);
   const askKey = asked.map((x) => x.value).join('|');
   const { data: resolved } = useAsync(() => (asked.length ? rev.enforcement.resolve(asked) : Promise.resolve({ results: [] })), [askKey, rev.dataVersion]);
-  const crumbs = [{ label: L('Leadership cockpit', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Enforcement orders management', 'إدارة أوامر التنفيذ'), to: '/enforcement?view=eefaa' }, { label: g?.violationNo || key, ltr: true }];
-  if (!sr.ready) return <div className="rp"><RecordHeader crumbs={crumbs} title={key} ret={ret} /><RecordState loading kind={L('Eefaa violation', 'مخالفة إيفاء')} /></div>;
-  if (!g) return <div className="rp"><RecordHeader crumbs={crumbs} title={key} ret={ret} /><RecordState notFound kind={L('Eefaa violation', 'مخالفة إيفاء')} backTo={{ path: '/enforcement?view=eefaa', label: L('Back to Eefaa violations', 'العودة إلى مخالفات إيفاء') }} /></div>;
+  const crumbs = [{ label: L('Executive dashboard', 'قمرة القيادة'), to: '/insights-2' }, { label: L('Enforcement order management', 'إدارة أوامر التنفيذ'), to: '/enforcement?view=eefaa' }, { label: g?.violationNo || key, ltr: true }];
+  if (!sr.ready) return <div className="rp"><RecordHeader crumbs={crumbs} title={key} ret={ret} /><RecordState loading kind={L('Efaa violation', 'مخالفة إيفاء')} /></div>;
+  if (!g) return <div className="rp"><RecordHeader crumbs={crumbs} title={key} ret={ret} /><RecordState notFound kind={L('Efaa violation', 'مخالفة إيفاء')} backTo={{ path: '/enforcement?view=eefaa', label: L('Back to Efaa violations', 'العودة إلى مخالفات إيفاء') }} /></div>;
 
   const val = (f) => (f.personal ? maskId(f.value) : f.value);
   const names = Object.keys(g.fields).filter((n) => g.fields[n].sources.length || g.fields[n].flags.length);
@@ -84,10 +84,10 @@ export default function EefaaViolationPage() {
   const lastImport = g.lastImportedAt; const batches = [...new Set(g.records.map((r) => r.ingestion.batchId))];
   return (
     <div className="rp ed">
-      <RecordHeader crumbs={crumbs} ret={ret} kind={L('Eefaa violation', 'مخالفة إيفاء')} title={g.violationNo || g.records[0].keyValue} id={g.violationNo || g.records[0].keyValue}
+      <RecordHeader crumbs={crumbs} ret={ret} kind={L('Efaa violation', 'مخالفة إيفاء')} title={g.violationNo || g.records[0].keyValue} id={g.violationNo || g.records[0].keyValue}
         statuses={<>
           <StatusGroup label={L('Record type', 'نوع السجل')}>{L('Violation record (not an enforcement order)', 'سجل مخالفة (وليس أمر تنفيذ)')}</StatusGroup>
-          <StatusGroup label={L('Execution basis', 'أساس التنفيذ')} hint={L('Only what a source report states', 'فقط ما يذكره تقرير مصدري')}><ExecChip basis={g.execution.basis} /></StatusGroup>
+          <StatusGroup label={L('Basis for enforcement', 'أساس التنفيذ')} hint={L('Only what a source report states', 'فقط ما يذكره تقرير مصدري')}><ExecChip basis={g.execution.basis} /></StatusGroup>
         </>} />
       <div id="summary" className="ed-anchor">
         <Figures label={L('Key figures', 'أرقام رئيسية')} items={[
@@ -107,7 +107,7 @@ export default function EefaaViolationPage() {
       <DetailsSection g={g} L={L} B={B} sar={sar} />
 
       <Section id="invoices" title={L('Linked invoices', 'الفواتير المرتبطة')} count={invoiceRows.length}>
-        {invoiceRows.length ? <InvoiceDetailsTable rows={invoiceRows} /> : <p className="muted">{g.sadadNumbers.length ? L('No invoice in the demo ledger carries this violation’s Sadad number.', 'لا توجد فاتورة في السجل التجريبي تحمل رقم سداد هذه المخالفة.') : L('This violation has no Sadad number in the data read, so no invoice is shown.', 'تعذر عرض الفاتورة لأن البيانات المقروءة لا تتضمن رقم سداد لهذه المخالفة.')}</p>}
+        {invoiceRows.length ? <InvoiceDetailsTable rows={invoiceRows} /> : <p className="muted">{g.sadadNumbers.length ? L('No invoice in the demo ledger carries this violation’s SADAD number.', 'لا توجد فاتورة في السجل التجريبي تحمل رقم سداد هذه المخالفة.') : L('This violation has no SADAD number in the data read, so no invoice is shown.', 'تعذر عرض الفاتورة لأن البيانات المقروءة لا تتضمن رقم سداد لهذه المخالفة.')}</p>}
       </Section>
     </div>
   );

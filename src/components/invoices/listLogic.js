@@ -53,9 +53,9 @@ export function rankItems(items, measure, { top = TOP_N, expanded = false, selec
 
 /** hover text of one bar: its share of the facet total and its invoice count (the exact amount is added by the chart itself) */
 export function barTip(item, measure, total, ar, nf = (n) => String(n)) {
-  const sh = shareText(item[measure], total); const c = ar ? invoiceCountAr(num(item.count), nf) : nf(num(item.count));
-  if (measure === 'outstanding') return ar ? `${sh} من الإجمالي · ${c} في القائمة (بما فيها الفواتير المستبعدة)` : `${sh} of the total · ${c} invoices in the list (excluded included)`; // the amount is NET unpaid, the count is the list's (the excluded invoices are in the list)
-  return ar ? `${sh} من الإجمالي · ${c}` : `${sh} of the total · ${c} invoices`;
+  const sh = shareText(item[measure], total); const c = ar ? invoiceCountAr(num(item.count), nf) : `${nf(num(item.count))} ${num(item.count) === 1 ? 'invoice' : 'invoices'}`;
+  if (measure === 'outstanding') return ar ? `${sh} من الإجمالي · ${c} في القائمة (بما فيها الفواتير المستبعدة)` : `${sh} of the total · ${c} in the list, including excluded invoices`; // the amount is NET unpaid, the count is the list's (the excluded invoices are in the list)
+  return ar ? `${sh} من الإجمالي · ${c}` : `${sh} of the total · ${c}`;
 }
 
 /**
@@ -140,18 +140,18 @@ export function dueSegments(due) {
 
 /* ---------- export ---------- */
 export const exportLabel = (total, ar, nf = (n) => String(n)) => (ar ? `تصدير جميع النتائج المطابقة (${nf(total)})` : `Export all filtered results (${nf(total)})`);
-export const exportHint = (ar) => (ar ? 'ملف CSV يضم جميع الفواتير المطابقة للتصفية الحالية — وليس الصفحة المعروضة فقط.' : 'A CSV of every invoice matching the current filters — not just the page on screen.');
+export const exportHint = (ar) => (ar ? 'ملف CSV يضم جميع الفواتير المطابقة للتصفية الحالية — وليس الصفحة المعروضة فقط.' : 'The CSV file includes all invoices that match the current filters across all pages.');
 
 /* ---------- wording of the populations (one place, so the page and the tests agree) ---------- */
 export const COLLECTED_WORDS = {
-  registerNote: { ar: 'يشمل السجل الفواتير المسددة بالكامل والمسددة جزئيا. «المحصل» هو المبلغ إجمالي ما تم تحصيله من هذه الفواتير نفسها.', en: 'The register includes fully paid and partly paid invoices. “Collected” is the amount collected on these same invoices.' },
-  periodBasis: { ar: 'تعتمد الفترة على تاريخ إصدار الفاتورة. وقد يكون السداد خارج هذه الفترة، إذ لا تتوفر تصفية حسب تاريخ السداد.', en: 'The period is the invoice ISSUE date. There is no payment-date filter, so the period does not mean the money was received within it.' }
+  registerNote: { ar: 'يشمل السجل الفواتير المسددة بالكامل والمسددة جزئيا. «المحصل» هو إجمالي ما تم تحصيله من هذه الفواتير.', en: 'The list includes fully and partially paid invoices. “Collected” is the amount received for those invoices.' },
+  periodBasis: { ar: 'تعتمد الفترة على تاريخ إصدار الفاتورة. وقد يكون السداد خارج هذه الفترة، إذ لا تتوفر تصفية حسب تاريخ السداد.', en: 'The period is based on the invoice issue date. Payments may fall outside this period because there is no payment date filter.' }
 };
 export const UNCOLLECTED_WORDS = {
-  total: { ar: 'إجمالي غير المحصل — يشمل المستبعد', en: 'Total unpaid — excluded included' },
-  excluded: { ar: 'غير المحصل المستبعد', en: 'Excluded unpaid' },
-  net: { ar: 'صافي غير المحصل بعد الاستبعاد المعتمد', en: 'Net unpaid after approved exclusions' },
-  totalDef: { ar: 'كل المبالغ غير المسددة لجميع الفواتير المعروضة', en: 'Every unpaid amount of every listed invoice' },
-  excludedDef: { ar: 'الجزء غير المسدد من الفواتير التي انطبقت عليها قاعدة استبعاد معتمدة', en: 'The unpaid part of invoices an approved exclusion rule applies to' },
-  netDef: { ar: 'إجمالي غير المحصل − المستبعد', en: 'Total unpaid − excluded' }
+  total: { ar: 'إجمالي غير المحصل — يشمل المستبعد', en: 'Total uncollected (including exclusions)' },
+  excluded: { ar: 'غير المحصل المستبعد', en: 'Excluded uncollected amount' },
+  net: { ar: 'صافي غير المحصل بعد الاستبعاد المعتمد', en: 'Net uncollected after approved exclusions' },
+  totalDef: { ar: 'كل المبالغ غير المسددة لجميع الفواتير المعروضة', en: 'Total unpaid amount across all listed invoices' },
+  excludedDef: { ar: 'الجزء غير المسدد من الفواتير التي انطبقت عليها قاعدة استبعاد معتمدة', en: 'Unpaid portion of invoices covered by an approved exclusion rule' },
+  netDef: { ar: 'إجمالي غير المحصل − المستبعد', en: 'Total uncollected − excluded amount' }
 };

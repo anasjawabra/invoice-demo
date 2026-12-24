@@ -22,7 +22,7 @@ import { TABS, TAB_LABEL, PROVENANCE, encodeDrill, decodeDrill, iso } from './nc
 const entName = (k, ar) => { const e = ENTITIES.find((x) => x.en === k || x.key === k); return e ? (ar ? e.ar : e.en) : String(k); };
 export function scopeText(scope, ar) {
   const s = scope || {}; const L = (a, e) => (ar ? a : e);
-  const am = s.amanah == null || s.amanah === 'all' ? L('جميع الأمانات والجهات', 'All Amanahs') : [].concat(s.amanah).map((k) => entName(k, ar)).join(L('، ', ', '));
+  const am = s.amanah == null || s.amanah === 'all' ? L('جميع الأمانات والجهات', 'All Amanahs and entities') : [].concat(s.amanah).map((k) => entName(k, ar)).join(L('، ', ', '));
   const src = s.source == null || s.source === 'all' ? L('جميع مصادر الإيراد', 'All revenue sources') : (REVENUE_SOURCES[s.source] ? (ar ? REVENUE_SOURCES[s.source].ar : REVENUE_SOURCES[s.source].en) : s.source);
   const extra = [];
   if (s.scopeType && s.scopeType !== 'all') extra.push(s.scopeType === 'internal' ? L('داخلي', 'Internal') : L('مركزي', 'Central'));

@@ -8,7 +8,7 @@ import { lab, isCountCheck, processDrill, titleOf, iso } from './ncModel';
 const HINT_EN = { 'رقم فاتورة غير موجود في تقرير التفاصيل': 'Invoice number not found in the details report' }; // the data service writes the reason in Arabic
 const DEFS = [
   [['Gross unpaid', 'إجمالي غير المسدد'], ['The unpaid remainder (billed − received) of the period’s invoices that are not cancelled, excluded ones included.', 'المتبقي غير المسدد (المفوتر − المستلم) من فواتير الفترة غير الملغاة، شاملا المستبعد.']],
-  [['Excluded unpaid', 'المستبعد غير المسدد'], ['The part of the unpaid remainder that an approved exclusion rule covers. A part-payment stays collected.', 'الجزء من المتبقي غير المسدد الذي تشمله قاعدة استبعاد معتمدة. والسداد الجزئي يبقى محصلا.']],
+  [['Excluded unpaid amount', 'المستبعد غير المسدد'], ['The part of the unpaid remainder that an approved exclusion rule covers. A part-payment stays collected.', 'الجزء من المتبقي غير المسدد الذي تشمله قاعدة استبعاد معتمدة. والسداد الجزئي يبقى محصلا.']],
   [['Net unpaid', 'صافي غير المسدد'], ['Gross unpaid − excluded unpaid. It is “uncollected” in the financial snapshot of the same scope. No recoverability is assessed.', 'إجمالي غير المسدد − المستبعد غير المسدد، وهو «غير المحصل» في اللقطة المالية للنطاق نفسه. ولا يقيم ما يمكن استرداده.']],
   [['Overdue / not yet due / due date unavailable', 'متأخر / لم يحن استحقاقه / تاريخ الاستحقاق غير متاح'], ['Position against the reference date, after the grace days. An invoice with no due date is counted apart and is never called overdue.', 'تحدد حالة الاستحقاق في التاريخ المرجعي بعد احتساب أيام السماح. تصنف الفواتير التي لا يتوفر لها تاريخ استحقاق في فئة مستقلة، ولا تعد متأخرة.']],
   [['Non-collection reason: documented', 'سبب عدم التحصيل: موثق'], ['Only where the source records a cause (an objection by the payer, with its recorded status). Everything else is “Non-collection reason not documented”. Lateness, part-payment, enforcement and missing data are states, not reasons.', 'فقط حين يسجل المصدر سببا (اعتراض الدافع وحالته المسجلة). وما عداه «سبب عدم التحصيل غير موثق». والتأخر والسداد الجزئي والتنفيذ ونقص البيانات حالات وليست أسبابا.']],
@@ -18,7 +18,7 @@ const DEFS = [
 const FORMULAS = [
   ['Gross unpaid = excluded unpaid + net unpaid', 'إجمالي غير المسدد = المستبعد غير المسدد + صافي غير المسدد'],
   ['Net unpaid = overdue + not yet due + due date unavailable', 'صافي غير المسدد = متأخر + لم يحن استحقاقه + تاريخ الاستحقاق غير متاح'],
-  ['Net unpaid = fully unpaid + partly paid (remainder)', 'صافي غير المسدد = غير مسدد كليا + مسدد جزئيا (المتبقي)'],
+  ['Net unpaid = fully unpaid + partially paid (remainder)', 'صافي غير المسدد = غير مسدد كليا + مسدد جزئيا (المتبقي)'],
   ['Net unpaid = documented reason + not documented', 'صافي غير المسدد = موثق السبب + غير موثق'],
   ['Net unpaid = Σ action groups = Σ aging buckets = Σ Amanahs = Σ revenue sources', 'صافي غير المسدد = مجموع مجموعات الإجراء = مجموع فئات التقادم = مجموع الأمانات = مجموع مصادر الإيراد']
 ];
@@ -47,7 +47,7 @@ export default function NcQuality() {
                 <tr key={x.key}>
                   <th scope="row" className="nc-rowh">{lab(x, ar)}</th><td className="num" dir="ltr">{f.count(x.count)}</td><td className="num" dir="ltr">{f.full(x.amount)}</td>
                   <td>{x.key === 'due_unavailable' ? L('Yes — in its own “due date unavailable” part', 'نعم — في جزئه المستقل «تاريخ الاستحقاق غير متاح»') : x.key === 'amount_conflict' ? L('Yes — at the invoice header amount, flagged', 'نعم — بمبلغ رأس الفاتورة مع الوسم') : L('Yes — flagged, amount unchanged', 'نعم — موسومة دون تغيير المبلغ')}</td>
-                  <td>{x.count > 0 ? <button type="button" className="nc-linkbtn" onClick={() => openDrill(processDrill(x))}>{L('Show invoices', 'عرض الفواتير')}</button> : <span className="muted">—</span>}</td>
+                  <td>{x.count > 0 ? <button type="button" className="nc-linkbtn" onClick={() => openDrill(processDrill(x))}>{L('View invoices', 'عرض الفواتير')}</button> : <span className="muted">—</span>}</td>
                 </tr>
               ))}
               <tr className="nc-row--out">

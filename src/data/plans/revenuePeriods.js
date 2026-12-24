@@ -1,10 +1,11 @@
+import { cropTargetCells } from './monthlyTargets.js';
 import { isCalendarYear, periodValid, samePeriod } from './planMath';
 import { eligibleReferencePlans, resolveReferencePlan } from './referenceRules';
 
 // Include saved years outside the usual planning horizon, including partial periods.
 export function revenueYears(year, plans = []) {
   const years = new Set();
-  for (let y = year - 3; y <= year + 5; y++) years.add(y);
+  for (let y = Math.min(2020, year - 3); y <= year + 5; y++) years.add(y);
   for (const { content } of plans) {
     const period = content?.period;
     if (!periodValid(period)) continue;
@@ -21,16 +22,25 @@ export function settingsSelection({ plans, references }, year, id) {
   return { options, reference, plan, creating: id === 'new' || (!id && !options.length && reference.state === 'none') };
 }
 
-export const settingsUrl = (year, plan) => {
+// The view is a filter carried between screens, never a change to the saved scope.
+export function planViewUrl(path, view) {
+  if (!view?.amanah || view.amanah === 'all') return path;
+  const q = new URLSearchParams({ amanah: view.amanah });
+  if (view.muni && view.muni !== 'all') q.set('muni', view.muni);
+  return path + (path.includes('?') ? '&' : '?') + q;
+}
+
+export const settingsUrl = (year, plan, view) => {
   const q = new URLSearchParams({ year: String(year) });
   if (plan) q.set('plan', plan);
-  return '/revenue-settings?' + q;
+  return planViewUrl('/revenue-settings?' + q, view);
 };
 
 // A new period is saved separately. Never scale manual shares to make them look complete.
 export function alignPeriod(content, previousPeriod) {
   const period = content.period;
   if (!periodValid(period) || samePeriod(period, previousPeriod)) return content;
+  if (content.distribution?.profile === 'amounts') return cropTargetCells(content);
   const within = d => {
     if (d?.profile !== 'manual') return d;
     const weights = Object.entries(d.weights || {}).filter(([ym]) => ym >= period.start.slice(0, 7) && ym <= period.end.slice(0, 7));

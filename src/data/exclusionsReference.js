@@ -87,7 +87,7 @@ export const EXCLUSIONS_REFERENCE = {
    "rule": "R3",
    "reason": {
     "ar": "منفذ ضده في سند",
-    "en": "Executed against in Sanad"
+    "en": "Subject to enforcement in Sanad"
    },
    "source": {
     "ar": "سند",
@@ -115,7 +115,7 @@ export const EXCLUSIONS_REFERENCE = {
    },
    "source": {
     "ar": "إيفاء: تقرير إشعار المطالبة بالأداء",
-    "en": "Efaa: the payment-demand notice report"
+    "en": "Efaa: the payment demand notice report"
    },
    "scope": {
     "ar": "المخالفات (الجزاءات والغرامات)",
@@ -183,11 +183,11 @@ export const EXCLUSIONS_REFERENCE = {
    "rule": "R6",
    "reason": {
     "ar": "منفذ ضده في إيفاء",
-    "en": "Executed against in Efaa"
+    "en": "Subject to enforcement in Efaa"
    },
    "source": {
     "ar": "إيفاء: تقرير المنفذ ضده",
-    "en": "Efaa: the executed-against report"
+    "en": "Efaa: the report on parties subject to enforcement"
    },
    "scope": {
     "ar": "المخالفات",
@@ -195,7 +195,7 @@ export const EXCLUSIONS_REFERENCE = {
    },
    "criterion": {
     "ar": "ورود المخالفة في تقرير المنفذ ضده",
-    "en": "The violation appears in the executed-against report"
+    "en": "The violation appears in the report on parties subject to enforcement"
    },
    "status": {
     "ar": "معتمد",
@@ -345,7 +345,7 @@ export const EXCLUSIONS_REFERENCE = {
    "n": 2,
    "title": {
     "ar": "منفذ ضده في سند",
-    "en": "Executed against in Sanad"
+    "en": "Subject to enforcement in Sanad"
    },
    "items": [
     [
@@ -396,7 +396,7 @@ export const EXCLUSIONS_REFERENCE = {
      "src",
      {
       "ar": "تقرير «إشعار المطالبة بالأداء» في منصة إيفاء، ويتضمن أرقام المخالفات وحالتها (مكتمل / غير مكتمل).",
-      "en": "The \"payment-demand notice\" report in Efaa, which contains the violation numbers and their status (complete / incomplete)."
+      "en": "The Efaa payment demand notice report lists violation numbers and shows whether each record is complete or incomplete."
      }
     ],
     [
@@ -493,7 +493,7 @@ export const EXCLUSIONS_REFERENCE = {
    "n": 6,
    "title": {
     "ar": "منفذ ضده في إيفاء",
-    "en": "Executed against in Efaa"
+    "en": "Subject to enforcement in Efaa"
    },
    "items": [
     [
@@ -507,7 +507,7 @@ export const EXCLUSIONS_REFERENCE = {
      "src",
      {
       "ar": "«تقرير المنفذ ضده» في منصة إيفاء، ويتضمن أرقام التنفيذ وأرقام المخالفات.",
-      "en": "The \"executed-against report\" in Efaa, which contains execution numbers and violation numbers."
+      "en": "The Efaa report on parties subject to enforcement lists enforcement and violation numbers."
      }
     ],
     [
@@ -521,7 +521,7 @@ export const EXCLUSIONS_REFERENCE = {
      "note",
      {
       "ar": "يختلف هذا التقرير عن تقرير «إشعار المطالبة بالأداء» المعتمد في السبب رقم 3.",
-      "en": "This report differs from the \"payment-demand notice\" report used for reason 3."
+      "en": "This report differs from the payment demand notice report used for reason 3."
      }
     ]
    ]
@@ -874,7 +874,7 @@ export const EXCLUSIONS_REFERENCE = {
    },
    {
     "ar": "سبب مستقل R2 بتسمية مؤقتة «إيقاف التنفيذ – الشركات الخدمية»، يسبق R1.",
-    "en": "A separate reason R2 with the working label \"Stay of execution – service companies\", ranked before R1."
+    "en": "A separate reason R2 with the provisional label \"Stay of execution – service companies\", ranked before R1."
    },
    {
     "ar": "اختلاف: العرض سبق القائمة. يؤكد مع الأعمال.",

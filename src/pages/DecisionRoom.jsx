@@ -93,7 +93,7 @@ export default function DecisionRoom({ D }) {
                 ? <NoResults lang={lang} title={L('لا توجد بنود تطابق هذه التصفية', 'No items match these filters')} hint={L('امسح التصفية لعرض جميع بنود الفترة الافتراضية.', 'The selection was not widened. Clear the filters to see every item of the default period.')} onReset={resetAll} />
                 : <div className="rv-empty">{L('لا توجد بنود في هذا النطاق. يعرض النظام البنود التي تدعمها البيانات فقط.', 'No items in this scope: categories the data does not support generate no items.')}</div>)}
             </section>
-            <div className="muted dr-foot">{can('dashboard') ? <Link to="/insights-2">{L('العودة إلى قمرة القيادة', 'Back to leadership cockpit')}</Link> : <Link to="/workspaces">{L('مساحات العمل', 'Workspaces')}</Link>}</div>
+            <div className="muted dr-foot">{can('dashboard') ? <Link to="/insights-2">{L('العودة إلى قمرة القيادة', 'Back to the executive dashboard')}</Link> : <Link to="/workspaces">{L('مساحات العمل', 'Workspaces')}</Link>}</div>
           </>
         )}
       </AsyncBlock>

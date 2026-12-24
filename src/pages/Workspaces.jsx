@@ -21,9 +21,9 @@ function AnalysisPicker({ tab, label }) {
   return (
     <section className="card card-pad iim-analysis-picker">
       <h1 className="page-title">{label}</h1>
-      <p>{list.length ? L('اختر التحليل الذي تريد فتحه.', 'Select an analysis to open.') : L('لا يوجد تحليل محفوظ بعد. ابدأ تحليلا جديدا لعرض النتائج.', 'No saved analysis yet. Start an analysis to view results.')}</p>
+      <p>{list.length ? L('اختر التحليل الذي تريد فتحه.', 'Choose an analysis to open.') : L('لا يوجد تحليل محفوظ بعد. ابدأ تحليلا جديدا لعرض النتائج.', 'No saved analyses yet. Start a new analysis to see results.')}</p>
       <button className="btn btn-primary" type="button" disabled={!rev.ready} onClick={() => rev.startAnalysis('noncollection', {}, { origin: 'workspace-analysis:' + tab })}>
-        {L('بدء تحليل جديد', 'Start new analysis')}
+        {L('بدء تحليل جديد', 'Start a new analysis')}
       </button>
       {list.map(({ id, updatedAt, versions }) => (
         <RecordLink className="iim-workspace-link" key={id} label={label} to={analysisPath(id) + '?tab=' + tab}>
@@ -57,11 +57,11 @@ export default function Workspaces() {
       <div className="iim-workspace-bar">
         <div className="iim-workspace-title">
           <h1>{L('مساحات العمل', 'Workspaces')}</h1>
-          <p>{L('إدارة الفواتير والتحصيل ومتابعة التنفيذ والتخطيط.', 'Manage invoices, collections, enforcement and planning.')}</p>
+          <p>{L('إدارة الفواتير والتحصيل ومتابعة التنفيذ والتخطيط.', 'Manage invoices and collections, track enforcement and plan collections.')}</p>
         </div>
         <label className="iim-workspace-search">
           <SystemIcon name="search" size={20} />
-          <input type="search" aria-label={L('البحث في مساحات العمل', 'Search workspaces')} placeholder={L('ابحث عن شاشة أو مهمة', 'Search screens or tasks')} value={query} onChange={e => setQuery(e.target.value)} />
+          <input type="search" aria-label={L('البحث في مساحات العمل', 'Search workspaces')} placeholder={L('ابحث عن شاشة أو مهمة', 'Search for a screen or task')} value={query} onChange={e => setQuery(e.target.value)} />
         </label>
         <Select value={area} aria-label={L('اختر مساحة العمل', 'Choose a workspace')} onChange={e => { setArea(e.target.value); setQuery(''); }}>
           <option value="">{L('جميع المساحات', 'All workspaces')}</option>
@@ -88,7 +88,7 @@ export default function Workspaces() {
         ))}
       </div>
       {!visible.length && <div className="iim-workspace-empty" role="status">
-        <p>{L('لم نجد شاشة مطابقة.', 'No matching screens.')}</p>
+        <p>{L('لم نجد شاشة مطابقة.', 'No matching screens found.')}</p>
         <button type="button" className="btn" onClick={() => { setQuery(''); setArea(''); }}>{L('عرض جميع المساحات', 'Show all workspaces')}</button>
       </div>}
     </div>

@@ -142,7 +142,7 @@ export function pdfMeta(model) {
     ver,
     version: ver != null ? `${L('الإصدار', 'Version')} ${ver}` : '',
     generated: generated ? `${L('أعد في', 'Prepared')} ${fmtRiyadh(generated)} (${L('بتوقيت الرياض', 'Riyadh')})` : '',
-    cutoff: cutoff ? `${L('قطع البيانات', 'Data cut-off')} ${cutoff}` : ''
+    cutoff: cutoff ? `${L('قطع البيانات', 'Data cutoff')} ${cutoff}` : ''
   };
 }
 
@@ -236,7 +236,7 @@ section{break-inside:auto}
 export function buildPdfHtml(model, opts = {}) {
   const lang = model.lang === 'ar' ? 'ar' : 'en'; LANG = lang; const rtl = lang === 'ar'; const L = (a, e) => (rtl ? a : e);
   const size = opts.size || { w: 760, h: 380 }; const { ver, version, generated, cutoff } = pdfMeta(model);
-  const ctx = [...(model.context || []).map((c) => [c.label, c.value]), ...(cutoff ? [[L('قطع البيانات', 'Data cut-off'), String(model.meta?.cutoff || model.cutoff)]] : []), ...(version ? [[L('الإصدار', 'Version'), String(ver)]] : []), ...(generated ? [[L('أعد في (بتوقيت الرياض)', 'Prepared (Riyadh time)'), fmtRiyadh(model.meta?.generatedAt || model.generatedAt)]] : [])];
+  const ctx = [...(model.context || []).map((c) => [c.label, c.value]), ...(cutoff ? [[L('قطع البيانات', 'Data cutoff'), String(model.meta?.cutoff || model.cutoff)]] : []), ...(version ? [[L('الإصدار', 'Version'), String(ver)]] : []), ...(generated ? [[L('أعد في (بتوقيت الرياض)', 'Prepared (Riyadh time)'), fmtRiyadh(model.meta?.generatedAt || model.generatedAt)]] : [])];
   const out = [];
   out.push(`<header class="cover"><h1>${X(model.title)}</h1><p class="sub">${X(model.subtitle || '')}</p><p class="prov">${X(dataLine(model, lang))}</p>${ctx.length ? `<ul class="chips">${ctx.map(([k, v]) => `<li><b>${X(k)}</b><bdi>${X(v)}</bdi></li>`).join('')}</ul>` : ''}</header>`);
   (model.headline || []).forEach((b) => out.push(blockHtml(b, lang, size)));

@@ -217,13 +217,13 @@ export const EXCLUSION_REASONS = [
   { n: 2, code: 'SERVICE_CO_STAY', ruleId: 'STY-1', ar: 'إيقاف التنفيذ – الشركات الخدمية', en: 'Stay of execution – service companies', workingLabel: true,
     ruleAr: 'العميل شركة المياه الوطنية أو شركة خدمية تحت أمر عال بإيقاف التنفيذ بانتظار لجنة. تسبق «فواتير لا تستند على عقود». التسمية مؤقتة.', ruleEn: 'The customer is the National Water Company or a service company under a high-order stay of execution pending a committee. Takes precedence over R1. Working label.' },
   { n: 3, code: 'SANAD_EXECUTED', ruleId: 'SND-1', ar: 'مرتبطة بأمر تنفيذ مؤكد', en: 'Linked to a confirmed enforcement order',
-    ruleAr: 'أي فاتورة غير محصلة مرتبطة بأمر تنفيذ مؤكد في سند (رقم تنفيذ في المصدر، أو ربط أكده مراجع من مستند الأمر)، مهما كانت حالة الأمر. الاستخراج أو الربط المقترح وحدهما لا يطبقان الاستبعاد. القاعدة SND-1 (سابقا «منفذ ضده – قضايا (سند)»).', ruleEn: 'Any uncollected invoice linked to a confirmed Sanad enforcement order (an execution number in the source, or a link a reviewer confirmed from the order document), whatever the status of the order. Extraction or a proposed link alone never applies the exclusion. Rule SND-1 (formerly «Executed against – cases (Sanad)»).' },
+    ruleAr: 'أي فاتورة غير محصلة مرتبطة بأمر تنفيذ مؤكد في سند (رقم تنفيذ في المصدر، أو ربط أكده مراجع من مستند الأمر)، مهما كانت حالة الأمر. الاستخراج أو الربط المقترح وحدهما لا يطبقان الاستبعاد. القاعدة SND-1 (سابقا «منفذ ضده – قضايا (سند)»).', ruleEn: 'Any uncollected invoice linked to a confirmed Sanad enforcement order (an execution number in the source, or a link a reviewer confirmed from the order document), whatever the status of the order. Extraction or a proposed link alone never applies the exclusion. Rule SND-1 (formerly «Subject to enforcement – cases (Sanad)»).' },
   { n: 4, code: 'EEFAA_INCOMPLETE', ruleId: 'INC-1', ar: 'غير مكتمل', en: 'Incomplete',
-    ruleAr: 'الحالة «غير مكتمل» في تقرير إشعار المطالبة بالأداء: يؤخذ رقم المخالفة ويربط برقم الفاتورة.', ruleEn: 'Status «incomplete» in the payment-claim notice report: the violation number is linked to the invoice number.' },
+    ruleAr: 'الحالة «غير مكتمل» في تقرير إشعار المطالبة بالأداء: يؤخذ رقم المخالفة ويربط برقم الفاتورة.', ruleEn: 'Status «incomplete» in the payment demand notice report: the violation number is linked to the invoice number.' },
   { n: 5, code: 'OUTSIDE_EEFAA', ruleId: 'EFA-1', ar: 'خارج إيفاء', en: 'Outside Efaa',
     ruleAr: 'الجزاءات ضمن الفواتير غير المحصلة التي لا تظهر في إيفاء؛ يربط رقم إيفاء برقم الفاتورة.', ruleEn: 'Penalties within the uncollected invoices that do not appear in Efaa; the Efaa number is linked to the invoice number.' },
-  { n: 6, code: 'EEFAA_EXECUTED', ruleId: 'EXE-1', ar: 'منفذ ضده – إيفاء', en: 'Executed against – Efaa',
-    ruleAr: 'كل مخالفة في تقرير المنفذ ضده (رقم التنفيذ ورقم المخالفة) تربط بفاتورتها وتستبعد.', ruleEn: 'Every violation in the executed-against report (execution and violation numbers) is linked to its invoice and excluded.' },
+  { n: 6, code: 'EEFAA_EXECUTED', ruleId: 'EXE-1', ar: 'منفذ ضده – إيفاء', en: 'Subject to enforcement – Efaa',
+    ruleAr: 'كل مخالفة في تقرير المنفذ ضده (رقم التنفيذ ورقم المخالفة) تربط بفاتورتها وتستبعد.', ruleEn: 'Every violation in the report on parties subject to enforcement (execution and violation numbers) is linked to its invoice and excluded.' },
   { n: 7, code: 'OPEN_OBJECTION', ruleId: 'OBJ-1', ar: 'اعتراضات قائمة', en: 'Open objections',
     ruleAr: 'تستبعد: بانتظار توجيه العضو، بانتظار مراجعة اللجنة، مقبول جزئيا، مكتمل مقبول. تبقى: مكتمل مرفوض.', ruleEn: 'Excluded: awaiting the member, awaiting the committee, partly accepted, complete – accepted. Kept: complete – rejected.' },
   { n: 8, code: 'ENCROACHMENT', ruleId: 'ENC-1', ar: 'التعديات واستغلال المواقع (محضر التعدي)', en: 'Encroachments and site exploitation (encroachment report)',
@@ -238,8 +238,8 @@ export const EXCLUSION_REASONS = [
 export const EXCLUSION_REASON_OF_RULE = Object.fromEntries(EXCLUSION_REASONS.map((r) => [r.ruleId, r]));
 export const EXCLUSION_SOURCE_OF_RULE = {
   'NOC-1': { ar: 'فرص', en: 'Furas' }, 'STY-1': { ar: 'قائمة الوزارة', en: 'Ministry list' }, 'SND-1': { ar: 'سند', en: 'Sanad' },
-  'INC-1': { ar: 'إيفاء – تقرير إشعار المطالبة بالأداء', en: 'Efaa – payment-claim notice report' }, 'EFA-1': { ar: 'المديونيات مقابل قائمة إيفاء', en: 'Uncollected debt vs the Efaa list' },
-  'EXE-1': { ar: 'إيفاء – تقرير المنفذ ضده', en: 'Efaa – executed-against report' }, 'OBJ-1': { ar: 'إيفاء + ممتثل (حالة الاستئناف)', en: 'Efaa + Mumtathil (appeal status)' },
+  'INC-1': { ar: 'إيفاء – تقرير إشعار المطالبة بالأداء', en: 'Efaa – payment demand notice report' }, 'EFA-1': { ar: 'المديونيات مقابل قائمة إيفاء', en: 'Uncollected debt vs the Efaa list' },
+  'EXE-1': { ar: 'إيفاء – تقرير المنفذ ضده', en: 'Efaa – report on parties subject to enforcement' }, 'OBJ-1': { ar: 'إيفاء + ممتثل (حالة الاستئناف)', en: 'Efaa + Mumtathil (appeal status)' },
   'ENC-1': { ar: 'ملف الأمانة (رفع يدوي)', en: "Amanah file (manual upload)" }, 'ATT-1': { ar: 'ملف الأمانة (رفع يدوي)', en: 'Amanah file (manual upload)' },
   'CR-1': { ar: 'بلدي + عرض السجل التجاري', en: 'Balady + the CR view' }, 'DUP-1': { ar: 'الكشف بالذكاء الاصطناعي', en: 'AI duplicate detection' }
 };
