@@ -40,13 +40,13 @@ export const PROVENANCE_KINDS = {
    integration. Statuses below come from the supplied source-risk document and
    HLSD V0.4; in this demo none is connected. */
 export const SOURCE_SYSTEMS = [
-  { id: 'tahseel', name: 'Tahseel', role: { en: 'Official collection figures', ar: 'أرقام التحصيل الرسمية' }, status: 'unavailable', risk: 'at_risk', note: { en: 'Not in the Data Bank; platform contact needed for schema. Continuous feed not established.', ar: 'غير متوفر في بنك البيانات؛ يلزم التواصل مع مالك المنصة للحصول على المخطط. لم يتم إنشاء تغذية مستمرة.' } },
+  { id: 'tahseel', name: 'Tahseel', role: { en: 'Official collection figures', ar: 'أرقام التحصيل الرسمية' }, status: 'unavailable', risk: 'at_risk', note: { en: 'Not in the Data Bank; platform contact needed for schema. Continuous feed not established.', ar: 'غير متاح في بنك البيانات؛ يلزم التواصل مع مالك المنصة للحصول على المخطط. لم يتم إنشاء تغذية مستمرة.' } },
   { id: 'balady', name: 'Balady', role: { en: 'Municipal bills, payer names, licence links', ar: 'فواتير بلدية وأسماء الدافعين وروابط الرخص' }, status: 'unavailable', risk: 'not_at_risk', note: { en: 'Data exists in the Data Bank per the risk document, but it is not wired into this demo.', ar: 'البيانات موجودة في بنك البيانات وفق وثيقة المخاطر، لكنها غير موصولة بهذا العرض.' } },
-  { id: 'furas', name: 'Furas', role: { en: 'Central platform contracts and payments', ar: 'عقود المنصة المركزية ودفعاتها' }, status: 'awaiting', risk: 'verification', note: { en: 'Not in the Data Bank; schema to verify. Direct feed, verified integration or approved dataset route not yet chosen.', ar: 'غير متوفر في بنك البيانات؛ المخطط قيد التحقق. لم يُحدَّد مسار التغذية بعد.' } },
+  { id: 'furas', name: 'Furas', role: { en: 'Central platform contracts and payments', ar: 'عقود المنصة المركزية ودفعاتها' }, status: 'awaiting', risk: 'verification', note: { en: 'Not in the Data Bank; schema to verify. Direct feed, verified integration or approved dataset route not yet chosen.', ar: 'غير متاح في بنك البيانات؛ المخطط قيد التحقق. لم يحدد مسار التغذية بعد.' } },
   { id: 'momtathil', name: 'Mumtathil', role: { en: 'Violations / objections', ar: 'المخالفات والاعتراضات' }, status: 'awaiting', risk: 'verification', note: { en: 'Internal system; owning department not identified.', ar: 'نظام داخلي؛ لم تُحدَّد الإدارة المالكة.' } },
-  { id: 'efaa', name: 'Efaa', role: { en: 'Fines / execution cases', ar: 'الغرامات وقضايا التنفيذ' }, status: 'awaiting', risk: 'verification', note: { en: 'Not in the Data Bank; schema to verify.', ar: 'غير متوفر في بنك البيانات؛ المخطط قيد التحقق.' } },
-  { id: 'sanad', name: 'Sanad', role: { en: 'Receivable enforcement', ar: 'إنفاذ المستحقات' }, status: 'unavailable', risk: 'at_risk', note: { en: 'Not in the Data Bank; contact needed. Enforcement links in this demo are illustrative.', ar: 'غير متوفر في بنك البيانات؛ يلزم التواصل. روابط الإنفاذ في هذا العرض توضيحية.' } },
-  { id: 'sadad', name: 'SADAD', role: { en: 'Payment channel / invoice number', ar: 'قناة السداد ورقم الفاتورة' }, status: 'awaiting', risk: 'verification', note: { en: 'Schema available, data not in the Data Bank; integration with Tahseel undefined.', ar: 'المخطط متاح والبيانات غير موجودة في بنك البيانات؛ التكامل مع تحصيل غير محدد.' } },
+  { id: 'efaa', name: 'Efaa', role: { en: 'Fines / execution cases', ar: 'الغرامات وقضايا التنفيذ' }, status: 'awaiting', risk: 'verification', note: { en: 'Not in the Data Bank; schema to verify.', ar: 'غير متاح في بنك البيانات؛ المخطط قيد التحقق.' } },
+  { id: 'sanad', name: 'Sanad', role: { en: 'Receivable enforcement', ar: 'إنفاذ المستحقات' }, status: 'unavailable', risk: 'at_risk', note: { en: 'Not in the Data Bank; contact needed. Enforcement links in this demo are illustrative.', ar: 'غير متاح في بنك البيانات؛ يلزم التواصل. روابط التنفيذ في هذا العرض توضيحية.' } },
+  { id: 'sadad', name: 'SADAD', role: { en: 'Payment channel / invoice number', ar: 'قناة السداد ورقم الفاتورة' }, status: 'awaiting', risk: 'verification', note: { en: 'Schema available, data not in the Data Bank; integration with Tahseel undefined.', ar: 'المخطط متاح والبيانات غير متاحة في بنك البيانات؛ التكامل مع تحصيل غير محدد.' } },
   { id: 'demo-ledger', name: 'Demo invoice ledger', role: { en: 'The 33-record illustrative dataset behind this demo', ar: 'مجموعة البيانات التوضيحية (33 سجلاً) التي يعتمد عليها هذا العرض' }, status: 'demo', risk: null, note: { en: 'Fictional records. All figures in this app are illustrative.', ar: 'سجلات افتراضية. جميع الأرقام في هذا التطبيق توضيحية.' } }
 ];
 
@@ -62,6 +62,7 @@ export const REVENUE_SOURCES = {
   accommodation: { gfs: '11442', en: 'Accommodation facilities', ar: 'مرافق الإيواء', platform: 'Baladi' },
   tobacco: { gfs: '1422110', en: 'Tobacco service fee', ar: 'رسم منتجات التبغ', platform: 'Baladi' },
   white_lands: { gfs: '1422111', en: 'White-land fees', ar: 'رسوم الأراضي البيضاء', platform: 'Baladi' },
+  other_revenue: { gfs: null, en: 'Other Revenue', ar: 'إيرادات أخرى', platform: 'Tahseel' },
   housing_sales: { gfs: '1422112', en: 'Housing sector sales', ar: 'مبيعات قطاع الإسكان', platform: 'Baladi' }
 };
 export const REVENUE_SOURCE_KEYS = Object.keys(REVENUE_SOURCES);

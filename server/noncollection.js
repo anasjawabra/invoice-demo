@@ -2,7 +2,7 @@
 // ONE pass over the scoped period cohort. Dimensions are kept apart (payment position · due position · exclusion · process · data quality · documented reason);
 // nothing is inferred from age, no reason is invented, no recoverability is assessed. The same per-invoice classification (ncClassify) drives the analysis,
 // the list filter `filters.nc` and the `nc` object of a list row, so a bucket, a group or a reason opens EXACTLY the invoices it counts.
-import { ENTITIES, SOURCES, F, isoOf } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, SOURCES, F, isoOf } from '../src/data/catalog.js';
 import { slotOf, municipalityOfCode, MUNICIPALITY_OPTION_NONE, MUNICIPALITY_DIRECT, MUNICIPALITY_UNRESOLVED } from '../src/data/municipalityModel.js';
 import { REVENUE_SOURCES } from '../src/data/revenueLedger.js';
 import { OBJECTION_STATUSES, OBJECTION_STATUS_OF } from '../src/data/iim.js';
@@ -224,7 +224,7 @@ export function nonCollectionAnalysis(st, req) {
 
   // the engine's own figures for the SAME scope (financial calculations are reused, never redone here)
   const snap = snapshot(st, req); const br = bridge(st, req); const stock = snap.stock;
-  const standing = { amount: stock.netUncollected, overdue: stock.overdue - standingDueUnknown, notYetDue: stock.notYetDue, dueUnknown: standingDueUnknown, count: stock.invoiceCount,
+  const standing = { amount: stock.netUncollected, overdue: st.tahseel ? stock.overdue : stock.overdue - standingDueUnknown, notYetDue: stock.notYetDue, dueUnknown: standingDueUnknown, count: stock.invoiceCount,
     bridge: { reportDate: br.reportDate, detailsDate: br.detailsDate, steps: br.steps, net: br.net, check: br.check }, note: 'different population: every invoice issued up to the cutoff, not the period cohort' };
 
   // reasons (primary allocation; sums to net unpaid)

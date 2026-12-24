@@ -15,7 +15,7 @@
 // SCOPE (insights redesign, X1): `buildAnalysis` reads whatever snapshot it is GIVEN — pass the snapshot of the PAGE scope (period, Amanah, municipality, source …), never a national one. The appropriation attainment
 // is only offered for a scope it describes (the fiscal year to date, ALL sources, no municipality / product / classification / status / invoice-type narrowing): `scopeNarrowed(scope)` says when it is not, and `targetReason` why.
 // The regional map of the redesigned dashboard lives in src/data/regional/ (scope-true dataset, invoice-based collection-rate bands); `mapValue` below is kept for the old surface and now colours `collected` by AMOUNT.
-import { ENTITIES } from './catalog';
+import { LEDGER_ENTITIES as ENTITIES } from './catalog';
 import { REVENUE_SOURCES } from './revenueLedger';
 import { appropriationOf, APPROPRIATION_YEAR } from './appropriations';
 import { evenPlan, plannedToDate } from './planningBasis';

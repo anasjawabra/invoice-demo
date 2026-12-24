@@ -7,6 +7,8 @@ import { generateWorld } from './world.js';
 import { appendRecord } from './fixtures.js';
 import { ENTITIES } from '../src/data/catalog.js';
 
+import { configuredTahseel } from './tahseelStore.js';
+
 const stores = new Map();
 const RESERVE = 6000; // room for fixtures and uploaded rows
 
@@ -37,6 +39,9 @@ export function loadStore(today, { scale, size, withFixtures = true } = {}) {
 }
 
 export function currentStore(override, size) {
+  const file = process.env.IIM_TAHSEEL_FILE;
+  if (file) return configuredTahseel(file, riyadhToday());
+  if (process.env.IIM_INVOICE_SOURCE === 'tahseel') throw new Error('Missing IIM_TAHSEEL_FILE');
   const today = override && /^\d{4}-\d{2}-\d{2}$/.test(override) ? override : riyadhToday();
   return loadStore(today, { size });
 }

@@ -31,7 +31,7 @@ export function billerOf(ent, scope) {
   return { id: AMANAH_BILLER_IDS[ent], ar: e.ar, en: e.en, verified: ent !== HAFR_AL_BATIN };
 }
 /** الأمانة / الجهة: the Housing sector is an entity (جهة), not an Amanah (D31). */
-export const entityTypeOf = (ent) => (ent === ENT_HOUSING ? 'entity' : 'amanah');
+export const entityTypeOf = (ent) => (ent >= N_AMANAH ? 'entity' : 'amanah');
 export const ENTITY_TYPE_AR = { amanah: 'أمانة', entity: 'جهة' };
 export const isCentralBiller = (billerId) => CENTRAL_BILLER_IDS.includes(String(billerId));
 export const originOf = (billerId) => (isCentralBiller(billerId) ? 'central' : 'internal');
@@ -54,12 +54,13 @@ export const PRODUCTS = {
   tobacco: { ar: 'تبغ', en: 'Tobacco platform' },
   accommodation: { ar: 'إيواء', en: 'Accommodation platform' },
   whiteLands: { ar: 'رسوم الأراضي البيضاء', en: 'White-land fees' },
-  internal: { ar: 'الأنظمة الداخلية', en: 'Internal systems' }
+  internal: { ar: 'الأنظمة الداخلية', en: 'Internal systems' },
+  unknown: { ar: 'منتج غير محدد', en: 'Unspecified product' }
 };
 export const PRODUCT_KEYS = Object.keys(PRODUCTS);
 // the product-management unit groups tobacco and accommodation in ONE card (they stay separate in the filters)
 export const PRODUCT_GROUPS = [['foras'], ['screen'], ['baladi'], ['mumtathil'], ['tobacco', 'accommodation'], ['whiteLands'], ['internal']];
-export const PRODUCT_OF_SOURCE = { investment: 'foras', fines: 'mumtathil', municipal_fees: 'baladi', licenses: 'internal', accommodation: 'accommodation', tobacco: 'tobacco', white_lands: 'whiteLands', housing_sales: 'baladi' };
+export const PRODUCT_OF_SOURCE = { investment: 'foras', fines: 'mumtathil', municipal_fees: 'baladi', licenses: 'internal', accommodation: 'accommodation', tobacco: 'tobacco', white_lands: 'whiteLands', housing_sales: 'baladi', other_revenue: 'unknown' };
 // the electronic-screen product is the investment ITEM «advertising sites»; every other product follows the revenue source — EXCEPT investment: an investment invoice is a Furas invoice only when it is
 // billed centrally (biller 177). Investment of the Amanahs and municipalities issued from their own internal systems is NOT Furas: its product is «الأنظمة الداخلية» (originIdx 0 central · 1 internal).
 export const productOf = (sourceKey, itemKey, originIdx = 0) => (sourceKey === 'investment' && (itemKey === 'ad_sites') ? 'screen' : sourceKey === 'investment' && originIdx === 1 ? 'internal' : PRODUCT_OF_SOURCE[sourceKey] || 'baladi');

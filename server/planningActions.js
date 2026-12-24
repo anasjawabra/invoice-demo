@@ -13,7 +13,7 @@
 // Precedence A > U > D > B > C > E (one invoice, one class). Ranking is NOT done here (the page ranks by gap contribution, then actionable amount): `rank` only records the stable default order and `rankInputs`
 // carries what a ranking needs. No recovery is estimated (`expectedImpact: null`, reason «غير متاح»); the evidence block holds COUNTS and amounts of observed attributes, never a causal claim.
 // The same classification function (planClassOf) answers the list filter `filters.planLine` (server/lists.js), so every line's `drill` opens EXACTLY the invoices the line counts.
-import { ENTITIES, SOURCES, F, dayNum } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, SOURCES, F, dayNum } from '../src/data/catalog.js';
 import { MUNI_SLOTS, slotOf, municipalityOfCode, MUNICIPALITY_NOT_SPECIFIED, MUNICIPALITY_DIRECT, MUNICIPALITY_UNRESOLVED } from '../src/data/municipalityModel.js';
 import { REVENUE_SOURCES } from '../src/data/revenueLedger.js';
 import { makeCtx, resolveScope, derive, inScope, CLASS_INDEX } from './engine.js';

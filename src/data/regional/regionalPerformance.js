@@ -16,7 +16,7 @@ import { HQ_LABEL } from '../appropriations';
 // Records / entities WITHOUT a verified region (the Housing Sector and any entity not in the verified region→Amanah mapping) form the separate `unattributed` row — included in `total`, NEVER put in an invented region.
 // Reconciliation: Σ regions + unattributed = total = the KPI strip's collected / net (asserted by tests). Only AUTHORISED entities exist anywhere in the dataset (cells, names, raw rows).
 import { KSA_PROVINCES } from '../ksaProvinces';
-import { ENTITIES } from '../catalog';
+import { LEDGER_ENTITIES as ENTITIES } from '../catalog';
 import { REVENUE_SOURCES } from '../revenueLedger';
 import { allowedEntityKeys } from '../reportAccess';
 import { loadComparison } from '../comparison';

@@ -12,8 +12,8 @@ const BI = (ar, en) => ({ ar, en });
 // Static text per metric. `kind` says whether it is a period FLOW, a point-in-time STOCK, a ratio or a plan metric.
 const ENTRIES = [
   { key: 'gross', kind: 'flow', sources: ['tahseel'], label: BI('إجمالي المفوتر', 'Gross billed'),
-    definition: BI('قيمة الفواتير الصادرة في الفترة قبل أي استبعاد (تشمل التسويات المعتمدة).', 'Value of the invoices issued in the period before any exclusion (approved adjustments included).'),
-    formula: BI('Σ قيمة الفاتورة المعدّلة، مرة واحدة لكل فاتورة = الاستبعادات + صافي المفوتر', 'Σ adjusted invoice value, once per invoice = exclusions + net billed'),
+    definition: BI('حصص الوزارة من الفواتير الصادرة بما فيها إسكان الديوان، مع استبعاد الضريبة والجهات الخارجية.', 'Issued ministry shares including Diwan housing, excluding VAT and external shares.'),
+    formula: BI('مجموع بنود الوزارة المؤهلة عند الإصدار', 'Sum eligible ministry allocations at issuance'),
     period: BI('الفترة المحددة', 'Selected period'), dateBasis: BI('تاريخ إصدار الفاتورة', 'Invoice issue date') },
   { key: 'adjustments', kind: 'flow', sources: ['tahseel'], label: BI('التسويات المعتمدة', 'Approved adjustments'),
     definition: BI('إشعارات دائنة/تخفيضات معتمدة. تُحتسب داخل إجمالي المفوتر ولا تُخصم مرة ثانية.', 'Approved credit notes / reductions. Already included in gross billed; never deducted again.'),
@@ -31,20 +31,20 @@ const ENTRIES = [
     caveat: BI('الاستبعاد لا يعني أن المبلغ غير قابل للتحصيل. لا تُخصم الاستبعادات مجدداً من صافي المفوتر أو غير المحصل.', 'Exclusion never means uncollectible. Exclusions are not deducted again from net billed or uncollected.') },
   { key: 'net', kind: 'flow', sources: ['tahseel'], label: BI('صافي المفوتر', 'Net billed'),
     definition: BI('إجمالي المفوتر بعد خصم الاستبعادات مرة واحدة — أساس نسبة التحصيل لفترة الإصدار.', 'Gross billed less exclusions, deducted once — the base of the collection rate for the issue period.'),
-    formula: BI('إجمالي المفوتر − الاستبعادات = المحصّل + غير المحصّل', 'Gross billed − exclusions = collected + uncollected'),
+    formula: BI('إجمالي المفوتر − الاستبعادات = المحصل + المدفوع بانتظار التسوية + قيد المراجعة + غير المحصل', 'Gross billed − exclusions = collected + paid pending settlement + under review + unpaid'),
     period: BI('الفترة المحددة', 'Selected period'), dateBasis: BI('تاريخ إصدار الفاتورة', 'Invoice issue date'),
     caveat: BI('صافي المفوتر ليس الرصيد القائم: الأول تدفق لفترة إصدار والثاني رصيد قائم في تاريخ القطع.', 'Net billed is NOT net uncollected: the first is a flow for an issue period, the second a standing balance at the cutoff.') },
   { key: 'collected', kind: 'flow', sources: ['tahseel', 'sadad'], label: BI('المحصّل (ضمن صافي المفوتر)', 'Collected (within net billed)'),
-    definition: BI('المبلغ المحصل ضمن صافي المفوتر على فواتير الفترة حتى التاريخ المرجعي. تحصيلات ما بعد التاريخ المرجعي أو على فواتير مستبعدة لا تدخل.', 'Amount collected within net billed on the period\'s invoices up to the reference date. Receipts after the reference date, or on excluded invoices, do not enter.'),
-    formula: BI('Σ min(المدفوع، صافي الفاتورة) لكل فاتورة', 'Σ min(paid, invoice net) per invoice'),
-    period: BI('الفترة المحددة', 'Selected period'), dateBasis: BI('تاريخ الدفع ≤ تاريخ القطع', 'Payment date ≤ cutoff') },
+    definition: BI('حصة الوزارة التي تمت تسويتها على فواتير فترة الإصدار حتى تاريخ القطع.', 'Reconciled ministry receipts through the cutoff for the issue cohort.'),
+    formula: BI('مجموع حصص الوزارة المسواة', 'Sum reconciled ministry shares'),
+    period: BI('الفترة المحددة','Selected period'), dateBasis: BI('تاريخ التسوية حتى تاريخ القطع','Reconciliation date through cutoff') },
   { key: 'uncollected', kind: 'flow', sources: ['tahseel', 'sadad'], label: BI('غير المحصّل', 'Uncollected'),
-    definition: BI('الجزء من صافي المفوتر الذي لم يُحصَّل حتى التاريخ المرجعي، لفواتير الفترة المحددة.', 'The part of net billed not yet collected at the reference date, for the selected period\'s invoices.'),
-    formula: BI('صافي المفوتر − المحصّل', 'Net billed − collected'),
+    definition: BI('المبلغ المتبقي على المستفيد ضمن صافي المفوتر بعد السداد المؤكد.', 'Unpaid portion of net billed after confirmed payer credits.'),
+    formula: BI('صافي المفوتر − المحصل − المدفوع بانتظار التسوية − قيد المراجعة', 'Net billed − receipts − payments awaiting settlement − payments under review'),
     period: BI('الفترة المحددة', 'Selected period'), dateBasis: BI('فواتير صادرة في الفترة؛ التحصيل حتى التاريخ المرجعي', 'Invoices issued in the period; collections up to the reference date') },
   { key: 'netUncollected', kind: 'stock', sources: ['tahseel', 'efaa'], label: BI('الرصيد القائم', 'Standing balance (net uncollected)'),
     definition: BI('رصيد الفواتير الصادرة حتى تاريخ القطع ولم تُسدَّد، بعد استبعاد الملغاة والمستبعدة (دون تداخل). يشمل ما لم يحن استحقاقه ويُفصل عن المتأخر.', 'Standing balance of invoices issued up to the cutoff and still unpaid, after removing cancelled and excluded (non-overlapping). Includes not-yet-due amounts, shown apart from arrears.'),
-    formula: BI('رقم تقرير غير المسدد − فروقات المطابقة − الملغاة − المستبعدة (غير المتداخلة) + فواتير بعد التقرير + النطاق الداخلي', 'Unpaid report − reconciliation differences − cancelled − excluded (non-overlapping) + invoices after the report + internal scope'),
+    formula: BI('الرصيد غير المسدد من حصص الوزارة بعد الإلغاءات والاستبعادات', 'Unpaid ministry allocations after effective cancellations and exclusions'),
     period: BI('رصيد في تاريخ القطع', 'Standing balance at the cutoff'), dateBasis: BI('كل ما صدر حتى تاريخ القطع، بغض النظر عن الفترة المحددة', 'Everything issued up to the cutoff, regardless of the selected period') },
   { key: 'overdue', kind: 'stock', sources: ['tahseel'], label: BI('المتأخر (متأخرات)', 'Overdue (arrears)'),
     definition: BI('جزء الرصيد القائم الذي تجاوز تاريخ استحقاقه. الأقساط المستقبلية ليست متأخرات.', 'Part of net uncollected past its due date. Future installments are never arrears.'),
@@ -59,22 +59,22 @@ const ENTRIES = [
     formula: BI('المحصّل ÷ صافي المفوتر × 100', 'Collected ÷ net billed × 100'),
     period: BI('الفترة المحددة', 'Selected period'), dateBasis: BI('فواتير صادرة في الفترة', 'Invoices issued in the period') },
   { key: 'revenueAppropriation', kind: 'plan', sources: ['tahseel'], label: BI('الاعتماد مقابل الإيراد', 'Revenue appropriation'),
-    definition: BI('المبلغ المفترض تحصيله خلال العام المالي مقابل نفقات الأبواب 1–3، بعد التعديل (والأصلي يُعرض بجانبه). هو مرجع «نسبة تحقيق الاعتماد مقابل الإيراد» في لوحة المعلومات، وهو مقياس مستقل عن «المستهدف السنوي للإيراد» في «تخطيط إيرادات التحصيل» (مستهدف التغطية × الميزانية). أرقامه في هذا العرض توضيحية على هيكل ملف وزارة المالية، وتُحمَّل للعام المالي 2026 فقط.', 'The amount expected to be collected during the fiscal year against chapters 1–3 expenditure, after adjustment (the original is shown beside it). It is the reference of the dashboard’s «appropriation attainment», a measure independent of the «annual revenue target» of the planning page (coverage target × budget). Its figures in this demo are illustrative, on the structure of the Ministry of Finance file, and loaded for fiscal year 2026 only.'),
+    definition: BI('المبلغ المفترض تحصيله خلال العام المالي مقابل نفقات الأبواب 1–3، بعد التعديل (والأصلي يعرض بجانبه). هو مرجع «نسبة تحقيق الاعتماد مقابل الإيراد» في قمرة القيادة، وهو مقياس مستقل عن «المستهدف السنوي للإيراد» في «تخطيط إيرادات التحصيل» (مستهدف التغطية × الميزانية). أرقامه في هذا العرض توضيحية على هيكل ملف وزارة المالية، وتحمل للعام المالي 2026 فقط.', 'The amount expected to be collected during the fiscal year against chapters 1–3 expenditure, after adjustment (the original is shown beside it). It is the reference of the dashboard’s «appropriation attainment», a measure independent of the «annual revenue target» of the planning page (coverage target × budget). Its figures in this demo are illustrative, on the structure of the Ministry of Finance file, and loaded for fiscal year 2026 only.'),
     formula: BI('الاعتماد مقابل الإيراد بعد التعديل (مُدخل من وزارة المالية، لا يُحسب من الفواتير)', 'Revenue appropriation after adjustment (an input from the Ministry of Finance, not calculated from invoices)'),
     period: BI('العام المالي', 'Fiscal year'), dateBasis: BI('العام المالي (1 يناير – 31 ديسمبر)', 'Fiscal year (1 January – 31 December)'),
     caveat: BI('لا يوجد مستهدف دون اعتماد موجب صالح: لا تُحتسب نسبة ولا يُعدّ التحصيل الصفري نجاحاً.', 'There is no target without a valid positive appropriation: no rate is calculated and zero collection is never success.') },
   { key: 'targetCollection', kind: 'plan', sources: ['tahseel'], label: BI('نسبة المحصّل من الاعتماد', 'Share of the appropriation collected'),
-    definition: BI('المحصّل من مدفوعات «تحصيل» (بتاريخ الدفع على أي فاتورة، حتى تاريخ التقرير) مقسوماً على الاعتماد مقابل الإيراد بعد التعديل. هذه «نسبة تحقيق الاعتماد مقابل الإيراد» في لوحة المعلومات (مقياس مستقل عن المستهدف السنوي في صفحة التخطيط)؛ والتوزيع المتساوي على 12 شهراً افتراض لا خطة معتمدة. هذا أساس تاريخ الدفع، وهو غير «المحصّل» على فواتير الفترة في صفحات الفواتير.', 'Collected Tahseel payments (by payment date, on any invoice, up to the reporting date) divided by the revenue appropriation after adjustment. This is the dashboard’s «appropriation attainment» (a measure independent of the planning page’s annual target); the even 12-month split is an assumption, not an approved plan. This is the payment-date basis, which differs from «collected» on the period\'s invoices on the invoice pages.'),
+    definition: BI('المحصل من مدفوعات «تحصيل» (بتاريخ التسوية على أي فاتورة، حتى تاريخ التقرير) مقسوما على الاعتماد مقابل الإيراد بعد التعديل. هذه «نسبة تحقيق الاعتماد مقابل الإيراد» في قمرة القيادة (مقياس مستقل عن المستهدف السنوي في صفحة التخطيط)؛ والتوزيع المتساوي على 12 شهرا افتراض لا خطة معتمدة. هذا أساس تاريخ التسوية، وهو غير «المحصل» على فواتير الفترة في صفحات الفواتير.', 'Collected Tahseel payments (by reconciliation date, on any invoice, up to the reporting date) divided by the revenue appropriation after adjustment. This is the dashboard’s «appropriation attainment» (a measure independent of the planning page’s annual target); the even 12-month split is an assumption, not an approved plan. This is the reconciliation-date basis, which differs from «collected» on the period\'s invoices on the invoice pages.'),
     formula: BI('المحصّل ÷ الاعتماد مقابل الإيراد بعد التعديل', 'Collected ÷ revenue appropriation after adjustment'),
-    period: BI('العام المالي حتى تاريخ التقرير', 'Fiscal year to the reporting date'), dateBasis: BI('تاريخ الدفع (تحصيل)', 'Payment date (Tahseel)') },
+    period: BI('العام المالي حتى تاريخ التقرير', 'Fiscal year to the reporting date'), dateBasis: BI('تاريخ التسوية (تحصيل)', 'Reconciliation date (Tahseel)') },
   { key: 'remainingToTarget', kind: 'plan', sources: ['tahseel'], label: BI('المتبقي للوصول إلى الاعتماد', 'Remaining to the appropriation'),
     definition: BI('الجزء من الاعتماد مقابل الإيراد الذي لم يُحصَّل بعد في تاريخ التقرير؛ يساوي صفراً عند تحقق المستهدف.', 'The part of the revenue appropriation not yet collected at the reporting date; zero once the target is reached.'),
     formula: BI('max(الاعتماد مقابل الإيراد − المحصّل، 0)', 'max(revenue appropriation − collected, 0)'),
-    period: BI('العام المالي حتى تاريخ التقرير', 'Fiscal year to the reporting date'), dateBasis: BI('تاريخ الدفع (تحصيل)', 'Payment date (Tahseel)') },
+    period: BI('العام المالي حتى تاريخ التقرير', 'Fiscal year to the reporting date'), dateBasis: BI('تاريخ التسوية (تحصيل)', 'Reconciliation date (Tahseel)') },
   { key: 'coverageRatio', kind: 'ratio', sources: ['tahseel'], label: BI('نسبة التغطية', 'Coverage ratio'),
-    definition: BI('كم غطّى التحصيل الفعلي من الميزانية المبلغة للأبواب الثلاثة الأولى: المحصّل (مدفوعات «تحصيل» بتاريخ الدفع، لا الفوترة) من بداية العام حتى تاريخ التقرير ÷ الميزانية المبلغة. تُحسب للوزارة ولكل أمانة / جهة. مستهدف التغطية × الميزانية = المستهدف السنوي للإيراد.', 'How much of the communicated budget of chapters 1–3 collection has covered: collected (Tahseel payments by payment date, not billing) from the start of the year to the reporting date ÷ the communicated budget. Calculated for the Ministry and for each Amanah / entity. Coverage target × budget = the annual revenue target.'),
+    definition: BI('كم غطى التحصيل الفعلي من الميزانية المبلغة للأبواب الثلاثة الأولى: المحصل (مدفوعات «تحصيل» بتاريخ التسوية، لا الفوترة) من بداية العام حتى تاريخ التقرير ÷ الميزانية المبلغة. تحسب للوزارة ولكل أمانة / جهة. مستهدف التغطية × الميزانية = المستهدف السنوي للإيراد.', 'How much of the communicated budget of chapters 1–3 collection has covered: collected (Tahseel payments by reconciliation date, not billing) from the start of the year to the reporting date ÷ the communicated budget. Calculated for the Ministry and for each Amanah / entity. Coverage target × budget = the annual revenue target.'),
     formula: BI('المحصّل حتى تاريخ التقرير ÷ الميزانية المبلغة للأبواب 1–3', 'Collected to the reporting date ÷ communicated budget of chapters 1–3'),
-    period: BI('من بداية العام المالي حتى تاريخ التقرير', 'From the start of the fiscal year to the reporting date'), dateBasis: BI('تاريخ الدفع (تحصيل)', 'Payment date (Tahseel)'),
+    period: BI('من بداية العام المالي حتى تاريخ التقرير', 'From the start of the fiscal year to the reporting date'), dateBasis: BI('تاريخ التسوية (تحصيل)', 'Reconciliation date (Tahseel)'),
     caveat: BI('لا تتضمن هذه الشاشة أي أرقام صرف: المنصرف من اختصاص «المساعد المالي».', 'This screen carries no spending figures: spending belongs to the Financial Copilot.') },
   { key: 'budgetCh13', kind: 'plan', sources: [], label: BI('الميزانية المبلغة للأبواب الثلاثة الأولى', 'Communicated budget, chapters 1–3'),
     definition: BI('الميزانية التي تبلّغها وزارة المالية في بداية العام للأبواب الثلاثة الأولى، على مستوى الوزارة وكل أمانة / جهة. رقم ثابت للعام وليس محسوباً من الفواتير. أرقامه هنا توضيحية.', 'The budget the Ministry of Finance communicates at the start of the year for chapters 1–3, for the Ministry and each Amanah / entity. A fixed figure for the year, not calculated from invoices. The figures here are illustrative.'),
@@ -91,8 +91,8 @@ const SOURCE_LABEL = {
 
 export function scopeText(scope, lang = 'ar') {
   if (!scope) return '—';
-  const am = scope.amanah === 'all' ? (lang === 'ar' ? 'كل الأمانات والجهات' : 'all Amanahs') : [].concat(scope.amanah).join(', ');
-  const src = scope.source === 'all' ? (lang === 'ar' ? 'كل مصادر الإيراد' : 'all revenue sources') : scope.source;
+  const am = scope.amanah === 'all' ? (lang === 'ar' ? 'جميع الأمانات والجهات' : 'all Amanahs') : [].concat(scope.amanah).join(', ');
+  const src = scope.source === 'all' ? (lang === 'ar' ? 'جميع مصادر الإيراد' : 'all revenue sources') : scope.source;
   return `${am} · ${src} · ${scope.from} → ${scope.to}`;
 }
 

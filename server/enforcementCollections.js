@@ -6,7 +6,7 @@
 //   * «غير متوفر من المصدر»: when the linked invoices carry payments but none of them has attribution evidence, no amount is produced — neither an assumed amount nor zero.
 // Payment records are the demo ledger's (synthetic) plus a small, clearly labelled SYNTHETIC set of Tahseel payments added only for this card (see syntheticTahseelPayments): they are NOT part of the ledger,
 // so no dashboard, invoice page or exclusion amount reads them (a known limitation, stated on the card).
-import { CHANNELS, ENTITIES, isoOf } from '../src/data/catalog.js';
+import { CHANNELS, LEDGER_ENTITIES as ENTITIES, isoOf } from '../src/data/catalog.js';
 import { makeCtx, resolveScope, inScope, lookupId, idOf } from './engine.js';
 
 // fixed demo records for the invoices of the synthetic Sanad scenario documents + deterministic ones on the first invoices named by the demo Sanad feed
@@ -27,7 +27,7 @@ export function syntheticTahseelPayments(st, cutoffN) {
 
 /** req: { ids: [invoice ids with a confirmed link], scope (amanah / org), cfg, from?, to? (payment date), synthetic?: true (default) } */
 export function enforcementCollections(st, req) {
-  const ctx = makeCtx(st, req); const rs = resolveScope(ctx, { ...(req.scope || {}), from: '2000-01-01', to: ctx.cfg.cutoff });
+  const ctx = makeCtx(st, req); const rs = resolveScope(ctx, { ...(req.scope || {}), from: st.tahseel ? st.meta.generatedFrom || st.meta.today : '2000-01-01', to: ctx.cfg.cutoff });
   const ids = [...new Set((req.ids || []).map(String))]; const from = req.from || '0000-01-01'; const to = req.to || '9999-12-31'; const cutoff = ctx.cfg.cutoff;
   const idx = new Map(); for (const id of ids) { const i = lookupId(st, id); if (i >= 0 && inScope(st, rs, i)) idx.set(id, i); }
   const synth = req.synthetic === false ? [] : syntheticTahseelPayments(st, ctx.cutoffN).filter((p) => idx.has(p.invoiceId));

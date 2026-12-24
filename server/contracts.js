@@ -9,7 +9,7 @@
 // «Proposed rule — requires confirmation» (`proposedRules`): 'unlinked' (due, no invoice linked), «term ended» and overdue-with-no-grace-period are rules of this demo applied to the generated
 // schedule and ledger. 'unlinked' needs a complete schedule, a reliable contract identity, validated invoice linkage and an agreed due-date / grace rule, none of which a capped Furas
 // extract provides — so none of them is a finding about real contracts.
-import { ENTITIES, ITEMS, CR_STATUS, CHANNELS, isoOf } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, ITEMS, CR_STATUS, CHANNELS, isoOf } from '../src/data/catalog.js';
 import { municipalityFields, demoMunicipalityCode } from '../src/data/municipalityModel.js';
 import { ratio } from '../src/data/revenueMetrics.js';
 import { openOverdueDays, paymentLateness } from '../src/data/lateness.js';

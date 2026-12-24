@@ -6,7 +6,7 @@ import { selectedRevenueEntities } from '../src/data/revenueEntityScope.js';
 // milliseconds instead of seconds and the browser never holds the invoices.
 // ============================================================================
 import { overdueDays } from '../src/data/lateness.js';
-import { ENTITIES, SOURCES, F, RULE_IDS, RULE_BIT, CSTAT, CHANNELS, ENTITY_INDEX, SOURCE_INDEX, ITEMS, dayNum, isoOf } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, SOURCES, F, RULE_IDS, RULE_BIT, CSTAT, CHANNELS, ENTITY_INDEX, SOURCE_INDEX, ITEMS, dayNum, isoOf } from '../src/data/catalog.js';
 import { MUNI_SLOTS, slotOf, parseMuniKey, municipalityOfCode, MUNICIPALITY_NOT_SPECIFIED, MUNICIPALITY_DIRECT, MUNICIPALITY_UNRESOLVED } from '../src/data/municipalityModel.js';
 import { normalizeConfig, EXCLUSION_RULES, EXCLUSION_RULE_SET_VERSION, ratio, ppChange, NONCOLLECTION_CATEGORIES } from '../src/data/revenueMetrics.js';
 import { iimFields as iimFieldsOf } from './iimRow.js';
@@ -16,7 +16,10 @@ import { invoiceIdFor, idKeyFromSadad, idKeyFromSubscription, idKeyFromViolation
 import { HOUSING_PAYER_BASE } from './world.js';
 import { EXCLUSIONS_AUTO_APPLY, REFERRED_CANCELLED_STAYS_BILLED, parseInvoiceKey, PRODUCT_KEYS, productIdxOf, originIdxOf, mainClassIdx, MAIN_LIST, OTHER_MAIN_IDX, isServiceCompanyPayer, OBJECTION_STATUS_OF, OBJECTION_STATUSES } from '../src/data/iim.js';
 
-export const CLASSES = ['collected', 'cancelled', 'excluded', 'objection', 'enforcement', 'linkage_unresolved', 'ineligible_referral', 'partial', 'overdue', 'not_due'];
+import { normalizeNumber } from './tahseelEvidence.js';
+import { pendingAt } from './tahseelStore.js';
+
+export const CLASSES = ['collected', 'cancelled', 'excluded', 'objection', 'enforcement', 'linkage_unresolved', 'ineligible_referral', 'partial', 'overdue', 'not_due', 'paid_pending', 'payment_review', 'due_unknown', 'cancellation_review'];
 const C = Object.fromEntries(CLASSES.map((c, i) => [c, i]));
 export const CLASS_INDEX = C;
 
@@ -31,20 +34,29 @@ const BY_PRIORITY = [...RULES].sort((a, b) => a.priority - b.priority);
 const NBITS = RULES.length;
 
 // aggregate layout (one Float64Array row per group)
-const K = 23;
-const M = { exclusionsRules: 21, count: 0, gross: 1, adjustments: 2, exclusions: 3, net: 4, collected: 5, outstanding: 6, overpayment: 7, receiptsOnExcluded: 8, excludedCount: 9, cancelled: 10, cancelledCount: 11, overlapCount: 12, overlapAmount: 13, multiReasonCount: 14, exclusionsApproved: 15, exclusionsUnapproved: 16, overdueOutstanding: 17, notDueOutstanding: 18, violationCount: 19, enforcementCount: 20, ignoredExclusions: 22 };
+const K = 27;
+const M = { exclusionsRules: 21, count: 0, gross: 1, adjustments: 2, exclusions: 3, net: 4, collected: 5, outstanding: 6, overpayment: 7, receiptsOnExcluded: 8, excludedCount: 9, cancelled: 10, cancelledCount: 11, overlapCount: 12, overlapAmount: 13, multiReasonCount: 14, exclusionsApproved: 15, exclusionsUnapproved: 16, overdueOutstanding: 17, notDueOutstanding: 18, violationCount: 19, enforcementCount: 20, ignoredExclusions: 22, paidPending: 23, allocationCount: 24, paymentReview: 25, dueUnknownOutstanding: 26 };
 
 class Acc {
   constructor(groups) { this.a = new Float64Array(groups * K); this.groups = groups; }
   add(g, D) {
     const a = this.a; const o = g * K;
-    a[o + M.count] += 1; a[o + M.gross] += D.gross; a[o + M.adjustments] += D.adj; a[o + M.exclusions] += D.exclTotal; a[o + M.exclusionsRules] += D.exclusionAmount; a[o + M.net] += D.net; a[o + M.collected] += D.collected;
+    // The publisher emits all owner shares of an issue contiguously.
+    if (D.issueKey) {
+      this.lastIssue ||= [];
+      if (this.lastIssue[g] !== D.issueKey) a[o + M.count] += 1;
+      this.lastIssue[g] = D.issueKey;
+      a[o + M.paidPending] += D.paidPending;
+      a[o + M.paymentReview] += D.paymentReview;
+    } else a[o + M.count] += 1;
+    a[o + M.allocationCount] += 1;
+    a[o + M.gross] += D.gross; a[o + M.adjustments] += D.adj; a[o + M.exclusions] += D.exclTotal; a[o + M.exclusionsRules] += D.exclusionAmount; a[o + M.net] += D.net; a[o + M.collected] += D.collected;
     a[o + M.outstanding] += D.outstanding; a[o + M.overpayment] += D.overpayment;
     if (D.excluded) { a[o + M.excludedCount] += 1; if (D.nReasons > 1) a[o + M.multiReasonCount] += 1; if (D.primaryApproved) a[o + M.exclusionsApproved] += D.exclusionAmount; else a[o + M.exclusionsUnapproved] += D.exclusionAmount; }
     if (D.ignoredExclusion) a[o + M.ignoredExclusions] += 1;
     if (D.cancelled) { a[o + M.cancelled] += D.cancelledAmount; a[o + M.cancelledCount] += 1; }
     if (D.overlaps) { a[o + M.overlapCount] += 1; a[o + M.overlapAmount] += D.cancelledAmount; if (D.nReasons > 1) a[o + M.multiReasonCount] += 1; }
-    if (D.outstanding > 0) { if (D.daysOverdue > 0) a[o + M.overdueOutstanding] += D.outstanding; else a[o + M.notDueOutstanding] += D.outstanding; }
+    if (D.outstanding > 0) { if (D.dueUnknown) a[o + M.dueUnknownOutstanding] += D.outstanding; else if (D.daysOverdue > 0) a[o + M.overdueOutstanding] += D.outstanding; else a[o + M.notDueOutstanding] += D.outstanding; }
   }
   addMeta(g, viol, enf) { const o = g * K; if (viol) this.a[o + M.violationCount] += 1; if (enf) this.a[o + M.enforcementCount] += 1; }
   toAgg(g) {
@@ -84,7 +96,7 @@ export const contractsByNumber = (st, no) => { const k = String(no || '').trim()
 // the contract only when the number identifies EXACTLY ONE record; with several records it returns null (never "the first one"), so nothing is linked by accident
 export const contractByNumber = (st, no) => { const m = contractsByNumber(st, no); return m.length === 1 ? m[0] : null; };
 // every invoice whose invoice number is `no` (a number can repeat across Amanahs / GFS codes: hand-anchored invoices already do). In the demo world the invoice number is the generated number.
-export const lookupInvoiceNo = (st, no) => lookupSadad(st, String(no || '').trim());
+export const lookupInvoiceNo = (st, no) => st.tahseel ? st.tahseel.byRef.get(normalizeNumber(String(no || ''))) || [] : lookupSadad(st, String(no || '').trim());
 /** a composite key → the ONE invoice carrying it, or -1 (never the first of several) */
 export function lookupComposite(st, key) {
   const p = parseCompositeKey(key); if (!p) return -1;
@@ -95,6 +107,10 @@ export function lookupComposite(st, key) {
 export function lookupRef(st, ref) {
   const s = String(ref || '').trim(); if (!s) return { status: 'none', kind: 'empty', indexes: [] };
   if (parseCompositeKey(s)) { const i = lookupComposite(st, s); return { status: i >= 0 ? 'unique' : 'none', kind: 'composite', indexes: i >= 0 ? [i] : [] }; }
+  if (st.tahseel) {
+    const indexes = st.fixtureById.has(s) ? [st.fixtureById.get(s)] : lookupInvoiceNo(st,s);
+    return {status:resolveByNumber(indexes).status,kind:'tahseel',indexes};
+  }
   if (parseInvoiceKey(s)) { const i = lookupId(st, s); return { status: i >= 0 ? 'unique' : 'none', kind: 'legacy_id', indexes: i >= 0 ? [i] : [] }; }
   const c = lookupInvoiceNo(st, s); const r = resolveByNumber(c); return { status: r.status, kind: 'number', indexes: c };
 }
@@ -102,6 +118,10 @@ export function lookupId(st, id) {
   const s = String(id || '').trim();
   if (s.startsWith('ick1|')) return lookupComposite(st, s);
   if (st.fixtureById.has(s)) return st.fixtureById.get(s);
+  if (st.tahseel) {
+    const matches = lookupInvoiceNo(st,s);
+    return matches.length === 1 ? matches[0] : -1;
+  }
   const p = parseInvoiceKey(s); if (!p) return -1;
   const key = idKeyFromSadad(p.sadad); if (key == null) return -1;
   const i = lookupKey(st, key);
@@ -109,6 +129,7 @@ export function lookupId(st, id) {
 }
 // every invoice carrying this Sadad number, whatever its biller (generated invoices have a unique number; hand-anchored invoices may repeat one under another biller)
 export function lookupSadad(st, sadad) {
+  if (st.tahseel) return st.tahseel.sadad.get(String(sadad)) || [];
   const out = []; const key = idKeyFromSadad(sadad);
   if (key != null) { const i = lookupKey(st, key); if (i >= 0) out.push(i); }
   for (const [i, r] of st.fixtures) if (r.sadadNo === sadad) out.push(i);
@@ -197,6 +218,16 @@ export function derive(ctx, i, asOfN) {
   if (m) for (const r of BY_PRIORITY) if (m & r.bit) { primaryBit = r.bit; primaryApproved = r.approved; break; }
   let received = 0; const ps = st.payStart[i]; const pc = st.payCount[i];
   for (let p = ps; p < ps + pc; p += 1) if (st.pDay[p] <= asOfN) received += st.pAmt[p];
+  const settled = received;
+  D.issueKey = st.tahseel ? st.fixtures.get(i).tahseel.issueKey : null;
+  D.paidPending = st.tahseel ? pendingAt(st,i,asOfN) : 0;
+  const t = st.tahseel && st.fixtures.get(i).tahseel;
+  const knownBy = t && (t.payment?.reconciliationDate || t.payment?.observed);
+  const undated = t && t.payment && !t.payment.date && knownBy && dayNum(knownBy) > asOfN;
+  const credit = received + D.paidPending;
+  D.cancellationReview = !!t?.cancellationReview;
+  D.paymentReview = t && (t.paymentReview || undated || D.cancellationReview) ? Math.max(0,billed-credit) : 0;
+  received = credit + D.paymentReview; // reserve uncertain balances outside both debt and receipts
   const cd = st.cancelDay[i];
   // SOURCE cancellation is a fact kept apart from everything else. A confirmed (or later withdrawn) enforcement link — or any reviewer note — NEVER changes it: the invoice stays cancelled in every total and the
   // disagreement is only FLAGGED («source/enforcement conflict — review required»). The documented rule ENF-1 (counted uncollected) has unconfirmed conditions and authority, so the demo does not apply it (EQ3).
@@ -215,12 +246,13 @@ export function derive(ctx, i, asOfN) {
   const overlaps = cancelled && m !== 0;
   const cancelledAmount = cancelled ? Math.max(0, billed - received) : 0;
   const base = Math.max(billed - cancelledAmount, 0);
-  const collected = Math.min(received, base);
+  const collected = Math.min(settled, base);
   const overpayment = Math.max(0, received - base);
   const outstanding = excluded || cancelled ? 0 : Math.max(0, billed - received);
   const exclAmt = excluded ? Math.max(0, billed - received) : 0;
-  const daysOverdue = overdueDays(ctx.cutoffN, st.due[i], ctx.graceDays); // the single rule: src/data/lateness.js (reported only while an amount is owed)
-  D.gross = billed; D.adj = adj; D.billed = billed; D.received = received; D.cancelled = cancelled; D.sourceCancelled = sourceCancelled; D.referredStays = stays; D.enfConflict = conflict; D.overlaps = overlaps; D.cancelledAmount = cancelledAmount;
+  D.dueUnknown = !!st.tahseel && !st.due[i];
+  const daysOverdue = D.dueUnknown ? 0 : overdueDays(ctx.cutoffN, st.due[i], ctx.graceDays); // the single rule: src/data/lateness.js (reported only while an amount is owed)
+  D.gross = billed; D.adj = adj; D.billed = billed; D.received = credit; D.cancelled = cancelled; D.sourceCancelled = sourceCancelled; D.referredStays = stays; D.enfConflict = conflict; D.overlaps = overlaps; D.cancelledAmount = cancelledAmount;
   // every exclusion (cancelled or rule-excluded) leaves gross exactly once, whatever the number of reasons: exclTotal = billed - net
   D.mask = m; D.nReasons = m ? popcount(m) : 0; D.primaryBit = primaryBit; D.primaryApproved = primaryApproved; D.excluded = excluded;
   D.exclusionAmount = exclAmt; D.ignoredExclusion = ignoredExclusion; D.net = billed - cancelledAmount - exclAmt;
@@ -230,7 +262,9 @@ export function derive(ctx, i, asOfN) {
   let cls;
   if (cancelled) cls = C.cancelled;
   else if (excluded) cls = C.excluded;
-  else if (outstanding <= 0) cls = C.collected;
+  else if (D.cancellationReview) cls = C.cancellation_review;
+  else if (D.paymentReview) cls = C.payment_review;
+  else if (outstanding <= 0) cls = D.paidPending > 0 ? C.paid_pending : C.collected;
   else {
     const isPartial = received > 0 && outstanding > 0; const isOverdue = daysOverdue > 0; const cs = st.cstat[i];
     if (objOpen) cls = C.objection;
@@ -239,14 +273,14 @@ export function derive(ctx, i, asOfN) {
     else if (isOverdue && (flags & F.MISSING_ID)) cls = C.ineligible_referral;
     else if (isPartial) cls = C.partial;
     else if (isOverdue) cls = C.overdue;
-    else cls = C.not_due;
+    else cls = D.dueUnknown ? C.due_unknown : C.not_due;
   }
   D.cls = cls;
   // PAYMENT status, independent of enforcement / objection / linkage: what the payments say about this invoice
   // PAYMENT STATUS (D.payStatus): what the source's own amounts say — collected · partly paid · overdue · not yet due · cancelled. It NEVER depends on an exclusion: an excluded invoice is still unpaid / partly paid / overdue / not yet due,
   // and «excluded» is a separate flag (D.excluded, with D.mask / D.primaryBit) and a collection class (CLASSES / D.cls) — not a payment status. Neither an enforcement referral nor an order closure changes it.
   const remaining = Math.max(0, billed - received);
-  D.payStatus = cancelled ? 'cancelled' : remaining <= 0 ? 'collected' : received > 0 ? 'partial' : daysOverdue > 0 ? 'overdue' : 'not_due';
+  D.payStatus = cancelled ? 'cancelled' : D.cancellationReview ? 'cancellation_review' : D.paymentReview ? 'payment_review' : remaining <= 0 ? (D.paidPending > 0 ? 'paid_pending' : 'collected') : received > 0 ? 'partial' : D.dueUnknown ? 'due_unknown' : daysOverdue > 0 ? 'overdue' : 'not_due';
   return D;
 }
 
@@ -284,7 +318,7 @@ export function resolveScope(ctx, scope = {}) {
   out.status = scope.status ?? 'all'; out.statusSet = null;
   if (out.status !== 'all') {
     const set = new Uint8Array(CLASSES.length);
-    if (out.status === 'open') CLASSES.forEach((c, k) => { if (c !== 'collected' && c !== 'cancelled' && c !== 'excluded') set[k] = 1; });
+    if (out.status === 'open') CLASSES.forEach((c, k) => { if (c !== 'collected' && c !== 'cancelled' && c !== 'excluded' && c !== 'paid_pending' && c !== 'payment_review' && c !== 'cancellation_review') set[k] = 1; });
     else if (C[out.status] != null) set[C[out.status]] = 1; else set.fill(1);
     out.statusSet = set;
   }
@@ -298,9 +332,10 @@ const inScope = (st, sc, i) => (st.owner[i] === 0 || st.owner[i] === sc.owner) &
   && inClass(st, sc, i);
 // D7 — إجمالي المفوتر excludes every invoice whose main class is «أخرى» (VAT, sale of documents, refunds …): such an invoice changes no KPI. A view may ask for them (includeOther) or for one main class.
 function inClass(st, sc, i) {
-  const mc = mainClassIdx(st.gfs[i], originIdxOf(st.ent[i], st.scope[i]));
+  const mc = st.tahseel && SOURCES[st.src[i]].key === 'other_revenue' ? OTHER_MAIN_IDX :
+    mainClassIdx(st.gfs[i], originIdxOf(st.ent[i], st.scope[i]));
   if (sc.mainClass >= 0) return mc === sc.mainClass;
-  return sc.includeOther || mc !== OTHER_MAIN_IDX;
+  return !!st.tahseel || sc.includeOther || mc !== OTHER_MAIN_IDX;
 }
 
 /* ------------------------------------------------------------------ approved identities
@@ -308,7 +343,7 @@ function inClass(st, sc, i) {
    Checked on every aggregate the snapshot returns (total, per Amanah, per source, per scope type). */
 const EQ_TOL = 0.5; // SAR (float accumulation over ~10^6 rows)
 export function checkEquation(a) {
-  const e1 = a.gross - a.exclusions - a.net; const e2 = a.net - a.collected - a.outstanding;
+  const e1 = a.gross - a.exclusions - a.net; const e2 = a.net - a.collected - a.outstanding - (a.paidPending || 0) - (a.paymentReview || 0);
   const ordered = a.gross + EQ_TOL >= a.net && a.net + EQ_TOL >= a.collected;
   const nonNegative = a.gross >= -EQ_TOL && a.exclusions >= -EQ_TOL && a.net >= -EQ_TOL && a.collected >= -EQ_TOL && a.outstanding >= -EQ_TOL;
   return { grossEqExclusionsPlusNet: Math.abs(e1) <= EQ_TOL, netEqCollectedPlusUncollected: Math.abs(e2) <= EQ_TOL, ordered, nonNegative, diffGross: e1, diffNet: e2, ok: Math.abs(e1) <= EQ_TOL && Math.abs(e2) <= EQ_TOL && ordered && nonNegative };
@@ -332,24 +367,27 @@ export function snapshot(st, req) {
   const exCat = new Map(); const reasonCounts = new Array(NBITS).fill(0); const unappr = new Set();
   const primCnt = new Float64Array(NBITS); const primAmt = new Float64Array(NBITS); const pendCnt = new Float64Array(NBITS);
   const entSrcGross = new Float64Array(NE * NS); const entSrcNet = new Float64Array(NE * NS);
-  const MX = 9; const mxA = new Float64Array(NE * NS * MX); // Amanah × source: count, gross, exclusions, net, collected, uncollected, then (Decision Room) overdue part, not-yet-due part, longest days overdue
+  const MX = 10; const mxA = new Float64Array(NE * NS * MX); // Amanah × source: count, gross, exclusions, net, collected, uncollected, then (Decision Room) overdue part, not-yet-due part, longest days overdue
   const aged = new Float64Array(NE * 2); // standing balance older than 180 days by Amanah: amount, count (Decision Room)
   const NCOL = NBITS + 1; const exMx = new Float64Array(NE * NCOL * 2); // Amanah × exclusion reason (primary reason, once) + cancelled: amount, count (the report's excluded-invoices appendix)
-  const aging = new Float64Array(5 * 2); // amount, count
+  const buckets = st.tahseel ? [...AGING,{key:'unknown',label:{ar:'تاريخ الاستحقاق غير متاح',en:'Due date unknown'}}] : AGING;
+  const aging = new Float64Array(buckets.length * 2); // amount, count
   const esm = new Map(); // entity × source × issue month: net, collected, gross (trend of every source inside every entity; same invoices and measure as the matrix above)
   const accMonth = new Map(); // issue-month cohort: 'YYYY-MM' -> Acc(1) measured at the reference date
-  const accMuni = new Acc(NE * MUNI_SLOTS); const accStatus = new Acc(CLASSES.length); const accDue = new Acc(5); // payment-status view of the dashboard: collected · overdue · not yet due (+ excluded · cancelled kept apart)
-  const agingC = new Float64Array(5 * 2); let ageSum = 0; let ageN = 0; let objAmt = 0; // planning buckets (current, 1-30, 31-60, 61-90, 90+), average days overdue, amount under objection
+  const accMuni = new Acc(NE * MUNI_SLOTS); const accStatus = new Acc(CLASSES.length); const accDue = new Acc(9); // payment-status view of the dashboard: collected · overdue · not yet due (+ excluded · cancelled kept apart)
+  const agingC = new Float64Array(buckets.length * 2); let ageSum = 0; let ageN = 0; let objAmt = 0; // planning buckets (current, 1-30, 31-60, 61-90, 90+), average days overdue, amount under objection
   const recv = { total: 0, fromPeriodInvoices: 0, fromPriorInvoices: 0, onExcluded: 0, count: 0, byChannel: new Float64Array(CHANNELS.length), byEnt: new Float64Array(NE), byMuni: new Float64Array(NE * MUNI_SLOTS) };
   const q = { records: 0, conflicts: new TopK(40), conflictN: 0, conflictAtStake: 0, pendingAtStake: 0, pendingN: 0, pending: new TopK(40), missingN: 0, missing: new TopK(40), contractN: 0, contract: new TopK(40), unverifiedN: 0, uploaded: 0, checkable: 0 };
   const enfStock = { inExecution: { count: 0, outstanding: 0 }, suspended: { count: 0, outstanding: 0 }, closedOnly: { count: 0, outstanding: 0 }, sourceConflict: { count: 0, outstanding: 0 } }; // unique invoices by the state of their CONFIRMED enforcement orders at the reference date
-  let ledgerInScope = 0; let issued = 0;
+  let ledgerInScope = 0; let issued = 0; let priorIssue = null;
+  const channels = new Map();
   const { fromN, toN } = sc; const periodAsOf = ctx.periodEndMode ? Math.min(toN, ctx.cutoffN) : ctx.cutoffN;
   const n = st.n; const D = ctx.D;
   for (let i = 0; i < n; i += 1) {
     if (st.issue[i] > ctx.cutoffN) continue;
     if (!inScope(st, sc, i)) continue;
-    ledgerInScope += 1;
+    if (!st.tahseel || priorIssue !== st.fixtures.get(i).tahseel.issueKey) ledgerInScope += 1;
+    if (st.tahseel) priorIssue = st.fixtures.get(i).tahseel.issueKey;
     const e = st.ent[i]; const s = st.src[i];
     derive(ctx, i, ctx.cutoffN);
     const okCut = !sc.statusSet || sc.statusSet[D.cls]; // invoice-status filter (standing balance and receipts use the status at the reference date)
@@ -358,7 +396,7 @@ export function snapshot(st, req) {
     if (okCut && D.outstanding > 0 && D.daysOverdue > 180) { aged[e * 2] += D.outstanding; aged[e * 2 + 1] += 1; }
     if (okCut && D.enfConflict) { enfStock.sourceConflict.count += 1; enfStock.sourceConflict.outstanding += D.outstanding; }
     if (okCut && D.link >= 2) { const b = D.link === 2 ? enfStock.inExecution : D.link === 3 ? enfStock.suspended : enfStock.closedOnly; b.count += 1; b.outstanding += D.outstanding + D.exclusionAmount; } // D12: an invoice found in Sanad is excluded, so its uncollected amount is the excluded amount
-    if (okCut && D.outstanding > 0) { const b = agingBucket(D.daysOverdue); aging[b * 2] += D.outstanding; aging[b * 2 + 1] += 1; const dd = D.daysOverdue; const cb = dd <= 0 ? 0 : dd <= 30 ? 1 : dd <= 60 ? 2 : dd <= 90 ? 3 : 4; agingC[cb * 2] += D.outstanding; agingC[cb * 2 + 1] += 1; if (dd > 0) { ageSum += dd; ageN += 1; } if (D.cls === C.objection) objAmt += D.outstanding; }
+    if (okCut && D.outstanding > 0) { const b = D.dueUnknown ? 5 : agingBucket(D.daysOverdue); aging[b * 2] += D.outstanding; aging[b * 2 + 1] += 1; const dd = D.daysOverdue; const cb = D.dueUnknown ? 5 : dd <= 0 ? 0 : dd <= 30 ? 1 : dd <= 60 ? 2 : dd <= 90 ? 3 : 4; agingC[cb * 2] += D.outstanding; agingC[cb * 2 + 1] += 1; if (dd > 0) { ageSum += dd; ageN += 1; } if (D.cls === C.objection) objAmt += D.outstanding; }
     const hasReason = D.mask !== 0;
     // ---- receipts in the period (population A)
     const ps = st.payStart[i]; const pc = st.payCount[i];
@@ -367,7 +405,11 @@ export function snapshot(st, req) {
       if (!okCut) break;
       if (d < fromN || d > toN || d > ctx.cutoffN) continue;
       recv.count += 1;
-      if (hasReason) { recv.onExcluded += st.pAmt[p]; continue; }
+      if (hasReason && !st.tahseel) { recv.onExcluded += st.pAmt[p]; continue; }
+      if (st.tahseel) {
+        const channel = st.fixtures.get(i).tahseel.payment.channel || 'unknown';
+        channels.set(channel,(channels.get(channel) || 0) + st.pAmt[p]);
+      }
       const a = st.pAmt[p]; recv.total += a; recv.byChannel[st.pCh[p]] += a; recv.byEnt[e] += a; recv.byMuni[e * MUNI_SLOTS + slotOf(e, st.mref[i])] += a;
       if (st.issue[i] >= fromN && st.issue[i] <= toN) recv.fromPeriodInvoices += a; else recv.fromPriorInvoices += a;
     }
@@ -378,16 +420,16 @@ export function snapshot(st, req) {
     issued += 1;
     per.tot.add(0, dd); per.ent.add(e, dd); per.src.add(s, dd); per.scope.add(originIdxOf(st.ent[i], st.scope[i]), dd); per.prod.add(productIdxOf(st.src[i], st.item[i], originIdxOf(st.ent[i], st.scope[i])), dd);
     { const ym = isoOf(st.issue[i]).slice(0, 7); let am = accMonth.get(ym); if (!am) { am = new Acc(1); accMonth.set(ym, am); } am.add(0, dd); }
-    accMuni.add(e * MUNI_SLOTS + slotOf(e, st.mref[i]), dd); accStatus.add(dd.cls, dd); accDue.add(dd.cancelled ? 4 : dd.excluded ? 3 : dd.outstanding <= 0 ? 0 : dd.daysOverdue > 0 ? 1 : 2, dd); // (F-22) every invoice WITHOUT a municipality of this entity shares ONE group — it used to be split by a hidden index into identical «no municipality» rows
+    accMuni.add(e * MUNI_SLOTS + slotOf(e, st.mref[i]), dd); accStatus.add(dd.cls, dd); accDue.add(dd.cancelled ? 4 : dd.excluded ? 3 : dd.cancellationReview ? 8 : dd.cls === C.payment_review ? 6 : dd.cls === C.paid_pending ? 5 : dd.outstanding <= 0 ? 0 : dd.dueUnknown ? 7 : dd.daysOverdue > 0 ? 1 : 2, dd); // (F-22) every invoice WITHOUT a municipality of this entity shares ONE group — it used to be split by a hidden index into identical «no municipality» rows
     const viol = s === 1; const enf = dd.link >= 2 || (pc > 0 && (() => { for (let p = ps; p < ps + pc; p += 1) if (st.pCh[p] === 2) return true; return false; })());
     per.ent.addMeta(e, viol, enf); per.src.addMeta(s, viol, enf);
     entSrcGross[e * NS + s] += dd.gross; entSrcNet[e * NS + s] += dd.net;
     { const k = `${e}|${s}|${isoOf(st.issue[i]).slice(0, 7)}`; let v = esm.get(k); if (!v) { v = [0, 0, 0]; esm.set(k, v); } v[0] += dd.net; v[1] += dd.collected; v[2] += dd.gross; }
-    { const o = (e * NS + s) * MX; mxA[o] += 1; mxA[o + 1] += dd.gross; mxA[o + 2] += dd.exclTotal; mxA[o + 3] += dd.net; mxA[o + 4] += dd.collected; mxA[o + 5] += dd.outstanding; if (dd.outstanding > 0) { if (dd.daysOverdue > 0) { mxA[o + 6] += dd.outstanding; if (dd.daysOverdue > mxA[o + 8]) mxA[o + 8] = dd.daysOverdue; } else mxA[o + 7] += dd.outstanding; } }
+    { const o = (e * NS + s) * MX; mxA[o] += 1; mxA[o + 1] += dd.gross; mxA[o + 2] += dd.exclTotal; mxA[o + 3] += dd.net; mxA[o + 4] += dd.collected; mxA[o + 5] += dd.outstanding; if (dd.outstanding > 0) { if (dd.daysOverdue > 0) { mxA[o + 6] += dd.outstanding; if (dd.daysOverdue > mxA[o + 8]) mxA[o + 8] = dd.daysOverdue; } else mxA[o + (dd.dueUnknown ? 9 : 7)] += dd.outstanding; } }
     if (dd.cancelled) { const o = (e * NCOL + NBITS) * 2; exMx[o] += dd.cancelledAmount; exMx[o + 1] += 1; }
     else if (dd.excluded) { const o = (e * NCOL + Math.round(Math.log2(dd.primaryBit))) * 2; exMx[o] += dd.exclusionAmount; exMx[o + 1] += 1; }
     const cls = dd.cls;
-    if (cls !== C.collected) { ncCount[cls] += 1; const amt = cls === C.excluded ? dd.exclusionAmount : cls === C.cancelled ? dd.cancelledAmount : dd.outstanding; ncAmt[cls] += amt; ncTop[cls].push(i, amt); ncEnt[cls * NE + e] += amt; if (dd.outstanding > 0 && dd.daysOverdue > ncMaxDays[cls]) ncMaxDays[cls] = dd.daysOverdue; }
+    if (cls !== C.collected && cls !== C.paid_pending && cls !== C.payment_review && cls !== C.cancellation_review) { ncCount[cls] += 1; const amt = cls === C.excluded ? dd.exclusionAmount : cls === C.cancelled ? dd.cancelledAmount : dd.outstanding; ncAmt[cls] += amt; ncTop[cls].push(i, amt); ncEnt[cls * NE + e] += amt; if (dd.outstanding > 0 && dd.daysOverdue > ncMaxDays[cls]) ncMaxDays[cls] = dd.daysOverdue; }
     if (dd.excluded) {
       const r = catOf(dd.primaryBit); let c = exCat.get(r.category); if (!c) { c = { count: 0, amount: 0, top: new TopK(25) }; exCat.set(r.category, c); }
       c.count += 1; c.amount += dd.exclusionAmount; c.top.push(i, dd.exclusionAmount);
@@ -410,7 +452,7 @@ export function snapshot(st, req) {
   const entLabel = (g) => labelOfEnt(g);
   const totals = per.tot.toAgg(0);
   const noncollection = {};
-  for (const c of [...NONCOLLECTION_CATEGORIES, 'enforcement']) { const k = C[c]; let te = -1; let tv = 0; for (let e = 0; e < NE; e += 1) if (ncEnt[k * NE + e] > tv) { tv = ncEnt[k * NE + e]; te = e; } noncollection[c] = { count: ncCount[k], amount: ncAmt[k], invoices: ids(ncTop[k]), maxDaysOverdue: ncMaxDays[k], topAmanah: te >= 0 ? { key: ENTITIES[te].en, label: labelOfEnt(te), amount: tv } : null }; }
+  for (const c of [...NONCOLLECTION_CATEGORIES, 'enforcement', ...(st.tahseel ? ['due_unknown'] : [])]) { const k = C[c]; let te = -1; let tv = 0; for (let e = 0; e < NE; e += 1) if (ncEnt[k * NE + e] > tv) { tv = ncEnt[k * NE + e]; te = e; } noncollection[c] = { count: ncCount[k], amount: ncAmt[k], invoices: ids(ncTop[k]), maxDaysOverdue: ncMaxDays[k], topAmanah: te >= 0 ? { key: ENTITIES[te].en, label: labelOfEnt(te), amount: tv } : null }; }
   const exclusionsByCategory = {};
   for (const [cat, c] of exCat) exclusionsByCategory[cat] = { count: c.count, amount: c.amount, invoices: ids(c.top) };
   const exclusionReasonCounts = {}; reasonCounts.forEach((cnt, b) => { if (cnt) exclusionReasonCounts[RULES[b].id] = cnt; });
@@ -428,7 +470,7 @@ export function snapshot(st, req) {
     byMunicipality.push({ key: mu.key, amanah: en, amanahLabel: labelOfEnt(e), municipality: mu, status: mu.status, ...accMuni.toAgg(g) });
   }
   byMunicipality.sort((a, b) => b.outstanding - a.outstanding);
-  const byDue = ['collected', 'overdue', 'not_due', 'excluded', 'cancelled'].map((key, k) => ({ key, ...accDue.toAgg(k) }));
+  const byDue = ['collected', 'overdue', 'not_due', 'excluded', 'cancelled', ...(st.tahseel ? ['paid_pending','payment_review','due_unknown','cancellation_review'] : [])].map((key, k) => ({ key, ...accDue.toAgg(k) }));
   const byStatus = []; for (let k = 0; k < CLASSES.length; k += 1) { if (accStatus.a[k * K + M.count] === 0) continue; byStatus.push({ key: CLASSES[k], ...accStatus.toAgg(k) }); }
   const bySource = groupOut(per.src, NS, () => null, (g) => SOURCES[g].key);
   const byProduct = groupOut(per.prod, PRODUCT_KEYS.length, () => null, (g) => PRODUCT_KEYS[g]); // اسم المنتج (the product management unit and the collected-by-product split read this)
@@ -436,10 +478,10 @@ export function snapshot(st, req) {
   const matrix = { amanahSource: [], amanahReasons: [], amanahSourceMonth: [] };
   for (const [k, v] of esm) { const [e, sIdx, month] = k.split('|'); matrix.amanahSourceMonth.push({ amanah: ENTITIES[Number(e)].en, source: SOURCES[Number(sIdx)].key, month, net: v[0], collected: v[1], gross: v[2] }); }
   for (let e = 0; e < NE; e += 1) {
-    for (let s = 0; s < NS; s += 1) { const o = (e * NS + s) * MX; if (mxA[o]) matrix.amanahSource.push({ amanah: ENTITIES[e].en, source: SOURCES[s].key, count: mxA[o], gross: mxA[o + 1], exclusions: mxA[o + 2], net: mxA[o + 3], collected: mxA[o + 4], outstanding: mxA[o + 5] , overdue: mxA[o + 6], notDue: mxA[o + 7], maxDaysOverdue: mxA[o + 8]}); }
+    for (let s = 0; s < NS; s += 1) { const o = (e * NS + s) * MX; if (mxA[o]) matrix.amanahSource.push({ amanah: ENTITIES[e].en, source: SOURCES[s].key, count: mxA[o], gross: mxA[o + 1], exclusions: mxA[o + 2], net: mxA[o + 3], collected: mxA[o + 4], outstanding: mxA[o + 5] , overdue: mxA[o + 6], notDue: mxA[o + 7], dueUnknown: mxA[o + 9], maxDaysOverdue: mxA[o + 8]}); }
     for (let b = 0; b < NCOL; b += 1) { const o = (e * NCOL + b) * 2; if (exMx[o + 1]) matrix.amanahReasons.push({ amanah: ENTITIES[e].en, reason: b === NBITS ? 'cancelled' : RULES[b].id, amount: exMx[o], count: exMx[o + 1] }); }
   }
-  const sumKeys = ['count', 'gross', 'exclusions', 'net', 'collected', 'outstanding'];
+  const sumKeys = [st.tahseel ? 'allocationCount' : 'count', 'gross', 'exclusions', 'net', 'collected', 'outstanding', 'paidPending', 'paymentReview'];
   const partsSum = (rows) => Object.fromEntries(sumKeys.map((k) => [k, rows.reduce((t, r) => t + r[k], 0)]));
   const addsUp = (rows) => { const p = partsSum(rows); return sumKeys.every((k) => Math.abs(p[k] - totals[k]) <= (k === 'count' ? 0 : EQ_TOL)); };
   const equation = {
@@ -451,17 +493,17 @@ export function snapshot(st, req) {
   };
   { const ms = matrix.amanahSource.reduce((t, r) => ({ gross: t.gross + r.gross, net: t.net + r.net, collected: t.collected + r.collected, count: t.count + r.count }), { gross: 0, net: 0, collected: 0, count: 0 });
     const er = matrix.amanahReasons.reduce((t, r) => t + r.amount, 0);
-    equation.matrixSumsToTotal = ms.count === totals.count && Math.abs(ms.gross - totals.gross) <= EQ_TOL && Math.abs(ms.net - totals.net) <= EQ_TOL && Math.abs(ms.collected - totals.collected) <= EQ_TOL && Math.abs(er - totals.exclusions) <= EQ_TOL; } // reasons + cancelled add up to the exclusions: nothing deducted twice
+    equation.matrixSumsToTotal = ms.count === totals.allocationCount && Math.abs(ms.gross - totals.gross) <= EQ_TOL && Math.abs(ms.net - totals.net) <= EQ_TOL && Math.abs(ms.collected - totals.collected) <= EQ_TOL && Math.abs(er - totals.exclusions) <= EQ_TOL; } // reasons + cancelled add up to the exclusions: nothing deducted twice
   equation.ok = equation.monthsSumToTotal && equation.municipalitiesSumToTotal && equation.statusSumsToTotal && equation.matrixSumsToTotal && equation.total.ok && equation.amanahCheck && equation.sourceCheck && equation.scopeCheck && equation.amanahSumsToTotal && equation.sourceSumsToTotal && equation.scopeSumsToTotal;
   const stock = {
-    netUncollected: stockTot.outstanding, overdue: stockTot.overdueOutstanding, notYetDue: stockTot.notDueOutstanding,
-    invoiceCount: AGING.reduce((s, _, b) => s + aging[b * 2 + 1], 0), cancelled: stockTot.cancelled, cancelledCount: stockTot.cancelledCount,
+    paymentReview: stockTot.paymentReview, paidPending: stockTot.paidPending, netUncollected: stockTot.outstanding, overdue: stockTot.overdueOutstanding, notYetDue: stockTot.notDueOutstanding, dueUnknown: stockTot.dueUnknownOutstanding,
+    invoiceCount: buckets.reduce((s, _, b) => s + aging[b * 2 + 1], 0), cancelled: stockTot.cancelled, cancelledCount: stockTot.cancelledCount,
     excluded: stockTot.exclusionsRules, excludedUnapproved: stockTot.exclusionsUnapproved, excludedApproved: stockTot.exclusionsApproved, excludedCount: stockTot.excludedCount,
     overlapCount: stockTot.overlapCount, overlapAmount: stockTot.overlapAmount, gross: stockTot.gross, exclusionsTotal: stockTot.exclusions, net: stockTot.net, collected: stockTot.collected,
     invoices: stockTot.count,
     enforcement: { ...enfStock, open: { count: enfStock.inExecution.count + enfStock.suspended.count, outstanding: enfStock.inExecution.outstanding + enfStock.suspended.outstanding }, everReferred: { count: enfStock.inExecution.count + enfStock.suspended.count + enfStock.closedOnly.count, outstanding: enfStock.inExecution.outstanding + enfStock.suspended.outstanding + enfStock.closedOnly.outstanding } },
-    aging: AGING.map((a, b) => ({ ...a, amount: aging[b * 2], count: aging[b * 2 + 1] })),
-    agingPlanning: ['current', 'd1_30', 'd31_60', 'd61_90', 'd90plus'].map((key, b) => ({ key, amount: agingC[b * 2], count: agingC[b * 2 + 1] })), avgDaysOverdue: ageN ? ageSum / ageN : 0, objectionOutstanding: objAmt,
+    aging: buckets.map((a, b) => ({ ...a, amount: aging[b * 2], count: aging[b * 2 + 1] })),
+    agingPlanning: ['current', 'd1_30', 'd31_60', 'd61_90', 'd90plus', ...(st.tahseel ? ['unknown'] : [])].map((key, b) => ({ key, amount: agingC[b * 2], count: agingC[b * 2 + 1] })), avgDaysOverdue: ageN ? ageSum / ageN : 0, objectionOutstanding: objAmt,
     byAmanah: groupOut(stk.ent, NE, entLabel, (g) => ENTITIES[g].en),
     bySource: groupOut(stk.src, NS, () => null, (g) => SOURCES[g].key),
     aged180ByAmanah: Array.from({ length: NE }, (_, e) => ({ key: ENTITIES[e].en, amount: aged[e * 2], count: aged[e * 2 + 1] })).filter((x) => x.count > 0) // older than 180 days after the due date
@@ -469,7 +511,8 @@ export function snapshot(st, req) {
   const byAmanahSource = {};
   for (let e = 0; e < NE; e += 1) for (let s = 0; s < NS; s += 1) { const v = entSrcGross[e * NS + s]; if (v) { (byAmanahSource[ENTITIES[e].en] = byAmanahSource[ENTITIES[e].en] || {})[SOURCES[s].key] = v; } }
   const quality = {
-    records: q.records, kinds: { demo: q.records - q.uploaded, ...(q.uploaded ? { uploaded: q.uploaded } : {}) },
+    ...(st.tahseel && ctx.acc.all ? {tahseelReconciliation:st.tahseel.reconciliation} : {}),
+    records: q.records, kinds: st.tahseel ? {tahseel:q.records} : { demo: q.records - q.uploaded, ...(q.uploaded ? { uploaded: q.uploaded } : {}) },
     amountConflicts: ids(q.conflicts), amountConflictCount: q.conflictN, amountCheckable: q.checkable,
     pendingExclusions: ids(q.pending), pendingExclusionCount: q.pendingN, pendingExclusionAmount: q.pendingAtStake,
     missingFieldRecords: ids(q.missing), missingFieldCount: q.missingN,
@@ -484,16 +527,17 @@ export function snapshot(st, req) {
   return {
     scope: { from: sc.from, to: sc.to, status: req.scope?.status ?? 'all', amanah: req.scope?.amanah ?? 'all', source: req.scope?.source ?? 'all', scopeType: req.scope?.scopeType ?? 'all', muni: req.scope?.muni ?? 'all', ...(sc.muniInvalid ? { muniInvalid: true } : {}), org: req.scope?.org || null, ...(req.scope?.basis ? { basis: req.scope.basis } : {}) },
     config: ctx.cfg, cutoff: ctx.cfg.cutoff, ruleSetVersion: EXCLUSION_RULE_SET_VERSION,
-    population: { issuedInPeriod: issued, ledgerInScope },
+    population: { issuedInPeriod: totals.count, ledgerInScope },
+    ...(st.tahseel ? { primarySource:'TAHSEEL',sourceVersion:st.meta.version } : {}),
     totals,
     exclusionsByCategory, exclusionReasonCounts, unapprovedRulesApplied: [...unappr],
     ruleStats: Object.fromEntries(RULES.map((r, b) => [r.id, { primaryCount: primCnt[b], primaryAmount: primAmt[b], pendingCandidates: pendCnt[b] }])),
     exclusionsApproval: { allApproved: unappr.size === 0, unapprovedAmount: totals.exclusionsUnapproved, approvedAmount: totals.exclusionsApproved },
     stock, noncollection,
     byAmanah, bySource, byProduct, byDue, byScope, byMonth, byMunicipality, byStatus, equation,
-    basis: { invoices: 'issue_date', invoicesFrom: sc.from, invoicesTo: sc.to, collectionsAsOf: isoOf(periodAsOf), collectionsMode: periodAsOf === ctx.cutoffN ? 'reference_date' : 'period_end', referenceDate: ctx.cfg.cutoff, receiptsByPaymentDate: 'separate_indicator', timezone: 'Asia/Riyadh' },
+    basis: { invoices: 'issue_date', invoicesFrom: sc.from, invoicesTo: sc.to, collectionsAsOf: isoOf(periodAsOf), collectionsMode: periodAsOf === ctx.cutoffN ? 'reference_date' : 'period_end', referenceDate: ctx.cfg.cutoff, receiptsByPaymentDate: st.tahseel ? 'reconciliation_date' : 'separate_indicator', timezone: 'Asia/Riyadh' },
     byAmanahSource, matrix,
-    receivedInPeriod: { byAmanah: receivedByAmanah, byMunicipality: receivedByMunicipality, total: recv.total, fromPeriodInvoices: recv.fromPeriodInvoices, fromPriorInvoices: recv.fromPriorInvoices, onExcluded: recv.onExcluded, byChannel, count: recv.count },
+    receivedInPeriod: { byAmanah: receivedByAmanah, byMunicipality: receivedByMunicipality, total: recv.total, fromPeriodInvoices: recv.fromPeriodInvoices, fromPriorInvoices: recv.fromPriorInvoices, onExcluded: recv.onExcluded, byChannel: st.tahseel ? Object.fromEntries(channels) : byChannel, count: recv.count },
     quality
   };
 }
@@ -506,11 +550,15 @@ export function series(st, req) {
   const months = []; const idx = new Map();
   for (let y = Number(sc.from.slice(0, 4)), m = Number(sc.from.slice(5, 7)); `${y}-${String(m).padStart(2, '0')}` <= sc.to.slice(0, 7) && `${y}-${String(m).padStart(2, '0')}` <= ctx.cfg.cutoff.slice(0, 7); m += 1) { if (m > 12) { m = 1; y += 1; } const k = `${y}-${String(m).padStart(2, '0')}`; if (k > ctx.cfg.cutoff.slice(0, 7)) break; idx.set(k, months.length); months.push(k); }
   const values = new Float64Array(months.length); const billed = new Float64Array(months.length); const count = new Float64Array(months.length);
+  let priorBill = null;
   const amts = []; const pinv = []; const pday = [];
   for (let i = 0; i < st.n; i += 1) {
     if (st.issue[i] > ctx.cutoffN || !inScope(st, sc, i)) continue;
     const iss = st.issue[i];
-    if (iss >= sc.fromN && iss <= sc.toN) { const k = idx.get(isoOf(iss).slice(0, 7)); if (k !== undefined) { billed[k] += st.gross[i]; count[k] += 1; } }
+    if (iss >= sc.fromN && iss <= sc.toN) { const k = idx.get(isoOf(iss).slice(0, 7)); if (k !== undefined) { billed[k] += st.gross[i];
+      const bill = st.tahseel && st.fixtures.get(i).tahseel.issueKey;
+      if (!bill || bill !== priorBill) count[k] += 1;
+      priorBill = bill; } }
     if (sc.issuedFromN != null && (iss < sc.issuedFromN || iss > (sc.issuedToN ?? iss))) continue; // optional: only payments on invoices ISSUED in this window (used by the Planning reconciliation of bases)
     const pc = st.payCount[i]; if (!pc) continue;
     const ps = st.payStart[i];
@@ -540,11 +588,12 @@ export const UNMATCHED_REPORT_ROWS = [
   { invoiceNo: '000123456811', amount: 176300000, lines: 3, hint: 'رقم فاتورة غير موجود في تقرير التفاصيل' }
 ];
 export function bridge(st, req) {
-  const ctx = makeCtx(st, { ...req, scope: { ...(req.scope || {}), from: '2000-01-01', to: req.cfg?.cutoff } });
-  const sc = resolveScope(ctx, req.scope && { ...req.scope, from: '2000-01-01', to: ctx.cfg.cutoff });
+  const start = st.tahseel ? st.meta.generatedFrom || st.meta.today : '2000-01-01';
+  const ctx = makeCtx(st, { ...req, scope: { ...(req.scope || {}), from: start, to: req.cfg?.cutoff } });
+  const sc = resolveScope(ctx, req.scope && { ...req.scope, from: start, to: ctx.cfg.cutoff });
   const reportN = req.reportDate ? dayNum(req.reportDate) : dayNum(`${ctx.cfg.cutoff.slice(0, 7)}-01`) - 1;
   const national = req.scope?.amanah === undefined || req.scope?.amanah === 'all';
-  const nat = national && ctx.acc.all && (!req.scope?.source || req.scope.source === 'all') && !req.scope?.org?.amanahKeys; // the report-only rows are national: a user whose geographic access is narrower than «all» never gets them (nor their national total)
+  const nat = !st.tahseel && national && ctx.acc.all && (!req.scope?.source || req.scope.source === 'all') && !req.scope?.org?.amanahKeys; // the report-only rows are national: a user whose geographic access is narrower than «all» never gets them (nor their national total)
   let reportMatched = 0; let invReport = 0; let lineCount = 0; let naive = 0; let paidAfter = 0; let creditAfter = 0; let cancelled = 0; let cancelledCount = 0; let exclNonOverlap = 0; let exclCount = 0; let exclApproved = 0; let exclUnapproved = 0; let overlapAmt = 0; let overlapCount = 0; let netFromReport = 0; let newInv = 0; let newCount = 0; let internal = 0; let internalCount = 0; let missed = 0;
   const D = ctx.D;
   for (let i = 0; i < st.n; i += 1) {
@@ -552,13 +601,14 @@ export function bridge(st, req) {
     derive(ctx, i, ctx.cutoffN);
     if (sc.statusSet && !sc.statusSet[D.cls]) continue; // the invoice-status filter applies to the bridge exactly as it does to the standing balance (it used to be ignored, so a status-filtered report could not reconcile)
     if (st.scope[i] !== 0) { if (D.outstanding > 0) { internal += D.outstanding; internalCount += 1; } continue; }
+    if (D.paymentReview) continue;
     const iss = st.issue[i];
     let inReport = false; let rem0 = 0;
     if (iss <= reportN && !(st.cancelDay[i] && st.cancelDay[i] <= reportN)) {
       let paid0 = 0; const ps = st.payStart[i]; const pc = st.payCount[i];
       for (let p = ps; p < ps + pc; p += 1) if (st.pDay[p] <= reportN) paid0 += st.pAmt[p];
       const adj0 = st.adjDay[i] && st.adjDay[i] <= reportN ? st.adjAmt[i] : 0;
-      rem0 = Math.max(0, st.gross[i] + adj0 - paid0);
+      rem0 = Math.max(0, st.gross[i] + adj0 - paid0 - (st.tahseel ? pendingAt(st,i,reportN) : 0));
       if (rem0 > 0) inReport = true;
     }
     if (inReport) {
@@ -566,7 +616,7 @@ export function bridge(st, req) {
       const rawR1 = Math.max(0, D.billed - D.received);
       const diff = rem0 - rawR1;
       let paid0 = 0; { const ps = st.payStart[i]; const pc = st.payCount[i]; for (let p = ps; p < ps + pc; p += 1) if (st.pDay[p] <= reportN) paid0 += st.pAmt[p]; }
-      const payPart = Math.max(0, D.received - paid0);
+      const payPart = Math.max(0, D.received - paid0 - (st.tahseel ? pendingAt(st,i,reportN) : 0));
       paidAfter += payPart; creditAfter += diff - payPart;
       if (D.cancelled) { cancelled += rawR1; cancelledCount += 1; if (D.overlaps) { overlapCount += 1; overlapAmt += rawR1; } }
       else if (D.excluded) { exclNonOverlap += rawR1; exclCount += 1; if (D.primaryApproved) exclApproved += rawR1; else exclUnapproved += rawR1; }
@@ -591,7 +641,7 @@ export function bridge(st, req) {
     reportDate: isoOf(reportN), detailsDate: ctx.cfg.cutoff,
     lineCount: lineCount + unmatchedLines, invoiceCountInReport: invReport + unmatchedCount, naiveSum: naive, dedupedTotal: reportMatched + unmatchedAmt, inflation, conflicts: [],
     steps, net, check: Math.round((stepsSum - net) * 100) / 100,
-    unmatched: { scopedOut: !nat, nationalCount: ctx.acc.all ? UNMATCHED_REPORT_ROWS.length : 0, nationalAmount: ctx.acc.all ? UNMATCHED_REPORT_ROWS.reduce((s, u) => s + u.amount, 0) : 0, count: nat ? unmatchedCount : 0, amount: nat ? unmatchedAmt : 0, rows: nat ? UNMATCHED_REPORT_ROWS.map((u) => ({ invoiceNo: u.invoiceNo, invoiceValue: u.amount, lines: u.lines, hint: u.hint })) : [] },
+    unmatched: { scopedOut: !nat, nationalCount: !st.tahseel && ctx.acc.all ? UNMATCHED_REPORT_ROWS.length : 0, nationalAmount: !st.tahseel && ctx.acc.all ? UNMATCHED_REPORT_ROWS.reduce((s, u) => s + u.amount, 0) : 0, count: nat ? unmatchedCount : 0, amount: nat ? unmatchedAmt : 0, rows: nat ? UNMATCHED_REPORT_ROWS.map((u) => ({ invoiceNo: u.invoiceNo, invoiceValue: u.amount, lines: u.lines, hint: u.hint })) : [] },
     ruleSetApproval: { unapprovedAmount: exclUnapproved, approvedAmount: exclApproved }
   };
 }

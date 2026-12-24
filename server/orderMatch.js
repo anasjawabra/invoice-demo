@@ -3,7 +3,7 @@
 // which system invoices each reference points to. It never matches on amount, never guesses from "similar" numbers, and never invents a
 // candidate: a reference either resolves exactly, resolves to several invoices (ambiguous), or does not resolve.
 import { SOURCES, ITEMS, isoOf } from '../src/data/catalog.js';
-import { ENTITIES } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES } from '../src/data/catalog.js';
 import { makeCtx, derive, lookupId, lookupKey, lookupSadad, lookupComposite, idOf, contractsByNumber } from './engine.js';
 import { iimFields } from './iimRow.js';
 import { idKeyFromViolation, payerName, beneficiaryIdOf } from './names.js';

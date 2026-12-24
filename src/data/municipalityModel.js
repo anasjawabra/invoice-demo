@@ -14,7 +14,7 @@
 //
 // Filter VALUES are stable keys, never names:  'all' | '<Amanah key>|<MREF-…>' (a reference municipality) | '<Amanah key>|NOT_SPECIFIED' | '<Amanah key>|DIRECT' | '<Amanah key>|UNRESOLVED' (unmapped + conflict).
 // The internal reference ids (MREF-…) are NOT official codes. The composite invoice key's optional `mu` component keeps reading the LEGACY demo field (see invoiceIdentity.demoMunicipalityId): keys never move.
-import { ENTITIES, N_AMANAH, ENTITY_INDEX, SOURCES } from './catalog';
+import { LEDGER_ENTITIES as ENTITIES, N_AMANAH, ENTITY_INDEX, SOURCES } from './catalog';
 import { municipalitiesOf, municipalityByKey, municipalityByRef, municipalityCountOf, amanahSelfOf, findMunicipality, MUNICIPALITY_NOT_SPECIFIED, MAX_MUNICIPALITIES } from './amanahHierarchy';
 import { looseKey } from './textNorm';
 

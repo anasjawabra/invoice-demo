@@ -1,7 +1,7 @@
 // HTTP layer. One JSON endpoint per question the UI asks; every endpoint is answered from the columnar store.
 import { riyadhToday } from '../src/data/clock.js';
 import { withIdentityResponse } from './identity/store.js';
-import { ENTITIES } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES } from '../src/data/catalog.js';
 import { ENTITY_INDEX, dayNum } from '../src/data/catalog.js';
 import { HQ_KEY } from '../src/data/appropriations.js';
 import { currentStore } from './store.js';
@@ -130,7 +130,7 @@ function previewResponse(st, today, principal, body) {
   const out = { ...described, scopeSummary: { ar: describeGeoScope(normalizeGeoScope(body.scope), 'ar'), en: describeGeoScope(normalizeGeoScope(body.scope), 'en') }, figuresLabel: label };
   if (!adminHasData || !held.length) return { code: 200, body: { ...out, figures: null, figuresWithheld: !adminHasData, moduleFigures: {}, clamped: false } };
   const cfg = { cutoff: today };
-  const snap = snapshot(st, { access: visible, scope: { from: '2000-01-01', to: today }, cfg, owner: 0 });
+  const snap = snapshot(st, { access: visible, scope: { from: st.tahseel ? st.meta.generatedFrom || st.meta.today : '2000-01-01', to: today }, cfg, owner: 0 });
   const t = snap.totals;
   const moduleFigures = {};
   for (const p of held) {
@@ -198,6 +198,7 @@ async function handleApiInner(req, res) {
     if (path.startsWith('/furas/')) return await furasRoute(req, res, path, body, effectiveScopeOfAll(principal, granted));
     const st = currentStore(hdr('x-demo-today') || url.searchParams.get('today'), hdr('x-demo-size') || url.searchParams.get('size'));
     const today = st.meta.today;
+    if (st.tahseel && (path === '/upload' || path === '/upload/clear')) return send(res, 409, { error:'tahseel_read_only' });
     if (method === 'GET' && path === '/meta') return send(res, 200, memoize(`meta|${today}|${epoch}|${owner}|${aKey}`, () => meta(st, today, access)));
     if (method === 'GET' && path === '/sanad-cases') return send(res, 200, { cases: memoize(`cases|${today}|${epoch}|${aKey}`, () => sanadCases(st, { access, cfg: { cutoff: today } })) });
     if (method === 'GET' && path === '/export.csv') {
@@ -235,6 +236,7 @@ async function handleApiInner(req, res) {
         const i = vis.length === 1 ? vis[0] : -1;
         if (i < 0) return send(res, 404, { error: 'invoice_not_found' });
         const d = detail(st, i, makeCtx(st, body));
+        if (st.tahseel) d.resolvedFrom = String(body.id);
         return send(res, 200, d); // the invoice documents belong to the module that opens the invoice
       }
       case '/exclusion-check': return send(res, 200, checkExclusionRows(st, body));

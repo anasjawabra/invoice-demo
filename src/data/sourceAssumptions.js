@@ -35,7 +35,7 @@ export const PARAMS = {
     avgDeedFee: 650000
   },
   licenses: {
-    billStatusCodes: { 0: 'غير مدفوعة', 1: 'مدفوعة', 2: 'ملغاة', 3: 'ملغاة', 9: 'بانتظار الاعتماد', 10: 'مرفوضة', 11: 'قيد التجهيز' }
+    billStatusCodes: { 0: 'غير مسددة', 1: 'مسددة', 2: 'ملغاة', 3: 'ملغاة', 9: 'بانتظار الاعتماد', 10: 'مرفوضة', 11: 'قيد التجهيز' }
   },
   fines: {
     differentValueShare: 0.03            // violations whose "violation value" differs from the "invoice value" (kept as a data-quality note)
@@ -91,11 +91,11 @@ export const SOURCE_PROFILE = {
   },
   municipal_fees: {
     label: BI('الرسوم البلدية', 'Municipal fees'),
-    files: ['Revenues_Schema.xlsx (ENT_REVENUES)'],
-    sheets: ['ENT_REVENUES'],
-    level: BI('بند فاتورة (DETAIL_ID) والمبلغ الإجمالي مكرر على كل بند', 'Invoice line (DETAIL_ID); the invoice total is repeated on every line'),
-    keys: ['ACCOUNT_NO', 'REVENUE_KEY', 'REQUEST_ID'],
-    supplier: BI('طبقة الإيرادات الموحدة', 'Consolidated revenue layer')
+    files: ['NCGR Tahseel'],
+    sheets: ['TAHSEEL'],
+    level: BI('بند إيراد في فاتورة تحصيل', 'One Tahseel revenue charge'),
+    keys: ['Account Id', 'Bill Number', 'Sadad Biller Id'],
+    supplier: BI('تحصيل عبر بنك البيانات', 'NCGR Tahseel via the Data Bank')
   },
   housing_sales: {
     label: BI('المبيعات السكنية', 'Residential sales'),
@@ -122,7 +122,7 @@ export const ASSUMPTIONS = [
   { id: 'A-ALL-3', sources: ['all'], text: BI('الفاتورة الموحدة واحدة مهما تعددت أنظمة أو بنود أو ملفات تحمل سجلها؛ المبلغ يُحتسب من رأس الفاتورة مرة واحدة.', 'There is ONE unified invoice however many systems, items or files carry it; the amount is taken once from the header.') },
   { id: 'A-TB-1', sources: ['tobacco'], text: BI('مبلغ الفاتورة = أساس الإفصاح × نسبة الاحتساب + الضريبة، والضريبة (TAX) جزء من المبلغ ومعروضة منفصلة (15%).', 'Invoice amount = disclosed base x calculation percentage + VAT; VAT (TAX) is inside the amount and shown apart (15%).') },
   { id: 'A-TB-2', sources: ['tobacco'], text: BI('FROM_WALLET دفعة تُخصم من محفظة المنشأة يوم الإصدار؛ والباقي يُسدد عبر سداد.', 'FROM_WALLET is a payment deducted from the facility wallet on the issue day; the rest is paid through SADAD.') },
-  { id: 'A-TB-3', sources: ['tobacco'], text: BI('أكواد وأسماء حالات الفاتورة والنوع غير مذكورة في المخطط: المستخدم هنا مفردات تجريبية (صادرة، مسددة جزئياً، مسددة، منتهية الصلاحية، ملغاة).', 'Invoice status and type vocabularies are not in the schema; the demo vocabulary is used (issued, partly paid, paid, expired, cancelled).') },
+  { id: 'A-TB-3', sources: ['tobacco'], text: BI('لم تذكر رموز حالات الفاتورة وأنواعها أو أسماؤها في المخطط: المستخدم هنا مفردات تجريبية (صادرة، مسددة جزئيا، مسددة، منتهية الصلاحية، ملغاة).', 'Invoice status and type vocabularies are not in the schema; the demo vocabulary is used (issued, partly paid, paid, expired, cancelled).') },
   { id: 'A-TB-4', sources: ['tobacco', 'accommodation'], text: BI('تاريخ انتهاء الصلاحية يعادل تاريخ الاستحقاق؛ الفاتورة المنتهية الصلاحية غير المسددة تبقى مديونية ولا تُعتبر ملغاة.', 'SADAD expiry equals the due date; an expired unpaid invoice stays a debt and is NOT treated as cancelled.') },
   { id: 'A-TB-5', sources: ['tobacco', 'accommodation'], text: BI('الجدولة التي لم يُقدَّم عنها إفصاح لا تنتج فاتورة ولا تدخل غير المحصل (التزام محتمل لا ذمة).', 'A schedule with no disclosure produces no invoice and is not part of uncollected (a possible obligation, not a receivable).') },
   { id: 'A-TB-6', sources: ['tobacco'], text: BI('الإفصاح المعدّل (REPLACED_WITH_KEY) يلغي فاتورة الإفصاح الأصلي ويصدر فاتورة جديدة؛ يُخصم الملغى مرة واحدة.', 'An amended disclosure (REPLACED_WITH_KEY) cancels the original disclosure invoice and issues a new one; the cancelled amount is deducted once.') },
@@ -143,7 +143,7 @@ export const ASSUMPTIONS = [
   { id: 'A-FI-1', sources: ['fines'], text: BI('«قيمة الفاتورة» و«قيمة المخالفة» رقمان مختلفان في التقرير: تُحتسب قيمة الفاتورة، وتُعرض قيمة المخالفة، والاختلاف يُعدّ ملاحظة جودة.', '"Invoice value" and "violation value" are two different fields: the invoice value is counted, the violation value is shown, and a difference is a data-quality note.') },
   { id: 'A-FI-2', sources: ['fines'], text: BI('المخالفة غير المعتمدة (حالة الاعتماد) ليست فاتورة بعد ولا تُولَّد؛ والمخالفة التي تتطلب التنبيه لأول مرة لا فاتورة لها.', 'An unapproved violation is not an invoice yet and is not generated; a violation that only requires a first-time warning has no invoice.') },
   { id: 'A-FI-3', sources: ['fines'], text: BI('رقم المخالفة في إيفاء (14 رقماً) نص؛ ويربط الفاتورة بإيفاء دون استبدال حالة تحصيل.', 'The Efaa violation number (14 digits) is text; it links the invoice to Efaa without replacing the Tahseel status.') },
-  { id: 'A-RV-1', sources: ['all'], text: BI('في ENT_REVENUES يتكرر TOTAL_AMOUNT على كل بند: تُحتسب الفاتورة مرة بمبلغها ويجب أن يساوي مجموع DETAIL_AMOUNT قيمة الفاتورة.', 'In ENT_REVENUES TOTAL_AMOUNT repeats on every line: the invoice is counted once and the sum of DETAIL_AMOUNT must equal the invoice value.') },
+  { id: 'A-RV-1', sources: ['all'], text: BI('تراجع قيمة الفاتورة مرة واحدة مقابل مجموع بنود تحصيل قبل استبعاد الضريبة وحصص الجهات الخارجية.', 'Check the Tahseel header once against all charges before excluding VAT and external shares.') },
   { id: 'A-RV-2', sources: ['all'], text: BI('تاريخ التسوية (RECONCILITION_DATE) يلي تاريخ السداد بيوم إلى ثلاثة؛ لا يُستخدم تاريخ التسوية بديلاً لتاريخ السداد.', 'The reconciliation date follows the payment date by one to three days; it is never used in place of the payment date.') },
   { id: 'A-HS-1', sources: ['housing_sales'], text: BI('قطاع الإسكان في التقارير الشهرية = رسوم الأراضي البيضاء + المبيعات السكنية (مبالغ صغيرة)؛ لا مخطط فواتير للمبيعات.', 'In the monthly reports the housing sector = white-land fees + residential sales (small amounts); there is no sales-invoice schema.') }
 ];

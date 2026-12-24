@@ -24,9 +24,11 @@ export const ENTITIES = [
   { en: 'Al Jawf Amanah', ar: 'أمانة منطقة الجوف' },
   { en: 'Housing Sector', ar: 'قطاع الإسكان' }
 ];
+// HQ remains a parent filter in the demo. Tahseel can also allocate a charge directly to it.
+export const LEDGER_ENTITIES = [...ENTITIES, { en:'__HQ__', ar:'ديوان الوزارة' }];
 export const N_AMANAH = 17;
 export const ENT_HOUSING = 17;
-export const ENTITY_INDEX = Object.fromEntries(ENTITIES.map((e, i) => [e.en, i]));
+export const ENTITY_INDEX = Object.fromEntries(LEDGER_ENTITIES.map((e, i) => [e.en, i]));
 export const AMANAH_CATALOG = ENTITIES.slice(0, N_AMANAH);
 
 // LEGACY demo municipality scheme (three invented directions per Amanah). It is kept ONLY because the optional `mu` component of the invoice composite key reads it (invoiceIdentity.demoMunicipalityId):
@@ -54,7 +56,8 @@ export const SOURCES = [
   { key: 'accommodation', platform: 'Baladi' },
   { key: 'tobacco', platform: 'Baladi' },
   { key: 'white_lands', platform: 'Baladi' },
-  { key: 'housing_sales', platform: 'Baladi' }
+  { key: 'housing_sales', platform: 'Baladi' },
+  { key: 'other_revenue', platform: 'Tahseel' }
 ];
 export const SOURCE_INDEX = Object.fromEntries(SOURCES.map((s, i) => [s.key, i]));
 
@@ -115,4 +118,4 @@ const isoCache = new Map();
 export const isoOf = (day) => { let s = isoCache.get(day); if (!s) { s = new Date(day * 86400000).toISOString().slice(0, 10); if (isoCache.size < 5000) isoCache.set(day, s); } return s; };
 
 // the display name of an Amanah / entity (Arabic or English) from the catalog; an unknown name is returned as it is
-export const amanahName = (en, ar) => { const a = (ENTITIES || AMANAH_CATALOG).find((x) => x.en === en); return a ? (ar ? a.ar : a.en) : en; };
+export const amanahName = (en, ar) => { const a = LEDGER_ENTITIES.find((x) => x.en === en); return a ? (ar ? a.ar : a.en) : en; };

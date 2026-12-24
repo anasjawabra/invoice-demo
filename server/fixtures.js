@@ -13,7 +13,7 @@ export function appendRecord(st, rec, { owner = 0, kind = 'fixture' } = {}) {
   const i = st.addInvoice();
   const e = ENTITY_INDEX[rec.amanahEn];
   if (e == null) throw new Error(`unknown Amanah: ${rec.amanahEn}`);
-  st.idKey[i] = 0; st.issue[i] = dayNum(rec.issueDate); st.due[i] = dayNum(rec.dueDate); st.gross[i] = rec.grossAmount;
+  st.idKey[i] = 0; st.issue[i] = dayNum(rec.issueDate); st.due[i] = rec.dueDate ? dayNum(rec.dueDate) : 0; st.gross[i] = rec.grossAmount;
   const adj = (rec.adjustments || [])[0];
   st.adjAmt[i] = adj ? adj.amount : 0; st.adjDay[i] = adj ? dayNum(adj.date) : 0;
   st.ent[i] = e; st.muni[i] = 255;
@@ -22,7 +22,7 @@ export function appendRecord(st, rec, { owner = 0, kind = 'fixture' } = {}) {
   st.src[i] = SOURCE_INDEX[rec.revenueSource] ?? SOURCE_INDEX.municipal_fees;
   st.item[i] = rec.revenueItem?.key && ITEM_INDEX[rec.revenueItem.key] !== undefined ? ITEM_INDEX[rec.revenueItem.key] : 0;
   st.lines[i] = Math.max(1, (rec.lineItems || []).length);
-  { let h = 5381; for (const ch of String(rec.id)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; st.gfs[i] = gfsIndexOf(rec.gfsCode || gfsCodeOf(ITEMS[st.item[i]].key, h)); } // رقم حساب الإيراد
+  { let h = 5381; for (const ch of String(rec.id)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; st.gfs[i] = gfsIndexOf(rec.tahseel ? rec.gfsCode : rec.gfsCode || gfsCodeOf(ITEMS[st.item[i]].key, h)); } // رقم حساب الإيراد
   st.payStart[i] = st.pn;
   const pays = [...(rec.payments || [])].sort((a, b) => a.date.localeCompare(b.date));
   for (const p of pays) st.addPayment(i, dayNum(p.date), p.amount, Math.max(0, CHANNELS.indexOf(p.channel)));
@@ -32,7 +32,7 @@ export function appendRecord(st, rec, { owner = 0, kind = 'fixture' } = {}) {
   const ex = rec.exclusions?.length ? rec.exclusions : rec.exclusion ? [rec.exclusion] : [];
   for (const x of ex) { const bit = RULE_BIT[x.ruleId]; if (!bit) continue; mask |= bit; if (x.reviewStatus === 'approved') appr |= bit; }
   st.exMask[i] = mask; st.exAppr[i] = appr; st.exRev[i] = 0;
-  let flags = kind === 'upload' ? F.UPLOADED : F.FIXTURE;
+  let flags = kind === 'upload' ? F.UPLOADED : kind === 'tahseel' ? 0 : F.FIXTURE;
   if (rec.objection?.open) { flags |= F.OBJECTION; st.objSt[i] = objectionStatusIndex(rec.objection.status || 'awaiting_member'); } else st.objSt[i] = 0;
   if ((rec.missingFields || []).length) flags |= F.MISSING_ID;
   if (rec.amountCheck?.status === 'conflict') flags |= F.AMT_CONFLICT;

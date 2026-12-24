@@ -11,7 +11,7 @@
 //
 // Quartiles: linear interpolation between order statistics (type 7: position (n-1)·p, as Excel QUARTILE.INC / R default). Whiskers: the most extreme observation within 1.5 × IQR of the
 // quartiles (never inside the box: with interpolated quartiles a whisker end is clamped to the box edge); the observations beyond are outliers (at most MAX_OUTLIERS per group are listed, `outlierCount` is the total). A group with fewer than MIN_BOX observations is NOT drawn (listed in `skipped`).
-import { ENTITIES, SOURCES, isoOf } from '../src/data/catalog.js';
+import { LEDGER_ENTITIES as ENTITIES, SOURCES, isoOf } from '../src/data/catalog.js';
 import { MUNI_SLOTS, slotOf, municipalityOfCode } from '../src/data/municipalityModel.js';
 import { makeCtx, resolveScope, derive, inScope } from './engine.js';
 import { ncAsOf } from './noncollection.js';
